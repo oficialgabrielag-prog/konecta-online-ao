@@ -41,6 +41,11 @@ export default function App() {
   const [people, setPeople] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [myProfile, setMyProfile] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [activeConversation, setActiveConversation] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [messageDraft, setMessageDraft] = useState('');
+  const [messagesLoading, setMessagesLoading] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({data}) => { setSession(data.session); setBooting(false); });
@@ -98,6 +103,96 @@ export default function App() {
   };
 
   useEffect(() => { if (session && tab === 'Explorar') loadPeople(''); }, [session, tab]);
+
+  const loadConversations = async () => {
+    if (!session?.user?.id) return;
+    const { data: memberships, error: memberError } = await supabase.from('conversation_members')
+      .select('conversation_id, last_read_at').eq('user_id', session.user.id);
+    if (memberError) { Alert.alert('Mensagens', memberError.message); return; }
+    const ids = (memberships || []).map(m => m.conversation_id);
+    if (!ids.length) { setConversations([]); return; }
+    const { data: convs, error } = await supabase.from('conversations')
+      .select('id, updated_at, created_at, conversation_members(user_id)')
+      .in('id', ids).order('updated_at', { ascending: false });
+    if (error) { Alert.alert('Mensagens', error.message); return; }
+    const otherIds = [...new Set((convs || []).flatMap(c => (c.conversation_members || []).map(m => m.user_id)).filter(id => id !== session.user.id))];
+    const { data: profs } = otherIds.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', otherIds) : { data: [] };
+    const pmap = {};
+    (profs || []).forEach(p => { pmap[p.user_id] = p; });
+    const mapped = await Promise.all((convs || []).map(async c => {
+      const other = (c.conversation_members || []).map(m => m.user_id).find(id => id !== session.user.id);
+      const { data: last } = await supabase.from('messages').select('body, created_at').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      return { ...c, otherId: other, person: pmap[other] || {}, lastText: last?.body || 'Conversa iniciada', lastAt: last?.created_at || c.updated_at };
+    }));
+    setConversations(mapped);
+  };
+
+  const loadMessages = async (conv) => {
+    setActiveConversation(conv);
+    setMessagesLoading(true);
+    const { data, error } = await supabase.from('messages').select('id, conversation_id, sender_id, body, attachment_url, message_type, created_at, expires_at')
+      .eq('conversation_id', conv.id).or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()).order('created_at', { ascending: true }).limit(150);
+    if (error) Alert.alert('Mensagens', error.message);
+    setMessages(data || []);
+    setMessagesLoading(false);
+    await supabase.from('conversation_members').update({ last_read_at: new Date().toISOString() }).eq('conversation_id', conv.id).eq('user_id', session.user.id);
+  };
+
+  const openConversationWith = async (targetId) => {
+    const { data: blocked } = await supabase.from('user_blocks').select('blocker_id')
+      .or('and(blocker_id.eq.' + session.user.id + ',blocked_id.eq.' + targetId + '),and(blocker_id.eq.' + targetId + ',blocked_id.eq.' + session.user.id + ')');
+    if (blocked?.length) return Alert.alert('Mensagens', 'Não é possível iniciar esta conversa devido a restrições de privacidade.');
+    const { data: mine } = await supabase.from('conversation_members').select('conversation_id').eq('user_id', session.user.id);
+    const ids = (mine || []).map(m => m.conversation_id);
+    let conv = null;
+    if (ids.length) {
+      const { data: shared } = await supabase.from('conversation_members').select('conversation_id').in('conversation_id', ids).eq('user_id', targetId).limit(1);
+      if (shared?.length) {
+        const result = await supabase.from('conversations').select('id, updated_at, created_at, conversation_members(user_id)').eq('id', shared[0].conversation_id).maybeSingle();
+        conv = result.data;
+      }
+    }
+    if (!conv) {
+      const { data: rpcId, error: rpcError } = await supabase.rpc('start_direct_conversation', { p_target_user_id: targetId });
+      if (!rpcError && rpcId) {
+        const result = await supabase.from('conversations').select('id, updated_at, created_at, conversation_members(user_id)').eq('id', rpcId).maybeSingle();
+        conv = result.data;
+      }
+    }
+    if (!conv) return Alert.alert('Mensagens', 'Não foi possível iniciar a conversa. Verifica as permissões de mensagens.');
+    const person = people.find(p => p.user_id === targetId) || {};
+    const entry = { ...conv, otherId: targetId, person };
+    setTab('Mensagens');
+    await loadMessages(entry);
+    await loadConversations();
+  };
+
+  const sendNativeMessage = async () => {
+    const body = messageDraft.trim();
+    if (!body || !activeConversation || !session?.user?.id) return;
+    const { data, error } = await supabase.from('messages').insert({
+      conversation_id: activeConversation.id, sender_id: session.user.id,
+      body, attachment_url: null, message_type: 'text', expires_at: null
+    }).select('id, conversation_id, sender_id, body, created_at').single();
+    if (error) return Alert.alert('Enviar mensagem', error.message);
+    setMessages(current => [...current, data]);
+    setMessageDraft('');
+    await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', activeConversation.id);
+    loadConversations();
+  };
+
+  useEffect(() => {
+    if (session && tab === 'Mensagens') loadConversations();
+  }, [session, tab]);
+
+  useEffect(() => {
+    if (!activeConversation?.id) return;
+    const channel = supabase.channel('native-messages-' + activeConversation.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + activeConversation.id }, payload => {
+        if (payload.new.sender_id !== session?.user?.id) setMessages(current => current.some(m => m.id === payload.new.id) ? current : [...current, payload.new]);
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [activeConversation?.id, session?.user?.id]);
 
   const loadNotifications = async () => {
     if (!session?.user?.id) return;
@@ -192,7 +287,7 @@ export default function App() {
         {peopleLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           <FlatList data={people} keyExtractor={p => p.user_id} contentContainerStyle={{paddingBottom:24}}
             ListEmptyComponent={<Text style={styles.empty}>Não foram encontrados membros.</Text>}
-            renderItem={({item}) => <View style={styles.personRow}><View style={styles.avatar}><Text style={styles.avatarText}>{(item.display_name || item.username || 'K').slice(0,1).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={styles.author}>{item.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{item.username ? '@' + item.username : 'Membro da comunidade'}</Text></View></View>}
+            renderItem={({item}) => <Pressable onPress={() => openConversationWith(item.user_id)} style={styles.personRow}><View style={styles.avatar}><Text style={styles.avatarText}>{(item.display_name || item.username || 'K').slice(0,1).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={styles.author}>{item.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{item.username ? '@' + item.username : 'Membro da comunidade'}</Text></View><Text style={styles.refresh}>Mensagem</Text></Pressable>}
           />}
       </View>}
       {tab === 'Criar' && <View style={styles.page}><Text style={styles.sectionTitle}>Criar publicação</Text><TextInput style={[styles.input,styles.draft]} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/><Action title="Publicar" onPress={publishPost} disabled={!draft.trim()}/></View>}
@@ -208,7 +303,16 @@ export default function App() {
             </Pressable>}
           />}
       </View>}
-      {tab === 'Mensagens' && <View style={styles.page}><Text style={styles.sectionTitle}>Mensagens</Text><Text style={styles.empty}>A interface nativa de mensagens e tempo real será integrada na próxima etapa.</Text></View>}
+      {tab === 'Mensagens' && <View style={styles.page}>
+        {activeConversation ? <>
+          <View style={styles.feedHeader}><Pressable onPress={() => setActiveConversation(null)}><Text style={styles.refresh}>‹ Conversas</Text></Pressable><Text style={styles.sectionTitle}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Conversa'}</Text><View style={{width:48}}/></View>
+          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:'#fff'}]}>{item.body || 'Anexo'}</Text><Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:'#D8E1F0'}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
+          <View style={styles.messageComposer}><TextInput style={[styles.input,styles.messageInput]} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem…" placeholderTextColor={COLORS.muted}/><Pressable style={styles.sendButton} onPress={sendNativeMessage}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
+        </> : <>
+          <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Mensagens</Text><Pressable onPress={loadConversations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+          <FlatList data={conversations} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas. Entra em Explorar e toca em Mensagem num membro.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={styles.personRow}><View style={styles.avatar}><Text style={styles.avatarText}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={styles.author}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text><Text style={styles.date} numberOfLines={1}>{item.lastText}</Text></View><Text style={styles.date}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
+        </>}
+      </View>}
       {tab === 'Perfil' && <View style={styles.page}><Text style={styles.sectionTitle}>O meu perfil</Text><View style={styles.profileCard}><View style={styles.avatarLarge}><Text style={styles.avatarLargeText}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View><Text style={styles.author}>{myProfile?.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{myProfile?.username ? '@' + myProfile.username : session.user.email}</Text><Text style={styles.date}>{session.user.email}</Text><Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable></View><Action title="Terminar sessão" secondary onPress={() => supabase.auth.signOut()}/></View>}
       <View style={styles.bottom}>{['Início','Explorar','Criar','Mensagens','Avisos','Perfil'].map((name, i) => <Pressable key={name} onPress={() => setTab(name === 'Avisos' ? 'Notificações' : name)} style={styles.navItem}><Text style={[styles.navIcon, (tab === name || (name === 'Avisos' && tab === 'Notificações')) && styles.navActive]}>{['⌂','⌕','＋','✉','♧','◉'][i]}</Text><Text style={[styles.navLabel, tab === name && styles.navActive]}>{name}</Text></Pressable>)}</View>
     </SafeAreaView>
@@ -220,5 +324,5 @@ const styles = StyleSheet.create({
   authHero:{backgroundColor:COLORS.navy,paddingHorizontal:26,paddingTop:34,paddingBottom:42,borderBottomLeftRadius:28,borderBottomRightRadius:28},brand:{marginBottom:34},brandText:{fontSize:29,fontWeight:'900',letterSpacing:1,color:'#fff'},brandSub:{fontSize:12,color:'#CFD8E8',marginTop:4},heroTitle:{fontSize:27,fontWeight:'800',color:'#fff'},heroCopy:{fontSize:14,color:'#D4DCEC',marginTop:8,lineHeight:21},
   authCard:{margin:20,marginTop:-18,backgroundColor:'#fff',borderRadius:20,padding:20,elevation:3},sectionTitle:{fontSize:19,fontWeight:'800',color:COLORS.ink,marginBottom:14},input:{backgroundColor:'#F7F9FC',borderWidth:1,borderColor:COLORS.line,borderRadius:12,paddingHorizontal:14,paddingVertical:13,fontSize:15,color:COLORS.ink,marginBottom:12},action:{backgroundColor:COLORS.navy,padding:15,borderRadius:12,alignItems:'center',marginTop:4},actionSecondary:{backgroundColor:'#E9EEF7'},actionText:{color:'#fff',fontWeight:'800',fontSize:15},actionTextSecondary:{color:COLORS.navy},switchText:{textAlign:'center',color:COLORS.navy,fontWeight:'700',marginTop:18},footer:{textAlign:'center',color:COLORS.muted,marginTop:'auto',marginBottom:20,fontSize:12},
   topbar:{height:58,backgroundColor:COLORS.navy,flexDirection:'row',alignItems:'center',paddingHorizontal:18,gap:12},topLogo:{fontSize:20,fontWeight:'900',color:'#fff',letterSpacing:.5},topTag:{fontSize:9,color:'#CFD8E8',letterSpacing:2,flex:1},logout:{color:'#fff',fontWeight:'700',padding:8},
-  page:{flex:1,paddingHorizontal:16,paddingTop:18},welcome:{marginBottom:16},welcomeTitle:{fontSize:22,fontWeight:'900',color:COLORS.ink},welcomeSub:{color:COLORS.muted,marginTop:4,fontSize:13},composer:{backgroundColor:'#fff',borderRadius:14,padding:16,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.line,marginBottom:20},composerText:{color:COLORS.muted,flex:1},plus:{fontSize:24,color:COLORS.navy,fontWeight:'700'},feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},refresh:{color:COLORS.navy,fontWeight:'700'},post:{backgroundColor:'#fff',padding:15,borderRadius:16,marginBottom:12,borderWidth:1,borderColor:COLORS.line},postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},avatarText:{fontWeight:'900',color:COLORS.navy},author:{fontWeight:'800',color:COLORS.ink,fontSize:14},date:{fontSize:11,color:COLORS.muted,marginTop:3},postBody:{fontSize:15,lineHeight:22,color:COLORS.ink},mediaNote:{color:COLORS.muted,fontSize:12,marginTop:10},empty:{color:COLORS.muted,textAlign:'center',lineHeight:22,marginTop:30,paddingHorizontal:18},draft:{minHeight:180,textAlignVertical:'top',paddingTop:14},bottom:{height:66,backgroundColor:'#fff',borderTopWidth:1,borderColor:COLORS.line,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:2},navIcon:{fontSize:20,color:'#8793A6'},navLabel:{fontSize:10,color:'#8793A6'},notification:{backgroundColor:'#fff',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'flex-start',gap:10},notificationUnread:{borderColor:'#D9B85B',backgroundColor:'#FFFCF3'},notificationDot:{width:28,height:28,borderRadius:14,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},notificationDotText:{fontSize:18,color:COLORS.navy,fontWeight:'900'},notificationTitle:{fontSize:14,fontWeight:'800',color:COLORS.ink},notificationBody:{fontSize:13,color:COLORS.ink,marginTop:4,lineHeight:19},unreadLabel:{fontSize:9,color:'#9A7419',fontWeight:'900'},navActive:{color:COLORS.navy,fontWeight:'900'},searchRow:{flexDirection:'row',gap:8,alignItems:'center'},searchInput:{flex:1,marginBottom:12},searchButton:{backgroundColor:COLORS.navy,borderRadius:12,paddingHorizontal:14,paddingVertical:14,marginBottom:12},searchButtonText:{color:'#fff',fontWeight:'800',fontSize:12},personRow:{backgroundColor:'#fff',padding:13,borderRadius:14,marginBottom:9,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12},profileCard:{backgroundColor:'#fff',padding:22,borderRadius:16,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.line},avatarLarge:{width:70,height:70,borderRadius:35,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center',marginBottom:12},avatarLargeText:{fontSize:28,fontWeight:'900',color:COLORS.navy}
+  page:{flex:1,paddingHorizontal:16,paddingTop:18},welcome:{marginBottom:16},welcomeTitle:{fontSize:22,fontWeight:'900',color:COLORS.ink},welcomeSub:{color:COLORS.muted,marginTop:4,fontSize:13},composer:{backgroundColor:'#fff',borderRadius:14,padding:16,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.line,marginBottom:20},composerText:{color:COLORS.muted,flex:1},plus:{fontSize:24,color:COLORS.navy,fontWeight:'700'},feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},refresh:{color:COLORS.navy,fontWeight:'700'},post:{backgroundColor:'#fff',padding:15,borderRadius:16,marginBottom:12,borderWidth:1,borderColor:COLORS.line},postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},avatarText:{fontWeight:'900',color:COLORS.navy},author:{fontWeight:'800',color:COLORS.ink,fontSize:14},date:{fontSize:11,color:COLORS.muted,marginTop:3},postBody:{fontSize:15,lineHeight:22,color:COLORS.ink},mediaNote:{color:COLORS.muted,fontSize:12,marginTop:10},empty:{color:COLORS.muted,textAlign:'center',lineHeight:22,marginTop:30,paddingHorizontal:18},draft:{minHeight:180,textAlignVertical:'top',paddingTop:14},bottom:{height:66,backgroundColor:'#fff',borderTopWidth:1,borderColor:COLORS.line,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:2},navIcon:{fontSize:20,color:'#8793A6'},navLabel:{fontSize:10,color:'#8793A6'},notification:{backgroundColor:'#fff',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'flex-start',gap:10},notificationUnread:{borderColor:'#D9B85B',backgroundColor:'#FFFCF3'},notificationDot:{width:28,height:28,borderRadius:14,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},notificationDotText:{fontSize:18,color:COLORS.navy,fontWeight:'900'},notificationTitle:{fontSize:14,fontWeight:'800',color:COLORS.ink},notificationBody:{fontSize:13,color:COLORS.ink,marginTop:4,lineHeight:19},unreadLabel:{fontSize:9,color:'#9A7419',fontWeight:'900'},navActive:{color:COLORS.navy,fontWeight:'900'},bubble:{maxWidth:'82%',padding:12,borderRadius:15,marginBottom:9},myBubble:{alignSelf:'flex-end',backgroundColor:COLORS.navy,borderBottomRightRadius:4},theirBubble:{alignSelf:'flex-start',backgroundColor:'#fff',borderWidth:1,borderColor:COLORS.line,borderBottomLeftRadius:4},bubbleText:{fontSize:14,color:COLORS.ink,lineHeight:20},bubbleTime:{fontSize:9,color:COLORS.muted,marginTop:5,textAlign:'right'},messageComposer:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:8},messageInput:{flex:1,marginBottom:0},sendButton:{backgroundColor:COLORS.navy,paddingHorizontal:14,paddingVertical:14,borderRadius:12},sendButtonText:{color:'#fff',fontWeight:'800'},searchRow:{flexDirection:'row',gap:8,alignItems:'center'},searchInput:{flex:1,marginBottom:12},searchButton:{backgroundColor:COLORS.navy,borderRadius:12,paddingHorizontal:14,paddingVertical:14,marginBottom:12},searchButtonText:{color:'#fff',fontWeight:'800',fontSize:12},personRow:{backgroundColor:'#fff',padding:13,borderRadius:14,marginBottom:9,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12},profileCard:{backgroundColor:'#fff',padding:22,borderRadius:16,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.line},avatarLarge:{width:70,height:70,borderRadius:35,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center',marginBottom:12},avatarLargeText:{fontSize:28,fontWeight:'900',color:COLORS.navy}
 });
