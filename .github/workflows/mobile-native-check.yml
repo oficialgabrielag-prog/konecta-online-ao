@@ -1,0 +1,26 @@
+name: KONECTA native validation
+on:
+  push:
+    branches: [mobile-native-integration]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'App.js'
+      - 'NativeCallManager.js'
+      - 'nativeSupabase.js'
+      - 'app.json'
+      - 'package.json'
+      - 'eas.json'
+      - '.github/workflows/mobile-native-check.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npx expo-doctor
+      - run: npx expo export --platform android
