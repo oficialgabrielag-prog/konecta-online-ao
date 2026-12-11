@@ -54,7 +54,8 @@
           "microphonePermission": "A KONECTA usa o microfone nas chamadas."
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-asset"
     ]
   }
 }
