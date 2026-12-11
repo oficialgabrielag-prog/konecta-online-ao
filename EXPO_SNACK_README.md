@@ -18,6 +18,7 @@ A branch `expo-snack` contém a implementação móvel. A versão web na branch 
 - KONECTA AI pela Edge Function `konecta-ai-chat`, agente `core`, histórico e estado de acesso.
 - Comunidades: descoberta, criação, adesão e saída.
 - Histórias com fotografia, legenda, visualização, registo de visualizações e expiração após 24 horas.
+- Área administrativa protegida por RBAC, com caixa de moderação e ações de aprovação/rejeição através das RPCs existentes.
 - Registo de tokens push Expo em `push_devices`, quando o projeto EAS estiver associado.
 - Função `send-push` preparada para enviar tanto Web Push como tokens Expo de Android/iOS.
 
@@ -30,7 +31,7 @@ A branch `expo-snack` contém a implementação móvel. A versão web na branch 
 - KONECTA AI com streaming visual, anexos, imagens e gestão completa dos agentes.
 - Biblioteca: publicação/edição de livros, downloads e avaliações.
 - Perfis públicos completos, definições, bloqueios, denúncias e privacidade.
-- Painel administrativo, moderação completa e ferramentas de gestão.
+- Painel administrativo completo, métricas, gestão de utilizadores/agentes e restantes ferramentas de gestão.
 - Controlos multimédia avançados, playlists e reprodução em segundo plano.
 - Testes automatizados, validação real Android/iOS e builds de distribuição.
 
