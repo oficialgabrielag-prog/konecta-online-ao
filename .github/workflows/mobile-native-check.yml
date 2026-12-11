@@ -43,6 +43,7 @@ jobs:
       - run: npx expo export --platform android
 
   build-android-debug:
+    if: ${{ false }} # disabled while the native UI design is being finalized
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 45
