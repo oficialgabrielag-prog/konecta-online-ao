@@ -269,18 +269,33 @@ export default function App() {
     await loadConversations();
   };
 
+  const chooseMessageMedia = async (kind) => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: kind === 'video' ? ['videos'] : ['images'], allowsEditing: kind === 'image', quality: 0.85, videoMaxDuration: 600 });
+      if (!result.canceled && result.assets?.[0]) setMessageMedia({ ...result.assets[0], kind });
+    } catch (error) { Alert.alert('Anexos', error?.message || 'Não foi possível abrir a galeria.'); }
+  };
+
   const sendNativeMessage = async () => {
     const body = messageDraft.trim();
-    if (!body || !activeConversation || !session?.user?.id) return;
-    const { data, error } = await supabase.from('messages').insert({
-      conversation_id: activeConversation.id, sender_id: session.user.id,
-      body, attachment_url: null, message_type: 'text', expires_at: null
-    }).select('id, conversation_id, sender_id, body, created_at').single();
-    if (error) return Alert.alert('Enviar mensagem', error.message);
-    setMessages(current => [...current, data]);
-    setMessageDraft('');
-    await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', activeConversation.id);
-    loadConversations();
+    if ((!body && !messageMedia) || !activeConversation || !session?.user?.id || messageSending) return;
+    setMessageSending(true);
+    try {
+      const attachmentUrl = messageMedia ? await uploadToCloudinary(messageMedia, 'chat') : null;
+      const messageType = messageMedia ? messageMedia.kind : 'text';
+      const { data, error } = await supabase.from('messages').insert({
+        conversation_id: activeConversation.id, sender_id: session.user.id,
+        body, attachment_url: attachmentUrl, message_type: messageType, expires_at: null
+      }).select('id, conversation_id, sender_id, body, attachment_url, message_type, created_at').single();
+      if (error) throw error;
+      setMessages(current => [...current, data]);
+      setMessageDraft(''); setMessageMedia(null);
+      await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', activeConversation.id);
+      loadConversations();
+    } catch (error) { Alert.alert('Enviar mensagem', error?.message || 'Não foi possível enviar.'); }
+    finally { setMessageSending(false); }
   };
 
   useEffect(() => {
@@ -618,8 +633,8 @@ export default function App() {
     const form = new FormData();
     form.append('file', { uri: asset.uri, name: asset.fileName || (isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: asset.mimeType || (isVideo ? 'video/mp4' : 'image/jpeg') });
     form.append('upload_preset', isVideo ? 'konecta_videos' : 'konecta_imagens');
-    form.append('folder', isVideo ? 'konecta/videos' : 'konecta/posts');
-    form.append('tags', 'konecta,' + (isVideo ? 'video' : 'post') + ',user_' + session.user.id);
+    form.append('folder', target === 'chat' ? 'konecta/chat' : target === 'story' ? 'konecta/stories' : (isVideo ? 'konecta/videos' : 'konecta/posts'));
+    form.append('tags', 'konecta,' + target + ',' + (isVideo ? 'video' : 'image') + ',user_' + session.user.id);
     setUploadProgress(5);
     const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/' + (isVideo ? 'video' : 'image') + '/upload', { method: 'POST', body: form });
     const payload = await response.json();
