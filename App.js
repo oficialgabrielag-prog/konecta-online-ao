@@ -16,6 +16,49 @@ import { NativeSettingsScreen, NativeVerificationScreen, NativeHighlightsScreen,
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true })
+  ,profilePage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:16}
+  ,profileIdentity:{flexDirection:'row',alignItems:'center',gap:16,marginTop:20,marginBottom:18}
+  ,profileAvatarWrap:{width:88,height:88,position:'relative'}
+  ,profileAvatar:{width:84,height:84,borderRadius:42}
+  ,profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'}
+  ,profileAvatarInitial:{fontSize:32,fontWeight:'900',color:'#1877F2'}
+  ,profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:'#1877F2',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}
+  ,profileAvatarEditText:{color:'#FFFFFF',fontSize:17,fontWeight:'800',lineHeight:20}
+  ,profileIdentityText:{flex:1}
+  ,profileName:{fontSize:18,fontWeight:'800',color:'#17243B'}
+  ,profileUsername:{fontSize:13,color:'#777777',marginTop:3}
+  ,profileBio:{fontSize:13,color:'#333333',marginTop:5}
+  ,profileHint:{fontSize:11,color:'#1877F2',marginTop:4}
+  ,profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:4,marginBottom:17}
+  ,profileStat:{alignItems:'center',minWidth:82}
+  ,profileStatNumber:{fontSize:17,fontWeight:'800',color:'#17243B'}
+  ,profileStatLabel:{fontSize:12,color:'#777777',marginTop:2}
+  ,profileButtons:{flexDirection:'row',gap:12,marginBottom:18}
+  ,profileEditButton:{flex:1,backgroundColor:'#1877F2',borderRadius:24,paddingVertical:12,alignItems:'center'}
+  ,profileEditText:{color:'#FFFFFF',fontWeight:'700'}
+  ,profileMessageButton:{flex:1,borderWidth:1,borderColor:'#DDDDDD',borderRadius:24,paddingVertical:12,alignItems:'center'}
+  ,profileMessageText:{color:'#17243B',fontWeight:'700'}
+  ,profileTabs:{gap:8,paddingBottom:12}
+  ,profileTab:{backgroundColor:'#EDEDED',paddingHorizontal:14,paddingVertical:9,borderRadius:20}
+  ,profileTabActive:{backgroundColor:'#1877F2'}
+  ,profileTabText:{fontWeight:'600',color:'#333333',fontSize:12}
+  ,profileTabTextActive:{color:'#FFFFFF'}
+  ,profileGrid:{flexDirection:'row',flexWrap:'wrap',gap:4}
+  ,profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:'#F0F3F8'}
+  ,profileGridImage:{width:'100%',height:'100%'}
+  ,profileGridText:{flex:1,padding:7,justifyContent:'center'}
+  ,profileGridTextBody:{fontSize:10,color:'#344054',lineHeight:14}
+  ,profileGridVideo:{fontSize:10,color:'#1877F2',fontWeight:'800',marginTop:5}
+  ,profileList:{paddingTop:8}
+  ,profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#E8EDF4'}
+  ,profileEditForm:{paddingTop:8}
+  ,profileFormTitle:{fontSize:16,fontWeight:'800',color:'#17243B',marginBottom:12}
+  ,profileFooter:{textAlign:'center',color:'#999999',marginVertical:20,fontSize:11}
+  ,navIconGlyph:{fontSize:22,color:'#666666',fontWeight:'600'}
+  ,navIconGlyphActive:{color:'#1877F2'}
+  ,navCreateCircle:{position:'absolute',top:0,width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#1877F2',backgroundColor:'#FFFFFF',justifyContent:'center',alignItems:'center'}
+  ,navCreatePlus:{fontSize:27,color:'#1877F2',lineHeight:31}
+
 });
 
 const COLORS = { navy: '#0866E8', gold: '#E5B94B', bg: '#FFFFFF', ink: '#142B50', muted: '#66758B', white: '#FFFFFF', line: '#E6ECF5' };
@@ -66,6 +109,9 @@ export default function App() {
   const [profileNameDraft, setProfileNameDraft] = useState('');
   const [profileUsernameDraft, setProfileUsernameDraft] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileTab, setProfileTab] = useState('Posts');
+  const [profilePosts, setProfilePosts] = useState([]);
+  const [profileStats, setProfileStats] = useState({posts:0,followers:0,following:0});
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [activeConversation, setActiveConversation] = useState(null);
@@ -195,6 +241,27 @@ export default function App() {
       .select('user_id, display_name, username, avatar_url')
       .eq('user_id', session.user.id).maybeSingle();
     if (!error) { setMyProfile(data || null); setProfileNameDraft(data?.display_name || ''); setProfileUsernameDraft(data?.username || ''); }
+  };
+
+  const loadProfileOverview = async () => {
+    if (!session?.user?.id) return;
+    const userId = session.user.id;
+    const [postCount, followerCount, followingCount, ownPosts, ownVideos] = await Promise.all([
+      supabase.from('posts').select('id', {count:'exact', head:true}).eq('author_id', userId),
+      supabase.from('follows').select('follower_id', {count:'exact', head:true}).eq('following_id', userId),
+      supabase.from('follows').select('following_id', {count:'exact', head:true}).eq('follower_id', userId),
+      supabase.from('posts').select('id, body, created_at, status').eq('author_id', userId).eq('status','published').order('created_at',{ascending:false}).limit(90),
+      supabase.from('videos').select('post_id, video_url, thumbnail_url, status').eq('author_id', userId).eq('status','published').limit(60)
+    ]);
+    setProfileStats({posts:postCount.count || 0,followers:followerCount.count || 0,following:followingCount.count || 0});
+    const rows=ownPosts.data || [];
+    const ids=rows.map(p=>p.id);
+    const media=ids.length ? await supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}) : {data:[]};
+    const imageMap={};
+    (media.data || []).forEach(m=>{ if(!imageMap[m.post_id] && m.media_type==='image') imageMap[m.post_id]=m.media_url; });
+    const videoMap={};
+    (ownVideos.data || []).forEach(v=>{ if(v.post_id) videoMap[v.post_id]=v; });
+    setProfilePosts(rows.map(p=>({...p,image_url:imageMap[p.id] || null,video:videoMap[p.id] || null})));
   };
 
   const toggleFollow = async (targetId) => {
@@ -1433,7 +1500,52 @@ export default function App() {
           {booksLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList data={books} keyExtractor={b => b.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há livros disponíveis.</Text>} renderItem={({item}) => <Pressable style={styles.bookCard} onPress={() => openBook(item)}><Text style={styles.bookTitle}>{item.title}</Text>{item.subtitle ? <Text style={styles.bookSubtitle}>{item.subtitle}</Text> : null}<Text style={styles.bookSynopsis} numberOfLines={3}>{item.synopsis || 'Sem sinopse disponível.'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.author?.display_name || item.author?.username || 'Autor KONECTA'}</Text><Text style={styles.refresh}>{item.book_chapters?.length || 0} capítulos ›</Text></View></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil' && <View style={styles.page}><Text style={styles.sectionTitle}>O meu perfil</Text><View style={styles.profileCard}>{myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.avatarLarge}/> : <View style={styles.avatarLarge}><Text style={styles.avatarLargeText}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}<Pressable onPress={changeAvatar} disabled={avatarSaving}><Text style={styles.refresh}>{avatarSaving ? 'A atualizar fotografia…' : 'Alterar fotografia'}</Text></Pressable><Text style={styles.author}>{myProfile?.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{myProfile?.username ? '@' + myProfile.username : session.user.email}</Text><Text style={styles.date}>{session.user.email}</Text><TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/><TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/><Action title={profileSaving ? 'A guardar…' : 'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/><Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable></View><Action title="Terminar sessão" secondary onPress={() => supabase.auth.signOut()}/></View>}
+      {tab === 'Perfil' && <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
+        <View style={styles.profileIdentity}>
+          <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
+            {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
+            <View style={styles.profileAvatarEdit}><Text style={styles.profileAvatarEditText}>＋</Text></View>
+          </Pressable>
+          <View style={styles.profileIdentityText}>
+            <Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'} <Text style={{color:'#1877F2'}}>✓</Text></Text>
+            <Text style={styles.profileUsername}>{myProfile?.username ? '@'+myProfile.username : session.user.email}</Text>
+            <Text style={styles.profileBio}>A tua presença na comunidade KONECTA.</Text>
+            {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
+          </View>
+        </View>
+        <View style={styles.profileStats}>
+          <View style={styles.profileStat}><Text style={styles.profileStatNumber}>{profileStats.posts}</Text><Text style={styles.profileStatLabel}>Publicações</Text></View>
+          <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.followers}</Text><Text style={styles.profileStatLabel}>Seguidores</Text></Pressable>
+          <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.following}</Text><Text style={styles.profileStatLabel}>A seguir</Text></Pressable>
+        </View>
+        <View style={styles.profileButtons}>
+          <Pressable style={styles.profileEditButton} onPress={() => setProfileTab(profileTab==='Mais'?'Posts':'Mais')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
+          <Pressable style={styles.profileMessageButton} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
+        </View>
+        {profileTab==='Mais' ? <View style={styles.profileEditForm}>
+          <Text style={styles.profileFormTitle}>Editar informações</Text>
+          <TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/>
+          <TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/>
+          <Action title={profileSaving?'A guardar…':'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/>
+          <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable>
+          <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:'#B42318',fontWeight:'700'}}>Terminar sessão</Text></Pressable>
+        </View> : <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profileTabs}>
+            {['Posts','Videos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
+          </ScrollView>
+          {profileTab==='Posts' || profileTab==='Videos' || profileTab==='Ideias' || profileTab==='Mais' ?
+            <View style={styles.profileGrid}>
+              {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Videos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
+                <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{setTab('Início');}}>
+                  {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <Text style={styles.profileGridVideo}>▶ Vídeo</Text> : null}</View>}
+                </Pressable>)}
+              {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
+            </View> : profileTab==='Projectos' ?
+            <View style={styles.profileList}>{projects.filter(p=>p.owner_id===session.user.id).map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!projects.some(p=>p.owner_id===session.user.id)?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> :
+            <View style={styles.profileList}><Text style={styles.empty}>Os teus eventos aparecerão aqui quando forem carregados.</Text></View>}
+          <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
+        </>}
+      </ScrollView>}
       {tab === 'Centro de políticas' && <NativePolicyCenterScreen onBack={() => setTab('Mais')} />}\n      {tab === 'Desafios' && <NativeChallengesScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Verificação' && <NativeVerificationScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
@@ -1458,10 +1570,11 @@ export default function App() {
       <NativeCallManager userId={session?.user?.id} />
       <View style={styles.bottom}>
         {[
-          ['⌂','Início','Início'],['⌕','Explorar','Explorar'],['＋','Criar','Criar'],['✉','Mensagens','Mensagens'],['♙','Perfil','Perfil']
-        ].map(([icon,label,target]) => <Pressable key={target} onPress={() => setTab(target)} style={styles.navItem}>
-          <Text style={[styles.navIcon,tab===target && styles.navActive]}>{icon}</Text>
-          <Text style={[styles.navLabel,tab===target && styles.navActive]}>{label}</Text>
+          ['home-outline','Início','Início'],['newspaper-outline','Feed','Início'],['layers-outline','Vídeos','Vídeos'],['add','Criar','Criar'],['compass-outline','Explorar','Explorar'],['person-outline','Perfil','Perfil']
+        ].map(([icon,label,target]) => <Pressable key={label} onPress={() => setTab(target)} style={styles.navItem}>
+          <Text style={[styles.navIconGlyph,tab===target&&styles.navIconGlyphActive]}>{icon==='home-outline'?'⌂':icon==='newspaper-outline'?'▤':icon==='layers-outline'?'▱':icon==='add'?'＋':icon==='compass-outline'?'◎':'♙'}</Text>
+          {icon==='add' ? <View style={styles.navCreateCircle}><Text style={styles.navCreatePlus}>＋</Text></View> : null}
+          <Text style={[styles.navLabel,tab===target&&styles.navActive]}>{label}</Text>
         </Pressable>)}
       </View>
     </SafeAreaView>
