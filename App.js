@@ -1241,7 +1241,7 @@ export default function App() {
             <View style={{flex:1,minWidth:0}}>
               <Text style={styles.author} numberOfLines={1}>{item.title}</Text>
               <Text style={styles.date} numberOfLines={1}>{item.artist || 'Artista KONECTA'}{item.album ? ' · ' + item.album : ''}</Text>
-              <Text style={styles.musicDuration}>{Math.floor((item.duration_ms || (item.duration ? item.duration * 1000 : 0))/60000)}:{String(Math.floor(((item.duration_ms || (item.duration ? item.duration * 1000 : 0))/1000)%60).padStart(2,'0')}</Text>
+              <Text style={styles.musicDuration}>{Math.floor((item.duration_ms || (item.duration ? item.duration * 1000 : 0))/60000)}:{String(Math.floor(((item.duration_ms || (item.duration ? item.duration * 1000 : 0))/1000)%60)).padStart(2,'0')}</Text>
             </View>
             <Text style={styles.refresh}>▶ Ouvir</Text>
           </Pressable>}
