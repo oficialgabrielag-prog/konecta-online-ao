@@ -26,3 +26,6 @@ Esta branch é um espaço dedicado à aplicação Android/iOS. A aplicação web
 - `development`: APK interno para development client.
 - `preview`: APK Android interno.
 - `production`: Android AAB e build iOS para distribuição.
+
+
+Validation: npm lockfile is generated and retained by the branch CI workflow.
