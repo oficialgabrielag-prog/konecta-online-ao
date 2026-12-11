@@ -5,8 +5,23 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "splash": { "backgroundColor": "#071D49" },
-    "android": { "package": "ao.konecta.app" },
-    "ios": { "bundleIdentifier": "ao.konecta.app" }
+    "splash": {
+      "backgroundColor": "#071D49"
+    },
+    "android": {
+      "package": "ao.konecta.app"
+    },
+    "ios": {
+      "bundleIdentifier": "ao.konecta.app"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "A KONECTA precisa de acesso às tuas fotografias para publicares imagens e vídeos.",
+          "cameraPermission": "A KONECTA usa a câmara quando escolheres capturar conteúdo."
+        }
+      ]
+    ]
   }
 }
