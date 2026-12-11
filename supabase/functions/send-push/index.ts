@@ -66,7 +66,7 @@ serve(async (req) => {
     const sendResults = await Promise.allSettled(devices.map(async (device) => {
       if (device.platform === "android" || device.platform === "ios") {
         const expoToken = String(device.device_token ?? "").trim();
-        if (!/^Expo(nent)?PushToken\\[[^\\]]+\\]$/.test(expoToken)) {
+        if (!/^Expo(nent)?PushToken\[[^\]]+\]$/.test(expoToken)) {
           return { id: device.id, status: "invalid_expo_token", platform: device.platform };
         }
         const expoResponse = await fetch("https://exp.host/--/api/v2/push/send", {
