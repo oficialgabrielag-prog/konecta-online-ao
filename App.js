@@ -16,7 +16,7 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true })
 });
 
-const COLORS = { navy: '#1877F2', gold: '#E5B94B', bg: '#FFFFFF', ink: '#17243B', muted: '#737D8C', white: '#FFFFFF', line: '#DDE2EA' };
+const COLORS = { navy: '#0866E8', gold: '#E5B94B', bg: '#FFFFFF', ink: '#142B50', muted: '#66758B', white: '#FFFFFF', line: '#E6ECF5' };
 
 function NativeVideoPlayer({ uri }) {
   const player = useVideoPlayer(uri, instance => { instance.loop = false; });
@@ -1113,42 +1113,35 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF"/>
-      <View style={styles.topbar}><View style={styles.headerBrand}><View style={styles.headerMark}><Text style={styles.headerMarkText}>K</Text></View><Text style={styles.topLogo}>KONECTA</Text></View><View style={styles.headerActions}><Pressable style={styles.headerIconButton} onPress={() => setTab('Explorar')}><Text style={styles.headerIcon}>⌕</Text></Pressable><Pressable style={styles.headerIconButton} onPress={() => setTab('Notificações')}><Text style={styles.headerIcon}>♧</Text></Pressable><Pressable style={styles.headerIconButton} onPress={() => setTab('Mensagens')}><Text style={styles.headerIcon}>☏</Text></Pressable><Pressable style={styles.headerIconButton} onPress={() => setTab('Mais')}><Text style={styles.headerIcon}>☰</Text></Pressable></View></View>
+      <View style={styles.topbar}><View style={styles.headerBrand}><View style={styles.headerMark}><Text style={styles.headerMarkText}>K</Text></View><Text style={styles.topLogo}>KONECTA</Text></View><View style={styles.headerActions}><Pressable style={styles.headerIconButton} onPress={() => setTab('Explorar')}><Text style={styles.headerIcon}>⌕</Text></Pressable><Pressable style={styles.headerIconButton} onPress={() => setTab('Notificações')}><Text style={styles.headerIcon}>♧</Text></Pressable><Pressable style={styles.headerIconButton} onPress={() => setTab('Mais')}><Text style={styles.headerIcon}>☰</Text></Pressable></View></View>
       {tab === 'Início' && <ScrollView
         style={styles.page}
         contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadFeed}/>}
       >
-        <View style={styles.welcome}>
-          <Text style={styles.welcomeTitle}>Olá, {myProfile?.display_name || session.user.email?.split('@')[0] || 'membro'} 👋</Text>
-          <Text style={styles.welcomeSub}>O que está a acontecer na comunidade?</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.feedFilters}>{['Início','Explorar','Seguindo','Para você'].map((label,index) => <Pressable key={label} onPress={() => index === 0 ? setTab('Início') : setTab('Explorar')} style={[styles.feedFilter,index===0 && styles.feedFilterActive]}><Text style={[styles.feedFilterText,index===0 && styles.feedFilterTextActive]}>{label}</Text></Pressable>)}</ScrollView>
-        <Pressable style={styles.composer} onPress={() => setTab('Criar')}>
-          <View style={styles.composerAvatar}><Text style={styles.composerAvatarText}>K</Text></View>
-          <Text style={styles.composerText}>Em que estás a pensar KONECTA?</Text><Text style={styles.plus}>＋</Text>
-        </Pressable>
-        <View style={styles.createQuickActions}>
-          {[['▧','Foto'],['♫','Música'],['◉','Story'],['✦','Ideia']].map(([icon,label]) => <Pressable key={label} style={styles.quickAction} onPress={() => label === 'Story' ? setTab('Histórias') : setTab('Criar')}><Text style={styles.quickActionIcon}>{icon}</Text><Text style={styles.quickActionLabel}>{label}</Text></Pressable>)}
-          <Pressable style={styles.quickPublish} onPress={() => setTab('Criar')}><Text style={styles.quickPublishText}>Publicar</Text></Pressable>
-        </View>
-        <View style={styles.storyStripHeader}>
-          <Text style={styles.sectionTitle}>Stories</Text>
-          <Pressable onPress={() => setTab('Histórias')}><Text style={styles.refresh}>Ver todos</Text></Pressable>
-        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}>
           <Pressable style={styles.homeStoryCompact} onPress={() => setTab('Histórias')}>
             <View style={styles.homeStoryAvatarCreate}><Text style={styles.homeStoryPlus}>＋</Text></View>
-            <Text style={styles.homeStoryCompactName}>O teu story</Text>
+            <Text style={styles.homeStoryCompactName}>Criar Story</Text>
           </Pressable>
           {stories.slice(0,12).map(story => <Pressable key={story.id} style={styles.homeStoryCompact} onPress={() => openStory(story)}>
-            <View style={styles.homeStoryAvatarWrap}><Image source={{uri:story.photo_url}} style={styles.homeStoryAvatar}/></View>
+            <View style={styles.homeStoryAvatarWrap}>
+              <Image source={{uri:story.photo_url || story.author?.avatar_url}} style={styles.homeStoryAvatar}/>
+            </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>
           </Pressable>)}
         </ScrollView>
-        <View style={[styles.feedHeader,styles.homeFeedHeader]}>
-          <Text style={styles.sectionTitle}>Feed da comunidade</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.feedFilters}>
+          {['Início','Explorar','Seguindo','Para você'].map((label,index) => <Pressable key={label} onPress={() => index === 0 ? setTab('Início') : setTab('Explorar')} style={[styles.feedFilter,index===0 && styles.feedFilterActive]}><Text style={[styles.feedFilterText,index===0 && styles.feedFilterTextActive]}>{label}</Text></Pressable>)}
+        </ScrollView>
+        <Pressable style={styles.composer} onPress={() => setTab('Criar')}>
+          <View style={styles.composerAvatar}><Text style={styles.composerAvatarText}>K</Text></View>
+          <Text style={styles.composerText}>O que está a pensar?</Text>
+          <Text style={styles.plus}>▧</Text>
+        </Pressable>
+        <View style={styles.feedHeader}>
+          <Text style={styles.sectionTitle}>Feed</Text>
           <Pressable onPress={loadFeed}><Text style={styles.refresh}>Atualizar</Text></Pressable>
         </View>
         {loading && posts.length === 0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:30}}/> :
@@ -1157,17 +1150,21 @@ export default function App() {
             const profile = profiles[item.author_id] || {};
             return <View key={String(item.id)} style={styles.post}>
               <View style={styles.postHead}>
-                <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>
-                <View style={{flex:1}}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text></View>
+                {profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
+                <View style={{flex:1}}>
+                  <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'} <Text style={{color:'#1877F2'}}>●</Text></Text>
+                  <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · ◉</Text>
+                </View>
+                <Text style={styles.postMore}>•••</Text>
               </View>
               {item.body ? <Text style={styles.postBody}>{item.body}</Text> : null}
-              {item.image_url ? <Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="contain"/> : null}
+              {item.image_url ? <Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/> : null}
               {item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}
               <View style={styles.postActions}>
-                <Pressable onPress={() => togglePostLike(item.id)}><Text style={[styles.postActionText, postReactions[item.id]?.liked && styles.likedText]}>♥ {postReactions[item.id]?.count || 0} Gostos</Text></Pressable>
-                <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>Comentários</Text></Pressable>
+                <Pressable onPress={() => togglePostLike(item.id)}><Text style={[styles.postActionText, postReactions[item.id]?.liked && styles.likedText]}>{postReactions[item.id]?.liked ? '♥' : '♡'} Curtir · {postReactions[item.id]?.count || 0}</Text></Pressable>
+                <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>◯ Comentar</Text></Pressable>
+                <Pressable onPress={() => Alert.alert('Partilhar','A partilha desta publicação estará disponível em breve.')}><Text style={styles.postActionText}>↗ Partilhar</Text></Pressable>
               </View>
-
             </View>;
           })}
       </ScrollView>}
@@ -1398,7 +1395,7 @@ export default function App() {
       <NativeCallManager userId={session?.user?.id} />
       <View style={styles.bottom}>
         {[
-          ['⌂','Início','Início'],['⌕','Explorar','Explorar'],['＋','Criar','Criar'],['▶','Vídeos','Vídeos'],['♙','Perfil','Perfil']
+          ['⌂','Início','Início'],['⌕','Explorar','Explorar'],['＋','Criar','Criar'],['✉','Mensagens','Mensagens'],['♙','Perfil','Perfil']
         ].map(([icon,label,target]) => <Pressable key={target} onPress={() => setTab(target)} style={styles.navItem}>
           <Text style={[styles.navIcon,tab===target && styles.navActive]}>{icon}</Text>
           <Text style={[styles.navLabel,tab===target && styles.navActive]}>{label}</Text>
@@ -1421,6 +1418,40 @@ const styles = StyleSheet.create({
   morePage:{paddingBottom:30},moreIntro:{fontSize:13,color:'#778397',marginTop:-7,marginBottom:18,lineHeight:19},moreGroup:{backgroundColor:'#FFFFFF',borderRadius:17,paddingHorizontal:14,paddingTop:15,paddingBottom:5,marginBottom:14,borderWidth:1,borderColor:'#E9EEF5'},moreGroupTitle:{fontSize:12,fontWeight:'900',color:'#8793A6',letterSpacing:1,marginBottom:7},moreRow:{minHeight:56,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#F0F2F6',gap:12},moreIcon:{width:36,height:36,borderRadius:12,backgroundColor:'#EEF4FF',alignItems:'center',justifyContent:'center'},moreIconText:{fontSize:19,color:'#1265D8',fontWeight:'800'},moreLabel:{flex:1,fontSize:14,fontWeight:'700',color:'#263449'},moreArrow:{fontSize:25,color:'#A0AABA'},moreSignOut:{padding:15,alignItems:'center',marginTop:4},moreSignOutText:{fontSize:13,fontWeight:'800',color:'#B42318'},
   headerBrand:{flexDirection:'row',alignItems:'center',gap:9,flex:1},headerMark:{width:39,height:39,borderRadius:22,backgroundColor:'#0866E8',alignItems:'center',justifyContent:'center'},headerMarkText:{fontSize:26,fontWeight:'900',color:'#FFFFFF'},headerActions:{flexDirection:'row',alignItems:'center',gap:7},headerIconButton:{width:39,height:39,borderRadius:22,backgroundColor:'#F0F4FA',alignItems:'center',justifyContent:'center'},headerIcon:{fontSize:21,color:'#102A56',fontWeight:'700'},
   feedFilters:{gap:8,paddingVertical:10,paddingBottom:14},feedFilter:{paddingHorizontal:17,paddingVertical:9,borderRadius:22,backgroundColor:'#F0F3F8'},feedFilterActive:{backgroundColor:'#0866E8'},feedFilterText:{fontSize:12,fontWeight:'700',color:'#263B5D'},feedFilterTextActive:{color:'#FFFFFF'},
+  safe:{flex:1,backgroundColor:'#FFFFFF'},
+  topbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:'#E7EDF6'},
+  page:{flex:1,paddingHorizontal:14,paddingTop:10,backgroundColor:'#FFFFFF'},
+  homePageContent:{paddingBottom:24},
+  homeStories:{gap:12,paddingBottom:12},
+  homeStoryCompact:{width:62,alignItems:'center',gap:5},
+  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:'#0866E8',backgroundColor:'#FFFFFF'},
+  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:'#E8EEF8'},
+  homeStoryAvatarCreate:{width:58,height:58,borderRadius:29,backgroundColor:'#0866E8',borderWidth:1,borderColor:'#BBD3F7',alignItems:'center',justifyContent:'center'},
+  homeStoryPlus:{fontSize:30,color:'#FFFFFF',fontWeight:'400'},
+  homeStoryCompactName:{fontSize:10,color:'#142B50',fontWeight:'600',textAlign:'center'},
+  feedFilters:{gap:7,paddingVertical:9,paddingBottom:12},
+  feedFilter:{paddingHorizontal:15,paddingVertical:8,borderRadius:22,backgroundColor:'#EEF1F7'},
+  feedFilterActive:{backgroundColor:'#0866E8'},
+  feedFilterText:{fontSize:12,fontWeight:'700',color:'#263B5D'},
+  feedFilterTextActive:{color:'#FFFFFF'},
+  composer:{backgroundColor:'#F1F4FA',borderRadius:26,padding:10,flexDirection:'row',alignItems:'center',borderWidth:0,marginBottom:13,minHeight:52},
+  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:'#0866E8',alignItems:'center',justifyContent:'center',marginRight:9},
+  composerAvatarText:{fontSize:21,color:'#FFFFFF',fontWeight:'900'},
+  composerText:{color:'#66758B',flex:1,fontSize:14},
+  plus:{fontSize:22,color:'#0866E8',fontWeight:'700',paddingHorizontal:5},
+  post:{backgroundColor:'transparent',paddingVertical:15,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:'#E8EDF4'},
+  postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
+  avatar:{width:40,height:40,borderRadius:20,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},
+  feedImage:{width:'100%',aspectRatio:1.18,borderRadius:7,marginVertical:10,backgroundColor:'#EDF2F8'},
+  postActions:{flexDirection:'row',justifyContent:'space-between',gap:12,borderTopWidth:1,borderColor:'#E8EDF4',marginTop:12,paddingTop:11},
+  postActionText:{fontSize:12,fontWeight:'700',color:'#52627A'},
+  postMore:{fontSize:18,color:'#66758B',paddingHorizontal:4},
+  sectionTitle:{fontSize:19,fontWeight:'900',color:'#142B50',marginBottom:10,letterSpacing:-.4},
+  bottom:{height:68,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E6ECF5',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:6,elevation:12},
+  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
+  navIcon:{fontSize:22,color:'#66758B'},
+  navLabel:{fontSize:10,color:'#66758B',fontWeight:'700'},
+  navActive:{color:'#0866E8',fontWeight:'900'},
   videoGridRow:{justifyContent:'space-between',gap:10},videoTile:{width:'48.5%',marginBottom:16},videoTileMedia:{height:220,borderRadius:12,overflow:'hidden',backgroundColor:'#DCE8F8',justifyContent:'center',alignItems:'center'},videoTileImage:{width:'100%',height:'100%',position:'absolute'},videoTilePlaceholder:{width:'100%',height:'100%',backgroundColor:'#DCE8F8'},videoTilePlay:{width:48,height:48,borderRadius:24,backgroundColor:'rgba(0,35,85,0.72)',alignItems:'center',justifyContent:'center'},videoTilePlayText:{fontSize:20,color:'#FFFFFF',marginLeft:3},videoTileAuthor:{fontSize:12,fontWeight:'800',color:'#152B4D',marginTop:8},videoTileCaption:{fontSize:11,color:'#56657B',marginTop:3,lineHeight:15},selectedVideoView:{flex:1,gap:12},
   topbar:{height:66,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:'#E7EDF6'},topLogo:{fontSize:24,fontWeight:'900',color:'#0866E8',letterSpacing:-.7},page:{flex:1,paddingHorizontal:15,paddingTop:13,backgroundColor:'#FFFFFF'},bottom:{height:68,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E6ECF5',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:6,elevation:12},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},navIcon:{fontSize:23,color:'#66758B'},navLabel:{fontSize:10,color:'#66758B',fontWeight:'700'},navActive:{color:'#0866E8',fontWeight:'900'},post:{backgroundColor:'transparent',paddingVertical:16,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:'#E8EDF4'},feedImage:{width:'100%',aspectRatio:1.18,borderRadius:8,marginVertical:11,backgroundColor:'#EDF2F8'},composer:{backgroundColor:'#F7F9FC',borderRadius:28,padding:11,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E5EAF2',marginBottom:13,minHeight:54},homeShortcuts:{backgroundColor:'transparent',borderWidth:0,paddingHorizontal:0,paddingVertical:5},homeStoryAvatarWrap:{width:60,height:60,borderRadius:30,padding:3,borderWidth:2,borderColor:'#0866E8',backgroundColor:'#FFFFFF'},homeStoryAvatarCreate:{width:60,height:60,borderRadius:30,backgroundColor:'#EEF4FF',borderWidth:1,borderColor:'#BBD3F7',alignItems:'center',justifyContent:'center'},sectionTitle:{fontSize:20,fontWeight:'900',color:'#142B50',marginBottom:12,letterSpacing:-.45},action:{backgroundColor:'#0866E8',padding:14,borderRadius:24,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:'#EDF4FF'},actionTextSecondary:{color:'#0866E8'},input:{backgroundColor:'#F8FAFD',borderWidth:1,borderColor:'#E0E8F3',borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:'#17243B',marginBottom:12}
 });
