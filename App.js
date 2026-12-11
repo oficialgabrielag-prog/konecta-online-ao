@@ -213,15 +213,8 @@ export default function App() {
       const asset = result.assets[0];
       if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
       setAvatarSaving(true);
-      const form = new FormData();
-      form.append('file', { uri: asset.uri, name: asset.fileName || 'konecta-avatar.jpg', type: asset.mimeType || 'image/jpeg' });
-      form.append('upload_preset', 'konecta_imagens');
-      form.append('folder', 'konecta/avatars');
-      form.append('tags', 'konecta,avatar,user_' + session.user.id);
-      const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/image/upload', { method: 'POST', body: form });
-      const payload = await response.json();
-      if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || 'Falha ao enviar fotografia.');
-      const { error } = await supabase.from('profiles').update({ avatar_url: payload.secure_url }).eq('user_id', session.user.id);
+      const uploadedAvatar = await uploadToStorage({ ...asset, kind: 'image' }, 'avatars');
+      const { error } = await supabase.from('profiles').update({ avatar_url: uploadedAvatar.url }).eq('user_id', session.user.id);
       if (error) throw error;
       await loadMyProfile();
       Alert.alert('Perfil', 'Fotografia atualizada.');
