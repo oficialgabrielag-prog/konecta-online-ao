@@ -116,7 +116,7 @@ export default function App() {
   const [organizations, setOrganizations] = useState([]);
   const [organizationsLoading, setOrganizationsLoading] = useState(false);
   const [organizationName, setOrganizationName] = useState('');
-  const [organizationCategory, setOrganizationCategory] = useState('Empresa');
+  const [organizationCategory, setOrganizationCategory] = useState('business');
   const [organizationDescription, setOrganizationDescription] = useState('');
   const [organizationProvince, setOrganizationProvince] = useState('Cunene');
   const [organizationBusy, setOrganizationBusy] = useState(false);
@@ -521,7 +521,7 @@ export default function App() {
 
   const createEvent = async () => {
     const title = eventTitle.trim();
-    if (!title || !eventStartsAt.trim()) return Alert.alert('Novo evento', 'Indica o título e a data do evento.');
+    if (title.length < 2 || !eventStartsAt.trim()) return Alert.alert('Novo evento', 'Indica um título com pelo menos 2 caracteres e a data do evento.');
     const starts = new Date(eventStartsAt);
     if (Number.isNaN(starts.getTime()) || starts.getTime() < Date.now() - 60000) return Alert.alert('Novo evento', 'A data do evento é inválida ou já passou.');
     setEventBusy(true);
@@ -582,7 +582,7 @@ export default function App() {
 
   const createProject = async () => {
     const title = projectTitle.trim();
-    if (!title) return Alert.alert('Novo projeto', 'Indica o título do projeto.');
+    if (title.length < 2) return Alert.alert('Novo projeto', 'O título do projeto deve ter pelo menos 2 caracteres.');
     setProjectBusy(true);
     const slugBase = title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'projeto';
     const now = new Date().toISOString();
@@ -636,20 +636,20 @@ export default function App() {
 
   const createOrganization = async () => {
     const name = organizationName.trim();
-    if (!name) return Alert.alert('Nova organização', 'Indica o nome da organização.');
+    if (name.length < 2) return Alert.alert('Nova organização', 'O nome deve ter pelo menos 2 caracteres.');
     setOrganizationBusy(true);
     const slugBase = name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'organizacao';
     const now = new Date().toISOString();
     const { data, error } = await supabase.from('organizations').insert({
       owner_id: session.user.id, name, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      category: organizationCategory, description: organizationDescription.trim(),
+      category: ({empresa:'business',startup:'business',igreja:'church',igrejas:'church',partido:'political_party',movimento:'civic_movement',autor:'author',escritor:'author',associação:'association',associacao:'association',ong:'ngo',escola:'school',outro:'other'}[organizationCategory.trim().toLowerCase()] || organizationCategory.trim().toLowerCase()), description: organizationDescription.trim(),
       province: organizationProvince.trim() || 'Angola', municipality: '',
       verification_status: 'unverified', visibility: 'public', status: 'active',
       created_at: now, updated_at: now
     }).select().single();
     if (!error && data) {
       await supabase.from('organization_members').upsert({
-        organization_id: data.id, user_id: session.user.id, member_role: 'leader',
+        organization_id: data.id, user_id: session.user.id, member_role: 'owner',
         membership_status: 'active', joined_at: now
       }, { onConflict: 'organization_id,user_id' });
       setOrganizationName(''); setOrganizationDescription('');
@@ -1101,7 +1101,7 @@ export default function App() {
       {tab === 'Organizações' && <View style={styles.page}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Organizações</Text><Pressable onPress={loadOrganizations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.input} value={organizationName} onChangeText={setOrganizationName} placeholder="Nome da organização" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={organizationCategory} onChangeText={setOrganizationCategory} placeholder="Categoria (empresa, startup, associação…)" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationCategory} onChangeText={setOrganizationCategory} placeholder="Categoria: business, ngo, school, author, association…" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={organizationDescription} onChangeText={setOrganizationDescription} placeholder="Descrição e missão" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={organizationProvince} onChangeText={setOrganizationProvince} placeholder="Província" placeholderTextColor={COLORS.muted}/>
         <Action title={organizationBusy ? 'A criar…' : '＋ Registar organização'} onPress={createOrganization} disabled={organizationBusy}/>
