@@ -1012,19 +1012,35 @@ export default function App() {
     } catch (error) { Alert.alert('Galeria', error?.message || 'Não foi possível abrir a galeria.'); }
   };
 
-  const uploadToCloudinary = async (asset, target = 'post') => {
+  const uploadToStorage = async (asset, target = 'posts') => {
     const isVideo = asset.kind === 'video';
-    const form = new FormData();
-    form.append('file', { uri: asset.uri, name: asset.fileName || (isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: asset.mimeType || (isVideo ? 'video/mp4' : 'image/jpeg') });
-    form.append('upload_preset', isVideo ? 'konecta_videos' : 'konecta_imagens');
-    form.append('folder', target === 'chat' ? 'konecta/chat' : target === 'story' ? 'konecta/stories' : (isVideo ? 'konecta/videos' : 'konecta/posts'));
-    form.append('tags', 'konecta,' + target + ',' + (isVideo ? 'video' : 'image') + ',user_' + session.user.id);
+    const mimeType = asset.mimeType || (isVideo ? 'video/mp4' : 'image/jpeg');
     setUploadProgress(5);
-    const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/' + (isVideo ? 'video' : 'image') + '/upload', { method: 'POST', body: form });
-    const payload = await response.json();
-    if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || 'Falha no envio para Cloudinary.');
-    setUploadProgress(100);
-    return payload.secure_url;
+    try {
+      const localFile = await fetch(asset.uri);
+      const fileBlob = await localFile.blob();
+      const response = await fetch('https://konecta-r2-media.oficialgabrielag.workers.dev/?kind=' + encodeURIComponent(target), {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': mimeType },
+        body: fileBlob
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.publicUrl) throw new Error(payload?.error || 'Falha no envio para Cloudflare R2.');
+      setUploadProgress(100);
+      return { url: payload.publicUrl, storageProvider: 'r2', storageKey: payload.storageKey || payload.objectKey };
+    } catch (r2Error) {
+      // Cloudinary permanece como fallback para manter a publicação disponível.
+      const form = new FormData();
+      form.append('file', { uri: asset.uri, name: asset.fileName || (isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
+      form.append('upload_preset', isVideo ? 'konecta_videos' : 'konecta_imagens');
+      form.append('folder', 'konecta/' + target);
+      form.append('tags', 'konecta,' + target + ',' + (isVideo ? 'video' : 'image') + ',user_' + session.user.id);
+      const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/' + (isVideo ? 'video' : 'image') + '/upload', { method: 'POST', body: form });
+      const payload = await response.json();
+      if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || r2Error?.message || 'Falha no envio para Cloudflare R2 e Cloudinary.');
+      setUploadProgress(100);
+      return { url: payload.secure_url, storageProvider: 'cloudinary', storageKey: payload.public_id || null };
+    }
   };
 
   const publishPost = async () => {
@@ -1034,7 +1050,8 @@ export default function App() {
     setPublishing(true); setUploadProgress(0);
     let postId = null;
     try {
-      const mediaUrl = pickedMedia ? await uploadToCloudinary(pickedMedia) : null;
+      const uploadedMedia = pickedMedia ? await uploadToStorage(pickedMedia, pickedMedia.kind === 'video' ? 'videos' : 'posts') : null;
+      const mediaUrl = uploadedMedia?.url || null;
       const isVideo = pickedMedia?.kind === 'video';
       postId = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
         const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16);
@@ -1057,13 +1074,13 @@ export default function App() {
           file_size_bytes: pickedMedia?.fileSize || null,
           duration_ms: pickedMedia?.duration ? Math.round(pickedMedia.duration * 1000) : null,
           width: pickedMedia?.width || null, height: pickedMedia?.height || null,
-          status: 'review', storage_provider: 'cloudinary'
+          status: 'review', storage_provider: uploadedMedia?.storageProvider || 'cloudinary', storage_key: uploadedMedia?.storageKey || null
         });
         if (videoError) throw videoError;
       } else if (mediaUrl) {
         const { error: mediaError } = await supabase.from('post_media').insert({
           post_id: postId, media_url: mediaUrl, media_type: 'image', position: 0, created_at: now,
-          storage_provider: 'cloudinary'
+          storage_provider: uploadedMedia?.storageProvider || 'cloudinary', storage_key: uploadedMedia?.storageKey || null
         });
         if (mediaError) throw mediaError;
       }
