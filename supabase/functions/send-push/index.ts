@@ -64,12 +64,51 @@ serve(async (req) => {
     });
 
     const sendResults = await Promise.allSettled(devices.map(async (device) => {
+      if (device.platform === "android" || device.platform === "ios") {
+        const expoToken = String(device.device_token ?? "").trim();
+        if (!/^Expo(nent)?PushToken\\[[^\\]]+\\]$/.test(expoToken)) {
+          return { id: device.id, status: "invalid_expo_token", platform: device.platform };
+        }
+        const expoResponse = await fetch("https://exp.host/--/api/v2/push/send", {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Accept-Encoding": "gzip, deflate",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            to: expoToken,
+            title,
+            body: body || "",
+            sound: "default",
+            priority: "high",
+            channelId: "default",
+            icon: officialLogo,
+            data: {
+              id: notification_id || target_id || null,
+              url: url || (isIncomingCall ? "/messages" : "/notifications"),
+              notification_type: notification_type || "push",
+              target_id: target_id || null,
+            },
+          }),
+        });
+        const expoPayload = await expoResponse.json().catch(() => ({}));
+        const ticket = Array.isArray(expoPayload?.data) ? expoPayload.data[0] : expoPayload?.data;
+        if (!expoResponse.ok || ticket?.status === "error") {
+          if (ticket?.details?.error === "DeviceNotRegistered") {
+            await supabaseClient.from("push_devices").delete().eq("id", device.id);
+          }
+          throw new Error(ticket?.message || expoPayload?.errors?.[0]?.message || "Falha no serviço Expo Push.");
+        }
+        return { id: device.id, status: "sent", platform: device.platform };
+      }
+
       let subscription;
       try { subscription = typeof device.device_token === "string" ? JSON.parse(device.device_token) : device.device_token; }
-      catch { return { id: device.id, status: "invalid_json" }; }
+      catch { return { id: device.id, status: "invalid_json", platform: device.platform }; }
       try {
         await webpush.sendNotification(subscription, payload);
-        return { id: device.id, status: "sent" };
+        return { id: device.id, status: "sent", platform: device.platform };
       } catch (err) {
         if (err?.statusCode === 410 || err?.statusCode === 404) await supabaseClient.from("push_devices").delete().eq("id", device.id);
         throw err;
