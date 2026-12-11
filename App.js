@@ -324,6 +324,7 @@ export default function App() {
   };
 
   useEffect(() => { if (session && tab === 'Explorar') loadPeople(''); }, [session, tab]);
+  useEffect(() => { if (session && tab === 'Perfil') loadProfileOverview(); }, [session, tab]);
 
   const loadConversations = async () => {
     if (!session?.user?.id) return;
@@ -1278,6 +1279,25 @@ export default function App() {
             </View>;
           })}
       </ScrollView>}
+      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={loading} onRefresh={loadFeed}/>} contentContainerStyle={{paddingBottom:24}}>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={loadFeed}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
+          posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
+          posts.map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
+            <View style={styles.postHead}>
+              {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+              <View style={{flex:1}}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
+            </View>
+            {item.body?<Text style={styles.postBody}>{item.body}</Text>:null}
+            {item.image_url?<Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/>:null}
+            {item.video_url?<NativeVideoPlayer uri={item.video_url}/>:null}
+            <View style={styles.postActions}>
+              <Pressable onPress={()=>togglePostLike(item.id)}><Text style={[styles.postActionText,postReactions[item.id]?.liked&&styles.likedText]}>{postReactions[item.id]?.liked?'♥':'♡'} Curtir · {postReactions[item.id]?.count||0}</Text></Pressable>
+              <Pressable onPress={()=>loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
+              <Pressable onPress={()=>Alert.alert('Partilhar','A partilha desta publicação estará disponível em breve.')}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
+            </View>
+          </View>;})}
+      </ScrollView>}
       {tab === 'Comentários' && <View style={styles.page}>
         <View style={styles.feedHeader}>
           <Pressable onPress={() => { setTab('Início'); setExpandedPostId(null); }}><Text style={styles.refresh}>‹ Voltar ao feed</Text></Pressable>
@@ -1570,7 +1590,7 @@ export default function App() {
       <NativeCallManager userId={session?.user?.id} />
       <View style={styles.bottom}>
         {[
-          ['home-outline','Início','Início'],['newspaper-outline','Feed','Início'],['layers-outline','Vídeos','Vídeos'],['add','Criar','Criar'],['compass-outline','Explorar','Explorar'],['person-outline','Perfil','Perfil']
+          ['home-outline','Início','Início'],['newspaper-outline','Feed','Feed'],['layers-outline','Vídeos','Vídeos'],['add','Criar','Criar'],['compass-outline','Explorar','Explorar'],['person-outline','Perfil','Perfil']
         ].map(([icon,label,target]) => <Pressable key={label} onPress={() => setTab(target)} style={styles.navItem}>
           <Text style={[styles.navIconGlyph,tab===target&&styles.navIconGlyphActive]}>{icon==='home-outline'?'⌂':icon==='newspaper-outline'?'▤':icon==='layers-outline'?'▱':icon==='add'?'＋':icon==='compass-outline'?'◎':'♙'}</Text>
           {icon==='add' ? <View style={styles.navCreateCircle}><Text style={styles.navCreatePlus}>＋</Text></View> : null}
