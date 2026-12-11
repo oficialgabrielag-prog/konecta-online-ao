@@ -49,6 +49,7 @@ export default function App() {
   const [profileNameDraft, setProfileNameDraft] = useState('');
   const [profileUsernameDraft, setProfileUsernameDraft] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
+  const [avatarSaving, setAvatarSaving] = useState(false);
   const [conversations, setConversations] = useState([]);
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -142,6 +143,31 @@ export default function App() {
       : await supabase.from('follows').insert({ follower_id: session.user.id, following_id: targetId });
     if (result.error && result.error.code !== '23505') return Alert.alert('Seguir', result.error.message);
     setFollowingIds(current => already ? current.filter(id => id !== targetId) : [...current, targetId]);
+  };
+
+  const changeAvatar = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1,1], quality: 0.85 });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
+      setAvatarSaving(true);
+      const form = new FormData();
+      form.append('file', { uri: asset.uri, name: asset.fileName || 'konecta-avatar.jpg', type: asset.mimeType || 'image/jpeg' });
+      form.append('upload_preset', 'konecta_imagens');
+      form.append('folder', 'konecta/avatars');
+      form.append('tags', 'konecta,avatar,user_' + session.user.id);
+      const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/image/upload', { method: 'POST', body: form });
+      const payload = await response.json();
+      if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || 'Falha ao enviar fotografia.');
+      const { error } = await supabase.from('profiles').update({ avatar_url: payload.secure_url }).eq('user_id', session.user.id);
+      if (error) throw error;
+      await loadMyProfile();
+      Alert.alert('Perfil', 'Fotografia atualizada.');
+    } catch (error) { Alert.alert('Fotografia de perfil', error?.message || 'Não foi possível atualizar.'); }
+    finally { setAvatarSaving(false); }
   };
 
   const saveProfile = async () => {
@@ -746,7 +772,7 @@ export default function App() {
           {booksLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList data={books} keyExtractor={b => b.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há livros disponíveis.</Text>} renderItem={({item}) => <Pressable style={styles.bookCard} onPress={() => openBook(item)}><Text style={styles.bookTitle}>{item.title}</Text>{item.subtitle ? <Text style={styles.bookSubtitle}>{item.subtitle}</Text> : null}<Text style={styles.bookSynopsis} numberOfLines={3}>{item.synopsis || 'Sem sinopse disponível.'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.author?.display_name || item.author?.username || 'Autor KONECTA'}</Text><Text style={styles.refresh}>{item.book_chapters?.length || 0} capítulos ›</Text></View></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil' && <View style={styles.page}><Text style={styles.sectionTitle}>O meu perfil</Text><View style={styles.profileCard}><View style={styles.avatarLarge}><Text style={styles.avatarLargeText}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View><Text style={styles.author}>{myProfile?.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{myProfile?.username ? '@' + myProfile.username : session.user.email}</Text><Text style={styles.date}>{session.user.email}</Text><TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/><TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/><Action title={profileSaving ? 'A guardar…' : 'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/><Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable></View><Action title="Terminar sessão" secondary onPress={() => supabase.auth.signOut()}/></View>}
+      {tab === 'Perfil' && <View style={styles.page}><Text style={styles.sectionTitle}>O meu perfil</Text><View style={styles.profileCard}>{myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.avatarLarge}/> : <View style={styles.avatarLarge}><Text style={styles.avatarLargeText}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}<Pressable onPress={changeAvatar} disabled={avatarSaving}><Text style={styles.refresh}>{avatarSaving ? 'A atualizar fotografia…' : 'Alterar fotografia'}</Text></Pressable><Text style={styles.author}>{myProfile?.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{myProfile?.username ? '@' + myProfile.username : session.user.email}</Text><Text style={styles.date}>{session.user.email}</Text><TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/><TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/><Action title={profileSaving ? 'A guardar…' : 'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/><Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable></View><Action title="Terminar sessão" secondary onPress={() => supabase.auth.signOut()}/></View>}
       <View style={styles.bottom}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.navScroll}>{['Início','Explorar','Criar','Mensagens','Stories','Vídeos','Livros','Grupos','IA','Avisos','Perfil'].map((name, i) => <Pressable key={name} onPress={() => setTab(name === 'Avisos' ? 'Notificações' : name === 'Livros' ? 'Biblioteca' : name === 'IA' ? 'KONECTA AI' : name === 'Grupos' ? 'Comunidades' : name)} style={styles.navItem}><Text style={[styles.navIcon, (tab === name || (name === 'Grupos' && tab === 'Comunidades') || (name === 'Avisos' && tab === 'Notificações') || (name === 'Livros' && tab === 'Biblioteca') || (name === 'IA' && tab === 'KONECTA AI')) && styles.navActive]}>{['⌂','⌕','＋','✉','◉','▶','▤','◎','✦','♧','◉'][i]}</Text><Text style={[styles.navLabel, ((tab === name) || (name === 'Grupos' && tab === 'Comunidades') || (name === 'Avisos' && tab === 'Notificações') || (name === 'Livros' && tab === 'Biblioteca') || (name === 'IA' && tab === 'KONECTA AI')) && styles.navActive]}>{name}</Text></Pressable>)}</ScrollView></View>
     </SafeAreaView>
   );
