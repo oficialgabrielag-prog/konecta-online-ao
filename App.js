@@ -1063,9 +1063,9 @@ export default function App() {
       });
       if (error) throw error;
       if (mediaUrl && isVideo) {
-        const thumbnailUrl = mediaUrl
-          .replace('/video/upload/', '/video/upload/so_0/')
-          .replace(/\.(mp4|mov|webm|m4v|mkv)(\?.*)?$/i, '.jpg');
+        const thumbnailUrl = uploadedMedia?.storageProvider === 'cloudinary'
+          ? mediaUrl.replace('/video/upload/', '/video/upload/so_0/').replace(/\.(mp4|mov|webm|m4v|mkv)(\?.*)?$/i, '.jpg')
+          : null;
         const { error: videoError } = await supabase.from('videos').insert({
           post_id: postId, author_id: session.user.id, video_url: mediaUrl,
           thumbnail_url: thumbnailUrl,
