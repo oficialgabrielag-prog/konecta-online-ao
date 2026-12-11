@@ -10,7 +10,7 @@ A branch `expo-snack` contém a implementação móvel. A versão web na branch 
 - Metadados de media em `posts` e `post_media`; publicações enviadas para revisão e fila de moderação.
 - Pesquisa de membros, seguir/deixar de seguir.
 - Perfil editável, incluindo upload de fotografia para Cloudinary.
-- Mensagens diretas de texto e anexos de imagem/vídeo, com Supabase Realtime.
+- Mensagens diretas de texto e anexos de imagem/vídeo enviados para Cloudinary, com Supabase Realtime.
 - Caixa de notificações pessoais e comunicados administrativos.
 - Biblioteca de livros e leitura de capítulos.
 - Feed de vídeos consultado através de `posts.video_url`.
@@ -24,7 +24,7 @@ A branch `expo-snack` contém a implementação móvel. A versão web na branch 
 - Notificações push nativas Android/iOS e registo/gestão dos tokens dos dispositivos.
 - Chamadas de voz/vídeo LiveKit com permissões e development build.
 - Eventos, projetos, organizações, pesquisa global e restantes áreas sociais.
-- Mensagens com áudio, documentos, localização e chamadas.
+- Mensagens com áudio, documentos, localização e chamadas; os anexos atuais limitam-se a imagens e vídeos.
 - KONECTA AI com streaming visual, anexos, imagens e gestão completa dos agentes.
 - Biblioteca: publicação/edição de livros, downloads e avaliações.
 - Perfis públicos completos, definições, bloqueios, denúncias e privacidade.
@@ -37,7 +37,7 @@ A branch `expo-snack` contém a implementação móvel. A versão web na branch 
 - A branch não altera tabelas, políticas RLS, chaves ou serviços de produção.
 - Publicações nativas são criadas em estado `review` e encaminhadas para `content_moderation_queue`. A aprovação é necessária para a visibilidade pública.
 - A aplicação ainda não reproduz integralmente o fluxo de moderação/finalização da versão web. A fila e o estado de revisão são salvaguardas parciais, não equivalência completa.
-- A branch não está pronta para publicação nas lojas enquanto os itens pendentes não forem concluídos e validados.
+- Esta branch não está pronta para publicação nas lojas enquanto os itens pendentes não forem concluídos e validados.
 
 ## Expo Snack
 
