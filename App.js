@@ -1664,8 +1664,8 @@ export default function App() {
             </View>
             {selectedVideo.caption ? <Text style={styles.videoDetailCaption}>{selectedVideo.caption}</Text> : null}
           </View>
-        </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.videoFilters}>
+        </ScrollView> : null}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.videoFilters}
             {['Início','Explorar','Videos','Seguindo','Para você'].map(label=><Pressable key={label} onPress={()=>{
               setVideoFilter(label);
               if(label==='Início') setTab('Início');
