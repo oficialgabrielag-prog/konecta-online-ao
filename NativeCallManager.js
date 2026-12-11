@@ -48,7 +48,14 @@ export default function NativeCallManager({ userId }) {
 
   const callApi = useCallback(async (payload) => {
     const { data, error: invokeError } = await supabase.functions.invoke('konecta-calls', { body: payload });
-    if (invokeError) throw new Error(invokeError.message || 'Não foi possível contactar o serviço de chamadas.');
+    if (invokeError) {
+      let message = invokeError.message || 'Não foi possível contactar o serviço de chamadas.';
+      try {
+        const responseBody = await invokeError.context?.json?.();
+        if (responseBody?.error) message = responseBody.error;
+      } catch {}
+      throw new Error(message);
+    }
     if (data?.error) throw new Error(data.error);
     return data || {};
   }, []);
@@ -212,11 +219,16 @@ export default function NativeCallManager({ userId }) {
       void loadIncoming();
       const current = activeRef.current;
       if (current?.call?.id) {
-        supabase.from('konecta_calls').select('status, started_at').eq('id', current.call.id).maybeSingle()
-          .then(({ data }) => {
+        supabase.from('konecta_calls').select('status, started_at, ringing_expires_at').eq('id', current.call.id).maybeSingle()
+          .then(async ({ data }) => {
             if (!data) return;
             if (data.started_at) setStartedAt(data.started_at);
-            if (TERMINAL.includes(data.status)) void finishLocalCall();
+            if (TERMINAL.includes(data.status)) { void finishLocalCall(); return; }
+            if (current.direction === 'outgoing' && data.status === 'ringing' && data.ringing_expires_at && new Date(data.ringing_expires_at).getTime() <= Date.now()) {
+              try { await callApi({ action: 'expire', callId: current.call.id }); } catch {}
+              Alert.alert('Chamada não atendida', 'A chamada expirou porque não foi atendida a tempo.');
+              void finishLocalCall();
+            }
           });
       }
     }, 4000);
