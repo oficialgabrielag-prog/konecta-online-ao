@@ -26,7 +26,7 @@ The native app requests notification permission and registers an Expo push token
 
 ## Automated validation
 
-The GitHub Actions workflow `.github/workflows/native-android-validation.yml` runs on pushes and pull requests to `expo-snack`. It installs the native package.json dependencies independently of the web application's Bun lockfile, runs Expo Doctor, and exports the Android JavaScript bundle. A passing export validates bundling only; it is not an APK, device test, or store-ready release.
+The GitHub Actions workflow `.github/workflows/native-android-validation.yml` runs on pushes and pull requests to `expo-snack`. It installs the native package.json dependencies with npm independently of the web application's Bun lockfile (which describes the web workspace), runs Expo Doctor, and exports the Android JavaScript bundle. A passing export validates bundling only; it is not an APK, device test, or store-ready release.
 
 ## Release validation still required
 
