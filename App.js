@@ -181,6 +181,10 @@ export default function App() {
   const [messageMedia, setMessageMedia] = useState(null);
   const [messageSending, setMessageSending] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [conversationMenuOpen, setConversationMenuOpen] = useState(false);
+  const [callHistory, setCallHistory] = useState([]);
+  const [callHistoryLoading, setCallHistoryLoading] = useState(false);
+  const [callHistoryFilter, setCallHistoryFilter] = useState('Todas');
   const [postReactions, setPostReactions] = useState({});
   const [expandedPostId, setExpandedPostId] = useState(null);
   const [postComments, setPostComments] = useState([]);
@@ -491,6 +495,58 @@ export default function App() {
   useEffect(() => {
     if (session && tab === 'Mensagens') loadConversations();
   }, [session, tab]);
+
+  const loadCallHistory = async () => {
+    if (!session?.user?.id) return;
+    setCallHistoryLoading(true);
+    try {
+      const userId = session.user.id;
+      const { data: memberships, error: memberError } = await supabase
+        .from('konecta_call_participants').select('call_id').eq('user_id', userId);
+      if (memberError) throw memberError;
+      const callIds = [...new Set((memberships || []).map(row => row.call_id).filter(Boolean))];
+      let query = supabase.from('konecta_calls')
+        .select('id, caller_id, call_type, status, created_at, started_at, ended_at')
+        .order('created_at', { ascending: false }).limit(100);
+      if (callIds.length) query = query.or('caller_id.eq.' + userId + ',id.in.(' + callIds.join(',') + ')');
+      else query = query.eq('caller_id', userId);
+      const { data, error } = await query;
+      if (error) throw error;
+      const rows = data || [];
+      const peerIds = [...new Set(rows.map(row => row.caller_id).filter(id => id && id !== userId))];
+      const { data: peers, error: peersError } = peerIds.length
+        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', peerIds)
+        : { data: [], error: null };
+      if (peersError) throw peersError;
+      const peerMap = {};
+      (peers || []).forEach(profile => { peerMap[profile.user_id] = profile; });
+      const participantIds = [...new Set(rows.map(row => row.id))];
+      const { data: participants } = participantIds.length
+        ? await supabase.from('konecta_call_participants').select('call_id, user_id').in('call_id', participantIds)
+        : { data: [] };
+      const participantMap = {};
+      (participants || []).forEach(item => {
+        if (!participantMap[item.call_id]) participantMap[item.call_id] = [];
+        participantMap[item.call_id].push(item.user_id);
+      });
+      setCallHistory(rows.map(row => {
+        const peerId = row.caller_id === userId
+          ? (participantMap[row.id] || []).find(id => id !== userId)
+          : row.caller_id;
+        return { ...row, peerId, peer: peerMap[peerId] || {} };
+      }));
+    } catch (error) {
+      Alert.alert('Histórico de chamadas', error?.message || 'Não foi possível carregar o histórico.');
+      setCallHistory([]);
+    } finally {
+      setCallHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (session && tab === 'Histórico de chamadas') loadCallHistory();
+  }, [session, tab]);
+
 
   const loadMusicLibrary = async () => {
     setMusicLoading(true);
@@ -1431,26 +1487,72 @@ export default function App() {
       </View>}
       {tab === 'Mensagens' && <View style={styles.page}>
         {activeConversation ? <>
-          <View style={styles.feedHeader}><Pressable onPress={() => setActiveConversation(null)}><Text style={styles.refresh}>‹ Conversas</Text></Pressable><Text style={styles.sectionTitle}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Conversa'}</Text><View style={styles.callHeaderActions}><Pressable onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Text style={styles.callHeaderIcon}>☎</Text></Pressable><Pressable onPress={() => DeviceEventEmitter.emit('konecta:start-video-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Text style={styles.callHeaderIcon}>▣</Text></Pressable></View></View>
+          <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:12,borderBottomWidth:1,borderBottomColor:'#EEF0F4'}}>
+            <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><Text style={styles.chatHeaderGlyph}>‹</Text></Pressable>
+            <View style={styles.chatAvatar}>{activeConversation.person?.avatar_url ? <Image source={{uri:activeConversation.person.avatar_url}} style={styles.chatAvatarImage}/> : <Text style={styles.chatAvatarInitial}>{(activeConversation.person?.display_name || activeConversation.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
+            <View style={{flex:1}}><Text style={styles.chatName}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Membro KONECTA'}</Text><Text style={styles.chatHandle}>@{activeConversation.person?.username || 'konecta'}</Text></View>
+            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Text style={styles.chatHeaderGlyph}>☎</Text></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-video-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Text style={styles.chatHeaderGlyph}>▣</Text></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => setConversationMenuOpen(value => !value)}><Text style={styles.chatHeaderGlyph}>⋮</Text></Pressable>
+          </View>
+          {conversationMenuOpen ? <View style={styles.chatMenu}>
+            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Text style={styles.chatMenuText}>◷  Histórico de chamadas</Text></Pressable>
+            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Perfil', 'Abre o perfil deste membro através da secção Explorar.'); }}><Text style={styles.chatMenuText}>♙  Ver perfil</Text></Pressable>
+            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><Text style={[styles.chatMenuText,{color:'#D94343'}]}>⌫  Limpar conversa</Text></Pressable>
+          </View> : null}
+          <View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>
           {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:'#fff'}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>{item.attachment_url && item.message_type === 'image' ? <Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/> : null}{item.attachment_url && item.message_type === 'video' ? <Pressable onPress={() => Linking.openURL(item.attachment_url).catch(() => Alert.alert('Anexo','Não foi possível abrir o vídeo.'))}><Text style={styles.refresh}>▶ Abrir vídeo</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:'#D8E1F0'}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
-          <View style={styles.messageComposer}>{messageMedia ? <Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Anexo selecionado · Remover ×</Text></Pressable> : null}<View style={styles.messageTools}><Pressable onPress={() => chooseMessageMedia('image')}><Text style={styles.refresh}>＋ Foto</Text></Pressable><Pressable onPress={() => chooseMessageMedia('video')}><Text style={styles.refresh}>＋ Vídeo</Text></Pressable></View><TextInput style={[styles.input,styles.messageInput]} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem…" placeholderTextColor={COLORS.muted}/><Pressable style={styles.sendButton} disabled={messageSending} onPress={sendNativeMessage}><Text style={styles.sendButtonText}>{messageSending ? '…' : 'Enviar'}</Text></Pressable></View>
+          <View style={styles.chatComposer}>
+            {messageMedia ? <Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Anexo seleccionado · Remover ×</Text></Pressable> : null}
+            <View style={styles.chatInputBox}>
+              <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>▧</Text></Pressable>
+              <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor="#888888"/>
+              <Pressable onPress={() => Alert.alert('Áudio', 'A gravação de áudio ainda não está ligada nesta versão.')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>♩</Text></Pressable>
+            </View>
+            <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending} onPress={sendNativeMessage}><Text style={styles.chatSendGlyph}>➤</Text></Pressable>
+          </View>
         </> : <>
-          <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:16,marginTop:14,marginBottom:8}}>
-            <Pressable style={{width:48,height:48,borderRadius:24,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'}} onPress={() => setConversationSearch('')} accessibilityLabel="Limpar pesquisa de conversas"><Text style={{fontSize:23,color:'#555555'}}>⌕</Text></Pressable>
-            <Pressable style={{width:48,height:48,borderRadius:24,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'}} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Text style={{fontSize:22,color:'#555555'}}>▷</Text></Pressable>
-            <Pressable style={{width:48,height:48,borderRadius:24,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'}} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={{fontSize:22,color:'#555555'}}>♧</Text></Pressable>
-            <Pressable style={{width:48,height:48,borderRadius:24,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'}} onPress={() => { setActiveConversation(null); loadConversations(); }} accessibilityLabel="Mensagens"><Text style={{fontSize:22,color:'#555555'}}>☷</Text></Pressable>
-            <Pressable style={{marginLeft:'auto',width:48,height:48,borderRadius:24,backgroundColor:'#FFF0B8',alignItems:'center',justifyContent:'center'}} onPress={() => setTab('KONECTA AI')} accessibilityLabel="KONECTA AI"><Text style={{fontSize:24,color:'#E8A317'}}>★</Text></Pressable>
+          <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:0,marginTop:0,marginBottom:8}}>
+            <Pressable style={styles.chatCircle} onPress={() => setConversationSearch('')} accessibilityLabel="Limpar pesquisa"><Text style={styles.chatHeaderGlyph}>⌕</Text></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Text style={styles.chatHeaderGlyph}>▷</Text></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={styles.chatHeaderGlyph}>♧</Text></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => { setActiveConversation(null); loadConversations(); }} accessibilityLabel="Mensagens"><Text style={styles.chatHeaderGlyph}>☷</Text></Pressable>
+            <Pressable style={[styles.chatCircle,{marginLeft:'auto',backgroundColor:'#FFF0B8'}]} onPress={() => setTab('KONECTA AI')} accessibilityLabel="KONECTA AI"><Text style={[styles.chatHeaderGlyph,{color:'#E8A317'}]}>★</Text></Pressable>
           </View>
           <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Mensagens</Text><Pressable onPress={loadConversations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-          <TextInput style={{marginHorizontal:16,marginTop:10,marginBottom:8,backgroundColor:'#F2F2F2',borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:'#17243B'}} value={conversationSearch.trim() === '' ? '' : conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor="#888888"/>
-          <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
+          <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:'#F2F2F2',borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:'#17243B'}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor="#888888"/>
+          <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
             <View style={{width:52,height:52,borderRadius:26,backgroundColor:'#1877F2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:'#FFFFFF'}}>K</Text><Text style={{fontSize:11,color:'#FFD54F',marginTop:-5}}>★</Text></View>
-            <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:'#17243B'}}>KONECTA AI <Text style={{fontSize:11,color:'#1877F2'}}>AI</Text></Text><Text style={{fontSize:13,color:'#777777',marginTop:3}}>Pergunta-me qualquer coisa</Text></View>
-            <Text style={{fontSize:12,color:'#888888'}}>Abrir</Text>
+            <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:'#17243B'}}>KONECTA AI <Text style={{fontSize:11,color:'#1877F2'}}>AI</Text></Text><Text style={{fontSize:13,color:'#777777',marginTop:3}}>Pergunta-me qualquer coisa</Text></View><Text style={{fontSize:12,color:'#888888'}}>Abrir</Text>
           </Pressable>
           <FlatList data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={[styles.personRow,{paddingVertical:15,borderBottomWidth:1,borderBottomColor:'#F0F0F0'}]}><View style={{width:54,height:54,borderRadius:27,backgroundColor:'#E7F0FF',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:54,height:54,borderRadius:27}}/> : <Text style={{fontSize:20,fontWeight:'800',color:'#1877F2'}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'700',color:'#17243B'}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text><Text style={{fontSize:13,color:'#777777',marginTop:3}} numberOfLines={1}>{item.lastText}</Text></View><Text style={{fontSize:11,color:'#888888'}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
         </>}
+      </View>}
+      {tab === 'Histórico de chamadas' && <View style={styles.page}>
+        <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}}><Text style={styles.refresh}>‹ Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><Text style={styles.refresh}>↻</Text></Pressable></View>
+        <TextInput style={{backgroundColor:'#F0F2F5',borderRadius:24,paddingHorizontal:17,paddingVertical:12,color:'#17243B',marginBottom:14}} placeholder="Pesquisar chamada" placeholderTextColor="#888" onChangeText={setConversationSearch} value={conversationSearch}/>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:14}}>
+          {['Todas','Perdidas','Recebidas','Feitas'].map(filter => <Pressable key={filter} onPress={() => setCallHistoryFilter(filter)} style={[styles.chatFilter,callHistoryFilter===filter&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,callHistoryFilter===filter&&{color:'#FFFFFF'}]}>{filter}</Text></Pressable>)}
+        </ScrollView>
+        {callHistoryLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList data={callHistory.filter(call => {
+          const missed = ['missed','rejected'].includes(call.status);
+          const incoming = call.caller_id !== session?.user?.id;
+          const matchesFilter = callHistoryFilter==='Todas' || (callHistoryFilter==='Perdidas'&&missed) || (callHistoryFilter==='Recebidas'&&incoming&&!missed) || (callHistoryFilter==='Feitas'&&!incoming);
+          const name = call.peer?.display_name || call.peer?.username || '';
+          return matchesFilter && name.toLowerCase().includes(conversationSearch.toLowerCase());
+        })} keyExtractor={item => item.id} ListEmptyComponent={<Text style={styles.empty}>Ainda não existem chamadas neste histórico.</Text>} renderItem={({item}) => {
+          const missed=['missed','rejected'].includes(item.status);
+          const incoming=item.caller_id!==session?.user?.id;
+          const peer=item.peer || {};
+          const label=peer.display_name || peer.username || 'Membro KONECTA';
+          const type=item.call_type==='video'?'video':'voice';
+          const when=item.created_at ? new Date(item.created_at).toLocaleString() : '';
+          return <View style={styles.callHistoryRow}>
+            <View style={styles.chatAvatar}>{peer.avatar_url?<Image source={{uri:peer.avatar_url}} style={styles.chatAvatarImage}/>:<Text style={styles.chatAvatarInitial}>{label.slice(0,1).toUpperCase()}</Text>}</View>
+            <View style={{flex:1}}><Text style={[styles.chatName,missed&&{color:'#E53935'}]}>{label}</Text><Text style={styles.chatHandle}>{type==='video'?'Videochamada':'Chamada de voz'} · {missed?'Perdida':incoming?'Recebida':'Feita'} · {when}</Text></View>
+            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit(type==='video'?'konecta:start-video-call':'konecta:start-voice-call',{targetUserId:item.peerId,targetUser:peer})}><Text style={styles.chatHeaderGlyph}>{type==='video'?'▣':'☎'}</Text></Pressable>
+          </View>;
+        }}/>}
       </View>}
       {tab === 'Eventos' && <View style={styles.page}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Eventos da comunidade</Text><Pressable onPress={loadEvents}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
@@ -1738,6 +1840,29 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'},
+  chatHeaderGlyph:{fontSize:21,color:'#555555',fontWeight:'700'},
+  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:'#E7F0FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  chatAvatarImage:{width:46,height:46,borderRadius:23},
+  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:'#1877F2'},
+  chatName:{fontSize:15,fontWeight:'800',color:'#17243B'},
+  chatHandle:{fontSize:12,color:'#777777',marginTop:3},
+  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E8E8E8',borderRadius:14,padding:7},
+  chatMenuItem:{paddingVertical:13,paddingHorizontal:12},
+  chatMenuText:{fontSize:13,fontWeight:'700',color:'#333333'},
+  chatToday:{alignSelf:'center',backgroundColor:'#EDEDED',paddingHorizontal:14,paddingVertical:5,borderRadius:14,marginVertical:12},
+  chatTodayText:{color:'#666666',fontSize:12,fontWeight:'700'},
+  chatComposer:{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:10},
+  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#E5E7EB',borderRadius:28,paddingHorizontal:9,paddingVertical:4,backgroundColor:'#FFFFFF'},
+  chatTool:{width:32,height:38,alignItems:'center',justifyContent:'center'},
+  chatToolGlyph:{fontSize:22,color:'#666666'},
+  chatTextInput:{flex:1,fontSize:15,paddingVertical:9,color:'#17243B'},
+  chatSendButton:{width:46,height:46,borderRadius:23,backgroundColor:'#1877F2',alignItems:'center',justifyContent:'center'},
+  chatSendGlyph:{fontSize:20,color:'#FFFFFF',fontWeight:'900'},
+  chatFilter:{backgroundColor:'#EDEDED',paddingHorizontal:15,paddingVertical:9,borderRadius:20},
+  chatFilterActive:{backgroundColor:'#1877F2'},
+  chatFilterText:{fontSize:12,fontWeight:'700',color:'#333333'},
+  callHistoryRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:14,borderBottomWidth:1,borderBottomColor:'#EEF0F4'},
   safe:{flex:1,backgroundColor:COLORS.bg}, aiAttachmentBar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,paddingVertical:7,backgroundColor:'#F0F4FC',borderRadius:8,marginBottom:8},attachButton:{width:42,height:42,borderRadius:21,backgroundColor:'#E9EEF7',alignItems:'center',justifyContent:'center'},attachButtonText:{fontSize:26,fontWeight:'700',color:COLORS.navy}, musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line},musicCover:{width:54,height:54,borderRadius:8,backgroundColor:'#E9EEF7'},musicCoverPlaceholder:{width:54,height:54,borderRadius:8,backgroundColor:'#E9EEF7',alignItems:'center',justifyContent:'center'},musicDuration:{fontSize:11,color:COLORS.muted,marginTop:3},categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:'#F0F3F8',marginRight:8},categoryChipActive:{backgroundColor:'#1877F2'},categoryChipText:{fontSize:12,fontWeight:'700',color:COLORS.muted},categoryChipTextActive:{color:'#FFFFFF'}, callHeaderActions:{flexDirection:'row',alignItems:'center',gap:12},callHeaderIcon:{fontSize:20,color:COLORS.navy,fontWeight:'900'}, center:{flex:1,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:COLORS.bg}, muted:{color:COLORS.muted,marginTop:8},
   authScreen:{flex:1,backgroundColor:'#FFFFFF'},authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:'#EEF0F4',gap:12},authBrandMark:{width:43,height:43,borderRadius:22,backgroundColor:'#1877F2',alignItems:'center',justifyContent:'center'},authBrandMarkText:{fontSize:27,fontWeight:'900',color:'#FFFFFF'},authBrandTitle:{fontSize:22,fontWeight:'900',color:'#1877F2',letterSpacing:-.5},authBrandSub:{fontSize:11,color:'#737D8C',marginTop:2},backButton:{padding:9},backButtonText:{fontSize:13,color:'#7A8493',fontWeight:'600'},authContent:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:500,alignSelf:'center',paddingHorizontal:24,paddingVertical:34},authIntro:{marginBottom:26},authEyebrow:{fontSize:13,fontWeight:'700',color:'#1877F2',marginBottom:8},authTitle:{fontSize:30,fontWeight:'800',color:'#17243B',letterSpacing:-.5},authDescription:{fontSize:15,color:'#737D8C',lineHeight:22,marginTop:8},authForm:{backgroundColor:'#FFFFFF'},fieldLabel:{fontSize:13,fontWeight:'700',color:'#17243B',marginBottom:7,marginTop:8},authInput:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDE2EA',borderRadius:10,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:'#17243B',marginBottom:12},sectionTitle:{fontSize:19,fontWeight:'900',color:'#17243B',marginBottom:13,letterSpacing:-.35},input:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DCE4EF',borderRadius:11,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:'#17243B',marginBottom:12},action:{backgroundColor:'#1877F2',padding:16,borderRadius:10,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:'#E9EEF7'},actionText:{color:'#fff',fontWeight:'800',fontSize:15},actionTextSecondary:{color:'#1877F2'},switchText:{textAlign:'center',color:'#1877F2',fontWeight:'700',marginTop:22},footer:{textAlign:'center',color:'#8793A6',marginTop:'auto',marginBottom:18,fontSize:12},
   topbar:{height:58,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:10,borderBottomWidth:1,borderBottomColor:'#E8EDF5'},topLogo:{fontSize:22,fontWeight:'900',color:'#1877F2',letterSpacing:-.6},topTag:{fontSize:9,color:'#8491A5',letterSpacing:2,flex:1,fontWeight:'800'},logout:{color:'#1877F2',fontWeight:'800',fontSize:12,paddingHorizontal:9,paddingVertical:8},
