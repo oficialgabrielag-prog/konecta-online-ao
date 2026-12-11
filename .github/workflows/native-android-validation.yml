@@ -1,0 +1,38 @@
+name: Native Android validation
+
+on:
+  push:
+    branches:
+      - expo-snack
+  pull_request:
+    branches:
+      - expo-snack
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Expo Android bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies from lockfile
+        run: bun install --frozen-lockfile
+
+      - name: Check Expo project health
+        run: bunx expo-doctor
+
+      - name: Export Android JavaScript bundle
+        run: bunx expo export --platform android --output-dir dist
