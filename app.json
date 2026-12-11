@@ -42,7 +42,9 @@
       [
         "@livekit/react-native-expo-plugin",
         {
-          "audioType": "communication"
+          "android": {
+            "audioType": "communication"
+          }
         }
       ],
       [
