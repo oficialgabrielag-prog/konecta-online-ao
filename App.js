@@ -692,13 +692,7 @@ export default function App() {
         });
         if (mediaError) throw mediaError;
       }
-      const { error: queueError } = await supabase.from('content_moderation_queue').insert({
-        content_id: postId, content_type: 'post', submitted_by: session.user.id,
-        status: 'pending', source: 'auto', priority: 2,
-        content_excerpt: body ? body.slice(0, 500) : null,
-        media_urls: mediaUrl ? [mediaUrl] : [], created_at: now
-      });
-      if (queueError) console.warn('Fila de moderação:', queueError.message);
+      // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
       setDraft(''); setPickedMedia(null); setTab('Início');
       await loadFeed();
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
