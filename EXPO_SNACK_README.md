@@ -41,4 +41,4 @@ A branch `expo-snack` contém a implementação móvel. A versão web na branch 
 
 ## Expo Snack
 
-A importação GitHub pode estar temporariamente desativada no Snack. `expo-image-picker` é necessário para selecionar imagens e vídeos. LiveKit e push nativo exigem development build; Expo Go/Snack não substitui essa configuração.
+O projeto está alinhado com Expo SDK 58, React Native 0.88 e inclui `expo-image-picker` e `expo-video` para seleção e reprodução de media. A importação GitHub pode estar temporariamente desativada no Snack. LiveKit e push nativo exigem development build; Expo Go/Snack não substitui essa configuração.
