@@ -21,6 +21,13 @@
           "photosPermission": "A KONECTA precisa de acesso às tuas fotografias para publicares imagens e vídeos.",
           "cameraPermission": "A KONECTA usa a câmara quando escolheres capturar conteúdo."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#E5B94B"
+        }
       ]
     ]
   }
