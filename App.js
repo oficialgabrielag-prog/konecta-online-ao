@@ -10,6 +10,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import NativeCallManager from './NativeCallManager';
+import { NativeSettingsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen } from './NativeExtraScreens';
 
 
 Notifications.setNotificationHandler({
@@ -1376,13 +1377,17 @@ export default function App() {
         </>}
       </View>}
       {tab === 'Perfil' && <View style={styles.page}><Text style={styles.sectionTitle}>O meu perfil</Text><View style={styles.profileCard}>{myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.avatarLarge}/> : <View style={styles.avatarLarge}><Text style={styles.avatarLargeText}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}<Pressable onPress={changeAvatar} disabled={avatarSaving}><Text style={styles.refresh}>{avatarSaving ? 'A atualizar fotografia…' : 'Alterar fotografia'}</Text></Pressable><Text style={styles.author}>{myProfile?.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{myProfile?.username ? '@' + myProfile.username : session.user.email}</Text><Text style={styles.date}>{session.user.email}</Text><TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/><TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/><Action title={profileSaving ? 'A guardar…' : 'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/><Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable></View><Action title="Terminar sessão" secondary onPress={() => supabase.auth.signOut()}/></View>}
+      {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
+      {tab === 'Verificação' && <NativeVerificationScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
+      {tab === 'Destaques' && <NativeHighlightsScreen supabase={supabase} onBack={() => setTab('Mais')} />}
+      {tab === 'Ajuda e suporte' && <NativeSupportScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Mais' && <ScrollView style={styles.page} contentContainerStyle={styles.morePage}>
         <Text style={styles.sectionTitle}>Explora a KONECTA</Text>
         <Text style={styles.moreIntro}>Todas as ferramentas e espaços da comunidade num só lugar.</Text>
         {[
           {title:'Comunidade',items:[['▣','Eventos','Eventos'],['◇','Projetos','Projetos'],['▤','Organizações','Organizações'],['◎','Comunidades','Comunidades']]},
           {title:'Conteúdos',items:[['▶','Vídeos','Vídeos'],['♫','Música','Música'],['▤','Biblioteca de livros','Biblioteca'],['◉','Stories','Histórias']]},
-          {title:'Comunicação e conta',items:[['✦','KONECTA AI','KONECTA AI'],['♧','Notificações','Notificações'],['◉','O meu perfil','Perfil'],...(isAdmin ? [['⚙','Painel de administração','Admin']] : [])]}
+          {title:'Comunicação e conta',items:[['✦','KONECTA AI','KONECTA AI'],['♧','Notificações','Notificações'],['◉','O meu perfil','Perfil'],['✧','Destaques','Destaques'],['✓','Verificação','Verificação'],['⚙','Definições','Definições'],['?','Ajuda e suporte','Ajuda e suporte'],...(isAdmin ? [['⚙','Painel de administração','Admin']] : [])]}
         ].map(group => <View key={group.title} style={styles.moreGroup}>
           <Text style={styles.moreGroupTitle}>{group.title}</Text>
           {group.items.map(([icon,label,target]) => <Pressable key={target} style={styles.moreRow} onPress={() => setTab(target)}>
