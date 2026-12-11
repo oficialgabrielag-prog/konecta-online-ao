@@ -99,6 +99,27 @@ export default function App() {
   const [storyMedia, setStoryMedia] = useState(null);
   const [storyBusy, setStoryBusy] = useState(false);
   const [selectedStory, setSelectedStory] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventTitle, setEventTitle] = useState('');
+  const [eventDescription, setEventDescription] = useState('');
+  const [eventStartsAt, setEventStartsAt] = useState(new Date(Date.now() + 3600000).toISOString().slice(0,16));
+  const [eventVenue, setEventVenue] = useState('');
+  const [eventBusy, setEventBusy] = useState(false);
+  const [projects, setProjects] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectTitle, setProjectTitle] = useState('');
+  const [projectDescription, setProjectDescription] = useState('');
+  const [projectCategory, setProjectCategory] = useState('Geral');
+  const [projectApplicationMessage, setProjectApplicationMessage] = useState('');
+  const [projectBusy, setProjectBusy] = useState(false);
+  const [organizations, setOrganizations] = useState([]);
+  const [organizationsLoading, setOrganizationsLoading] = useState(false);
+  const [organizationName, setOrganizationName] = useState('');
+  const [organizationCategory, setOrganizationCategory] = useState('Empresa');
+  const [organizationDescription, setOrganizationDescription] = useState('');
+  const [organizationProvince, setOrganizationProvince] = useState('Cunene');
+  const [organizationBusy, setOrganizationBusy] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({data}) => { setSession(data.session); setBooting(false); });
@@ -471,6 +492,185 @@ export default function App() {
 
   useEffect(() => { if (session) loadAdminAccess(); else setIsAdmin(false); }, [session]);
   useEffect(() => { if (session && isAdmin && tab === 'Admin') loadModerationInbox(); }, [session, isAdmin, tab]);
+
+  const loadEvents = async () => {
+    setEventsLoading(true);
+    const { data, error } = await supabase.from('events')
+      .select('*, event_attendees(event_id,user_id,response)')
+      .order('starts_at', { ascending: true }).limit(100);
+    if (error) {
+      Alert.alert('Eventos', error.message);
+      setEvents([]);
+    } else {
+      const rows = data || [];
+      const ids = [...new Set(rows.map(e => e.organizer_id).filter(Boolean))];
+      const { data: profs } = ids.length
+        ? await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id', ids)
+        : { data: [] };
+      const map = {};
+      (profs || []).forEach(p => { map[p.user_id] = p; });
+      setEvents(rows.map(e => ({
+        ...e,
+        participant_count: (e.event_attendees || []).filter(a => a.response === 'going').length,
+        my_response: (e.event_attendees || []).find(a => a.user_id === session?.user?.id)?.response || null,
+        organizer: map[e.organizer_id] || {}
+      })));
+    }
+    setEventsLoading(false);
+  };
+
+  const createEvent = async () => {
+    const title = eventTitle.trim();
+    if (!title || !eventStartsAt.trim()) return Alert.alert('Novo evento', 'Indica o título e a data do evento.');
+    const starts = new Date(eventStartsAt);
+    if (Number.isNaN(starts.getTime()) || starts.getTime() < Date.now() - 60000) return Alert.alert('Novo evento', 'A data do evento é inválida ou já passou.');
+    setEventBusy(true);
+    const now = new Date().toISOString();
+    const { data, error } = await supabase.from('events').insert({
+      organizer_id: session.user.id, title, description: eventDescription.trim(),
+      starts_at: starts.toISOString(), ends_at: starts.toISOString(),
+      venue: eventVenue.trim() || 'Angola', format: 'presencial', event_type: 'event',
+      category: 'Comunidade', capacity: 100, visibility: 'public', status: 'scheduled',
+      created_at: now, updated_at: now
+    }).select().single();
+    if (!error && data) {
+      await supabase.from('event_attendees').upsert({
+        event_id: data.id, user_id: session.user.id, response: 'going', responded_at: now
+      }, { onConflict: 'event_id,user_id' });
+      setEventTitle(''); setEventDescription(''); setEventVenue('');
+      await loadEvents();
+      Alert.alert('Evento criado', 'O evento foi registado na KONECTA.');
+    } else Alert.alert('Eventos', error?.message || 'Não foi possível criar o evento.');
+    setEventBusy(false);
+  };
+
+  const respondToEvent = async (event, response = 'going') => {
+    const currentCount = Number(event.participant_count || 0);
+    if (response === 'going' && event.capacity && currentCount >= event.capacity && event.my_response !== 'going') {
+      return Alert.alert('Eventos', 'Este evento já atingiu a capacidade.');
+    }
+    const { error } = await supabase.from('event_attendees').upsert({
+      event_id: event.id, user_id: session.user.id, response, responded_at: new Date().toISOString()
+    }, { onConflict: 'event_id,user_id' });
+    if (error) Alert.alert('Eventos', error.message);
+    else await loadEvents();
+  };
+
+  const loadProjects = async () => {
+    setProjectsLoading(true);
+    const { data, error } = await supabase.from('projects')
+      .select('id,title,slug,description,summary,category,status,visibility,cover_url,owner_id,created_at,project_members(user_id,status),project_tasks(id)')
+      .order('created_at', { ascending: false }).limit(80);
+    if (error) {
+      Alert.alert('Projetos', error.message);
+      setProjects([]);
+    } else {
+      const rows = data || [];
+      const ids = [...new Set(rows.map(p => p.owner_id).filter(Boolean))];
+      const { data: profs } = ids.length
+        ? await supabase.from('profiles').select('user_id,display_name,username').in('user_id', ids)
+        : { data: [] };
+      const map = {};
+      (profs || []).forEach(p => { map[p.user_id] = p; });
+      setProjects(rows.map(p => ({
+        ...p, members_count: p.project_members?.length || 0,
+        tasks_count: p.project_tasks?.length || 0, owner: map[p.owner_id] || {}
+      })));
+    }
+    setProjectsLoading(false);
+  };
+
+  const createProject = async () => {
+    const title = projectTitle.trim();
+    if (!title) return Alert.alert('Novo projeto', 'Indica o título do projeto.');
+    setProjectBusy(true);
+    const slugBase = title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'projeto';
+    const now = new Date().toISOString();
+    const { data, error } = await supabase.from('projects').insert({
+      owner_id: session.user.id, title, slug: slugBase + '-' + Date.now().toString().slice(-4),
+      description: projectDescription.trim(), category: projectCategory, visibility: 'public',
+      status: 'active', created_at: now, updated_at: now
+    }).select().single();
+    if (!error && data) {
+      await supabase.from('project_members').upsert({
+        project_id: data.id, user_id: session.user.id, member_role: 'owner', status: 'active', joined_at: now
+      }, { onConflict: 'project_id,user_id' });
+      setProjectTitle(''); setProjectDescription('');
+      await loadProjects();
+      Alert.alert('Projeto criado', 'O projeto já está disponível na KONECTA.');
+    } else Alert.alert('Projetos', error?.message || 'Não foi possível criar o projeto.');
+    setProjectBusy(false);
+  };
+
+  const applyToProject = async (projectId) => {
+    const message = projectApplicationMessage.trim();
+    if (message.length < 8) return Alert.alert('Candidatura', 'Escreve uma breve apresentação com pelo menos 8 caracteres.');
+    setProjectBusy(true);
+    const { error } = await supabase.from('project_applications').insert({
+      project_id: projectId, applicant_id: session.user.id, message, skills: [],
+      status: 'pending', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    });
+    setProjectBusy(false);
+    if (error) Alert.alert('Candidatura', error.code === '23505' ? 'Já existe uma candidatura tua para este projeto.' : error.message);
+    else { setProjectApplicationMessage(''); Alert.alert('Candidatura enviada', 'O responsável pelo projeto poderá analisar a tua candidatura.'); }
+  };
+
+  const loadOrganizations = async () => {
+    setOrganizationsLoading(true);
+    const { data, error } = await supabase.from('organizations')
+      .select('id,name,slug,category,description,province,municipality,logo_url,cover_url,owner_id,verification_status,organization_followers(user_id),organization_members(user_id,membership_status)')
+      .order('created_at', { ascending: false }).limit(80);
+    if (error) {
+      Alert.alert('Organizações', error.message);
+      setOrganizations([]);
+    } else {
+      setOrganizations((data || []).map(o => ({
+        ...o,
+        followers_count: o.organization_followers?.length || 0,
+        members_count: o.organization_members?.length || 0,
+        followed: (o.organization_followers || []).some(f => f.user_id === session?.user?.id)
+      })));
+    }
+    setOrganizationsLoading(false);
+  };
+
+  const createOrganization = async () => {
+    const name = organizationName.trim();
+    if (!name) return Alert.alert('Nova organização', 'Indica o nome da organização.');
+    setOrganizationBusy(true);
+    const slugBase = name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'organizacao';
+    const now = new Date().toISOString();
+    const { data, error } = await supabase.from('organizations').insert({
+      owner_id: session.user.id, name, slug: slugBase + '-' + Date.now().toString().slice(-4),
+      category: organizationCategory, description: organizationDescription.trim(),
+      province: organizationProvince.trim() || 'Angola', municipality: '',
+      verification_status: 'unverified', visibility: 'public', status: 'active',
+      created_at: now, updated_at: now
+    }).select().single();
+    if (!error && data) {
+      await supabase.from('organization_members').upsert({
+        organization_id: data.id, user_id: session.user.id, member_role: 'leader',
+        membership_status: 'active', joined_at: now
+      }, { onConflict: 'organization_id,user_id' });
+      setOrganizationName(''); setOrganizationDescription('');
+      await loadOrganizations();
+      Alert.alert('Organização criada', 'A organização já está registada na KONECTA.');
+    } else Alert.alert('Organizações', error?.message || 'Não foi possível criar a organização.');
+    setOrganizationBusy(false);
+  };
+
+  const toggleOrganizationFollow = async (organization) => {
+    const existing = organization.followed;
+    const result = existing
+      ? await supabase.from('organization_followers').delete().match({ organization_id: organization.id, user_id: session.user.id })
+      : await supabase.from('organization_followers').insert({ organization_id: organization.id, user_id: session.user.id });
+    if (result.error && result.error.code !== '23505') Alert.alert('Organizações', result.error.message);
+    else await loadOrganizations();
+  };
+
+  useEffect(() => { if (session && tab === 'Eventos') loadEvents(); }, [session, tab]);
+  useEffect(() => { if (session && tab === 'Projetos') loadProjects(); }, [session, tab]);
+  useEffect(() => { if (session && tab === 'Organizações') loadOrganizations(); }, [session, tab]);
 
   const loadCommunities = async () => {
     setCommunitiesLoading(true);
@@ -862,6 +1062,59 @@ export default function App() {
           <FlatList data={conversations} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas. Entra em Explorar e toca em Mensagem num membro.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={styles.personRow}><View style={styles.avatar}><Text style={styles.avatarText}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={styles.author}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text><Text style={styles.date} numberOfLines={1}>{item.lastText}</Text></View><Text style={styles.date}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
         </>}
       </View>}
+      {tab === 'Eventos' && <View style={styles.page}>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Eventos da comunidade</Text><Pressable onPress={loadEvents}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <TextInput style={styles.input} value={eventTitle} onChangeText={setEventTitle} placeholder="Título do evento" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={eventDescription} onChangeText={setEventDescription} placeholder="Descrição" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={eventStartsAt} onChangeText={setEventStartsAt} placeholder="Data/hora (AAAA-MM-DDTHH:mm)" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={eventVenue} onChangeText={setEventVenue} placeholder="Local do evento" placeholderTextColor={COLORS.muted}/>
+        <Action title={eventBusy ? 'A criar…' : '＋ Criar evento'} onPress={createEvent} disabled={eventBusy}/>
+        {eventsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
+          {events.map(event => <View key={event.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+            <Text style={styles.author}>{event.title}</Text>
+            <Text style={styles.date}>{event.starts_at ? new Date(event.starts_at).toLocaleString() : 'Data por definir'} · {event.venue || 'Angola'}</Text>
+            <Text style={styles.postBody}>{event.description || 'Evento da comunidade KONECTA.'}</Text>
+            <Text style={styles.date}>{event.participant_count || 0}{event.capacity ? ' / '+event.capacity : ''} participantes · {event.organizer?.display_name || 'Organizador KONECTA'}</Text>
+            <Action title={event.my_response === 'going' ? 'Confirmado ✓' : 'Participar'} secondary onPress={() => respondToEvent(event,'going')} disabled={event.my_response === 'going' || event.status === 'cancelled'}/>
+          </View>)}
+          {!events.length ? <Text style={styles.empty}>Ainda não existem eventos publicados.</Text> : null}
+        </ScrollView>}
+      </View>}
+      {tab === 'Projetos' && <View style={styles.page}>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Projetos</Text><Pressable onPress={loadProjects}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <TextInput style={styles.input} value={projectTitle} onChangeText={setProjectTitle} placeholder="Nome do projeto" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={projectDescription} onChangeText={setProjectDescription} placeholder="Objetivo e descrição" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={projectCategory} onChangeText={setProjectCategory} placeholder="Categoria" placeholderTextColor={COLORS.muted}/>
+        <Action title={projectBusy ? 'A criar…' : '＋ Criar projeto'} onPress={createProject} disabled={projectBusy}/>
+        <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
+        {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
+          {projects.map(project => <View key={project.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+            <Text style={styles.author}>{project.title}</Text>
+            <Text style={styles.date}>{project.category || 'Geral'} · {project.members_count || 0} membros · {project.tasks_count || 0} tarefas</Text>
+            <Text style={styles.postBody}>{project.description || project.summary || 'Projeto da comunidade KONECTA.'}</Text>
+            <Text style={styles.date}>Liderado por {project.owner?.display_name || 'Membro KONECTA'}</Text>
+            {project.owner_id !== session.user.id ? <Action title="Enviar candidatura" secondary onPress={() => applyToProject(project.id)} disabled={projectBusy}/> : <Text style={styles.date}>És o responsável por este projeto.</Text>}
+          </View>)}
+          {!projects.length ? <Text style={styles.empty}>Ainda não existem projetos publicados.</Text> : null}
+        </ScrollView>}
+      </View>}
+      {tab === 'Organizações' && <View style={styles.page}>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Organizações</Text><Pressable onPress={loadOrganizations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <TextInput style={styles.input} value={organizationName} onChangeText={setOrganizationName} placeholder="Nome da organização" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationCategory} onChangeText={setOrganizationCategory} placeholder="Categoria (empresa, startup, associação…)" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationDescription} onChangeText={setOrganizationDescription} placeholder="Descrição e missão" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationProvince} onChangeText={setOrganizationProvince} placeholder="Província" placeholderTextColor={COLORS.muted}/>
+        <Action title={organizationBusy ? 'A criar…' : '＋ Registar organização'} onPress={createOrganization} disabled={organizationBusy}/>
+        {organizationsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
+          {organizations.map(org => <View key={org.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+            <Text style={styles.author}>{org.name}</Text>
+            <Text style={styles.date}>{org.category || 'Organização'} · {org.province || 'Angola'} · {org.followers_count || 0} seguidores</Text>
+            <Text style={styles.postBody}>{org.description || 'Organização registada na KONECTA.'}</Text>
+            <Action title={org.followed ? 'A seguir ✓' : 'Seguir organização'} secondary onPress={() => toggleOrganizationFollow(org)}/>
+          </View>)}
+          {!organizations.length ? <Text style={styles.empty}>Ainda não existem organizações registadas.</Text> : null}
+        </ScrollView>}
+      </View>}
       {tab === 'Admin' && isAdmin && <View style={styles.page}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Administração · Moderação</Text><Pressable onPress={loadModerationInbox}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.input} value={moderationReason} onChangeText={setModerationReason} placeholder="Motivo da rejeição (mínimo 3 caracteres)" placeholderTextColor={COLORS.muted}/>
@@ -917,7 +1170,7 @@ export default function App() {
       </View>}
       {tab === 'Perfil' && <View style={styles.page}><Text style={styles.sectionTitle}>O meu perfil</Text><View style={styles.profileCard}>{myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.avatarLarge}/> : <View style={styles.avatarLarge}><Text style={styles.avatarLargeText}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}<Pressable onPress={changeAvatar} disabled={avatarSaving}><Text style={styles.refresh}>{avatarSaving ? 'A atualizar fotografia…' : 'Alterar fotografia'}</Text></Pressable><Text style={styles.author}>{myProfile?.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{myProfile?.username ? '@' + myProfile.username : session.user.email}</Text><Text style={styles.date}>{session.user.email}</Text><TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/><TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/><Action title={profileSaving ? 'A guardar…' : 'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/><Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable></View><Action title="Terminar sessão" secondary onPress={() => supabase.auth.signOut()}/></View>}
       <NativeCallManager userId={session?.user?.id} />
-      <View style={styles.bottom}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.navScroll}>{['Início','Explorar','Criar','Mensagens','Stories','Vídeos','Livros','Grupos','IA','Avisos','Perfil',...(isAdmin ? ['Admin'] : [])].map((name, i) => <Pressable key={name} onPress={() => setTab(name === 'Avisos' ? 'Notificações' : name === 'Livros' ? 'Biblioteca' : name === 'IA' ? 'KONECTA AI' : name === 'Grupos' ? 'Comunidades' : name)} style={styles.navItem}><Text style={[styles.navIcon, (tab === name || (name === 'Grupos' && tab === 'Comunidades') || (name === 'Avisos' && tab === 'Notificações') || (name === 'Livros' && tab === 'Biblioteca') || (name === 'IA' && tab === 'KONECTA AI')) && styles.navActive]}>{['⌂','⌕','＋','✉','◉','▶','▤','◎','✦','♧','◉','⚙'][i]}</Text><Text style={[styles.navLabel, ((tab === name) || (name === 'Grupos' && tab === 'Comunidades') || (name === 'Avisos' && tab === 'Notificações') || (name === 'Livros' && tab === 'Biblioteca') || (name === 'IA' && tab === 'KONECTA AI')) && styles.navActive]}>{name}</Text></Pressable>)}</ScrollView></View>
+      <View style={styles.bottom}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.navScroll}>{['Início','Explorar','Criar','Mensagens','Eventos','Projetos','Organizações','Stories','Vídeos','Livros','Grupos','IA','Avisos','Perfil',...(isAdmin ? ['Admin'] : [])].map((name, i) => <Pressable key={name} onPress={() => setTab(name === 'Avisos' ? 'Notificações' : name === 'Livros' ? 'Biblioteca' : name === 'IA' ? 'KONECTA AI' : name === 'Grupos' ? 'Comunidades' : name)} style={styles.navItem}><Text style={[styles.navIcon, (tab === name || (name === 'Grupos' && tab === 'Comunidades') || (name === 'Avisos' && tab === 'Notificações') || (name === 'Livros' && tab === 'Biblioteca') || (name === 'IA' && tab === 'KONECTA AI')) && styles.navActive]}>{['⌂','⌕','＋','✉','▣','◇','▤','◉','▶','▤','◎','✦','♧','◉','⚙'][i]}</Text><Text style={[styles.navLabel, ((tab === name) || (name === 'Grupos' && tab === 'Comunidades') || (name === 'Avisos' && tab === 'Notificações') || (name === 'Livros' && tab === 'Biblioteca') || (name === 'IA' && tab === 'KONECTA AI')) && styles.navActive]}>{name}</Text></Pressable>)}</ScrollView></View>
     </SafeAreaView>
   );
 }
