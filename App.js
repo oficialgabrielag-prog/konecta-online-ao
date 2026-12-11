@@ -10,6 +10,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import NativeCallManager from './NativeCallManager';
+import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { NativeSettingsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen } from './NativeExtraScreens';
 
 
@@ -80,6 +81,9 @@ export default function App() {
   const [musicSearch, setMusicSearch] = useState('');
   const [musicCategories, setMusicCategories] = useState([]);
   const [selectedMusicCategory, setSelectedMusicCategory] = useState('all');
+  const [activeMusicTrack, setActiveMusicTrack] = useState(null);
+  const musicPlayer = useAudioPlayer(null, { updateInterval: 500 });
+  const musicStatus = useAudioPlayerStatus(musicPlayer);
   const [books, setBooks] = useState([]);
   const [booksLoading, setBooksLoading] = useState(false);
   const [bookSearch, setBookSearch] = useState('');
@@ -128,6 +132,8 @@ export default function App() {
   const [organizationDescription, setOrganizationDescription] = useState('');
   const [organizationProvince, setOrganizationProvince] = useState('Cunene');
   const [organizationBusy, setOrganizationBusy] = useState(false);
+
+  useEffect(() => { setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {}); }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({data}) => { setSession(data.session); setBooting(false); });
@@ -390,9 +396,11 @@ export default function App() {
   const openMusicTrack = async (track) => {
     if (!track?.audio_url) return Alert.alert('Música', 'Este ficheiro ainda não tem um endereço de reprodução.');
     try {
-      await Linking.openURL(track.audio_url);
+      setActiveMusicTrack(track);
+      musicPlayer.replace({ uri: track.audio_url, name: [track.title, track.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
+      musicPlayer.play();
     } catch (error) {
-      Alert.alert('Música', error?.message || 'Não foi possível abrir esta faixa.');
+      Alert.alert('Música', error?.message || 'Não foi possível reproduzir esta faixa.');
     }
   };
 
@@ -1356,6 +1364,20 @@ export default function App() {
           <Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip, selectedMusicCategory === 'all' && styles.categoryChipActive]}><Text style={[styles.categoryChipText, selectedMusicCategory === 'all' && styles.categoryChipTextActive]}>Todas</Text></Pressable>
           {musicCategories.map(category => <Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip, selectedMusicCategory === category.id && styles.categoryChipActive]}><Text style={[styles.categoryChipText, selectedMusicCategory === category.id && styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}
         </ScrollView>
+        {activeMusicTrack ? <View style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line,marginBottom:8}}>
+          <Text style={{fontSize:10,fontWeight:'900',color:COLORS.navy,letterSpacing:1}}>A TOCAR AGORA</Text>
+          <Text style={{fontSize:15,fontWeight:'900',color:COLORS.ink,marginTop:4}} numberOfLines={1}>{activeMusicTrack.title}</Text>
+          <Text style={styles.date} numberOfLines={1}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text>
+          <View style={{flexDirection:'row',alignItems:'center',gap:14,marginTop:10}}>
+            <Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={{backgroundColor:COLORS.navy,paddingHorizontal:18,paddingVertical:10,borderRadius:20}}>
+              <Text style={{color:'#fff',fontWeight:'900'}}>{musicStatus.playing ? 'Ⅱ Pausar' : '▶ Reproduzir'}</Text>
+            </Pressable>
+            <Text style={styles.date}>{Math.floor(musicStatus.currentTime/60)}:{String(Math.floor(musicStatus.currentTime%60)).padStart(2,'0')} / {Math.floor(musicStatus.duration/60)}:{String(Math.floor(musicStatus.duration%60)).padStart(2,'0')}</Text>
+          </View>
+          <View style={{height:4,backgroundColor:'#E6ECF5',borderRadius:4,marginTop:10,overflow:'hidden'}}>
+            <View style={{height:4,width:(musicStatus.duration>0?Math.min(100,musicStatus.currentTime/musicStatus.duration*100):0)+'%',backgroundColor:COLORS.navy}}/>
+          </View>
+        </View> : null}
         {musicLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList
           data={musicTracks.filter(track => {
             const q = musicSearch.trim().toLowerCase();
