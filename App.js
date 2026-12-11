@@ -443,9 +443,8 @@ export default function App() {
 
   const loadAdminAccess = async () => {
     if (!session?.user?.id) { setIsAdmin(false); return; }
-    const { data, error } = await supabase.from('user_roles').select('role').eq('user_id', session.user.id);
-    if (error) { setIsAdmin(false); return; }
-    setIsAdmin((data || []).some(row => ['admin','super_admin'].includes(String(row.role || '').toLowerCase())));
+    const { data, error } = await supabase.rpc('is_konecta_admin');
+    setIsAdmin(!error && data === true);
   };
 
   const loadModerationInbox = async () => {
