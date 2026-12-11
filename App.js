@@ -35,6 +35,8 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [authMode, setAuthMode] = useState('login');
   const [draft, setDraft] = useState('');
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({data}) => { setSession(data.session); setBooting(false); });
@@ -67,6 +69,45 @@ export default function App() {
   };
 
   useEffect(() => { if (session) loadFeed(); }, [session]);
+
+  const loadNotifications = async () => {
+    if (!session?.user?.id) return;
+    setNotificationsLoading(true);
+    const [normal, admin] = await Promise.all([
+      supabase.from('notifications').select('id, title, body, actor_id, target_type, target_id, action_url, read_at, notification_type, created_at')
+        .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(80),
+      supabase.from('admin_message_recipients')
+        .select('id, message_id, notification_id, read_at, created_at, admin_messages(id, sender_id, title, body, category, action_url, created_at)')
+        .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(40)
+    ]);
+    const items = normal.data || [];
+    const seen = new Set(items.map(n => n.id));
+    const adminItems = [];
+    (admin.data || []).forEach(rec => {
+      const msg = Array.isArray(rec.admin_messages) ? rec.admin_messages[0] : rec.admin_messages;
+      if (!msg || (rec.notification_id && seen.has(rec.notification_id))) return;
+      adminItems.push({
+        id: 'adm_' + rec.id, title: msg.title || 'Comunicado KONECTA',
+        body: msg.body || '', read_at: rec.read_at, created_at: msg.created_at || rec.created_at,
+        action_url: msg.action_url || null, notification_type: msg.category || 'admin_message'
+      });
+    });
+    setNotifications([...items, ...adminItems].sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
+    setNotificationsLoading(false);
+  };
+
+  const markNotificationRead = async (item) => {
+    const now = new Date().toISOString();
+    const isAdmin = String(item.id).startsWith('adm_');
+    const query = isAdmin
+      ? supabase.from('admin_message_recipients').update({ read_at: now }).eq('id', String(item.id).slice(4))
+      : supabase.from('notifications').update({ read_at: now }).eq('id', item.id).eq('user_id', session.user.id);
+    const { error } = await query;
+    if (error) Alert.alert('Notificação', error.message);
+    else setNotifications(current => current.map(n => n.id === item.id ? { ...n, read_at: now } : n));
+  };
+
+  useEffect(() => { if (session && tab === 'Notificações') loadNotifications(); }, [session, tab]);
 
   const signIn = async () => {
     if (!email.trim() || !password) return Alert.alert('Preenche os campos', 'Indica o email e a palavra-passe.');
@@ -106,7 +147,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.navy}/>
-      <View style={styles.topbar}><Text style={styles.topLogo}>KONECTA<Text style={{color:COLORS.gold}}>.</Text></Text><Text style={styles.topTag}>ANGOLA</Text><Pressable onPress={() => supabase.auth.signOut()}><Text style={styles.logout}>Sair</Text></Pressable></View>
+      <View style={styles.topbar}><Text style={styles.topLogo}>KONECTA<Text style={{color:COLORS.gold}}>.</Text></Text><Text style={styles.topTag}>ANGOLA</Text><Pressable onPress={() => setTab('Notificações')}><Text style={styles.logout}>Avisos</Text></Pressable><Pressable onPress={() => supabase.auth.signOut()}><Text style={styles.logout}>Sair</Text></Pressable></View>
       {tab === 'Início' && <View style={styles.page}>
         <View style={styles.welcome}><Text style={styles.welcomeTitle}>Olá, {session.user.email?.split('@')[0] || 'membro'} 👋</Text><Text style={styles.welcomeSub}>O que está a acontecer na comunidade?</Text></View>
         <Pressable style={styles.composer} onPress={() => setTab('Criar')}><Text style={styles.composerText}>Partilha uma ideia com a comunidade…</Text><Text style={styles.plus}>＋</Text></Pressable>
@@ -118,9 +159,21 @@ export default function App() {
       </View>}
       {tab === 'Explorar' && <View style={styles.page}><Text style={styles.sectionTitle}>Explorar</Text><Text style={styles.empty}>Descobre pessoas, ideias, livros e vídeos da comunidade KONECTA.</Text></View>}
       {tab === 'Criar' && <View style={styles.page}><Text style={styles.sectionTitle}>Criar publicação</Text><TextInput style={[styles.input,styles.draft]} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/><Action title="Publicar" onPress={publishPost} disabled={!draft.trim()}/></View>}
+      {tab === 'Notificações' && <View style={styles.page}>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Notificações</Text><Pressable onPress={loadNotifications}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        {notificationsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
+          <FlatList data={notifications} keyExtractor={item => String(item.id)} contentContainerStyle={{paddingBottom:24}}
+            ListEmptyComponent={<Text style={styles.empty}>Não tens notificações neste momento.</Text>}
+            renderItem={({item}) => <Pressable onPress={() => markNotificationRead(item)} style={[styles.notification, !item.read_at && styles.notificationUnread]}>
+              <View style={styles.notificationDot}><Text style={styles.notificationDotText}>{item.read_at ? '✓' : '•'}</Text></View>
+              <View style={{flex:1}}><Text style={styles.notificationTitle}>{item.title || 'Notificação KONECTA'}</Text><Text style={styles.notificationBody}>{item.body || 'Tens uma nova atualização.'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text></View>
+              {!item.read_at ? <Text style={styles.unreadLabel}>NOVA</Text> : null}
+            </Pressable>}
+          />}
+      </View>}
       {tab === 'Mensagens' && <View style={styles.page}><Text style={styles.sectionTitle}>Mensagens</Text><Text style={styles.empty}>A interface nativa de mensagens e tempo real será integrada na próxima etapa.</Text></View>}
       {tab === 'Perfil' && <View style={styles.page}><Text style={styles.sectionTitle}>O meu perfil</Text><View style={styles.profileCard}><View style={styles.avatarLarge}><Text style={styles.avatarLargeText}>{(session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View><Text style={styles.author}>{session.user.email}</Text><Text style={styles.date}>Conta KONECTA</Text></View><Action title="Terminar sessão" secondary onPress={() => supabase.auth.signOut()}/></View>}
-      <View style={styles.bottom}>{['Início','Explorar','Criar','Mensagens','Perfil'].map((name, i) => <Pressable key={name} onPress={() => setTab(name)} style={styles.navItem}><Text style={[styles.navIcon, tab === name && styles.navActive]}>{['⌂','⌕','＋','✉','◉'][i]}</Text><Text style={[styles.navLabel, tab === name && styles.navActive]}>{name}</Text></Pressable>)}</View>
+      <View style={styles.bottom}>{['Início','Explorar','Criar','Mensagens','Avisos','Perfil'].map((name, i) => <Pressable key={name} onPress={() => setTab(name === 'Avisos' ? 'Notificações' : name)} style={styles.navItem}><Text style={[styles.navIcon, (tab === name || (name === 'Avisos' && tab === 'Notificações')) && styles.navActive]}>{['⌂','⌕','＋','✉','♧','◉'][i]}</Text><Text style={[styles.navLabel, tab === name && styles.navActive]}>{name}</Text></Pressable>)}</View>
     </SafeAreaView>
   );
 }
@@ -130,5 +183,5 @@ const styles = StyleSheet.create({
   authHero:{backgroundColor:COLORS.navy,paddingHorizontal:26,paddingTop:34,paddingBottom:42,borderBottomLeftRadius:28,borderBottomRightRadius:28},brand:{marginBottom:34},brandText:{fontSize:29,fontWeight:'900',letterSpacing:1,color:'#fff'},brandSub:{fontSize:12,color:'#CFD8E8',marginTop:4},heroTitle:{fontSize:27,fontWeight:'800',color:'#fff'},heroCopy:{fontSize:14,color:'#D4DCEC',marginTop:8,lineHeight:21},
   authCard:{margin:20,marginTop:-18,backgroundColor:'#fff',borderRadius:20,padding:20,elevation:3},sectionTitle:{fontSize:19,fontWeight:'800',color:COLORS.ink,marginBottom:14},input:{backgroundColor:'#F7F9FC',borderWidth:1,borderColor:COLORS.line,borderRadius:12,paddingHorizontal:14,paddingVertical:13,fontSize:15,color:COLORS.ink,marginBottom:12},action:{backgroundColor:COLORS.navy,padding:15,borderRadius:12,alignItems:'center',marginTop:4},actionSecondary:{backgroundColor:'#E9EEF7'},actionText:{color:'#fff',fontWeight:'800',fontSize:15},actionTextSecondary:{color:COLORS.navy},switchText:{textAlign:'center',color:COLORS.navy,fontWeight:'700',marginTop:18},footer:{textAlign:'center',color:COLORS.muted,marginTop:'auto',marginBottom:20,fontSize:12},
   topbar:{height:58,backgroundColor:COLORS.navy,flexDirection:'row',alignItems:'center',paddingHorizontal:18,gap:12},topLogo:{fontSize:20,fontWeight:'900',color:'#fff',letterSpacing:.5},topTag:{fontSize:9,color:'#CFD8E8',letterSpacing:2,flex:1},logout:{color:'#fff',fontWeight:'700',padding:8},
-  page:{flex:1,paddingHorizontal:16,paddingTop:18},welcome:{marginBottom:16},welcomeTitle:{fontSize:22,fontWeight:'900',color:COLORS.ink},welcomeSub:{color:COLORS.muted,marginTop:4,fontSize:13},composer:{backgroundColor:'#fff',borderRadius:14,padding:16,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.line,marginBottom:20},composerText:{color:COLORS.muted,flex:1},plus:{fontSize:24,color:COLORS.navy,fontWeight:'700'},feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},refresh:{color:COLORS.navy,fontWeight:'700'},post:{backgroundColor:'#fff',padding:15,borderRadius:16,marginBottom:12,borderWidth:1,borderColor:COLORS.line},postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},avatarText:{fontWeight:'900',color:COLORS.navy},author:{fontWeight:'800',color:COLORS.ink,fontSize:14},date:{fontSize:11,color:COLORS.muted,marginTop:3},postBody:{fontSize:15,lineHeight:22,color:COLORS.ink},mediaNote:{color:COLORS.muted,fontSize:12,marginTop:10},empty:{color:COLORS.muted,textAlign:'center',lineHeight:22,marginTop:30,paddingHorizontal:18},draft:{minHeight:180,textAlignVertical:'top',paddingTop:14},bottom:{height:66,backgroundColor:'#fff',borderTopWidth:1,borderColor:COLORS.line,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:2},navIcon:{fontSize:20,color:'#8793A6'},navLabel:{fontSize:10,color:'#8793A6'},navActive:{color:COLORS.navy,fontWeight:'900'},profileCard:{backgroundColor:'#fff',padding:22,borderRadius:16,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.line},avatarLarge:{width:70,height:70,borderRadius:35,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center',marginBottom:12},avatarLargeText:{fontSize:28,fontWeight:'900',color:COLORS.navy}
+  page:{flex:1,paddingHorizontal:16,paddingTop:18},welcome:{marginBottom:16},welcomeTitle:{fontSize:22,fontWeight:'900',color:COLORS.ink},welcomeSub:{color:COLORS.muted,marginTop:4,fontSize:13},composer:{backgroundColor:'#fff',borderRadius:14,padding:16,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.line,marginBottom:20},composerText:{color:COLORS.muted,flex:1},plus:{fontSize:24,color:COLORS.navy,fontWeight:'700'},feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},refresh:{color:COLORS.navy,fontWeight:'700'},post:{backgroundColor:'#fff',padding:15,borderRadius:16,marginBottom:12,borderWidth:1,borderColor:COLORS.line},postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12},avatar:{width:38,height:38,borderRadius:19,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},avatarText:{fontWeight:'900',color:COLORS.navy},author:{fontWeight:'800',color:COLORS.ink,fontSize:14},date:{fontSize:11,color:COLORS.muted,marginTop:3},postBody:{fontSize:15,lineHeight:22,color:COLORS.ink},mediaNote:{color:COLORS.muted,fontSize:12,marginTop:10},empty:{color:COLORS.muted,textAlign:'center',lineHeight:22,marginTop:30,paddingHorizontal:18},draft:{minHeight:180,textAlignVertical:'top',paddingTop:14},bottom:{height:66,backgroundColor:'#fff',borderTopWidth:1,borderColor:COLORS.line,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:2},navIcon:{fontSize:20,color:'#8793A6'},navLabel:{fontSize:10,color:'#8793A6'},notification:{backgroundColor:'#fff',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'flex-start',gap:10},notificationUnread:{borderColor:'#D9B85B',backgroundColor:'#FFFCF3'},notificationDot:{width:28,height:28,borderRadius:14,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},notificationDotText:{fontSize:18,color:COLORS.navy,fontWeight:'900'},notificationTitle:{fontSize:14,fontWeight:'800',color:COLORS.ink},notificationBody:{fontSize:13,color:COLORS.ink,marginTop:4,lineHeight:19},unreadLabel:{fontSize:9,color:'#9A7419',fontWeight:'900'},navActive:{color:COLORS.navy,fontWeight:'900'},profileCard:{backgroundColor:'#fff',padding:22,borderRadius:16,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.line},avatarLarge:{width:70,height:70,borderRadius:35,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center',marginBottom:12},avatarLargeText:{fontSize:28,fontWeight:'900',color:COLORS.navy}
 });
