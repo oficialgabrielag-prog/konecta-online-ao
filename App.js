@@ -102,7 +102,7 @@ export default function App() {
   const loadFeed = async () => {
     setLoading(true);
     const { data, error } = await supabase.from('posts')
-      .select('id, body, image_url, video_url, author_id, created_at, status')
+      .select('id, body, author_id, community_id, created_at, status')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
       .limit(30);
@@ -111,10 +111,19 @@ export default function App() {
       setPosts([]);
     } else {
       const rows = data || [];
-      setPosts(rows);
-      const postIds = rows.map(p => p.id).filter(Boolean);
-      if (postIds.length) {
-        const { data: reactions } = await supabase.from('post_reactions').select('post_id, user_id').in('post_id', postIds);
+      const ids = rows.map(p => p.id).filter(Boolean);
+      const [mediaResult, videoResult] = await Promise.all([
+        ids.length ? supabase.from('post_media').select('post_id, media_url, media_type, position').in('post_id', ids).eq('media_type', 'image').order('position', { ascending: true }) : Promise.resolve({data:[]}),
+        ids.length ? supabase.from('videos').select('post_id, video_url, status').in('post_id', ids).eq('status', 'published') : Promise.resolve({data:[]})
+      ]);
+      const images = {};
+      (mediaResult.data || []).forEach(m => { if (!images[m.post_id]) images[m.post_id] = m.media_url; });
+      const videoMap = {};
+      (videoResult.data || []).forEach(v => { videoMap[v.post_id] = v.video_url; });
+      const mapped = rows.map(p => ({ ...p, image_url: images[p.id] || null, video_url: videoMap[p.id] || null }));
+      setPosts(mapped);
+      if (ids.length) {
+        const { data: reactions } = await supabase.from('post_reactions').select('post_id, user_id').in('post_id', ids);
         const reactionMap = {};
         (reactions || []).forEach(r => {
           if (!reactionMap[r.post_id]) reactionMap[r.post_id] = { count: 0, liked: false };
@@ -123,9 +132,9 @@ export default function App() {
         });
         setPostReactions(reactionMap);
       } else setPostReactions({});
-      const ids = [...new Set(rows.map(p => p.author_id).filter(Boolean))];
-      if (ids.length) {
-        const result = await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', ids);
+      const authorIds = [...new Set(rows.map(p => p.author_id).filter(Boolean))];
+      if (authorIds.length) {
+        const result = await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds);
         const map = {};
         (result.data || []).forEach(p => { map[p.user_id] = p; });
         setProfiles(map);
@@ -341,18 +350,21 @@ export default function App() {
 
   const loadVideos = async () => {
     setVideosLoading(true);
-    const { data, error } = await supabase.from('posts')
-      .select('id, body, video_url, author_id, created_at, status')
-      .eq('status', 'published').not('video_url', 'is', null)
-      .order('created_at', { ascending: false }).limit(60);
+    const { data, error } = await supabase.from('videos')
+      .select('id, post_id, author_id, video_url, thumbnail_url, created_at, status')
+      .eq('status', 'published').order('created_at', { ascending: false }).limit(60);
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
       const authorIds = [...new Set(rows.map(v => v.author_id).filter(Boolean))];
-      const { data: authors } = authorIds.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds) : { data: [] };
-      const map = {};
-      (authors || []).forEach(a => { map[a.user_id] = a; });
-      setVideos(rows.map(v => ({ ...v, author: map[v.author_id] || {}, caption: v.body || '' })));
+      const postIds = [...new Set(rows.map(v => v.post_id).filter(Boolean))];
+      const [authorsResult, postsResult] = await Promise.all([
+        authorIds.length ? supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds) : Promise.resolve({data:[]}),
+        postIds.length ? supabase.from('posts').select('id, body').in('id', postIds) : Promise.resolve({data:[]})
+      ]);
+      const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
+      const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
+      setVideos(rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '' })));
     }
     setVideosLoading(false);
   };
@@ -662,18 +674,29 @@ export default function App() {
         const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16);
       });
       const now = new Date().toISOString();
-      const insert = { id: postId, body, author_id: session.user.id, status: 'review', visibility: 'public', created_at: now, updated_at: now };
-      if (mediaUrl) insert[isVideo ? 'video_url' : 'image_url'] = mediaUrl;
-      const { error } = await supabase.from('posts').insert(insert);
+      const { error } = await supabase.from('posts').insert({
+        id: postId, body, author_id: session.user.id, status: 'review',
+        visibility: 'public', created_at: now, updated_at: now
+      });
       if (error) throw error;
-      if (mediaUrl) {
-        const { error: mediaError } = await supabase.from('post_media').insert({ post_id: postId, media_url: mediaUrl, media_type: isVideo ? 'video' : 'image', position: 0, created_at: now });
+      if (mediaUrl && isVideo) {
+        const { error: videoError } = await supabase.from('videos').insert({
+          post_id: postId, author_id: session.user.id, video_url: mediaUrl,
+          status: 'review', storage_provider: 'cloudinary'
+        });
+        if (videoError) throw videoError;
+      } else if (mediaUrl) {
+        const { error: mediaError } = await supabase.from('post_media').insert({
+          post_id: postId, media_url: mediaUrl, media_type: 'image', position: 0, created_at: now,
+          storage_provider: 'cloudinary'
+        });
         if (mediaError) throw mediaError;
       }
       const { error: queueError } = await supabase.from('content_moderation_queue').insert({
         content_id: postId, content_type: 'post', submitted_by: session.user.id,
-        status: 'pending', source: 'user_submission', priority: 2,
-        content_excerpt: body ? body.slice(0, 500) : null, media_urls: mediaUrl ? [mediaUrl] : [], created_at: now
+        status: 'pending', source: 'auto', priority: 2,
+        content_excerpt: body ? body.slice(0, 500) : null,
+        media_urls: mediaUrl ? [mediaUrl] : [], created_at: now
       });
       if (queueError) console.warn('Fila de moderação:', queueError.message);
       setDraft(''); setPickedMedia(null); setTab('Início');
