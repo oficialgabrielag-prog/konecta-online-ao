@@ -111,6 +111,37 @@ export function NativeSupportScreen({ supabase, userId, onBack }) {
   return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Ajuda e suporte" subtitle="Fala com a equipa KONECTA." onBack={onBack}/><Section title="Novo pedido"><Field label="Assunto" value={subject} onChangeText={setSubject} placeholder="Como podemos ajudar?"/><Field label="Mensagem" value={message} onChangeText={setMessage} placeholder="Descreve o que aconteceu…" multiline/><View style={s.categoryRow}>{['geral','conta','tecnico','denuncia'].map(v=><Pressable key={v} onPress={()=>setCategory(v)} style={[s.category,category===v&&s.categoryActive]}><Text style={[s.categoryText,category===v&&{color:'#fff'}]}>{v}</Text></Pressable>)}</View><Button title={sending?'A enviar…':'Enviar pedido'} onPress={submit} disabled={sending}/></Section><Section title="Os meus pedidos">{loading?<ActivityIndicator color={C.blue}/>:tickets.length?tickets.map(t=><View key={t.id} style={s.listRow}><Text style={s.lineTitle}>{t.subject}</Text><Text style={s.note}>{t.category} · {t.status} · {new Date(t.created_at).toLocaleDateString('pt-PT')}</Text></View>):<Text style={s.note}>Ainda não tens pedidos de suporte.</Text>}</Section></ScrollView>;
 }
 
+
+export function NativeChallengesScreen({ supabase, userId, onBack }) {
+  const [items,setItems]=useState([]);const [loading,setLoading]=useState(true);
+  const [title,setTitle]=useState('');const [description,setDescription]=useState('');const [deadline,setDeadline]=useState(new Date(Date.now()+7*86400000).toISOString().slice(0,16));const [busy,setBusy]=useState(false);
+  const load=async()=>{
+    const {data,error}=await supabase.from('events').select('id,title,description,starts_at,organizer_id,event_attendees(event_id,user_id,response)').order('starts_at',{ascending:true}).limit(100);
+    if(error)Alert.alert('Desafios',error.message);
+    setItems((data||[]).map(item=>({...item,participants:(item.event_attendees||[]).filter(a=>a.response==='going').length,joined:(item.event_attendees||[]).some(a=>a.user_id===userId&&a.response==='going')})));
+    setLoading(false);
+  };
+  useEffect(()=>{load();},[userId]);
+  const join=async(item)=>{
+    const {error}=await supabase.from('event_attendees').upsert({event_id:item.id,user_id:userId,response:item.joined?'not_going':'going',responded_at:new Date().toISOString()},{onConflict:'event_id,user_id'});
+    if(error)Alert.alert('Desafios',error.message);else load();
+  };
+  const create=async()=>{
+    if(title.trim().length<2||!description.trim()){Alert.alert('Novo desafio','Preenche o título e a descrição.');return;}
+    const starts=new Date(deadline);if(Number.isNaN(starts.getTime())){Alert.alert('Data inválida','Verifica a data limite.');return;}
+    setBusy(true);const now=new Date().toISOString();
+    const {data,error}=await supabase.from('events').insert({organizer_id:userId,title:title.trim(),description:description.trim(),starts_at:starts.toISOString(),ends_at:starts.toISOString(),venue:'Online',format:'online',online_url:null,event_type:'challenge',category:'Inovação',visibility:'public',status:'scheduled',created_at:now,updated_at:now}).select('id').single();
+    if(!error&&data){await supabase.from('event_attendees').upsert({event_id:data.id,user_id:userId,response:'going',responded_at:now},{onConflict:'event_id,user_id'});setTitle('');setDescription('');Alert.alert('Desafio criado','O desafio foi publicado.');await load();}
+    else Alert.alert('Desafios',error?.message||'Não foi possível criar o desafio.');
+    setBusy(false);
+  };
+  return <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <Header title="Desafios de inovação" subtitle="Problemas reais, ideias e participação da comunidade." onBack={onBack}/>
+    <Section title="Propor um desafio"><Field label="Título" value={title} onChangeText={setTitle} placeholder="Que problema devemos resolver?"/><Field label="Descrição" value={description} onChangeText={setDescription} placeholder="Explica o desafio…" multiline/><Field label="Data limite (AAAA-MM-DD HH:MM)" value={deadline} onChangeText={setDeadline} placeholder="2026-12-20T18:00"/><Button title={busy?'A publicar…':'Publicar desafio'} onPress={create} disabled={busy}/></Section>
+    <Section title="Desafios da comunidade">{loading?<ActivityIndicator color={C.blue}/>:items.length?items.map(item=><View key={item.id} style={s.listRow}><Text style={s.tag}>INOVAÇÃO</Text><Text style={s.lineTitle}>{item.title}</Text><Text style={s.note}>{item.description||'Sem descrição.'}</Text><Text style={s.note}>{item.participants} participantes · Limite: {new Date(item.starts_at).toLocaleDateString('pt-PT')}</Text><Button title={item.joined?'Deixar de participar':'Participar'} onPress={()=>join(item)}/></View>):<Text style={s.note}>Ainda não existem desafios publicados.</Text>}</Section>
+  </ScrollView>;
+}
+
 const s=StyleSheet.create({
   page:{flex:1,backgroundColor:C.white},content:{paddingHorizontal:18,paddingTop:8,paddingBottom:36},
   header:{paddingBottom:18,borderBottomWidth:1,borderBottomColor:C.line,marginBottom:18},
