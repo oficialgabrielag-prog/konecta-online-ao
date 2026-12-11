@@ -1513,7 +1513,7 @@ export default function App() {
               if(label==='Início') setTab('Início');
               else if(label==='Explorar') setTab('Explorar');
               else if(label==='Para você') setVideoFilter('Para você');
-              else if(label==='Seguindo') setVideoFilter('Seguindo');
+              else if(label==='Seguindo') { setVideoFilter('Seguindo'); loadPeople(''); }
             }} style={[styles.videoFilter,videoFilter===label&&styles.videoFilterActive]}><Text style={[styles.videoFilterText,videoFilter===label&&styles.videoFilterTextActive]}>{label}</Text></Pressable>)}
           </ScrollView>
           {videosLoading ? <ActivityIndicator color="#1877F2" style={{marginTop:24}}/> : <FlatList
