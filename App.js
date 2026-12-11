@@ -457,6 +457,25 @@ export default function App() {
     setCommentDraft('');
   };
 
+  const chooseMedia = async (kind) => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria para selecionar ficheiros.');
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: kind === 'video' ? ['videos'] : ['images'],
+        allowsEditing: kind === 'image',
+        quality: 0.85,
+        videoMaxDuration: 600
+      });
+      if (!result.canceled && result.assets?.[0]) {
+        const asset = result.assets[0];
+        const limit = kind === 'video' ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+        if (asset.fileSize && asset.fileSize > limit) return Alert.alert('Ficheiro demasiado grande', 'O limite é ' + (kind === 'video' ? '100 MB' : '10 MB') + '.');
+        setPickedMedia({ ...asset, kind });
+      }
+    } catch (error) { Alert.alert('Galeria', error?.message || 'Não foi possível abrir a galeria.'); }
+  };
+
   const uploadToCloudinary = async (asset) => {
     const isVideo = asset.kind === 'video';
     const form = new FormData();
