@@ -53,7 +53,8 @@
           "cameraPermission": "A KONECTA usa a câmara nas videochamadas.",
           "microphonePermission": "A KONECTA usa o microfone nas chamadas."
         }
-      ]
+      ],
+      "expo-audio"
     ]
   }
 }
