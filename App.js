@@ -1209,13 +1209,13 @@ export default function App() {
         <View style={styles.headerBrand}><View style={styles.headerMark}><Text style={styles.headerMarkText}>K</Text></View><Text style={styles.topLogo}>KONECTA</Text></View>
         <Pressable style={styles.menuButton} onPress={() => setTab('Mais')} accessibilityLabel="Abrir menu"><Text style={styles.menuGlyph}>☰</Text></Pressable>
       </View>
-      <View style={styles.homeIconRow}>
+      {tab === 'Início' && <View style={styles.homeIconRow}>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Explorar')} accessibilityLabel="Pesquisar"><Text style={styles.homeIconGlyph}>⌕</Text></Pressable>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Text style={styles.homeIconGlyph}>▷</Text></Pressable>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={styles.homeIconGlyph}>♧</Text><View style={styles.homeBadge}><Text style={styles.homeBadgeText}>9+</Text></View></Pressable>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Mensagens')} accessibilityLabel="Mensagens"><Text style={styles.homeIconGlyph}>☷</Text></Pressable>
         <Pressable style={styles.homeStarButton} onPress={() => setTab('Destaques')} accessibilityLabel="Destaques"><Text style={styles.homeStarGlyph}>★</Text></Pressable>
-      </View>
+      </View>}
       {tab === 'Início' && <ScrollView
         style={styles.page}
         contentContainerStyle={styles.homePageContent}
