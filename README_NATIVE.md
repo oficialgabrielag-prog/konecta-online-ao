@@ -35,3 +35,5 @@ CI validation is serialized per branch so the npm lockfile update cannot race wi
 Android CI now compiles a debug APK after successful Expo validation; the APK is published as a short-lived workflow artifact for device testing.
 
 The Android CI now uses the runner's preinstalled SDK and installs only the required platform/build-tools packages.
+
+Android compilation now uses setup-android v4 with the required SDK, NDK and CMake packages.
