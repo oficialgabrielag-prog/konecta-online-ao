@@ -17,4 +17,4 @@ Esta branch prepara a versão React Native da KONECTA para importação no Expo 
 
 ## Ainda requer adaptação nativa
 
-Mensagens em tempo real, upload de imagens e vídeos, biblioteca de livros, notificações push do sistema, chamadas LiveKit, KONECTA AI, histórias, pesquisa, comentários, reações, seguidores e ferramentas administrativas. Estas funções não devem ser consideradas concluídas nesta versão. A caixa de notificações implementada nesta branch lê os registos existentes no Supabase; não ativa, por si só, notificações push do Android/iOS. Nenhuma chave secreta de servidor é incluída no aplicativo.
+Upload de imagens e vídeos, biblioteca de livros, notificações push do sistema, chamadas LiveKit, KONECTA AI, histórias, comentários, reações, seguidores e ferramentas administrativas. As mensagens nativas nesta fase suportam texto e atualização em tempo real, sem anexos. Estas funções não devem ser consideradas concluídas nesta versão. A caixa de notificações implementada nesta branch lê os registos existentes no Supabase; não ativa, por si só, notificações push do Android/iOS. Nenhuma chave secreta de servidor é incluída no aplicativo.
