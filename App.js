@@ -786,7 +786,7 @@ export default function App() {
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       if (asset.fileSize && asset.fileSize > 4.5 * 1024 * 1024) return Alert.alert('Anexo', 'A imagem deve ter no máximo 4,5 MB.');
-      setAiAttachment({ uri: asset.uri, name: asset.fileName || 'imagem-kone cta.jpg', mime: asset.mimeType || 'image/jpeg' });
+      setAiAttachment({ uri: asset.uri, name: asset.fileName || 'imagem-konecta.jpg', mime: asset.mimeType || 'image/jpeg' });
       setAiError('');
     } catch (error) {
       Alert.alert('Anexo', error?.message || 'Não foi possível seleccionar a imagem.');
