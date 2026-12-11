@@ -37,3 +37,5 @@ Android CI now compiles a debug APK after successful Expo validation; the APK is
 The Android CI now uses the runner's preinstalled SDK and installs only the required platform/build-tools packages.
 
 Android compilation now uses setup-android v4 with the required SDK, NDK and CMake packages.
+
+Navigation audit: the bottom-bar `Stories` entry maps to the `Histórias` screen state, matching the stories loader and screen renderer.
