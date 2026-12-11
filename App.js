@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, SafeAreaView, StatusBar, StyleSheet,
-  Text, TextInput, View, Linking, Image, DeviceEventEmitter
+  Text, TextInput, View, Linking, Image, DeviceEventEmitter, Share
 } from 'react-native';
 import { supabase } from './nativeSupabase';
 import * as ImagePicker from 'expo-image-picker';
@@ -58,6 +58,35 @@ Notifications.setNotificationHandler({
   ,navIconGlyphActive:{color:'#1877F2'}
   ,navCreateCircle:{position:'absolute',top:0,width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#1877F2',backgroundColor:'#FFFFFF',justifyContent:'center',alignItems:'center'}
   ,navCreatePlus:{fontSize:27,color:'#1877F2',lineHeight:31}
+
+  ,videoPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:15,paddingTop:12}
+  ,videoSubheading:{fontSize:12,color:'#7B8798',marginTop:-6,marginBottom:10}
+  ,videoFilters:{gap:8,paddingVertical:10,paddingBottom:14}
+  ,videoFilter:{backgroundColor:'#EDEDED',paddingHorizontal:14,paddingVertical:9,borderRadius:20}
+  ,videoFilterActive:{backgroundColor:'#1877F2'}
+  ,videoFilterText:{fontSize:12,fontWeight:'700',color:'#444444'}
+  ,videoFilterTextActive:{color:'#FFFFFF'}
+  ,videoFeedItem:{paddingBottom:16,marginBottom:15,borderBottomWidth:1,borderBottomColor:'#E8EDF4'}
+  ,videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:11}
+  ,videoAuthorName:{fontSize:14,fontWeight:'800',color:'#17243B'}
+  ,videoAuthorHandle:{fontSize:11,color:'#777777',marginTop:3}
+  ,videoMore:{fontSize:19,color:'#666666',paddingHorizontal:7}
+  ,videoThumbWrap:{width:'100%',height:205,position:'relative',backgroundColor:'#EAF0F8',overflow:'hidden'}
+  ,videoThumb:{width:'100%',height:'100%'}
+  ,videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#EAF2FF'}
+  ,videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:'#1877F2',letterSpacing:1}
+  ,videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}
+  ,videoPlayGlyph:{fontSize:25,color:'#1877F2',marginLeft:3}
+  ,videoTitle:{fontSize:16,fontWeight:'800',color:'#17243B',marginTop:11,lineHeight:21}
+  ,videoViews:{fontSize:12,color:'#777777',marginTop:4}
+  ,videoActions:{flexDirection:'row',alignItems:'center',gap:25,marginTop:12}
+  ,videoAction:{flexDirection:'row',alignItems:'center',gap:6}
+  ,videoActionIcon:{fontSize:20,color:'#333333'}
+  ,videoActionText:{fontSize:12,fontWeight:'700',color:'#444444'}
+  ,videoLiked:{color:'#D83B59'}
+  ,videoBack:{paddingVertical:10}
+  ,videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13}
+  ,videoDetailCaption:{fontSize:15,color:'#263449',lineHeight:22,marginTop:13}
 
 });
 
@@ -140,6 +169,8 @@ export default function App() {
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [videosLoading, setVideosLoading] = useState(false);
+  const [videoFilter, setVideoFilter] = useState('Videos');
+  const [videoMetrics, setVideoMetrics] = useState({});
   const [aiConversations, setAiConversations] = useState([]);
   const [aiConversationId, setAiConversationId] = useState(null);
   const [aiMessages, setAiMessages] = useState([]);
@@ -516,7 +547,21 @@ export default function App() {
       ]);
       const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
       const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
-      setVideos(rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '' })));
+      const mapped = rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '' }));
+      setVideos(mapped);
+      const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
+      if (ids.length) {
+        const [reactionResult, commentResult] = await Promise.all([
+          supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids),
+          supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published')
+        ]);
+        const metrics = {};
+        mapped.forEach(v => { if (v.post_id) metrics[v.post_id] = {likes:0,comments:0,liked:false}; });
+        (reactionResult.data || []).forEach(r => { if(metrics[r.post_id]) { metrics[r.post_id].likes++; if(r.user_id===session?.user?.id) metrics[r.post_id].liked=true; } });
+        (commentResult.data || []).forEach(r => { if(metrics[r.post_id]) metrics[r.post_id].comments++; });
+        setVideoMetrics(metrics);
+      } else setVideoMetrics({});
+
     }
     setVideosLoading(false);
   };
@@ -1446,18 +1491,56 @@ export default function App() {
         {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
         <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Text style={styles.attachButtonText}>＋</Text></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Pergunta à KONECTA AI…" placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}><Text style={styles.sendButtonText}>{aiBusy ? '…' : 'Enviar'}</Text></Pressable></View>
       </View>}
-      {tab === 'Vídeos' && <View style={styles.page}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Vídeos</Text><Pressable onPress={loadVideos}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        {selectedVideo ? <View style={styles.selectedVideoView}>
-          <Pressable onPress={() => setSelectedVideo(null)}><Text style={styles.refresh}>‹ Voltar aos vídeos</Text></Pressable>
+      {tab === 'Vídeos' && <View style={styles.videoPage}>
+        <View style={styles.feedHeader}><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Vídeos da comunidade KONECTA</Text></View><Pressable onPress={loadVideos}><Text style={styles.refresh}>↻ Atualizar</Text></Pressable></View>
+        {selectedVideo ? <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
+          <Pressable onPress={() => setSelectedVideo(null)} style={styles.videoBack}><Text style={styles.refresh}>‹ Voltar aos vídeos</Text></Pressable>
           <NativeVideoPlayer uri={selectedVideo.video_url}/>
-          <Text style={styles.author}>{selectedVideo.author?.display_name || selectedVideo.author?.username || 'Membro KONECTA'}</Text>
-          {selectedVideo.caption ? <Text style={styles.postBody}>{selectedVideo.caption}</Text> : null}
-        </View> : videosLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList data={videos} keyExtractor={v => v.id} numColumns={2} columnWrapperStyle={styles.videoGridRow} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há vídeos publicados.</Text>} renderItem={({item}) => <Pressable style={styles.videoTile} onPress={() => setSelectedVideo(item)}>
-          <View style={styles.videoTileMedia}>{item.thumbnail_url ? <Image source={{uri:item.thumbnail_url}} style={styles.videoTileImage} resizeMode="cover"/> : <View style={styles.videoTilePlaceholder}/>}<View style={styles.videoTilePlay}><Text style={styles.videoTilePlayText}>▶</Text></View></View>
-          <Text style={styles.videoTileAuthor} numberOfLines={1}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text>
-          {item.caption ? <Text style={styles.videoTileCaption} numberOfLines={2}>{item.caption}</Text> : null}
-        </Pressable>}/>}
+          <View style={styles.videoDetailAuthor}>
+            {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+            <View style={{flex:1}}><Text style={styles.author}>{selectedVideo.author?.display_name || selectedVideo.author?.username || 'Membro KONECTA'}</Text><Text style={styles.date}>{selectedVideo.author?.username?'@'+selectedVideo.author.username+' · ':''}{selectedVideo.created_at?new Date(selectedVideo.created_at).toLocaleDateString():''}</Text></View>
+          </View>
+          {selectedVideo.caption ? <Text style={styles.videoDetailCaption}>{selectedVideo.caption}</Text> : null}
+          <View style={styles.videoActions}>
+            <Pressable onPress={()=>selectedVideo.post_id&&togglePostLike(selectedVideo.post_id)} style={styles.videoAction}><Text style={styles.videoActionIcon}>{videoMetrics[selectedVideo.post_id]?.liked?'♥':'♡'}</Text><Text style={styles.videoActionText}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
+            <Pressable onPress={()=>selectedVideo.post_id&&loadPostComments(selectedVideo.post_id)} style={styles.videoAction}><Text style={styles.videoActionIcon}>▢</Text><Text style={styles.videoActionText}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
+            <Pressable onPress={()=>Share.share({message:(selectedVideo.caption||'Vídeo na KONECTA')+' '+selectedVideo.video_url})} style={styles.videoAction}><Text style={styles.videoActionIcon}>↗</Text><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
+          </View>
+        </ScrollView> : <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.videoFilters}>
+            {['Início','Explorar','Videos','Seguindo','Para você'].map(label=><Pressable key={label} onPress={()=>{
+              setVideoFilter(label);
+              if(label==='Início') setTab('Início');
+              else if(label==='Explorar') setTab('Explorar');
+              else if(label==='Para você') setVideoFilter('Para você');
+              else if(label==='Seguindo') setVideoFilter('Seguindo');
+            }} style={[styles.videoFilter,videoFilter===label&&styles.videoFilterActive]}><Text style={[styles.videoFilterText,videoFilter===label&&styles.videoFilterTextActive]}>{label}</Text></Pressable>)}
+          </ScrollView>
+          {videosLoading ? <ActivityIndicator color="#1877F2" style={{marginTop:24}}/> : <FlatList
+            data={videos.filter(v => videoFilter!=='Seguindo' || followingIds.includes(v.author_id))}
+            keyExtractor={v=>v.id}
+            contentContainerStyle={{paddingBottom:28}}
+            ListEmptyComponent={<Text style={styles.empty}>{videoFilter==='Seguindo'?'Ainda não há vídeos de pessoas que segues.':'Ainda não há vídeos publicados.'}</Text>}
+            renderItem={({item})=><View style={styles.videoFeedItem}>
+              <View style={styles.videoFeedAuthor}>
+                {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(item.author?.display_name||item.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+                <View style={{flex:1}}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
+                <Pressable onPress={()=>Alert.alert('Opções do vídeo','As opções de denúncia e moderação estão disponíveis no menu da publicação.')}><Text style={styles.videoMore}>•••</Text></Pressable>
+              </View>
+              <Pressable onPress={()=>setSelectedVideo(item)} style={styles.videoThumbWrap}>
+                {item.thumbnail_url?<Image source={{uri:item.thumbnail_url}} style={styles.videoThumb} resizeMode="cover"/>:<View style={styles.videoThumbPlaceholder}><Text style={styles.videoThumbPlaceholderText}>KONECTA · VÍDEO</Text></View>}
+                <View style={styles.videoPlayCircle}><Text style={styles.videoPlayGlyph}>▶</Text></View>
+              </Pressable>
+              {item.caption?<Text style={styles.videoTitle}>{item.caption}</Text>:null}
+              <Text style={styles.videoViews}>{videoMetrics[item.post_id]?.views||''}</Text>
+              <View style={styles.videoActions}>
+                <Pressable onPress={()=>item.post_id&&togglePostLike(item.post_id)} style={styles.videoAction}><Text style={[styles.videoActionIcon,videoMetrics[item.post_id]?.liked&&styles.videoLiked]}>♡</Text><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.likes||0}</Text></Pressable>
+                <Pressable onPress={()=>item.post_id&&loadPostComments(item.post_id)} style={styles.videoAction}><Text style={styles.videoActionIcon}>▢</Text><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.comments||0}</Text></Pressable>
+                <Pressable onPress={()=>Share.share({message:(item.caption||'Vídeo na KONECTA')+' '+item.video_url})} style={styles.videoAction}><Text style={styles.videoActionIcon}>↗</Text><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
+              </View>
+            </View>}
+          />}
+        </>}
       </View>}
       {tab === 'Música' && <View style={styles.page}>
         <View style={styles.feedHeader}><View style={{flex:1}}><Text style={styles.sectionTitle}>Biblioteca musical</Text><Text style={styles.date}>Músicas publicadas na KONECTA</Text></View><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
