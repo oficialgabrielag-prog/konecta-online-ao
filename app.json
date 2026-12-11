@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "KONECTA",
+    "slug": "konecta",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "ao.konecta.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH_CONNECT"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "ao.konecta.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "A KONECTA usa a câmara para videochamadas e publicações.",
+        "NSMicrophoneUsageDescription": "A KONECTA usa o microfone para chamadas de voz, vídeo e gravações.",
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "A KONECTA precisa de acesso às tuas fotografias para publicares imagens e vídeos.",
+          "cameraPermission": "A KONECTA usa a câmara quando escolheres capturar conteúdo."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#E5B94B"
+        }
+      ],
+      [
+        "@livekit/react-native-expo-plugin",
+        {
+          "audioType": "communication"
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "A KONECTA usa a câmara nas videochamadas.",
+          "microphonePermission": "A KONECTA usa o microfone nas chamadas."
+        }
+      ]
+    ]
+  }
+}
