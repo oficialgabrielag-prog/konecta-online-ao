@@ -322,7 +322,7 @@ export default function App() {
     const name = communityName.trim();
     if (!name) return Alert.alert('Comunidade', 'Escreve o nome da comunidade.');
     setCommunityBusy(true);
-    const slugBase = name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'comunidade';
+    const slugBase = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'comunidade';
     const { data, error } = await supabase.from('communities').insert({
       name, slug: slugBase + '-' + Date.now().toString().slice(-4),
       description: communityDescription.trim(), owner_id: session.user.id,
