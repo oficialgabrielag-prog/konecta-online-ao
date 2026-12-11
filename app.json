@@ -5,9 +5,6 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "splash": {
-      "backgroundColor": "#071D49"
-    },
     "android": {
       "package": "ao.konecta.app"
     },
