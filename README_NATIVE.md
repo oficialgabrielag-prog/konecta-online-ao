@@ -29,3 +29,5 @@ Esta branch é um espaço dedicado à aplicação Android/iOS. A aplicação web
 
 
 Validation: npm lockfile is generated and retained by the branch CI workflow.
+
+CI validation is serialized per branch so the npm lockfile update cannot race with concurrent runs.
