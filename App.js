@@ -11,7 +11,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import NativeCallManager from './NativeCallManager';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
-import { NativeSettingsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen } from './NativeExtraScreens';
+import { NativeSettingsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen } from './NativeExtraScreens';
 
 
 Notifications.setNotificationHandler({
@@ -37,6 +37,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [booting, setBooting] = useState(true);
   const [tab, setTab] = useState('Início');
+  const [selectedEntity, setSelectedEntity] = useState(null);
   const [posts, setPosts] = useState([]);
   const [profiles, setProfiles] = useState({});
   const [loading, setLoading] = useState(false);
@@ -1280,13 +1281,13 @@ export default function App() {
         <Action title={projectBusy ? 'A criar…' : '＋ Criar projeto'} onPress={createProject} disabled={projectBusy}/>
         <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
         {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
-          {projects.map(project => <View key={project.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+          {projects.map(project => <Pressable key={project.id} onPress={() => { setSelectedEntity({kind:'project',id:project.id,returnTab:'Projetos'}); setTab('Detalhes'); }} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{project.title}</Text>
             <Text style={styles.date}>{project.category || 'Geral'} · {project.members_count || 0} membros · {project.tasks_count || 0} tarefas</Text>
             <Text style={styles.postBody}>{project.description || project.summary || 'Projeto da comunidade KONECTA.'}</Text>
             <Text style={styles.date}>Liderado por {project.owner?.display_name || 'Membro KONECTA'}</Text>
             {project.owner_id !== session.user.id ? <Action title="Enviar candidatura" secondary onPress={() => applyToProject(project.id)} disabled={projectBusy}/> : <Text style={styles.date}>És o responsável por este projeto.</Text>}
-          </View>)}
+          </Pressable>)}
           {!projects.length ? <Text style={styles.empty}>Ainda não existem projetos publicados.</Text> : null}
         </ScrollView>}
       </View>}
@@ -1298,12 +1299,12 @@ export default function App() {
         <TextInput style={styles.input} value={organizationProvince} onChangeText={setOrganizationProvince} placeholder="Província" placeholderTextColor={COLORS.muted}/>
         <Action title={organizationBusy ? 'A criar…' : '＋ Registar organização'} onPress={createOrganization} disabled={organizationBusy}/>
         {organizationsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
-          {organizations.map(org => <View key={org.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+          {organizations.map(org => <Pressable key={org.id} onPress={() => { setSelectedEntity({kind:'organization',id:org.id,returnTab:'Organizações'}); setTab('Detalhes'); }} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{org.name}</Text>
             <Text style={styles.date}>{org.category || 'Organização'} · {org.province || 'Angola'} · {org.followers_count || 0} seguidores</Text>
             <Text style={styles.postBody}>{org.description || 'Organização registada na KONECTA.'}</Text>
             <Action title={org.followed ? 'A seguir ✓' : 'Seguir organização'} secondary onPress={() => toggleOrganizationFollow(org)}/>
-          </View>)}
+          </Pressable>)}
           {!organizations.length ? <Text style={styles.empty}>Ainda não existem organizações registadas.</Text> : null}
         </ScrollView>}
       </View>}
@@ -1320,11 +1321,12 @@ export default function App() {
           {storiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={stories} keyExtractor={x => x.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há histórias ativas.</Text>} renderItem={({item}) => <Pressable style={styles.storyRow} onPress={() => openStory(item)}><Image source={{uri:item.photo_url}} style={styles.storyThumb}/><View style={{flex:1}}><Text style={styles.author}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text><Text style={styles.date}>{item.caption || 'Ver história'}</Text></View><Text style={styles.refresh}>Ver ›</Text></Pressable>}/>}
         </>}
       </View>}
+      {tab === 'Detalhes' && selectedEntity && <NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} />}
       {tab === 'Comunidades' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
         <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Criar comunidade</Text><TextInput style={styles.input} value={communityName} onChangeText={setCommunityName} placeholder="Nome da comunidade" placeholderTextColor={COLORS.muted}/><TextInput style={[styles.input,styles.communityDescription]} value={communityDescription} onChangeText={setCommunityDescription} placeholder="Descrição (opcional)" placeholderTextColor={COLORS.muted} multiline/><Action title={communityBusy ? 'A criar…' : 'Criar comunidade'} onPress={createCommunity} disabled={communityBusy || !communityName.trim()}/></View>
         <View style={styles.feedHeader}><Text style={styles.commentsTitle}>Descobrir comunidades</Text><Pressable onPress={loadCommunities}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não existem comunidades.</Text>} renderItem={({item}) => <View style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Pressable onPress={() => toggleCommunityMembership(item)}><Text style={styles.refresh}>{item.joined ? 'Sair da comunidade' : 'Participar'}</Text></Pressable></View></View>}/>}
+        {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não existem comunidades.</Text>} renderItem={({item}) => <Pressable onPress={() => { setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'}); setTab('Detalhes'); }} style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Text style={styles.refresh}>{item.joined ? 'Já és membro · Abrir ›' : 'Ver comunidade ›'}</Text></View></Pressable>}/>}
       </View>}
       {tab === 'KONECTA AI' && <View style={styles.page}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>KONECTA AI</Text><Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova conversa</Text></Pressable></View>
