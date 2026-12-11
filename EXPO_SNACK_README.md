@@ -1,41 +1,43 @@
 # KONECTA — Expo / React Native
 
-Esta branch contém a implementação móvel em React Native. A aplicação web original permanece intacta na branch `main`.
+A branch `expo-snack` contém a implementação móvel; a versão web em `main` permanece intacta.
 
-## Funcionalidades implementadas nesta branch
+## Implementado nesta branch
 
-- Autenticação Supabase por email e palavra-passe, com sessão persistente.
-- Feed de publicações publicadas, autores e criação de publicações de texto.
-- Reações (gostos), leitura e publicação de comentários.
-- Pesquisa de membros por nome ou nome de utilizador.
-- Perfil: leitura e edição do nome de apresentação e nome de utilizador.
-- Mensagens diretas: lista de conversas, abertura via RPC existente, envio de texto e atualização em tempo real pelo Supabase Realtime.
-- Caixa de notificações pessoais e comunicados administrativos, com marcação de leitura sincronizada.
-- Biblioteca: pesquisa/listagem de livros e leitura de capítulos publicados.
-- Vídeos: lista os registos publicados da tabela `videos` e abre o endereço de media externamente.
-- KONECTA AI: consulta o estado de acesso, lista o histórico e envia mensagens ao agente `core` pela Edge Function existente `konecta-ai-chat`.
+- Autenticação Supabase e sessão persistente.
+- Feed de publicações aprovadas, gostos e comentários.
+- Criação de publicações com texto e seleção de imagens/vídeos da galeria.
+- Upload de imagens e vídeos para Cloudinary usando os presets existentes `konecta_imagens` e `konecta_videos`.
+- Metadados de media em `posts` e `post_media`; submissões ficam em revisão e são encaminhadas à fila de moderação.
+- Pesquisa de membros, seguir/deixar de seguir e perfil básico editável.
+- Mensagens diretas de texto e sincronização em tempo real.
+- Caixa de notificações e comunicados administrativos.
+- Biblioteca de livros e leitura de capítulos.
+- Vídeos publicados consultados a partir de `posts.video_url`.
+- KONECTA AI via Edge Function `konecta-ai-chat`, agente `core`, histórico e estado de acesso.
+- Comunidades: descoberta, criação, adesão e saída.
 
-## Funcionalidades ainda não concluídas
+## Ainda por concluir
 
-- Upload nativo de imagens e vídeos para Cloudinary / Cloudflare R2, seleção e edição de media.
-- Reprodução de vídeos dentro da aplicação e feed multimédia completo.
-- Notificações push nativas Android/iOS (a caixa de notificações atual lê o Supabase, mas não regista tokens push).
-- Chamadas de voz/vídeo LiveKit com integração React Native e permissões nativas.
-- KONECTA AI com streaming incremental fiável, anexos, imagens, gestão de agentes e histórico completo.
-- Histórias, seguidores, perfis públicos completos, comunidades, pesquisa global e restantes áreas sociais.
-- Criação e edição de livros/capítulos, avaliações e downloads.
-- Painel administrativo, moderação, gestão de utilizadores, agentes e métricas.
-- Validação integral em Android e iOS, testes automatizados e builds de produção.
+- Reprodução de vídeo integrada e controlos multimédia completos.
+- Notificações push nativas Android/iOS e gestão de tokens do dispositivo.
+- Chamadas de voz/vídeo LiveKit com permissões e build nativo.
+- Histórias, eventos, projetos, organizações, pesquisa global e restante feed social.
+- Mensagens com imagens, áudio, documentos e chamadas.
+- KONECTA AI com streaming visual, anexos e gestão de agentes.
+- Biblioteca: publicação/edição de livros, downloads e avaliações.
+- Perfis públicos completos, definições, bloqueios, denúncias e privacidade.
+- Painel administrativo, moderação completa e ferramentas de gestão.
+- Testes automatizados, validação real Android/iOS e builds de distribuição.
 
-## Limitações e segurança
+## Segurança e limites
 
-- As mensagens nativas suportam texto; anexos e chamadas ainda não estão implementados.
-- A área de vídeos abre o URL externo; ainda não reproduz o vídeo dentro da app nem permite upload.
-- A integração AI utiliza apenas o agente `core`; a resposta é processada após a conclusão do pedido e não garante streaming visual incremental.
-- As permissões e políticas RLS do Supabase continuam a ser a autoridade de acesso. Não foram alteradas tabelas, políticas, chaves ou serviços de produção nesta branch.
-- Não incluir chaves secretas de servidor no aplicativo. As credenciais públicas Supabase usadas pelo cliente não substituem políticas RLS.
-- Não considerar esta branch pronta para publicação nas lojas até concluir os itens pendentes e validar builds nativas.
+- Uploads são enviados diretamente para Cloudinary através dos presets unsigned já definidos no projeto web. Não foi introduzida qualquer chave secreta no aplicativo.
+- A app não altera o esquema, as políticas RLS nem os serviços de produção.
+- Publicações móveis com media são criadas em estado `review` e registadas na fila `content_moderation_queue`; a visibilidade pública depende da aprovação.
+- A publicação nativa ainda não reproduz todo o fluxo de moderação e finalização da aplicação web; a fila e o estado de revisão são uma proteção mínima, não uma equivalência funcional completa.
+- Esta branch não está pronta para publicação nas lojas enquanto os itens acima não forem concluídos e validados.
 
-## Importação no Expo Snack
+## Expo Snack
 
-A importação GitHub do Snack pode estar temporariamente indisponível. Se estiver, pode ser necessário carregar os ficheiros do projeto através de uma forma de importação suportada pelo Snack. Esta branch usa dependências Expo/React Native simples neste estágio; chamadas LiveKit e push nativo exigirão configuração de development build, não apenas Expo Go.
+A importação GitHub pode estar temporariamente desativada no Snack. A dependência `expo-image-picker` é necessária para selecionar imagens e vídeos. Funcionalidades LiveKit e push nativo exigem development build; Expo Go/Snack não substitui essa configuração.
