@@ -83,7 +83,7 @@ serve(async (req) => {
             sound: "default",
             priority: "high",
             channelId: "default",
-            icon: officialLogo,
+            badge: 1,
             data: {
               id: notification_id || target_id || null,
               url: url || (isIncomingCall ? "/messages" : "/notifications"),
