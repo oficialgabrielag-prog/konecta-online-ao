@@ -770,8 +770,17 @@ export default function App() {
       });
       if (error) throw error;
       if (mediaUrl && isVideo) {
+        const thumbnailUrl = mediaUrl
+          .replace('/video/upload/', '/video/upload/so_0/')
+          .replace(/\\.(mp4|mov|webm|m4v|mkv)(\\?.*)?$/i, '.jpg');
         const { error: videoError } = await supabase.from('videos').insert({
           post_id: postId, author_id: session.user.id, video_url: mediaUrl,
+          thumbnail_url: thumbnailUrl,
+          original_file_name: pickedMedia?.fileName || null,
+          mime_type: pickedMedia?.mimeType || 'video/mp4',
+          file_size_bytes: pickedMedia?.fileSize || null,
+          duration_ms: pickedMedia?.duration ? Math.round(pickedMedia.duration * 1000) : null,
+          width: pickedMedia?.width || null, height: pickedMedia?.height || null,
           status: 'review', storage_provider: 'cloudinary'
         });
         if (videoError) throw videoError;
