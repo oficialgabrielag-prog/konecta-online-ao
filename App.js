@@ -969,8 +969,9 @@ export default function App() {
   };
 
   const loadPostComments = async (postId) => {
-    if (expandedPostId === postId) { setExpandedPostId(null); return; }
     setExpandedPostId(postId);
+    setPostComments([]);
+    setTab('Comentários');
     const { data, error } = await supabase.from('post_comments')
       .select('id, post_id, author_id, body, created_at')
       .eq('post_id', postId).eq('status', 'published')
@@ -1167,14 +1168,42 @@ export default function App() {
                 <Pressable onPress={() => togglePostLike(item.id)}><Text style={[styles.postActionText, postReactions[item.id]?.liked && styles.likedText]}>♥ {postReactions[item.id]?.count || 0} Gostos</Text></Pressable>
                 <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>Comentários</Text></Pressable>
               </View>
-              {expandedPostId === item.id && <View style={styles.commentsBox}>
-                <Text style={styles.commentsTitle}>Comentários</Text>
-                {postComments.map(comment => <View key={comment.id} style={styles.commentItem}><Text style={styles.commentText}>{comment.body}</Text><Text style={styles.date}>{comment.created_at ? new Date(comment.created_at).toLocaleString() : ''}</Text></View>)}
-                <View style={styles.commentComposer}><TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={COLORS.muted}/><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
-              </View>}
+
             </View>;
           })}
       </ScrollView>}
+      {tab === 'Comentários' && <View style={styles.page}>
+        <View style={styles.feedHeader}>
+          <Pressable onPress={() => { setTab('Início'); setExpandedPostId(null); }}><Text style={styles.refresh}>‹ Voltar ao feed</Text></Pressable>
+          <Text style={styles.sectionTitle}>Publicação</Text>
+        </View>
+        {(() => {
+          const post = posts.find(item => item.id === expandedPostId);
+          const profile = post ? profiles[post.author_id] || {} : {};
+          return post ? <View style={styles.post}>
+            <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>
+            <Text style={styles.date}>{post.created_at ? new Date(post.created_at).toLocaleString() : ''}</Text>
+            {post.body ? <Text style={styles.postBody}>{post.body}</Text> : null}
+            {post.image_url ? <Image source={{uri:post.image_url}} style={styles.feedImage} resizeMode="contain"/> : null}
+            {post.video_url ? <NativeVideoPlayer uri={post.video_url}/> : null}
+            <Pressable onPress={() => togglePostLike(post.id)} style={{paddingVertical:12}}>
+              <Text style={[styles.postActionText,postReactions[post.id]?.liked && styles.likedText]}>♥ {postReactions[post.id]?.count || 0} Curtir</Text>
+            </Pressable>
+          </View> : <Text style={styles.empty}>Esta publicação já não está disponível.</Text>;
+        })()}
+        <Text style={styles.commentsTitle}>Comentários e respostas</Text>
+        <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:18}}>
+          {postComments.map(comment => <View key={comment.id} style={styles.commentItem}>
+            <Text style={styles.commentText}>{comment.body}</Text>
+            <Text style={styles.date}>{comment.created_at ? new Date(comment.created_at).toLocaleString() : ''}</Text>
+          </View>)}
+          {!postComments.length ? <Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text> : null}
+        </ScrollView>
+        <View style={styles.commentComposer}>
+          <TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={COLORS.muted}/>
+          <Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable>
+        </View>
+      </View>}
       {tab === 'Explorar' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Explorar pessoas</Text>
         <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nome ou @utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none" onSubmitEditing={() => loadPeople()}/><Pressable style={styles.searchButton} onPress={() => loadPeople()}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
@@ -1346,7 +1375,7 @@ export default function App() {
         <Text style={styles.sectionTitle}>Explora a KONECTA</Text>
         <Text style={styles.moreIntro}>Todas as ferramentas e espaços da comunidade num só lugar.</Text>
         {[
-          {title:'Comunidade',items:[['▣','Eventos','Eventos'],['◇','Projetos','Projetos'],['▤','Organizações','Organizações'],['◎','Grupos','Comunidades']]},
+          {title:'Comunidade',items:[['▣','Eventos','Eventos'],['◇','Projetos','Projetos'],['▤','Organizações','Organizações'],['◎','Comunidades','Comunidades']]},
           {title:'Conteúdos',items:[['▶','Vídeos','Vídeos'],['♫','Música','Música'],['▤','Biblioteca de livros','Biblioteca'],['◉','Stories','Histórias']]},
           {title:'Comunicação e conta',items:[['✦','KONECTA AI','KONECTA AI'],['♧','Notificações','Notificações'],['◉','O meu perfil','Perfil'],...(isAdmin ? [['⚙','Painel de administração','Admin']] : [])]}
         ].map(group => <View key={group.title} style={styles.moreGroup}>
