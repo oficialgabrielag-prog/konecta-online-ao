@@ -1698,7 +1698,6 @@ export default function App() {
               </View>
             </View>}
           />}
-        </>}
       </View>}
       {tab === 'Música' && <View style={styles.page}>
         <View style={styles.feedHeader}><View style={{flex:1}}><Text style={styles.sectionTitle}>Biblioteca musical</Text><Text style={styles.date}>Músicas publicadas na KONECTA</Text></View><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
