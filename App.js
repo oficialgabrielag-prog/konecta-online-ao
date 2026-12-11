@@ -339,11 +339,13 @@ export default function App() {
     if ((!body && !messageMedia) || !activeConversation || !session?.user?.id || messageSending) return;
     setMessageSending(true);
     try {
-      const attachmentUrl = messageMedia ? await uploadToCloudinary(messageMedia, 'chat') : null;
+      const uploadedAttachment = messageMedia ? await uploadToStorage(messageMedia, 'chat') : null;
+      const attachmentUrl = uploadedAttachment?.url || null;
       const messageType = messageMedia ? messageMedia.kind : 'text';
       const { data, error } = await supabase.from('messages').insert({
         conversation_id: activeConversation.id, sender_id: session.user.id,
-        body, attachment_url: attachmentUrl, message_type: messageType, expires_at: null
+        body, attachment_url: attachmentUrl, message_type: messageType, expires_at: null,
+        media_metadata: uploadedAttachment ? { storage_provider: uploadedAttachment.storageProvider, storage_key: uploadedAttachment.storageKey } : {}
       }).select('id, conversation_id, sender_id, body, attachment_url, message_type, created_at').single();
       if (error) throw error;
       setMessages(current => [...current, data]);
@@ -490,7 +492,8 @@ export default function App() {
     if (!storyMedia) return Alert.alert('Story', 'Seleciona uma fotografia.');
     setStoryBusy(true);
     try {
-      const photoUrl = await uploadToCloudinary(storyMedia, 'story');
+      const uploadedStory = await uploadToStorage(storyMedia, 'stories');
+      const photoUrl = uploadedStory.url;
       const now = new Date();
       const { error } = await supabase.from('stories').insert({
         author_id: session.user.id, caption: storyCaption.trim(), photo_url: photoUrl,
