@@ -15,11 +15,14 @@ function RoomMedia({ callType }) {
   const tracks = useTracks([Track.Source.Camera]);
   if (callType !== 'video') return null;
   const valid = tracks.filter(isTrackReference);
+  const remote = valid.find(track => !track.participant?.isLocal);
+  const local = valid.find(track => track.participant?.isLocal);
   return (
-    <View style={styles.videoGrid}>
-      {valid.length ? valid.map((track, index) => (
-        <VideoTrack key={track.publication?.trackSid || track.participant?.identity || index} trackRef={track} style={styles.video} />
-      )) : <View style={styles.videoPlaceholder}><Text style={styles.muted}>A aguardar vídeo…</Text></View>}
+    <View style={styles.videoStage}>
+      {remote
+        ? <VideoTrack key={remote.publication?.trackSid || remote.participant?.identity || 'remote'} trackRef={remote} style={styles.remoteVideo} />
+        : <View style={styles.videoPlaceholder}><Text style={styles.videoWaiting}>A aguardar a outra pessoa…</Text></View>}
+      {local ? <View style={styles.localVideoFrame}><VideoTrack key={local.publication?.trackSid || 'local'} trackRef={local} style={styles.localVideo} /></View> : null}
     </View>
   );
 }
@@ -293,8 +296,8 @@ export default function NativeCallManager({ userId }) {
   return (
     <>
       {incoming && !active ? (
-        <View style={styles.overlay}>
-          <View style={styles.callCard}>
+        <View style={[styles.overlay, incoming.call.call_type === 'video' && styles.videoOverlay]}>
+          <View style={[styles.callCard, incoming.call.call_type === 'video' && styles.videoCallCard]}>
             <Text style={styles.eyebrow}>KONECTA · CHAMADA RECEBIDA</Text>
             {avatar ? <Image source={{ uri: avatar }} style={styles.avatar} /> : <View style={styles.avatar}><Text style={styles.avatarText}>{displayName.slice(0, 1).toUpperCase()}</Text></View>}
             <Text style={styles.name}>{displayName}</Text>
@@ -309,8 +312,8 @@ export default function NativeCallManager({ userId }) {
       ) : null}
 
       {active ? (
-        <View style={styles.overlay}>
-          <View style={styles.callCard}>
+        <View style={[styles.overlay, callType === 'video' && styles.videoOverlay]}>
+          <View style={[styles.callCard, callType === 'video' && styles.videoCallCard]}>
             <Text style={styles.eyebrow}>KONECTA · {callType === 'video' ? 'VIDEOCHAMADA' : 'CHAMADA DE VOZ'}</Text>
             {credentials && room ? (
               <LiveKitRoom
@@ -358,9 +361,14 @@ const styles = StyleSheet.create({
   muted: { color: COLORS.muted, fontSize: 13, marginTop: 8, textAlign: 'center' },
   error: { color: COLORS.dangerSoft, marginTop: 10, textAlign: 'center' },
   connecting: { minHeight: 170, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  videoGrid: { width: '100%', gap: 8, marginBottom: 12 },
-  video: { width: '100%', height: 230, borderRadius: 16, backgroundColor: COLORS.black },
-  videoPlaceholder: { width: '100%', height: 170, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.navy, borderRadius: 16 },
+  videoOverlay: { padding: 0, justifyContent: 'stretch' },
+  videoCallCard: { width: '100%', maxWidth: '100%', height: '100%', flex: 1, borderRadius: 0, paddingTop: 42, paddingHorizontal: 18, paddingBottom: 28, justifyContent: 'flex-start', backgroundColor: '#050914', borderWidth: 0 },
+  videoStage: { flex: 1, width: '100%', minHeight: 220, marginTop: 10, marginBottom: 14, position: 'relative', overflow: 'hidden', borderRadius: 18, backgroundColor: '#050914' },
+  remoteVideo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', backgroundColor: '#050914' },
+  localVideoFrame: { position: 'absolute', top: 14, right: 14, width: 108, height: 158, borderRadius: 15, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', backgroundColor: '#172033', elevation: 8 },
+  localVideo: { width: '100%', height: '100%' },
+  videoPlaceholder: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#101827' },
+  videoWaiting: { color: '#fff', fontSize: 14, fontWeight: '700' },
   duration: { color: COLORS.gold, fontSize: 22, fontWeight: '800', marginTop: 10, fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 20 },
   action: { paddingVertical: 13, paddingHorizontal: 18, borderRadius: 13, minWidth: 100, alignItems: 'center', backgroundColor: COLORS.primaryDark },
