@@ -1740,8 +1740,8 @@ export default function App() {
               {item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}
               <View style={styles.postActions}>
                 <Pressable onPress={() => togglePostLike(item.id)}><Text style={[styles.postActionText, postReactions[item.id]?.liked && styles.likedText]}>{postReactions[item.id]?.liked ? '♥' : '♡'} {postReactions[item.id]?.count || 0}</Text></Pressable>
-                <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}}>◯</Text></Pressable>
-                <Pressable onPress={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}><Text style={styles.postActionText}}>↗</Text></Pressable>
+                <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>◯</Text></Pressable>
+                <Pressable onPress={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}><Text style={styles.postActionText}>↗</Text></Pressable>
               </View>
             </View>;
           })}
