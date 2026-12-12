@@ -267,7 +267,7 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
           {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.highlightOpen}>Ver conteúdo  ›</Text>}
         </Pressable>
         {postId?<View style={s.highlightActions}>
-          <Pressable onPress={()=>onLike?.(postId)} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>{metric.likes} Gostos</Text></Pressable>
+          <Pressable onPress={()=>{setMetrics(map=>({...map,[postId]:{...metric,likes:Math.max(0,metric.likes+(metric.liked?-1:1)),liked:!metric.liked}}));onLike?.(postId);}} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>{metric.likes} Gostos</Text></Pressable>
           <Pressable onPress={()=>onComment?.(item)} style={s.highlightAction}><MessageCircle size={18} color={C.muted}/><Text style={s.highlightActionText}>{metric.comments} Comentários</Text></Pressable>
           <Pressable onPress={()=>onShare?.(item)} style={s.highlightAction}><Share2 size={18} color={C.muted}/><Text style={s.highlightActionText}>Partilhar</Text></Pressable>
         </View>:null}
