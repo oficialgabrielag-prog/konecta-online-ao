@@ -701,7 +701,7 @@ export default function App() {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], story compression });
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.65 });
       if (!result.canceled && result.assets?.[0]) {
         const asset = result.assets[0];
         if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
@@ -767,7 +767,7 @@ export default function App() {
   const loadEvents = async () => {
     setEventsLoading(true);
     const { data, error } = await supabase.from('events')
-      .select('id, organizer_id, title, description, location, starts_at, status, event_attendees(event_id,user_id,response)')
+      .select('*, event_attendees(event_id,user_id,response)')
       .order('starts_at', { ascending: true }).limit(30);
     if (error) {
       Alert.alert('Eventos', error.message);
