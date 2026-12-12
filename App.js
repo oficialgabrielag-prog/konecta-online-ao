@@ -2109,8 +2109,8 @@ function AppContent() {
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>
           </Pressable>}/>
-        <ChipRow items={['Início','Explorar','Vídeos','Seguindo']} value={feedFilter==='Para você'?'Início':feedFilter}
-          onChange={label=>{if(label==='Explorar')setTab('Explorar');else if(label==='Vídeos')setTab('Vídeos');else{setTab('Início');setFeedFilter(label);}}}/>
+        <ChipRow items={['Para ti','Vídeos','A seguir']} value={feedFilter==='Início'?'Para ti':feedFilter==='Seguindo'?'A seguir':feedFilter}
+          onChange={label=>setFeedFilter(label==='Para ti'?'Início':label==='A seguir'?'Seguindo':'Vídeos')}/>
         <Pressable style={styles.composer} onPress={() => setTab('Criar')}>
           {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.composerAvatar}/> : <View style={styles.composerAvatar}><Text style={styles.composerAvatarText}>K</Text></View>}
           <Text style={styles.composerText}>Em que estás a pensar?</Text>
@@ -2122,7 +2122,7 @@ function AppContent() {
         </View>
         {loading && posts.length === 0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:30}}/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
-          posts.filter(item => feedFilter !== 'Seguindo' || followingIds.includes(item.author_id)).map(item => {
+          posts.filter(item => (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id)) && (feedFilter !== 'Vídeos' || !!item.video_url)).map(item => {
             const profile = profiles[item.author_id] || {};
             return <View key={String(item.id)} style={styles.post}>
               <View style={styles.postHead}>
@@ -3395,7 +3395,7 @@ const styles = StyleSheet.create({
   videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
   videoAuthorName:{fontSize:14,fontWeight:'900',color:COLORS.navy},
   videoAuthorHandle:{fontSize:11,color:COLORS.primary,marginTop:3},
-  videoThumbWrap:{width:'100%',height:190,position:'relative',backgroundColor:COLORS.primarySoft,overflow:'hidden',borderRadius:13},
+  videoThumbWrap:{width:'100%',aspectRatio:16/9,position:'relative',backgroundColor:COLORS.primarySoft,overflow:'hidden',borderRadius:10},
   videoThumb:{width:'100%',height:'100%'},
   videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.primarySoft},
   videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:COLORS.primary,letterSpacing:1},
