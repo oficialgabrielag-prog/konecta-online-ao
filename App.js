@@ -13,6 +13,7 @@ import Constants from 'expo-constants';
 import NativeCallManager from './NativeCallManager';
 import { AudioModule, RecordingPresets, useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
 import { fonts, theme } from './src/theme/theme';
@@ -98,7 +99,10 @@ function LinkifiedText({ children, style }) {
     const isEmail = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(clean);
     if (!isWeb && !isEmail) return part;
     const url = isEmail ? 'mailto:' + clean : (clean.startsWith('www.') ? 'https://' + clean : clean);
-    return <NativeText key={String(index)} onPress={() => Linking.openURL(url).catch(() => Alert.alert('Link', 'Não foi possível abrir este endereço.'))} style={{color:COLORS.primary,textDecorationLine:'underline'}}>{part}</NativeText>;
+    return <NativeText key={String(index)} onPress={() => {
+      if (isWeb && url.startsWith('https://')) DeviceEventEmitter.emit('konecta:open-internal-link', url);
+      else Linking.openURL(url).catch(() => Alert.alert('Link', 'Não foi possível abrir este endereço.'));
+    }} style={{color:COLORS.primary,textDecorationLine:'underline'}}>{part}</NativeText>;
   })}</Text>;
 }
 
@@ -245,6 +249,9 @@ export default function App() {
   const [selectedEntity, setSelectedEntity] = useState(null);
   const [publicProfileId, setPublicProfileId] = useState(null);
   const [publicProfileReturnTab, setPublicProfileReturnTab] = useState('Início');
+  const [internalBrowserUrl, setInternalBrowserUrl] = useState(null);
+  const [canBrowserGoBack, setCanBrowserGoBack] = useState(false);
+  const internalBrowserRef = useRef(null);
   const [shareItem, setShareItem] = useState(null);
   const [shareSending, setShareSending] = useState(false);
   const [posts, setPosts] = useState([]);
@@ -461,6 +468,16 @@ export default function App() {
   }, []);
 
   useEffect(() => { setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {}); }, []);
+
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener('konecta:open-internal-link', url => {
+      if (typeof url === 'string' && /^https:\/\//i.test(url)) {
+        setInternalBrowserUrl(url);
+        setCanBrowserGoBack(false);
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({data}) => { setSession(data.session); setBooting(false); });
@@ -2735,6 +2752,53 @@ export default function App() {
           <Pressable onPress={() => setSelectedPostImage(null)} style={{position:'absolute',top:48,right:20,width:42,height:42,borderRadius:21,backgroundColor:COLORS.text,alignItems:'center',justifyContent:'center'}}><X size={22} color={COLORS.white}/></Pressable>
           <Text style={{position:'absolute',bottom:30,color:COLORS.white,fontSize:12}}>Toca fora da imagem para fechar</Text>
         </Pressable>
+      </Modal>
+      <Modal visible={!!internalBrowserUrl} animationType="slide" onRequestClose={() => {
+        if (canBrowserGoBack) internalBrowserRef.current?.goBack();
+        else setInternalBrowserUrl(null);
+      }}>
+        <SafeAreaView style={{flex:1,backgroundColor:COLORS.white}}>
+          <View style={{height:54,paddingHorizontal:14,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
+            <Pressable onPress={() => {
+              if (canBrowserGoBack) internalBrowserRef.current?.goBack();
+              else setInternalBrowserUrl(null);
+            }} style={{width:38,height:38,alignItems:'center',justifyContent:'center'}}>
+              <ChevronLeft size={23} color={COLORS.text}/>
+            </Pressable>
+            <View style={{flex:1}}>
+              <Text style={{fontSize:14,fontWeight:'800',color:COLORS.text}}>Navegador KONECTA</Text>
+              <Text numberOfLines={1} style={{fontSize:10,color:COLORS.muted}}>{internalBrowserUrl || ''}</Text>
+            </View>
+            <Pressable onPress={() => internalBrowserUrl && Linking.openURL(internalBrowserUrl).catch(() => Alert.alert('Link','Não foi possível abrir externamente.'))} style={{width:38,height:38,alignItems:'center',justifyContent:'center'}}>
+              <Globe size={19} color={COLORS.text}/>
+            </Pressable>
+            <Pressable onPress={() => setInternalBrowserUrl(null)} style={{width:34,height:38,alignItems:'center',justifyContent:'center'}}>
+              <X size={20} color={COLORS.text}/>
+            </Pressable>
+          </View>
+          {internalBrowserUrl ? <WebView
+            ref={internalBrowserRef}
+            source={{uri:internalBrowserUrl}}
+            style={{flex:1,backgroundColor:COLORS.white}}
+            javaScriptEnabled
+            domStorageEnabled
+            sharedCookiesEnabled={false}
+            setSupportMultipleWindows={false}
+            startInLoadingState
+            onNavigationStateChange={state => setCanBrowserGoBack(!!state.canGoBack)}
+            onShouldStartLoadWithRequest={request => {
+              const target=String(request.url||'');
+              const scheme=target.split(':')[0].toLowerCase();
+              if(scheme==='https')return true;
+              if(['mailto','tel','sms'].includes(scheme)){
+                Linking.openURL(target).catch(()=>Alert.alert('Link','Não foi possível abrir esta ligação.'));
+                return false;
+              }
+              return false;
+            }}
+            renderLoading={() => <View style={{flex:1,alignItems:'center',justifyContent:'center'}}><ActivityIndicator color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.muted,marginTop:10}}>A abrir página…</Text></View>}
+          /> : null}
+        </SafeAreaView>
       </Modal>
       <NativeCallManager userId={session?.user?.id} />
       {!(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
