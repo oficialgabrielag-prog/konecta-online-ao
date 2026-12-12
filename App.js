@@ -1665,13 +1665,28 @@ export default function App() {
   useEffect(() => { if (session) loadNotifications(); }, [session]);
   useEffect(() => { if (session && tab === 'Notificações') loadNotifications(); }, [session, tab]);
 
+  const updateRegisterField = (key, value) => setRegisterData(current => ({...current,[key]:value}));
+  const nextRegisterStep = () => {
+    if (registerStep===1 && !registerData.username.trim()) return Alert.alert('Nome de utilizador','Escolhe o teu nome de utilizador.');
+    if (registerStep===2 && (!registerData.fullName.trim() || !/^\\d{4}-\\d{2}-\\d{2}$/.test(registerData.birthDate))) return Alert.alert('Dados pessoais','Indica o nome completo e a data de nascimento no formato AAAA-MM-DD.');
+    if (registerStep===3 && (!/^\\S+@\\S+\\.\\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
+    if (registerStep===4 && (!registerData.country.trim() || !registerData.province.trim())) return Alert.alert('Localização','Indica o país e a província.');
+    if (registerStep<5) setRegisterStep(value=>value+1);
+  };
   const signIn = async () => {
-    if (!email.trim() || !password) return Alert.alert('Preenche os campos', 'Indica o email e a palavra-passe.');
-    const result = authMode === 'login'
-      ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
-      : await supabase.auth.signUp({ email: email.trim(), password });
-    if (result.error) Alert.alert('Autenticação', result.error.message);
-    else if (authMode === 'register' && !result.data.session) Alert.alert('Confirma o email', 'Enviámos um link de confirmação para o teu email.');
+    if (authMode==='login') {
+      if (!email.trim() || !password) return Alert.alert('Preenche os campos','Indica o email e a palavra-passe.');
+      const result=await supabase.auth.signInWithPassword({email:email.trim(),password});
+      if(result.error)Alert.alert('Autenticação',result.error.message);
+      return;
+    }
+    if(registerStep!==5)return nextRegisterStep();
+    const d=registerData;
+    const result=await supabase.auth.signUp({email:d.email.trim(),password:d.password,options:{data:{username:d.username.trim().replace(/^@/,''),display_name:d.fullName.trim(),birth_date:d.birthDate,country:d.country.trim(),province:d.province.trim(),preferred_language:d.language}}});
+    if(result.error)return Alert.alert('Registo',result.error.message);
+    if(result.data?.session)setSession(result.data.session);
+    setRegisterStep(6);
+    if(!result.data?.session)Alert.alert('Confirma o email','Enviámos um link de confirmação. Continua a personalizar a tua experiência enquanto confirmas o endereço.');
   };
 
   const openInternalShare = (payload) => { setShareItem(payload); if (!conversations.length) loadConversations(); };
@@ -1857,32 +1872,55 @@ export default function App() {
 
   if (booting) return <View style={{flex:1,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:132,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:40,fontWeight:'900',letterSpacing:3,color:COLORS.white,marginTop:8}}>KONECTA</Text><Text style={{fontSize:16,color:COLORS.white,marginTop:20}}>Conecte-se. Compartilhe. Faça parte desta rede.</Text><ActivityIndicator color={COLORS.white} size="large" style={{marginTop:50}}/></View>;
 
-  if (!session) return (
+  if (!session || (authMode==='register' && registerStep>=6)) return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar barStyle="light-content" hidden={tab === "Histórias" && !!selectedStory}/>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.authScreen}>
+      <StatusBar barStyle="light-content"/>
+      <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={styles.authScreen}>
         <View style={styles.authHeader}>
           <View style={styles.authBrandMark}><Text style={styles.authBrandMarkText}>K</Text></View>
-          <View style={{flex:1}}>
-            <Text style={styles.authBrandTitle}>KONECTA</Text>
-            <Text style={styles.authBrandSub}>A tua rede de conexão e oportunidades.</Text>
-          </View>
-          {authMode === 'register' ? <Pressable onPress={() => setAuthMode('login')} style={[styles.backButton,{flexDirection:'row',alignItems:'center'}]}><ChevronLeft size={16} color={COLORS.muted}/><Text style={styles.backButtonText}>Voltar</Text></Pressable> : null}
+          <View style={{flex:1}}><Text style={styles.authBrandTitle}>KONECTA</Text><Text style={styles.authBrandSub}>A tua rede de conexão e oportunidades.</Text></View>
+          {authMode==='register'?<Pressable onPress={()=>{if(registerStep>1)setRegisterStep(value=>value-1);else{setAuthMode('login');setRegisterStep(0);}}} style={[styles.backButton,{flexDirection:'row',alignItems:'center'}]}><ChevronLeft size={16} color={COLORS.muted}/><Text style={styles.backButtonText}>Voltar</Text></Pressable>:null}
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.authContent}>
-          <View style={styles.authIntro}>
-            <Text style={styles.authEyebrow}>Bem-vindo de volta</Text>
-            <Text style={styles.authTitle}>{authMode === 'login' ? 'Entra na tua conta' : 'Cria a tua conta'}</Text>
-            <Text style={styles.authDescription}>Liga-te a pessoas, ideias e oportunidades em Angola.</Text>
-          </View>
-          <View style={styles.authForm}>
-            <Text style={styles.fieldLabel}>E-mail</Text>
-            <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor={COLORS.muted} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
-            <Text style={styles.fieldLabel}>Palavra-passe</Text>
-            <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor={COLORS.muted} secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
-            <Action title={authMode === 'login' ? 'Entrar na KONECTA' : 'Criar conta gratuita'} onPress={signIn}/>
-            <Pressable onPress={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}><Text style={styles.switchText}>{authMode === 'login' ? 'Ainda não tens conta? Criar conta gratuita' : 'Já tens conta? Entrar'}</Text></Pressable>
-          </View>
+          {authMode==='login'?<>
+            <View style={styles.authIntro}><Text style={styles.authEyebrow}>Bem-vindo de volta</Text><Text style={styles.authTitle}>Entra na tua conta</Text><Text style={styles.authDescription}>Liga-te a pessoas, ideias e oportunidades em Angola.</Text></View>
+            <View style={styles.authForm}>
+              <Text style={styles.fieldLabel}>E-mail</Text><TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor={COLORS.muted} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
+              <Text style={styles.fieldLabel}>Palavra-passe</Text><TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor={COLORS.muted} secureTextEntry textContentType="password"/>
+              <Action title="Entrar na KONECTA" onPress={signIn}/>
+              <Pressable onPress={()=>{setAuthMode('register');setRegisterStep(1);}}><Text style={styles.switchText}>Cadastrar agora</Text></Pressable>
+            </View>
+          </>:registerStep===1?<>
+            <Text style={styles.authEyebrow}>Passo 1 de 5</Text><Text style={styles.authTitle}>Escolhe o teu nome de utilizador</Text><Text style={styles.authDescription}>É assim que as pessoas te vão encontrar na KONECTA.</Text>
+            <Text style={styles.fieldLabel}>Nome de utilizador</Text><TextInput style={styles.authInput} value={registerData.username} onChangeText={v=>updateRegisterField('username',v)} placeholder="ex.: antonio_ndala" autoCapitalize="none" autoCorrect={false}/>
+            <Action title="Continuar" onPress={nextRegisterStep}/>
+          </>:registerStep===2?<>
+            <Text style={styles.authEyebrow}>Passo 2 de 5</Text><Text style={styles.authTitle}>Os teus dados pessoais</Text>
+            <Text style={styles.fieldLabel}>Nome completo</Text><TextInput style={styles.authInput} value={registerData.fullName} onChangeText={v=>updateRegisterField('fullName',v)} placeholder="Nome e apelido" autoCapitalize="words"/>
+            <Text style={styles.fieldLabel}>Data de nascimento</Text><TextInput style={styles.authInput} value={registerData.birthDate} onChangeText={v=>updateRegisterField('birthDate',v)} placeholder="AAAA-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10}/>
+            <Action title="Continuar" onPress={nextRegisterStep}/>
+          </>:registerStep===3?<>
+            <Text style={styles.authEyebrow}>Passo 3 de 5</Text><Text style={styles.authTitle}>Cria o acesso à tua conta</Text>
+            <Text style={styles.fieldLabel}>E-mail</Text><TextInput style={styles.authInput} value={registerData.email} onChangeText={v=>updateRegisterField('email',v)} placeholder="nome@email.com" autoCapitalize="none" keyboardType="email-address"/>
+            <Text style={styles.fieldLabel}>Palavra-passe</Text><TextInput style={styles.authInput} value={registerData.password} onChangeText={v=>updateRegisterField('password',v)} placeholder="Pelo menos 6 caracteres" secureTextEntry/>
+            <Action title="Continuar" onPress={nextRegisterStep}/>
+          </>:registerStep===4?<>
+            <Text style={styles.authEyebrow}>Passo 4 de 5</Text><Text style={styles.authTitle}>Onde estás?</Text>
+            <Text style={styles.fieldLabel}>País</Text><TextInput style={styles.authInput} value={registerData.country} onChangeText={v=>updateRegisterField('country',v)} placeholder="País"/>
+            <Text style={styles.fieldLabel}>Província</Text><TextInput style={styles.authInput} value={registerData.province} onChangeText={v=>updateRegisterField('province',v)} placeholder="Província"/>
+            <Action title="Continuar" onPress={nextRegisterStep}/>
+          </>:registerStep===5?<>
+            <Text style={styles.authEyebrow}>Passo 5 de 5</Text><Text style={styles.authTitle}>Concluir cadastro</Text><Text style={styles.authDescription}>Confirma os teus dados antes de criar a conta.</Text>
+            <View style={styles.registrationSummary}>{[['Utilizador',registerData.username],['Nome completo',registerData.fullName],['Nascimento',registerData.birthDate],['Email',registerData.email],['País',registerData.country],['Província',registerData.province]].map(([label,value])=><View key={label} style={styles.registrationSummaryRow}><Text style={styles.registrationSummaryLabel}>{label}</Text><Text style={styles.registrationSummaryValue}>{value}</Text></View>)}</View>
+            <Action title="Concluir cadastro" onPress={signIn}/>
+          </>:registerStep===6?<>
+            <Text style={styles.authEyebrow}>Personaliza a tua experiência</Text><Text style={styles.authTitle}>Escolhe o teu idioma</Text><Text style={styles.authDescription}>Podes alterar esta preferência mais tarde.</Text>
+            {['pt','en'].map(lang=><Pressable key={lang} onPress={()=>updateRegisterField('language',lang)} style={[styles.languageChoice,registerData.language===lang&&styles.languageChoiceActive]}><Text style={[styles.languageChoiceText,registerData.language===lang&&{color:COLORS.white}]}>{lang==='pt'?'Português':'English'}</Text><Text style={[styles.languageChoiceHint,registerData.language===lang&&{color:COLORS.white}] }>{lang==='pt'?'Português':'English'}</Text></Pressable>)}
+            <Action title="Continuar" onPress={async()=>{if(session?.user?.id)await supabase.auth.updateUser({data:{preferred_language:registerData.language}});setRegisterStep(7);}}/>
+          </>:<>
+            <View style={{alignItems:'center',paddingVertical:28}}><View style={[styles.authBrandMark,{width:76,height:76,borderRadius:24}]}><Check size={42} color={COLORS.white}/></View><Text style={[styles.authTitle,{textAlign:'center',marginTop:22}]}>Bem-vindo à KONECTA!</Text><Text style={[styles.authDescription,{textAlign:'center'}]}>A tua conta está preparada. Descobre pessoas, partilha ideias e encontra novas oportunidades.</Text></View>
+            <Action title={session?'Entrar na KONECTA':'Ir para iniciar sessão'} onPress={()=>{setAuthMode('login');setRegisterStep(0);setEmail(registerData.email);setPassword('');}}/>
+          </>}
         </ScrollView>
         <Text style={styles.footer}>KONECTA · Feita em Angola</Text>
       </KeyboardAvoidingView>
@@ -3003,6 +3041,11 @@ const styles = StyleSheet.create({
   authTitle:{fontSize:29,fontWeight:'900',color:COLORS.navy},
   authDescription:{fontSize:14,color:COLORS.primary,lineHeight:22,marginTop:8},
   authInput:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:COLORS.navy,marginBottom:12},
+  registrationSummary:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:15,padding:14,marginTop:14},
+  registrationSummaryRow:{flexDirection:'row',justifyContent:'space-between',gap:12,paddingVertical:8,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
+  registrationSummaryLabel:{fontSize:12,color:COLORS.muted},registrationSummaryValue:{fontSize:12,fontWeight:'800',color:COLORS.navy,flexShrink:1,textAlign:'right'},
+  languageChoice:{padding:16,borderRadius:14,borderWidth:1,borderColor:COLORS.primarySoft,marginTop:12,backgroundColor:COLORS.white},
+  languageChoiceActive:{backgroundColor:COLORS.primary,borderColor:COLORS.primary},languageChoiceText:{fontSize:15,fontWeight:'900',color:COLORS.navy},languageChoiceHint:{fontSize:11,color:COLORS.muted,marginTop:4},
   fieldLabel:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark,marginBottom:7,marginTop:8},
   switchText:{textAlign:'center',color:COLORS.primaryDark,fontWeight:'800',marginTop:20},
   footer:{textAlign:'center',color:COLORS.primary,marginTop:'auto',marginBottom:18,fontSize:11},
