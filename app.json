@@ -96,7 +96,11 @@
             }
           ]
         }
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./public/icon-1024.png",
+        "backgroundColor": "#1877F2"
+      }
     },
     "ios": {
       "bundleIdentifier": "ao.konecta.app",
@@ -146,6 +150,7 @@
       "backgroundColor": "#102D57",
       "barStyle": "light-content",
       "translucent": false
-    }
+    },
+    "icon": "./public/icon-1024.png"
   }
 }
