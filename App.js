@@ -19,7 +19,7 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true })
 });
 
-const COLORS = { navy: '#0866E8', gold: '#E5B94B', bg: '#F4F7FB', ink: '#142B50', muted: '#66758B', white: '#FFFFFF', line: '#E6ECF5' };
+const COLORS = { navy: '#2196F3', gold: '#E5B94B', bg: '#F5F8FC', ink: '#172B4D', muted: '#66758B', white: '#FFFFFF', line: '#E6ECF5' };
 
 function NativeVideoPlayer({ uri }) {
   const player = useVideoPlayer(uri, instance => { instance.loop = false; });
@@ -2143,5 +2143,55 @@ const styles = StyleSheet.create({
   ,videoBack:{paddingVertical:10}
   ,videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13}
   ,videoDetailCaption:{fontSize:15,color:'#263449',lineHeight:22,marginTop:13}
+
+
+  // KONECTA Premium Blue — camada visual aplicada sobre os componentes nativos existentes.
+  safe:{flex:1,backgroundColor:'#F5F8FC'},
+  topbar:{minHeight:58,backgroundColor:'#FFFFFF',paddingHorizontal:17,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#EDF2F8'},
+  headerBrand:{flexDirection:'row',alignItems:'center',gap:9},
+  headerMark:{width:34,height:34,borderRadius:12,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
+  headerMarkText:{fontSize:20,fontWeight:'900',color:'#FFFFFF'},
+  topLogo:{fontSize:21,fontWeight:'900',letterSpacing:-.7,color:'#071D49'},
+  menuButton:{width:40,height:40,borderRadius:20,backgroundColor:'#F1F6FD',alignItems:'center',justifyContent:'center'},
+  menuGlyph:{fontSize:21,color:'#172B4D'},
+  page:{flex:1,paddingHorizontal:16,paddingTop:12,backgroundColor:'#F5F8FC'},
+  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:15,paddingVertical:9,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EDF2F8'},
+  homeRoundIcon:{width:39,height:39,borderRadius:20,backgroundColor:'#F1F6FD',alignItems:'center',justifyContent:'center'},
+  homeIconGlyph:{fontSize:20,color:'#1E5FAE',fontWeight:'700'},
+  homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:'#FFFFFF',paddingVertical:12,paddingHorizontal:8,borderRadius:18,marginBottom:13,borderWidth:1,borderColor:'#EAF0F7'},
+  composer:{backgroundColor:'#FFFFFF',borderRadius:18,padding:13,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E7EEF7',marginBottom:15,minHeight:60},
+  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'},
+  composerAvatarText:{fontSize:16,fontWeight:'900',color:'#1877D2'},
+  composerText:{flex:1,fontSize:14,color:'#78879A',marginLeft:10},
+  feedFilter:{backgroundColor:'#EEF3F9',paddingHorizontal:15,paddingVertical:9,borderRadius:22,marginRight:7},
+  feedFilterActive:{backgroundColor:'#2196F3'},
+  feedFilterText:{fontSize:12,fontWeight:'700',color:'#62738A'},
+  feedFilterTextActive:{color:'#FFFFFF'},
+  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,marginBottom:4},
+  sectionTitle:{fontSize:20,fontWeight:'900',color:'#172B4D',marginBottom:10,letterSpacing:-.45},
+  post:{backgroundColor:'transparent',paddingVertical:17,paddingHorizontal:0,marginBottom:1,borderBottomWidth:1,borderBottomColor:'#E6EDF5'},
+  postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
+  avatar:{width:42,height:42,borderRadius:21,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  avatarText:{fontSize:17,fontWeight:'900',color:'#1877D2'},
+  postBody:{fontSize:15,color:'#24364F',lineHeight:23,marginTop:2},
+  postActions:{flexDirection:'row',gap:25,borderTopWidth:0,borderColor:'transparent',marginTop:13,paddingTop:4},
+  bottom:{height:70,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E7EDF5',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:12},
+  navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
+  navIconGlyph:{fontSize:21,color:'#8190A4',fontWeight:'600'},
+  navIconGlyphActive:{color:'#2196F3'},
+  navLabel:{fontSize:9,color:'#8190A4',fontWeight:'700',letterSpacing:-.2},
+  navActive:{color:'#1479D0',fontWeight:'900'},
+  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:'#2196F3',justifyContent:'center',alignItems:'center',elevation:4},
+  navCreatePlus:{fontSize:25,color:'#FFFFFF',lineHeight:30},
+  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:'#EEF5FD',alignItems:'center',justifyContent:'center'},
+  chatHeaderGlyph:{fontSize:21,color:'#1D65B3',fontWeight:'800'},
+  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:'#1877D2'},
+  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#E3EBF5',borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#FFFFFF'},
+  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
+  musicPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:17,paddingTop:18},
+  musicTitle:{fontSize:23,fontWeight:'900',color:'#172B4D'},
+  profilePage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:16},
+  videoPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:15,paddingTop:12},
 
 });
