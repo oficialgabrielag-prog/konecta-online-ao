@@ -422,7 +422,7 @@ export default function App() {
     if (!error) { setMyProfile(data || null); setProfileNameDraft(data?.display_name || ''); setProfileUsernameDraft(data?.username || ''); }
   };
 
-  const openPublicProfile = (userId) => { if (!userId) return; setPublicProfileReturnTab(tab); setPublicProfileId(userId); setTab('Perfil Público'); };
+  const openPublicProfile = (userId) => { if (!userId) return; if (tab !== 'Perfil Público') setPublicProfileReturnTab(tab); setPublicProfileId(userId); setTab('Perfil Público'); };
 
   const loadProfileOverview = async () => {
     if (!session?.user?.id) return;
@@ -2063,7 +2063,7 @@ export default function App() {
           {storiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={stories} keyExtractor={x => x.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há histórias ativas.</Text>} renderItem={({item}) => <Pressable style={styles.storyRow} onPress={() => openStory(item)}><Image source={{uri:item.photo_url}} style={styles.storyThumb}/><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.caption || 'Ver história'}</Text></View><Text style={styles.refresh}>Ver ›</Text></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} />}
+      {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} onOpenProfile={openPublicProfile} />}
       {tab === 'Detalhes' && selectedEntity && <NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} />}
       {tab === 'Comunidades' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
