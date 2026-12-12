@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { ChevronLeft, Play, Heart, MessageCircle, Bell, ChevronRight, Share2 } from 'lucide-react-native';
+import { ChevronLeft, Play, Heart, MessageCircle, Bell, ChevronRight, Share2, CheckCircle2, Circle } from 'lucide-react-native';
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 
@@ -190,7 +190,7 @@ export function NativeHighlightsScreen({ supabase, onBack, onOpenPin }) {
     <Text style={s.tag}>{item.tag||'EM DESTAQUE'}</Text>
     {(item.image_url||item.media_url||item.cover_url||item.thumbnail_url)?<Image source={{uri:item.image_url||item.media_url||item.cover_url||item.thumbnail_url}} style={{width:'100%',height:190,borderRadius:10,marginBottom:10,backgroundColor:C.soft}}/>:null}
     <Text style={s.lineTitle}>{item.title}</Text>{!!item.summary&&<Text style={s.note}>{item.summary}</Text>}
-    {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.backText}>Abrir conteúdo ›</Text>}
+    {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.backText}>Abrir conteúdo</Text>}
   </Pressable>):<Text style={s.note}>Ainda não existem destaques ativos.</Text>}</ScrollView>;
 }
 
@@ -471,7 +471,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     return <Pressable key={id} onPress={()=>onOpenProfile?.(id)} style={{flexDirection:'row',alignItems:'center',paddingVertical:11,borderBottomWidth:1,borderBottomColor:C.line,gap:10}}>
       {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:40,height:40,borderRadius:20,backgroundColor:C.soft}}/>:<View style={{width:40,height:40,borderRadius:20,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'900',color:C.blue}}>{profileName(profile).slice(0,1).toUpperCase()}</Text></View>}
       <View style={{flex:1,minWidth:0}}><Text style={s.lineTitle}>{profileName(profile)}</Text><Text style={s.lineDescription}>@{profile.username||'membro'}{role?' · '+role:''}</Text></View>
-      <Text style={s.backText}>Ver ›</Text>
+      <Text style={s.backText}>Ver</Text>
     </Pressable>;
   };
 
@@ -489,7 +489,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         </View>
         <Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text>
         {entity.mission?<Text style={s.note}>Missão: {entity.mission}</Text>:null}
-        {kind==='project'&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil ›</Text></Pressable>:null}
+        {kind==='project'&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil</Text></Pressable>:null}
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingVertical:12}}>
           <View><Text style={s.lineTitle}>{kind==='organization'?(isMember?'Sim':'Não'):(isMember||isLeader?members.length:'—')}</Text><Text style={s.lineDescription}>{kind==='organization'?'Segues esta organização':'Membros ativos'}</Text></View>
           {kind==='organization'?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Equipa</Text></View>:null}
@@ -500,7 +500,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):kind==='community'?(isMember?'Já participas · Sair':'Participar na comunidade'):(isMember?'A seguir':'Seguir organização')}</Text></Pressable>
           {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
         </View>
-        {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website ›</Text></Pressable>:null}
+        {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website</Text></Pressable>:null}
       </Section>
 
       {<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:12}} contentContainerStyle={{gap:8}}>
@@ -539,13 +539,13 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!isMember&&!isLeader?<Text style={s.note}>As tarefas são uma área interna do projeto. Envia uma candidatura e aguarda aprovação para consultares e colaborares.</Text>:<>
           <Field label="Nova tarefa" value={taskTitle} onChangeText={setTaskTitle} placeholder="Ex.: Preparar plano de execução"/>
           <Button title={busy?'A guardar…':'Adicionar tarefa'} onPress={createTask} disabled={busy||!taskTitle.trim()}/>
-          {!tasks.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem tarefas.</Text>:tasks.map(task=><Pressable key={task.id} onPress={()=>toggleTask(task)} style={s.listRow}><Text style={s.lineTitle}>{task.status==='done'?'✓ ':'○ '}{task.title}</Text><Text style={s.lineDescription}>{task.status==='done'?'Concluída':'Por concluir'}{task.description?' · '+task.description:''}</Text></Pressable>)}
+          {!tasks.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem tarefas.</Text>:tasks.map(task=><Pressable key={task.id} onPress={()=>toggleTask(task)} style={s.listRow}><View style={{flexDirection:'row',alignItems:'center',gap:7}}>{task.status==='done'?<CheckCircle2 size={16} color={C.success}/>:<Circle size={16} color={C.muted}/>}<Text style={s.lineTitle}>{task.title}</Text></View><Text style={s.lineDescription}>{task.status==='done'?'Concluída':'Por concluir'}{task.description?' · '+task.description:''}</Text></Pressable>)}
         </>}
       </Section>:null}
       {kind==='project'&&activeSection==='Marcos'?<Section title="Marcos e etapas">
         {!isMember&&!isLeader?<Text style={s.note}>Os marcos são internos. Envia uma candidatura e aguarda aprovação para consultar as etapas do projeto.</Text>:<>
           {isLeader?<><Field label="Novo marco" value={milestoneTitle} onChangeText={setMilestoneTitle} placeholder="Ex.: Concluir primeira etapa"/><Button title={busy?'A guardar…':'Criar marco'} onPress={createMilestone} disabled={busy||!milestoneTitle.trim()}/></>:<Text style={s.note}>Os marcos são geridos pelo responsável do projeto.</Text>}
-          {!milestones.length?<Text style={[s.note,{marginTop:12}]}>Ainda não foram definidos marcos.</Text>:milestones.map(item=><Pressable key={item.id} disabled={!isLeader} onPress={()=>toggleMilestone(item)} style={s.listRow}><Text style={s.lineTitle}>{item.status==='completed'?'✓ ':'○ '}{item.title}</Text><Text style={s.lineDescription}>{item.status==='completed'?'Concluído':'Pendente'}{item.due_date?' · Prazo: '+dateLabel(item.due_date):''}</Text></Pressable>)}
+          {!milestones.length?<Text style={[s.note,{marginTop:12}]}>Ainda não foram definidos marcos.</Text>:milestones.map(item=><Pressable key={item.id} disabled={!isLeader} onPress={()=>toggleMilestone(item)} style={s.listRow}><View style={{flexDirection:'row',alignItems:'center',gap:7}}>{item.status==='completed'?<CheckCircle2 size={16} color={C.success}/>:<Circle size={16} color={C.muted}/>}<Text style={s.lineTitle}>{item.title}</Text></View><Text style={s.lineDescription}>{item.status==='completed'?'Concluído':'Pendente'}{item.due_date?' · Prazo: '+dateLabel(item.due_date):''}</Text></Pressable>)}
         </>}
       </Section>:null}
       {kind==='project'&&activeSection==='Atualizações'?<Section title="Diário do projeto">
@@ -670,7 +670,7 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
           {plan.description ? <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>{plan.description}</Text> : null}
           <Text style={{ color: c.navy, fontSize: 24, fontWeight: '900', marginTop: 13 }}>{Number(plan.price_amount || 0).toLocaleString('pt-AO')} {plan.currency || 'Kz'}<Text style={{ color: c.muted, fontSize: 11, fontWeight: '500' }}> / {plan.duration_days || 30} dias</Text></Text>
           <View style={{ marginTop: 13, gap: 8 }}>
-            {(Array.isArray(plan.benefits) ? plan.benefits : []).map((benefit, index) => <View key={String(index)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}><Text style={{ color: c.success, fontWeight: '900' }}>✓</Text><Text style={{ flex: 1, color: c.text, fontSize: 12, lineHeight: 17 }}>{String(benefit)}</Text></View>)}
+            {(Array.isArray(plan.benefits) ? plan.benefits : []).map((benefit, index) => <View key={String(index)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}><CheckCircle2 size={15} color={c.success}/><Text style={{ flex: 1, color: c.text, fontSize: 12, lineHeight: 17 }}>{String(benefit)}</Text></View>)}
           </View>
           <Pressable onPress={() => requestPlan(plan)} disabled={!!submitting} style={{ marginTop: 16, paddingVertical: 13, borderRadius: 10, alignItems: 'center', backgroundColor: c.primary }}>
             {submitting === plan.id ? <ActivityIndicator color={c.white} /> : <Text style={{ color: c.white, fontWeight: '900', fontSize: 12 }}>Solicitar este plano</Text>}
@@ -798,7 +798,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         {!people.length?<Text style={s.note}>Não há membros para mostrar.</Text>:people.map(person=><Pressable key={person.user_id} style={s.listRow} onPress={()=>{setPeopleMode(null);onOpenProfile?.(person.user_id);}}>
           {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft}}/>:<View style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={s.backText}>K</Text></View>}
           <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View>
-          <Text style={s.backText}>Ver ›</Text>
+          <Text style={s.backText}>Ver</Text>
         </Pressable>)}
       </Section>:<Section title="Conteúdos">
         {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres os conteúdos.</Text>:<>
