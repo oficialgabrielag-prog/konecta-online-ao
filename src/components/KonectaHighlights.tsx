@@ -2,7 +2,8 @@ import React from "react";
 import { Heart, MessageCircle, Share2, Star, Play } from "lucide-react";
 import { globalPlayback } from "../lib/globalPlaybackManager";
 import { PostAudioPlayer } from "./PostAudioPlayer";
-import { LinkifiedText, DetectedLinkCards } from "./LinkifiedText";
+import { ImageViewerModal } from "./ImageViewerModal";
+import { LinkifiedText } from "./LinkifiedText";
 import "./KonectaHighlights.css";
 
 export interface HighlightPost {
@@ -99,6 +100,7 @@ export default function KonectaHighlights({
   onOpenLikes
 }: KonectaHighlightsProps) {
   const [filter, setFilter] = React.useState("Todos");
+  const [activeImage, setActiveImage] = React.useState<string | null>(null);
 
   const categories = [
     "Todos",
@@ -217,7 +219,7 @@ export default function KonectaHighlights({
                     >
                       <LinkifiedText text={post.text} />
                     </p>
-                    <DetectedLinkCards text={post.text} maxCards={1} className="mt-2" />
+
                   </>
                 )}
 
@@ -243,7 +245,7 @@ export default function KonectaHighlights({
                     alt={post.title || "Conteúdo em destaque"}
                     referrerPolicy="no-referrer"
                     loading="lazy"
-                    onClick={() => onOpenPost?.(post)}
+                    onClick={() => setActiveImage(post.image_url || null)}
                   />
                 )}
 
@@ -332,6 +334,7 @@ export default function KonectaHighlights({
           })
         )}
       </section>
+      <ImageViewerModal imageUrl={activeImage} onClose={() => setActiveImage(null)} />
     </main>
   );
 }
