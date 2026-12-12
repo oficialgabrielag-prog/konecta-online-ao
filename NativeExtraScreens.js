@@ -244,6 +244,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [followers,setFollowers]=useState([]);
   const [projectFollowers,setProjectFollowers]=useState([]);
   const [posts,setPosts]=useState([]);
+  const [communityPosts,setCommunityPosts]=useState([]);
   const [documents,setDocuments]=useState([]);
   const [tasks,setTasks]=useState([]);
   const [milestones,setMilestones]=useState([]);
@@ -316,11 +317,15 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         setApplications(applicationRows.map(row=>({...row,profile:profileMap[row.applicant_id]||null})));
         setEntity({...data,ownerProfile:profileMap[data.owner_id]||null});
       } else {
-        const memberRows=await readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros');
-        const ids=[...new Set(memberRows.map(row=>row.user_id).filter(Boolean))];
-        const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis dos membros'):[];
+        const [memberRows,communityPostRows]=await Promise.all([
+          readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros'),
+          readRows(supabase.from('posts').select('id,body,author_id,created_at,status').eq('community_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(40),'publicações da comunidade')
+        ]);
+        const ids=[...new Set([...memberRows.map(row=>row.user_id),...communityPostRows.map(row=>row.author_id)].filter(Boolean))];
+        const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da comunidade'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
         setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
+        setCommunityPosts(communityPostRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
       }
     } catch(error) {
       Alert.alert('Detalhes',error?.message||'Não foi possível carregar este conteúdo.');
@@ -342,7 +347,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     ? ['Visão geral','Publicações','Documentos','Equipa']
     : kind==='project'
       ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Equipa','Candidaturas','Anexos']
-      : ['Visão geral','Membros'];
+      : ['Visão geral','Publicações','Membros'];
 
   const togglePrimary=async()=>{
     if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para continuar.');
@@ -546,7 +551,19 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!attachments.length?<Text style={s.note}>Ainda não existem anexos.</Text>:attachments.map(item=><Pressable key={item.id} style={s.listRow} onPress={()=>openExternal(item.file_url)}><Text style={s.lineTitle}>Ficheiro do projeto</Text><Text style={s.lineDescription}>{dateLabel(item.created_at)}</Text><Text style={s.backText}>Abrir anexo ›</Text></Pressable>)}
       </Section>:null}
 
-      {kind==='community'&&<Section title="Informações"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros</Text>{members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}</Section>}
+      {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
+      {kind==='community'&&activeSection==='Publicações'?<Section title="Publicações da comunidade">
+        {!communityPosts.length?<Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>:communityPosts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+          <Pressable onPress={()=>onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:7}}>
+            {post.profile?.avatar_url?<Image source={{uri:post.profile.avatar_url}} style={{width:32,height:32,borderRadius:16,backgroundColor:C.soft}}/>:null}
+            <View style={{flex:1}}><Text style={s.lineTitle}>{profileName(post.profile)}</Text><Text style={s.lineDescription}>@{post.profile?.username||'membro'} · {dateLabel(post.created_at)}</Text></View>
+          </Pressable>
+          <Text style={s.note}>{post.body||''}</Text>
+        </View>)}
+      </Section>:null}
+      {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
+        {!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}
+      </Section>:null}
     </>}
   </ScrollView>;
 }
