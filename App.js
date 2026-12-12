@@ -1671,10 +1671,20 @@ export default function App() {
     setPushBusy(true);
     try {
       if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
-          name: 'KONECTA', importance: Notifications.AndroidImportance.HIGH,
-          vibrationPattern: [0, 250, 250, 250], lightColor: COLORS.gold
-        });
+        await Promise.all([
+          Notifications.setNotificationChannelAsync('default', {
+            name: 'KONECTA', importance: Notifications.AndroidImportance.HIGH,
+            vibrationPattern: [0, 250, 250, 250], lightColor: COLORS.gold,
+            sound: 'default', enableVibrate: true, enableLights: true
+          }),
+          Notifications.setNotificationChannelAsync('calls', {
+            name: 'Chamadas KONECTA', description: 'Chamadas de voz e videochamadas recebidas',
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 400, 250, 400, 250, 400], lightColor: COLORS.gold,
+            sound: 'default', enableVibrate: true, enableLights: true,
+            lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC
+          })
+        ]);
       }
       const existing = await Notifications.getPermissionsAsync();
       const permission = existing.status === 'granted' ? existing : await Notifications.requestPermissionsAsync();
