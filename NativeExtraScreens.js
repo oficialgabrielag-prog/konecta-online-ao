@@ -171,14 +171,19 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   </ScrollView>;
 }
 
-export function NativeHighlightsScreen({ supabase, onBack }) {
+export function NativeHighlightsScreen({ supabase, onBack, onOpenPin }) {
   const [items,setItems]=useState([]); const [loading,setLoading]=useState(true);
   useEffect(()=>{let alive=true;(async()=>{
     const now=new Date().toISOString();
-    const {data,error}=await supabase.from('platform_pins').select('id,title,summary,tag,route,link_url,starts_at,expires_at').eq('is_active',true).lte('starts_at',now).or('expires_at.is.null,expires_at.gt.'+now).order('priority',{ascending:false}).limit(40);
+    const {data,error}=await supabase.from('platform_pins').select('*').eq('is_active',true).lte('starts_at',now).or('expires_at.is.null,expires_at.gt.'+now).order('priority',{ascending:false}).limit(40);
     if(!alive)return;if(error)Alert.alert('Destaques',error.message);setItems(data||[]);setLoading(false);
   })();return()=>{alive=false;};},[supabase]);
-  return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Destaques" subtitle="Conteúdos e espaços em evidência na KONECTA." onBack={onBack}/>{loading?<ActivityIndicator color={C.blue}/>:items.length?items.map(item=><View key={item.id} style={s.highlight}><Text style={s.tag}>{item.tag||'EM DESTAQUE'}</Text><Text style={s.lineTitle}>{item.title}</Text>{!!item.summary&&<Text style={s.note}>{item.summary}</Text>}</View>):<Text style={s.note}>Ainda não existem destaques ativos.</Text>}</ScrollView>;
+  return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Destaques" subtitle="Conteúdos e espaços em evidência na KONECTA." onBack={onBack}/>{loading?<ActivityIndicator color={C.blue}/>:items.length?items.map(item=><Pressable key={item.id} onPress={()=>onOpenPin?.(item)} style={s.highlight}>
+    <Text style={s.tag}>{item.tag||'EM DESTAQUE'}</Text>
+    {(item.image_url||item.media_url||item.cover_url||item.thumbnail_url)?<Image source={{uri:item.image_url||item.media_url||item.cover_url||item.thumbnail_url}} style={{width:'100%',height:190,borderRadius:10,marginBottom:10,backgroundColor:C.soft}}/>:null}
+    <Text style={s.lineTitle}>{item.title}</Text>{!!item.summary&&<Text style={s.note}>{item.summary}</Text>}
+    {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.backText}>Abrir conteúdo ›</Text>}
+  </Pressable>):<Text style={s.note}>Ainda não existem destaques ativos.</Text>}</ScrollView>;
 }
 
 export function NativeSupportScreen({ supabase, userId, onBack }) {
