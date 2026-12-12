@@ -309,6 +309,7 @@ export default function App() {
   const [postReactions, setPostReactions] = useState({});
   const [postImageRatios, setPostImageRatios] = useState({});
   const [expandedPostId, setExpandedPostId] = useState(null);
+  const [expandedPostSnapshot, setExpandedPostSnapshot] = useState(null);
   const [selectedPostImage, setSelectedPostImage] = useState(null);
   const [postComments, setPostComments] = useState([]);
   const [commentReplyTo, setCommentReplyTo] = useState(null);
@@ -1784,6 +1785,8 @@ export default function App() {
 
   const loadPostComments = async (postId, options = {}) => {
     setExpandedPostId(postId);
+    if (options.post) setExpandedPostSnapshot(options.post);
+    else setExpandedPostSnapshot(posts.find(item => item.id === postId) || null);
     setPostComments([]);setCommentReplyTo(null);setExpandedCommentThreads({});
     if (!options.keepTab) setTab('Comentários');
     const {data,error}=await supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(100);
@@ -2107,7 +2110,7 @@ export default function App() {
           <Text style={styles.sectionTitle}>Publicação</Text>
         </View>
         {(() => {
-          const post = posts.find(item => item.id === expandedPostId);
+          const post = posts.find(item => item.id === expandedPostId) || expandedPostSnapshot;
           const profile = post ? profiles[post.author_id] || {} : {};
           return post ? <View style={styles.post}>
             <Pressable onPress={()=>openPublicProfile(post.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text></Pressable>
@@ -2438,7 +2441,7 @@ export default function App() {
           {storiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={stories} keyExtractor={x => x.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há histórias ativas.</Text>} renderItem={({item}) => <Pressable style={styles.storyRow} onPress={() => openStory(item)}><Image source={{uri:item.photo_url}} style={styles.storyThumb}/><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.caption || 'Ver história'}</Text></View><Text style={styles.refresh}>Ver ›</Text></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} onOpenProfile={openPublicProfile} onOpenVideo={video=>{setSelectedVideo(video);setTab('Vídeos');}} />}
+      {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} onOpenProfile={openPublicProfile} onOpenVideo={video=>{setSelectedVideo(video);setTab('Vídeos');}} onOpenPost={post=>{const snapshot={...post, image_url:post.media?.find(media=>media.media_type==='image')?.media_url||null, video_url:post.video?.video_url||null};void loadPostComments(post.id,{post:snapshot});}} />}
       {tab === 'Detalhes' && selectedEntity &&<NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} onOpenProfile={openPublicProfile} />}
       {tab === 'Comunidades' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
