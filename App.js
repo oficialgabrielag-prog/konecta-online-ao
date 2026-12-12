@@ -24,7 +24,7 @@ import NativePdfReader from './NativePdfReader';
 import { ChipRow } from './src/components/ChipRow';
 import { PostActions } from './src/components/PostActions';
 import { CallHistoryItem } from './src/features/calls/CallHistoryItem';
-import { ChevronLeft, Image as ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search } from 'lucide-react-native';
+import { ChevronLeft, Image as ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus } from 'lucide-react-native';
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/deepLinks';
 import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen, NativePlansScreen, NativePublicProfileScreen } from './NativeExtraScreens';
 
@@ -1793,7 +1793,7 @@ export default function App() {
             <Text style={styles.authBrandTitle}>KONECTA</Text>
             <Text style={styles.authBrandSub}>A tua rede de conexão e oportunidades.</Text>
           </View>
-          {authMode === 'register' ? <Pressable onPress={() => setAuthMode('login')} style={styles.backButton}><Text style={styles.backButtonText}>‹ Voltar</Text></Pressable> : null}
+          {authMode === 'register' ? <Pressable onPress={() => setAuthMode('login')} style={[styles.backButton,{flexDirection:'row',alignItems:'center'}]}><ChevronLeft size={16} color={COLORS.muted}/><Text style={styles.backButtonText}>Voltar</Text></Pressable> : null}
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.authContent}>
           <View style={styles.authIntro}>
@@ -1915,7 +1915,7 @@ export default function App() {
             {item.image_url?<Pressable onPress={() => setSelectedPostImage(item.image_url)}><Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/></Pressable>:null}
             {item.video_url?<NativeVideoPlayer uri={item.video_url}/>:null}
             <View style={styles.postActions}>
-              <Pressable onPress={()=>togglePostLike(item.id)}><Text style={[styles.postActionText,postReactions[item.id]?.liked&&styles.likedText]}>{postReactions[item.id]?.liked?'♥':'♡'} Curtir · {postReactions[item.id]?.count||0}</Text></Pressable>
+              <Pressable onPress={()=>togglePostLike(item.id)} style={{flexDirection:'row',alignItems:'center',gap:6}}><Heart size={19} color={postReactions[item.id]?.liked?COLORS.danger:COLORS.muted} fill={postReactions[item.id]?.liked?COLORS.danger:'none'}/><Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count||0}</Text></Pressable>
               <Pressable onPress={()=>loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
               <Pressable onPress={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
             </View>
@@ -1923,7 +1923,7 @@ export default function App() {
       </ScrollView>}
       {tab === 'Comentários' && <View style={styles.page}>
         <View style={styles.feedHeader}>
-          <Pressable onPress={() => { setTab('Início'); setExpandedPostId(null); }}><Text style={styles.refresh}>‹ Voltar ao feed</Text></Pressable>
+          <Pressable onPress={() => { setTab('Início'); setExpandedPostId(null); }} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar ao feed</Text></Pressable>
           <Text style={styles.sectionTitle}>Publicação</Text>
         </View>
         {(() => {
@@ -1936,7 +1936,7 @@ export default function App() {
             {post.image_url ? <Image source={{uri:post.image_url}} style={styles.feedImage} resizeMode="contain"/> : null}
             {post.video_url ? <NativeVideoPlayer uri={post.video_url}/> : null}
             <Pressable onPress={() => togglePostLike(post.id)} style={{paddingVertical:12}}>
-              <Text style={[styles.postActionText,postReactions[post.id]?.liked && styles.likedText]}>♥ {postReactions[post.id]?.count || 0} Curtir</Text>
+              <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Heart size={19} color={postReactions[post.id]?.liked?COLORS.danger:COLORS.muted} fill={postReactions[post.id]?.liked?COLORS.danger:'none'}/><Text style={styles.postActionText}>{postReactions[post.id]?.count || 0} Curtir</Text></View>
             </Pressable>
           </View> : <Text style={styles.empty}>Esta publicação já não está disponível.</Text>;
         })()}
@@ -1955,7 +1955,7 @@ export default function App() {
       </View>}
       {tab === 'Respostas' && <View style={styles.page}>
         <View style={styles.feedHeader}>
-          <Pressable onPress={()=>{setTab('Comentários');setSelectedCommentThread(null);setCommentReplyTo(null);}}><Text style={styles.refresh}>‹ Voltar à publicação</Text></Pressable>
+          <Pressable onPress={()=>{setTab('Comentários');setSelectedCommentThread(null);setCommentReplyTo(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar à publicação</Text></Pressable>
           <Text style={styles.sectionTitle}>Respostas</Text>
         </View>
         {selectedCommentThread ? <>
@@ -2040,33 +2040,33 @@ export default function App() {
             <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><ChevronLeft size={22} color={COLORS.text}/></Pressable>
             <View style={styles.chatAvatar}>{activeConversation.person?.avatar_url ? <Image source={{uri:activeConversation.person.avatar_url}} style={styles.chatAvatarImage}/> : <Text style={styles.chatAvatarInitial}>{(activeConversation.person?.display_name || activeConversation.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
             <View style={{flex:1}}><Text style={styles.chatName}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Membro KONECTA'}</Text><Text style={styles.chatHandle}>@{activeConversation.person?.username || 'konecta'}</Text></View>
-            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Text style={styles.chatHeaderGlyph}>☎</Text></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-video-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Text style={styles.chatHeaderGlyph}>▣</Text></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => setConversationMenuOpen(value => !value)}><Text style={styles.chatHeaderGlyph}>⋮</Text></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Phone size={19} color={COLORS.text}/></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-video-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Video size={19} color={COLORS.text}/></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => setConversationMenuOpen(value => !value)}><MoreHorizontal size={21} color={COLORS.text}/></Pressable>
           </View>
           {conversationMenuOpen ? <View style={styles.chatMenu}>
             <Pressable style={[styles.chatMenuItem,{flexDirection:'row',alignItems:'center',gap:9}]} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Timer size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Histórico de chamadas</Text></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><Text style={styles.chatMenuText}>♙  Ver perfil</Text></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>⌫  Limpar conversa</Text></Pressable>
+            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><UserRound size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Ver perfil</Text></View></Pressable>
+            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><Trash2 size={17} color={COLORS.danger}/><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>Limpar conversa</Text></View></Pressable>
           </View> : null}
           <View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>
-          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>{item.attachment_url && item.message_type === 'image' ? <Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/> : null}{item.attachment_url && item.message_type === 'video' ? <Pressable onPress={() => Linking.openURL(item.attachment_url).catch(() => Alert.alert('Anexo','Não foi possível abrir o vídeo.'))}><Text style={styles.refresh}>▶ Abrir vídeo</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
+          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>{item.attachment_url && item.message_type === 'image' ? <Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/> : null}{item.attachment_url && item.message_type === 'video' ? <Pressable onPress={() => Linking.openURL(item.attachment_url).catch(() => Alert.alert('Anexo','Não foi possível abrir o vídeo.'))}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Play size={15} color={COLORS.primary}/><Text style={styles.refresh}>Abrir vídeo</Text></View></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
           <View style={styles.chatComposer}>
             {messageMedia ? <Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Anexo seleccionado · Remover ×</Text></Pressable> : null}
             <View style={styles.chatInputBox}>
-              <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>▧</Text></Pressable>
+              <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><ImageIcon size={20} color={COLORS.text}/></Pressable>
               <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
-              <Pressable onPress={() => Alert.alert('Áudio', 'A gravação de áudio ainda não está ligada nesta versão.')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>♩</Text></Pressable>
+              <Pressable onPress={() => Alert.alert('Áudio', 'A gravação de áudio ainda não está ligada nesta versão.')} style={styles.chatTool}><Mic size={19} color={COLORS.text}/></Pressable>
             </View>
-            <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending} onPress={sendNativeMessage}><Text style={styles.chatSendGlyph}>➤</Text></Pressable>
+            <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending} onPress={sendNativeMessage}><Send size={19} color={COLORS.white}/></Pressable>
           </View>
         </> : <>
           <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:0,marginTop:0,marginBottom:8}}>
-            <Pressable style={styles.chatCircle} onPress={() => setConversationSearch('')} accessibilityLabel="Limpar pesquisa"><Text style={styles.chatHeaderGlyph}>⌕</Text></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Text style={styles.chatHeaderGlyph}>▷</Text></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={styles.chatHeaderGlyph}>♧</Text></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => { setActiveConversation(null); loadConversations(); }} accessibilityLabel="Mensagens"><Text style={styles.chatHeaderGlyph}>☷</Text></Pressable>
-            <Pressable style={[styles.chatCircle,{marginLeft:'auto',backgroundColor:COLORS.warningSoft}]} onPress={() => setTab('KONECTA AI')} accessibilityLabel="KONECTA AI"><Text style={[styles.chatHeaderGlyph,{color:COLORS.warning}]}>★</Text></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => setConversationSearch('')} accessibilityLabel="Limpar pesquisa"><Search size={19} color={COLORS.text}/></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Video size={19} color={COLORS.text}/></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Bell size={19} color={COLORS.text}/></Pressable>
+            <Pressable style={styles.chatCircle} onPress={() => { setActiveConversation(null); loadConversations(); }} accessibilityLabel="Mensagens"><MessageCircle size={19} color={COLORS.text}/></Pressable>
+            <Pressable style={[styles.chatCircle,{marginLeft:'auto',backgroundColor:COLORS.warningSoft}]} onPress={() => setTab('KONECTA AI')} accessibilityLabel="KONECTA AI"><Sparkles size={19} color={COLORS.warning}/></Pressable>
           </View>
           <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Mensagens</Text><Pressable onPress={loadConversations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
           <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:COLORS.surfaceSoft,borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:COLORS.navy}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor={COLORS.muted}/>
@@ -2245,18 +2245,18 @@ export default function App() {
       <Modal visible={!!selectedStory} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setSelectedStory(null)}>
         <StatusBar hidden={!!selectedStory} />
         {selectedStory ? <View style={{flex:1,backgroundColor:COLORS.black,padding:0,paddingTop:0}} {...storySwipeResponder.panHandlers}>
-          <Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Fechar história</Text></Pressable>
+          <Pressable style={[styles.storyClose,{flexDirection:'row',alignItems:'center',gap:4}]} onPress={() => setSelectedStory(null)}><ChevronLeft size={18} color={COLORS.white}/><Text style={styles.storyCloseText}>Fechar história</Text></Pressable>
           <Image source={{uri:selectedStory.photo_url}} style={{width:'100%',flex:1,minHeight:260}} resizeMode="cover"/>
           <LinkifiedText style={styles.storyCaption}>{selectedStory.caption||''}</LinkifiedText>
           <Pressable onPress={()=>openPublicProfile(selectedStory.author_id)}><Text style={styles.date}>{selectedStory.author?.display_name||selectedStory.author?.username||'Membro KONECTA'} · expira em 24h</Text></Pressable>
           <View style={{flexDirection:'row',justifyContent:'space-between',width:'100%',marginTop:12}}>
-            <Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>0)openStory(stories[i-1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)<=0}><Text style={{color:COLORS.white,fontWeight:'800',opacity:stories.findIndex(x=>x.id===selectedStory.id)<=0?0.35:1}}>‹ Anterior</Text></Pressable>
-            <Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>=0&&i<stories.length-1)openStory(stories[i+1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1}><Text style={{color:COLORS.white,fontWeight:'800',opacity:stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1?0.35:1}}>Próximo ›</Text></Pressable>
+            <Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>0)openStory(stories[i-1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)<=0}><View style={{flexDirection:'row',alignItems:'center',opacity:stories.findIndex(x=>x.id===selectedStory.id)<=0?0.35:1}}><ChevronLeft size={16} color={COLORS.white}/><Text style={{color:COLORS.white,fontWeight:'800'}}>Anterior</Text></View></Pressable>
+            <Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>=0&&i<stories.length-1)openStory(stories[i+1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1}><View style={{flexDirection:'row',alignItems:'center',opacity:stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1?0.35:1}}><Text style={{color:COLORS.white,fontWeight:'800'}}>Próximo</Text><ChevronLeft size={16} color={COLORS.white} style={{transform:[{rotate:'180deg'}]}}/></View></Pressable>
           </View>
           <View style={{flexDirection:'row',gap:10,marginTop:18,flexWrap:'wrap'}}>
-            <Pressable onPress={()=>toggleStoryReaction(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.danger,fontWeight:'900'}}>{storyReactionMap[selectedStory.id]?.reacted?'♥ Adoraste':'♡ Adoro'} · {storyReactionMap[selectedStory.id]?.count||0}</Text></Pressable>
-            <Pressable onPress={()=>replyToStoryByMessage(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>✉ Enviar mensagem</Text></Pressable>
-            <Pressable onPress={()=>openInternalShare({type:'story',id:selectedStory.id,title:'Story de '+(selectedStory.author?.display_name||'membro')})} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>↗ Partilhar</Text></Pressable>
+            <Pressable onPress={()=>toggleStoryReaction(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.danger,fontWeight:'900'}}><><Heart size={15} color={COLORS.danger} fill={COLORS.danger}/><Text style={{fontSize:14,color:COLORS.danger,fontWeight:'900'}}>{storyReactionMap[selectedStory.id]?.reacted?'Adoraste':'Adoro'} · {storyReactionMap[selectedStory.id]?.count||0}</Text></></Text></Pressable>
+            <Pressable onPress={()=>replyToStoryByMessage(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><MessageCircle size={15} color={COLORS.primary}/><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>Enviar mensagem</Text></View></Pressable>
+            <Pressable onPress={()=>openInternalShare({type:'story',id:selectedStory.id,title:'Story de '+(selectedStory.author?.display_name||'membro')})} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Share2 size={15} color={COLORS.primary}/><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>Partilhar</Text></View></Pressable>
           </View>
         </View>:null}
       </Modal>
@@ -2282,7 +2282,7 @@ export default function App() {
       </View>}
       {tab === 'KONECTA AI' && <View style={[styles.page,{paddingTop:12}]}>
         <View style={styles.aiTopbar}>
-          <Pressable onPress={() => setTab('Mais')} style={styles.aiBack}><Text style={styles.aiBackText}>‹</Text></Pressable>
+          <Pressable onPress={() => setTab('Mais')} style={styles.aiBack}><ChevronLeft size={21} color={COLORS.text}/></Pressable>
           <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
           <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
           <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
@@ -2375,12 +2375,12 @@ export default function App() {
         <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor={COLORS.muted}/>
         <View style={styles.musicTabs}>{['Para ti','Tendências','Favoritos'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:42,marginBottom:8}}><Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip,selectedMusicCategory==='all'&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory==='all'&&styles.categoryChipTextActive]}>Todas</Text></Pressable>{musicCategories.map(category=><Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip,selectedMusicCategory===category.id&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory===category.id&&styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}</ScrollView>
-        {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><Text style={styles.musicPlayText}>{musicStatus.playing?'Ⅱ Pausar':'▶ Ouvir'}</Text></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
+        {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><View style={{flexDirection:'row',alignItems:'center',gap:6}}>{musicStatus.playing?<Pause size={16} color={COLORS.white}/>:<Play size={16} color={COLORS.white}/>}<Text style={styles.musicPlayText}>{musicStatus.playing?'Pausar':'Ouvir'}</Text></View></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
         {musicLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory)&&(musicLibraryTab!=='Favoritos'||musicFavorites.includes(track.id));}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
-          {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Text style={{fontSize:23,color:COLORS.primary}}>♫</Text></View>}
+          {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Music2 size={23} color={COLORS.primary}/></View>}
           <View style={{flex:1,minWidth:0}}><Text style={styles.author} numberOfLines={1}>{item.title}</Text><Text style={styles.date} numberOfLines={1}>{item.artist||'Artista KONECTA'} · {_formatMusicTime(item.duration_ms || (item.duration||0)*1000)}</Text></View>
-          <Pressable onPress={() => toggleMusicFavorite(item.id)} style={styles.musicFavoriteButton}><Text style={styles.musicFavoriteText}>{musicFavorites.includes(item.id)?'♥':'♡'}</Text></Pressable>
-          <Pressable onPress={() => openMusicTrack(item)} style={styles.musicSmallButton}><Text style={styles.musicSmallButtonText}>▶</Text></Pressable>
+          <Pressable onPress={() => toggleMusicFavorite(item.id)} style={styles.musicFavoriteButton}><Heart size={18} color={musicFavorites.includes(item.id)?COLORS.danger:COLORS.muted} fill={musicFavorites.includes(item.id)?COLORS.danger:'none'}/></Pressable>
+          <Pressable onPress={() => openMusicTrack(item)} style={styles.musicSmallButton}><Play size={16} color={COLORS.white}/></Pressable>
           <Pressable onPress={() => chooseMusicForPost(item)} style={styles.musicUseButton}><Text style={styles.musicUseText}>Usar</Text></Pressable>
         </View>}/>}
         {pickedMusicTrack ? <View style={styles.musicEditBox}>
@@ -2389,24 +2389,24 @@ export default function App() {
           <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Início</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',5000)}><Text>+ 5s</Text></Pressable></View>
           <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Fim</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',5000)}><Text>+ 5s</Text></Pressable></View>
           <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Volume {Math.round(musicVolume*100)}%</Text><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(-0.1)}><Text>−</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(0.1)}><Text>+</Text></Pressable></View>
-          <Pressable style={styles.musicPreviewButton} onPress={() => openMusicTrack(pickedMusicTrack,{startMs:musicTrimStartMs,endMs:musicTrimEndMs,volume:musicVolume})}><Text style={styles.musicPreviewText}>▶ Ouvir trecho selecionado</Text></Pressable>
+          <Pressable style={styles.musicPreviewButton} onPress={() => openMusicTrack(pickedMusicTrack,{startMs:musicTrimStartMs,endMs:musicTrimEndMs,volume:musicVolume})}><View style={{flexDirection:'row',alignItems:'center',gap:7}}><Play size={16} color={COLORS.white}/><Text style={styles.musicPreviewText}>Ouvir trecho selecionado</Text></View></Pressable>
           <Pressable style={styles.createPublishButton} onPress={() => {setTab('Criar');}}><Text style={styles.createPublishText}>Usar esta música na publicação</Text></Pressable>
         </View> : null}
       </View>}
       {tab === 'Biblioteca' && <View style={styles.page}>
         {selectedChapter ? <>
-          <View style={styles.feedHeader}><Pressable onPress={() => setSelectedChapter(null)}><Text style={styles.refresh}>‹ Capítulos</Text></Pressable><Text style={styles.date}>Capítulo {selectedChapter.chapter_number || ''}</Text></View>
+          <View style={styles.feedHeader}><Pressable onPress={() => setSelectedChapter(null)} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Capítulos</Text></Pressable><Text style={styles.date}>Capítulo {selectedChapter.chapter_number || ''}</Text></View>
           <Text style={styles.sectionTitle}>{selectedChapter.title}</Text>
           <FlatList data={[selectedChapter]} keyExtractor={x => x.id} renderItem={({item}) => <Text style={styles.chapterText}>{item.content || 'Este capítulo ainda não tem texto.'}</Text>} />
         </> : selectedBook ? <>
-          <View style={styles.feedHeader}><Pressable onPress={() => setSelectedBook(null)}><Text style={styles.refresh}>‹ Biblioteca</Text></Pressable><Text style={styles.date}>{selectedBook.genre || 'Livro'}</Text></View>
+          <View style={styles.feedHeader}><Pressable onPress={() => setSelectedBook(null)} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Biblioteca</Text></Pressable><Text style={styles.date}>{selectedBook.genre || 'Livro'}</Text></View>
           <Text style={styles.sectionTitle}>{selectedBook.title}</Text>
           {selectedBook.subtitle ? <Text style={styles.bookSubtitle}>{selectedBook.subtitle}</Text> : null}
           <Text style={styles.bookSynopsis}>{selectedBook.synopsis || 'Sem sinopse disponível.'}</Text>
           <Text style={styles.date}>Autor: {selectedBook.author?.display_name || selectedBook.author?.username || 'Autor KONECTA'}</Text>
           <Text style={styles.commentsTitle}>Capítulos</Text>
-          <FlatList data={selectedBook.book_chapters || []} keyExtractor={x => x.id} ListEmptyComponent={<Text style={styles.empty}>Este livro ainda não tem capítulos publicados.</Text>} renderItem={({item}) => <Pressable style={styles.personRow} onPress={() => setSelectedChapter(item)}><View style={{flex:1}}><Text style={styles.author}>{item.chapter_number ? item.chapter_number + '. ' : ''}{item.title}</Text><Text style={styles.date}>Ler capítulo</Text></View><Text style={styles.refresh}>Ler ›</Text></Pressable>}/>
-          {selectedBook.pdf_url ? <Pressable style={styles.videoOpen} onPress={() => { setPdfReaderPage(1); setPdfReaderBook(selectedBook); }}><Text style={styles.videoOpenText}>Ler PDF dentro da KONECTA ›</Text></Pressable> : null}
+          <FlatList data={selectedBook.book_chapters || []} keyExtractor={x => x.id} ListEmptyComponent={<Text style={styles.empty}>Este livro ainda não tem capítulos publicados.</Text>} renderItem={({item}) => <Pressable style={styles.personRow} onPress={() => setSelectedChapter(item)}><View style={{flex:1}}><Text style={styles.author}>{item.chapter_number ? item.chapter_number + '. ' : ''}{item.title}</Text><Text style={styles.date}>Ler capítulo</Text></View><Text style={styles.refresh}>Ler</Text></Pressable>}/>
+          {selectedBook.pdf_url ? <Pressable style={styles.videoOpen} onPress={() => { setPdfReaderPage(1); setPdfReaderBook(selectedBook); }}><Text style={styles.videoOpenText}>Ler PDF dentro da KONECTA</Text></Pressable> : null}
         </> : <>
           <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Biblioteca de livros</Text><Pressable onPress={() => loadBooks()}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
           <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={bookSearch} onChangeText={setBookSearch} placeholder="Pesquisar livros, autores ou género" placeholderTextColor={COLORS.muted} onSubmitEditing={() => loadBooks()}/><Pressable style={styles.searchButton} onPress={() => loadBooks()}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
@@ -2450,7 +2450,7 @@ export default function App() {
             <View style={styles.profileGrid}>
               {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Videos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
                 <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{setTab('Início');}}>
-                  {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <Text style={styles.profileGridVideo}>▶ Vídeo</Text> : null}</View>}
+                  {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
                 </Pressable>)}
               {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
             </View> : profileTab==='Projectos' ?
