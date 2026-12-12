@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
 
@@ -16,6 +16,20 @@ const Circle = props => <KonectaIcon name="circle" {...props} />;
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 
+function ProfileLinkText({children,style}) {
+  const parts=String(children||'').split(/((?:https?:\\/\\/|www\\.)[^\\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/gi);
+  return <Text style={style}>{parts.map((part,index)=>{
+    const clean=part.replace(/[),.!?;:]+$/,'');
+    const isWeb=/^(https?:\\/\\/|www\\.)/i.test(clean);
+    const isEmail=/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(clean);
+    if(!isWeb&&!isEmail)return part;
+    const url=isEmail?'mailto:'+clean:(clean.startsWith('www.')?'https://'+clean:clean);
+    return <Text key={String(index)} onPress={()=>{
+      if(isWeb&&url.startsWith('https://'))DeviceEventEmitter.emit('konecta:open-internal-link',url);
+      else Linking.openURL(url).catch(()=>Alert.alert('Link','Não foi possível abrir este endereço.'));
+    }} style={{color:C.blue,textDecorationLine:'underline'}}>{part}</Text>;
+  })}</Text>;
+}
 
 function EntityInlineVideo({uri}) {
   const player=useVideoPlayer(uri,p=>{p.loop=false;});
@@ -852,7 +866,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
             {['Publicações','Vídeos','Projetos'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={[s.category,profileSection===label&&s.categoryActive]}><Text style={[s.categoryText,profileSection===label&&{color:C.white}]}>{label}</Text></Pressable>)}
           </ScrollView>
           {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
-            {!!post.body&&<Text style={{fontSize:14,color:C.ink,lineHeight:21,marginBottom:8}}>{post.body}</Text>}
+            {!!post.body&&<ProfileLinkText style={{fontSize:14,color:C.ink,lineHeight:21,marginBottom:8}}>{post.body}</ProfileLinkText>}
             {post.media?.map((media,index)=>media.media_type==='image'?<Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:230,borderRadius:10,marginBottom:7,backgroundColor:C.soft}}/>:null)}
             {post.video?.video_url?<Pressable onPress={()=>onOpenVideo?.({...post.video,author_id:profileUserId,caption:post.body})} style={{height:190,borderRadius:10,backgroundColor:'#071d49',alignItems:'center',justifyContent:'center',marginBottom:7}}>{post.video.thumbnail_url?<Image source={{uri:post.video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%',borderRadius:10}}/>:null}<Play size={34} color={C.white} fill={C.white}/></Pressable>:null}
             <Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
