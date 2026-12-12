@@ -1672,7 +1672,7 @@ export default function App() {
   const nextRegisterStep = () => {
     if (registerStep===1 && !registerData.username.trim()) return Alert.alert('Nome de utilizador','Escolhe o teu nome de utilizador.');
     if (registerStep===2 && (!registerData.fullName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(registerData.birthDate))) return Alert.alert('Dados pessoais','Indica o nome completo e a data de nascimento no formato AAAA-MM-DD.');
-    if (registerStep===3 && (!/^\S+@\S+\\.\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
+    if (registerStep===3 && (!/^\S+@\S+\.\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
     if (registerStep===4 && (!registerData.country.trim() || !registerData.province.trim())) return Alert.alert('Localização','Indica o país e a província.');
     if (registerStep<5) setRegisterStep(value=>value+1);
   };
@@ -1685,7 +1685,11 @@ export default function App() {
     }
     if(registerStep!==5)return nextRegisterStep();
     const d=registerData;
-    const result=await supabase.auth.signUp({email:d.email.trim(),password:d.password,options:{data:{username:d.username.trim().replace(/^@/,''),display_name:d.fullName.trim(),birth_date:d.birthDate,country:d.country.trim(),province:d.province.trim(),preferred_language:d.language}}});
+    const cleanUsername=d.username.trim().replace(/^@/,'').toLowerCase();
+    const {data:existingUsername,error:usernameCheckError}=await supabase.from('profiles').select('user_id').eq('username',cleanUsername).maybeSingle();
+    if(usernameCheckError)return Alert.alert('Nome de utilizador',usernameCheckError.message);
+    if(existingUsername)return Alert.alert('Nome de utilizador','Este nome já está em uso. Escolhe outro.');
+    const result=await supabase.auth.signUp({email:d.email.trim(),password:d.password,options:{data:{username:cleanUsername,display_name:d.fullName.trim(),birth_date:d.birthDate,country:d.country.trim(),province:d.province.trim(),preferred_language:d.language}}});
     if(result.error)return Alert.alert('Registo',result.error.message);
     if(result.data?.session)setSession(result.data.session);
     setRegisterStep(6);
