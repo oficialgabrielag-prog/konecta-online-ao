@@ -52,7 +52,7 @@ serve(async (req) => {
     };
     const nativeDevices = devices.filter((device) => {
       const token = typeof device.device_token === "string" ? device.device_token : "";
-      return /^Expo(nent)?PushToken\\[/.test(token) || device.platform === "android" || device.platform === "ios";
+      return token.startsWith("ExpoPushToken[") || token.startsWith("ExponentPushToken[") || device.platform === "android" || device.platform === "ios";
     });
     const webDevices = devices.filter((device) => !nativeDevices.includes(device));
     const results = [];
