@@ -245,6 +245,8 @@ export default function App() {
   const [eventDescription, setEventDescription] = useState('');
   const [eventStartsAt, setEventStartsAt] = useState(new Date(Date.now() + 3600000).toISOString().slice(0,16));
   const [eventVenue, setEventVenue] = useState('');
+  const [eventSearch, setEventSearch] = useState('');
+  const [eventScope, setEventScope] = useState('Todos');
   const [eventBusy, setEventBusy] = useState(false);
   const [projects, setProjects] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
@@ -1642,14 +1644,20 @@ export default function App() {
         }}/>}
       </View>}
       {tab === 'Eventos' && <View style={styles.page}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Eventos da comunidade</Text><Pressable onPress={loadEvents}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Eventos</Text><Pressable onPress={loadEvents}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <Text style={styles.date}>Agenda da comunidade KONECTA</Text>
+        <TextInput style={styles.input} value={eventSearch} onChangeText={setEventSearch} placeholder="Pesquisar título, local ou tema" placeholderTextColor={COLORS.muted}/>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
+          {['Todos','Futuros','Os meus'].map(scope => <Pressable key={scope} onPress={() => setEventScope(scope)} style={[styles.chatFilter,eventScope===scope&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,eventScope===scope&&{color:'#FFFFFF'}]}>{scope}</Text></Pressable>)}
+        </ScrollView>
+        <Text style={styles.commentsTitle}>Criar evento</Text>
         <TextInput style={styles.input} value={eventTitle} onChangeText={setEventTitle} placeholder="Título do evento" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={eventDescription} onChangeText={setEventDescription} placeholder="Descrição" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={eventStartsAt} onChangeText={setEventStartsAt} placeholder="Data/hora (AAAA-MM-DDTHH:mm)" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={eventVenue} onChangeText={setEventVenue} placeholder="Local do evento" placeholderTextColor={COLORS.muted}/>
         <Action title={eventBusy ? 'A criar…' : '＋ Criar evento'} onPress={createEvent} disabled={eventBusy}/>
         {eventsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
-          {events.map(event => <View key={event.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+          {events.filter(event => { const q=eventSearch.trim().toLowerCase(); const matches=!q || [event.title,event.venue,event.description,event.category].some(v=>String(v||'').toLowerCase().includes(q)); const future=event.starts_at && new Date(event.starts_at).getTime()>=Date.now() && event.status!=='cancelled'; const mine=event.organizer_id===session?.user?.id; return matches && (eventScope==='Todos' || (eventScope==='Futuros' && future) || (eventScope==='Os meus' && mine)); }).map(event => <View key={event.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{event.title}</Text>
             <Text style={styles.date}>{event.starts_at ? new Date(event.starts_at).toLocaleString() : 'Data por definir'} · {event.venue || 'Angola'}</Text>
             <Text style={styles.postBody}>{event.description || 'Evento da comunidade KONECTA.'}</Text>
