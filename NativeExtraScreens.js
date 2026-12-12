@@ -287,7 +287,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           readRows(supabase.from('organization_members').select('*').eq('organization_id',entityId),'equipa da organização'),
           readRows(supabase.from('organization_followers').select('user_id').eq('organization_id',entityId),'seguidores da organização')
         ]);
-        setPosts(postRows.filter(row=>row.status!=='removed'&&(row.status==='published'||(data.owner_id===userId&&row.author_id===userId))));
+        setPosts(postRows.filter(row=>row.status!=='removed'));
         setDocuments(docRows);
         setFollowers(followerRows);
         const ids=[...new Set([...teamRows.map(row=>row.user_id),...postRows.map(row=>row.author_id)].filter(Boolean))];
@@ -335,6 +335,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     ? followers.some(row=>row.user_id===userId)
     : members.some(row=>row.user_id===userId&&(!row.status||row.status==='active'));
   const isProjectFollowing=projectFollowers.some(row=>row.user_id===userId);
+  const myApplication=applications.find(row=>row.applicant_id===userId)||null;
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-PT');};
   const profileName=profile=>profile?.display_name||profile?.username||'Membro KONECTA';
   const tabs=kind==='organization'
@@ -346,6 +347,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const togglePrimary=async()=>{
     if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para continuar.');
     if(busy)return;
+    if(kind==='project'&&!isMember&&!isLeader){setActiveSection('Visão geral');return;}
     setBusy(true);
     try{
       let result;
@@ -353,6 +355,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         result=isMember
           ? await supabase.from('organization_followers').delete().match({organization_id:entityId,user_id:userId})
           : await supabase.from('organization_followers').insert({organization_id:entityId,user_id:userId,created_at:new Date().toISOString()});
+      }else if(kind==='project'){
+        result=await supabase.from('project_members').delete().match({project_id:entityId,user_id:userId});
       }else{
         result=isMember
           ? await supabase.from(config.member).delete().match({[config.fk]:entityId,user_id:userId})
@@ -466,7 +470,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
         </View>
         <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':isMember?(kind==='organization'?'A seguir':'Participas · Sair'):config.action}</Text></Pressable>
+          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&isLeader)} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':'Candidatar-me'):isMember?'A seguir':'Seguir organização'}</Text></Pressable>
           {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
         </View>
         {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website ›</Text></Pressable>:null}
@@ -491,21 +495,23 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!documents.length?<Text style={s.note}>Ainda não existem documentos disponibilizados.</Text>:documents.map(doc=><Pressable key={doc.id} onPress={()=>openExternal(doc.document_url||doc.file_url)} style={s.listRow}><Text style={s.lineTitle}>{doc.title||'Documento'}</Text><Text style={s.lineDescription}>{doc.document_category||doc.category||'Documento'} · {doc.visibility||'Público'} · {dateLabel(doc.created_at)}</Text><Text style={s.backText}>Abrir ficheiro ›</Text></Pressable>)}
       </Section>:null}
       {kind==='organization'&&activeSection==='Equipa'?<Section title="Membros da organização">
-        {!members.length?<Text style={s.note}>A equipa ainda não foi apresentada.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
+        {entity.owner_id!==userId?<Text style={s.note}>A lista completa da equipa é privada. Apenas o proprietário pode consultar todos os membros.</Text>:!members.length?<Text style={s.note}>A equipa ainda não foi apresentada.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
       </Section>:null}
 
       {kind==='project'&&activeSection==='Visão geral'?<>
         <Section title="Resumo do projeto"><Text style={s.note}>Categoria: {entity.category||'Geral'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Estado: {entity.status||'Ativo'}</Text><Text style={s.note}>Visibilidade: {entity.visibility||'Pública'}</Text><Text style={s.note}>Candidaturas: {applications.length}</Text></Section>
-        {!isLeader&&!isMember?<Section title="Candidatar-me">
+        {!isLeader&&!isMember&&!myApplication?<Section title="Candidatar-me">
           <Field label="Apresentação" value={applicationMessage} onChangeText={setApplicationMessage} placeholder="Conta ao responsável porque queres participar… " multiline/>
           <Button title={busy?'A enviar…':'Enviar candidatura'} onPress={applyToProject} disabled={busy}/>
-        </Section>:null}
+        </Section>:!isLeader&&!isMember&&myApplication?<Section title="Candidatura submetida"><Text style={s.note}>A tua candidatura está com o estado: {myApplication.status}. Não precisas de enviar outro pedido.</Text></Section>:null}
         {isLeader?<Section title="Gestão do projeto"><Text style={s.note}>És responsável por este projeto. Podes organizar tarefas, definir marcos, publicar atualizações e analisar candidaturas.</Text></Section>:null}
       </>:null}
       {kind==='project'&&activeSection==='Tarefas'?<Section title="Quadro de tarefas">
-        <Field label="Nova tarefa" value={taskTitle} onChangeText={setTaskTitle} placeholder="Ex.: Preparar plano de execução"/>
-        <Button title={busy?'A guardar…':'Adicionar tarefa'} onPress={createTask} disabled={busy||!taskTitle.trim()}/>
-        {!tasks.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem tarefas.</Text>:tasks.map(task=><Pressable key={task.id} onPress={()=>toggleTask(task)} style={s.listRow}><Text style={s.lineTitle}>{task.status==='done'?'✓ ':'○ '}{task.title}</Text><Text style={s.lineDescription}>{task.status==='done'?'Concluída':'Por concluir'}{task.description?' · '+task.description:''}</Text></Pressable>)}
+        {!isMember&&!isLeader?<Text style={s.note}>As tarefas são uma área interna do projeto. Envia uma candidatura e aguarda aprovação para consultares e colaborares.</Text>:<>
+          <Field label="Nova tarefa" value={taskTitle} onChangeText={setTaskTitle} placeholder="Ex.: Preparar plano de execução"/>
+          <Button title={busy?'A guardar…':'Adicionar tarefa'} onPress={createTask} disabled={busy||!taskTitle.trim()}/>
+          {!tasks.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem tarefas.</Text>:tasks.map(task=><Pressable key={task.id} onPress={()=>toggleTask(task)} style={s.listRow}><Text style={s.lineTitle}>{task.status==='done'?'✓ ':'○ '}{task.title}</Text><Text style={s.lineDescription}>{task.status==='done'?'Concluída':'Por concluir'}{task.description?' · '+task.description:''}</Text></Pressable>)}
+        </>}
       </Section>:null}
       {kind==='project'&&activeSection==='Marcos'?<Section title="Marcos e etapas">
         {isLeader?<><Field label="Novo marco" value={milestoneTitle} onChangeText={setMilestoneTitle} placeholder="Ex.: Concluir primeira etapa"/><Button title={busy?'A guardar…':'Criar marco'} onPress={createMilestone} disabled={busy||!milestoneTitle.trim()}/></>:<Text style={s.note}>Os marcos são geridos pelo responsável do projeto.</Text>}
@@ -523,10 +529,10 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
       </Section>:null}
       {kind==='project'&&activeSection==='Equipa'?<Section title="Membros do projeto">
-        {!members.length?<Text style={s.note}>Ainda não existem membros.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
+        {!isMember&&!isLeader?<Text style={s.note}>A equipa é visível apenas aos membros aprovados do projeto.</Text>:!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
       </Section>:null}
       {kind==='project'&&activeSection==='Candidaturas'?<Section title="Candidaturas">
-        {!isLeader?<Text style={s.note}>A lista de candidaturas é visível ao responsável do projeto.</Text>:!applications.length?<Text style={s.note}>Ainda não existem candidaturas.</Text>:applications.map(item=><View key={item.id} style={s.listRow}>
+        {!isLeader?(myApplication?<View style={s.listRow}><Text style={s.lineTitle}>A tua candidatura</Text><Text style={s.lineDescription}>Estado: {myApplication.status}</Text><Text style={s.note}>{myApplication.message}</Text></View>:<Text style={s.note}>Ainda não enviaste uma candidatura. Usa a área de visão geral para te candidatares.</Text>):!applications.length?<Text style={s.note}>Ainda não existem candidaturas.</Text>:applications.map(item=><View key={item.id} style={s.listRow}>
           {renderProfileRow(item.profile,item.applicant_id,'Candidato')}
           <Text style={s.note}>{item.message}</Text><Text style={s.lineDescription}>Estado: {item.status}</Text>
           {item.status==='pending'?<View style={{flexDirection:'row',gap:10,marginTop:8}}><Pressable onPress={()=>reviewApplication(item,'accepted')}><Text style={s.backText}>Aceitar</Text></Pressable><Pressable onPress={()=>reviewApplication(item,'rejected')}><Text style={{color:C.danger,fontWeight:'800'}}>Rejeitar</Text></Pressable></View>:null}
