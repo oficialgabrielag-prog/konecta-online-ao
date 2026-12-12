@@ -4,31 +4,21 @@ import KonectaIcon from './NativeIcon';
 import { fonts, theme } from './src/theme/theme';
 const { colors }=theme;
 
-export default function NativeHeader({scrolled=false,menuActive=false,unreadNotifications=0,unreadMessages=0,onHome,onHighlights,onVideos,onMessages,onNotifications,onSearch,onMenu,onCreate}) {
- const actions=[
-  {id:'home',label:'Início',icon:'home',onPress:onHome},
-  {id:'explore',label:'Explorar',icon:'search',onPress:onSearch},
-  {id:'messages',label:'Mensagens',icon:'messages',onPress:onMessages,badge:unreadMessages},
-  {id:'videos',label:'Vídeos',icon:'videos',onPress:onVideos},
-  {id:'notifications',label:'Notificações',icon:'notifications',onPress:onNotifications,badge:unreadNotifications},
-  {id:'highlights',label:'Destaques',icon:'verified',onPress:onHighlights}
- ];
- const round=(icon,label,onPress)=> <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.roundButton}><KonectaIcon name={icon} size={23} color={colors.text}/></Pressable>;
+export default function NativeHeader({scrolled=false,unreadNotifications=0,unreadMessages=0,onHome,onMessages,onNotifications,onSearch}) {
+ const round=(icon,label,onPress,badge=0)=> <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.roundButton}>
+  <KonectaIcon name={icon} size={23} color={colors.text}/>
+  {badge>0?<View style={styles.badge}><Text style={styles.badgeText}>{badge>9?'9+':badge}</Text></View>:null}
+ </Pressable>;
  return <View style={[styles.container,{backgroundColor:colors.surface,borderBottomColor:colors.border}]}>
   <View style={styles.topRow}>
    <Pressable onPress={onHome} accessibilityRole="button" accessibilityLabel="Início" style={styles.brand}>
     <Text style={styles.logo}>KONECTA</Text><View style={styles.brandDot}/>
    </Pressable>
    <View style={styles.topActions}>
-    {round('create','Criar publicação',onCreate)}
     {round('search','Pesquisar',onSearch)}
-    <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Menu" style={[styles.roundButton,menuActive&&styles.menuButtonActive]}><KonectaIcon name="menu" size={25} color={menuActive?colors.primary:colors.text}/></Pressable>
+    {round('messages','Mensagens',onMessages,unreadMessages)}
+    {round('notifications','Notificações',onNotifications,unreadNotifications)}
    </View>
-  </View>
-  <View style={styles.actionRow}>
-   {actions.map(({id,label,icon,onPress,badge=0})=><Pressable key={id} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:id==='home'&& !scrolled}} style={styles.action} hitSlop={3}>
-    <View style={styles.actionIcon}><KonectaIcon name={icon} size={23} color={id==='home'&&!scrolled?colors.primary:colors.text}/>{badge>0?<View style={styles.badge}><Text style={styles.badgeText}>{badge>9?'9+':badge}</Text></View>:null}</View>
-   </Pressable>)}
   </View>
  </View>;
 }
