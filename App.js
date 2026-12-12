@@ -24,9 +24,46 @@ import NativePdfReader from './NativePdfReader';
 import { ChipRow } from './src/components/ChipRow';
 import { PostActions } from './src/components/PostActions';
 import { CallHistoryItem } from './src/features/calls/CallHistoryItem';
-import { ChevronLeft, Image as ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus, ChevronRight, Check, Circle, ShieldCheck, CheckSquare, Square, Paperclip, X, BookOpen } from 'lucide-react-native';
+import KonectaIcon from './NativeIcon';
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/deepLinks';
 import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen, NativePlansScreen, NativePublicProfileScreen } from './NativeExtraScreens';
+
+const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
+const ImageIcon = props => <KonectaIcon name="image" {...props} />;
+const RefreshCw = props => <KonectaIcon name="refresh" {...props} />;
+const Heart = props => <KonectaIcon name="heart" {...props} />;
+const MessageCircle = props => <KonectaIcon name="messages" {...props} />;
+const Share2 = props => <KonectaIcon name="share" {...props} />;
+const Globe = props => <KonectaIcon name="globe" {...props} />;
+const BadgeCheck = props => <KonectaIcon name="verified" {...props} />;
+const MoreHorizontal = props => <KonectaIcon name="searchMore" {...props} />;
+const Play = props => <KonectaIcon name="play" {...props} />;
+const Pause = props => <KonectaIcon name="pause" {...props} />;
+const Volume2 = props => <KonectaIcon name="volume" {...props} />;
+const VolumeX = props => <KonectaIcon name="volume" {...props} />;
+const Timer = props => <KonectaIcon name="timer" {...props} />;
+const Music2 = props => <KonectaIcon name="music" {...props} />;
+const Search = props => <KonectaIcon name="search" {...props} />;
+const Phone = props => <KonectaIcon name="phone" {...props} />;
+const Video = props => <KonectaIcon name="videos" {...props} />;
+const Menu = props => <KonectaIcon name="menu" {...props} />;
+const UserRound = props => <KonectaIcon name="profile" {...props} />;
+const Trash2 = props => <KonectaIcon name="close" {...props} />;
+const Bell = props => <KonectaIcon name="notifications" {...props} />;
+const Sparkles = props => <KonectaIcon name="verified" {...props} />;
+const Mic = props => <KonectaIcon name="mic" {...props} />;
+const Send = props => <KonectaIcon name="share" {...props} />;
+const Plus = props => <KonectaIcon name="create" {...props} />;
+const ChevronRight = props => <KonectaIcon name="forward" {...props} />;
+const Check = props => <KonectaIcon name="check" {...props} />;
+const Circle = props => <KonectaIcon name="circle" {...props} />;
+const ShieldCheck = props => <KonectaIcon name="shield" {...props} />;
+const CheckSquare = props => <KonectaIcon name="verified" {...props} />;
+const Square = props => <KonectaIcon name="book" {...props} />;
+const Paperclip = props => <KonectaIcon name="paperclip" {...props} />;
+const X = props => <KonectaIcon name="close" {...props} />;
+const BookOpen = props => <KonectaIcon name="book" {...props} />;
+
 
 
 Notifications.setNotificationHandler({
