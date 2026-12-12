@@ -270,6 +270,15 @@ export default function App() {
   const [organizationName, setOrganizationName] = useState('');
   const [organizationCategory, setOrganizationCategory] = useState('business');
   const [organizationDescription, setOrganizationDescription] = useState('');
+  const [organizationMission, setOrganizationMission] = useState('');
+  const [organizationWebsite, setOrganizationWebsite] = useState('');
+  const [organizationEmail, setOrganizationEmail] = useState('');
+  const [organizationPhone, setOrganizationPhone] = useState('');
+  const [organizationAddress, setOrganizationAddress] = useState('');
+  const [organizationMunicipality, setOrganizationMunicipality] = useState('');
+  const [organizationLogoUrl, setOrganizationLogoUrl] = useState('');
+  const [organizationCoverUrl, setOrganizationCoverUrl] = useState('');
+  const [organizationMediaBusy, setOrganizationMediaBusy] = useState(false);
   const [organizationProvince, setOrganizationProvince] = useState('Cunene');
   const [organizationBusy, setOrganizationBusy] = useState(false);
   const [organizationCategoryFilter, setOrganizationCategoryFilter] = useState('Todas');
@@ -1064,8 +1073,17 @@ export default function App() {
     const now = new Date().toISOString();
     const { data, error } = await supabase.from('organizations').insert({
       owner_id: session.user.id, name, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      category: ({empresa:'business',startup:'business',igreja:'church',igrejas:'church',partido:'political_party',movimento:'civic_movement',autor:'author',escritor:'author',associação:'association',associacao:'association',ong:'ngo',escola:'school',outro:'other'}[organizationCategory.trim().toLowerCase()] || organizationCategory.trim().toLowerCase()), description: organizationDescription.trim(),
-      province: organizationProvince.trim() || 'Angola', municipality: '',
+      category: organizationCategory,
+      description: organizationDescription.trim(),
+      mission: organizationMission.trim() || null,
+      logo_url: organizationLogoUrl || null,
+      cover_url: organizationCoverUrl || null,
+      website_url: organizationWebsite.trim() || null,
+      contact_email: organizationEmail.trim() || null,
+      contact_phone: organizationPhone.trim() || null,
+      address: organizationAddress.trim() || null,
+      province: organizationProvince.trim() || 'Angola',
+      municipality: organizationMunicipality.trim() || '',
       verification_status: 'unverified', visibility: 'public', status: 'active',
       created_at: now, updated_at: now
     }).select().single();
@@ -1074,7 +1092,9 @@ export default function App() {
         organization_id: data.id, user_id: session.user.id, member_role: 'owner',
         membership_status: 'active', joined_at: now
       }, { onConflict: 'organization_id,user_id' });
-      setOrganizationName(''); setOrganizationDescription('');
+      setOrganizationName(''); setOrganizationDescription(''); setOrganizationMission('');
+      setOrganizationWebsite(''); setOrganizationEmail(''); setOrganizationPhone(''); setOrganizationAddress('');
+      setOrganizationMunicipality(''); setOrganizationLogoUrl(''); setOrganizationCoverUrl('');
       await loadOrganizations();
       Alert.alert('Organização criada', 'A organização já está registada na KONECTA.');
     } else Alert.alert('Organizações', error?.message || 'Não foi possível criar a organização.');
@@ -1456,6 +1476,22 @@ export default function App() {
       setUploadProgress(100);
       return { url: payload.secure_url, storageProvider: 'cloudinary', storageKey: payload.public_id || null };
     }
+  };
+
+  const chooseOrganizationAsset = async (kind) => {
+    if (organizationMediaBusy) return;
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
+      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:kind==='cover'?[16,9]:[1,1],quality:0.72});
+      if (result.canceled || !result.assets?.[0]) return;
+      setOrganizationMediaBusy(true);
+      const uploaded = await uploadToStorage({...result.assets[0],kind:'image'},'organizations');
+      if (kind === 'cover') setOrganizationCoverUrl(uploaded.url);
+      else setOrganizationLogoUrl(uploaded.url);
+    } catch (error) {
+      Alert.alert('Organização', error?.message || 'Não foi possível carregar a imagem.');
+    } finally { setOrganizationMediaBusy(false); }
   };
 
   const publishPost = async () => {
@@ -1864,7 +1900,10 @@ export default function App() {
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Projetos</Text><Pressable onPress={loadProjects}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.input} value={projectTitle} onChangeText={setProjectTitle} placeholder="Nome do projeto" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={projectDescription} onChangeText={setProjectDescription} placeholder="Objetivo e descrição" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={projectCategory} onChangeText={setProjectCategory} placeholder="Categoria" placeholderTextColor={COLORS.muted}/>
+        <Text style={styles.fieldLabel}>Categoria do projeto</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:12}}>
+          {['Educação','Tecnologia','Sustentabilidade','Saúde Comunitária','Empreendedorismo','Cultura e Artes'].map(category=><Pressable key={category} onPress={()=>setProjectCategory(category)} style={[styles.chatFilter,projectCategory===category&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,projectCategory===category&&{color:COLORS.white}]}>{category}</Text></Pressable>)}
+        </View>
         <Action title={projectBusy ? 'A criar…' : '＋ Criar projeto'} onPress={createProject} disabled={projectBusy}/>
         <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
         {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
@@ -1900,14 +1939,14 @@ export default function App() {
         <Text style={styles.fieldLabel}>Categorias</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
           {[
-            ['Todas','Todas'],['Igrejas','church'],['Partidos Políticos','political_party'],['Movimentos Cívicos','civic_movement'],['Escritores e Poetas','author'],['Associações','association'],['ONGs','ngo'],['Escolas e Universidades','school'],['Outras Instituições','other']
+            ['Todas','Todas'],['Igrejas','church'],['Partidos Políticos','political_party'],['Movimentos Cívicos','civic_movement'],['Escritores e Poetas','writer_poet'],['Associações','association'],['ONGs','ngo'],['Escolas e Universidades','school_university'],['Outras Instituições','other']
           ].map(([label,value])=><Pressable key={value} onPress={()=>setOrganizationCategoryFilter(label)} style={[styles.chatFilter,organizationCategoryFilter===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationCategoryFilter===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
         </View>
         <TextInput style={styles.input} value={organizationSearch} onChangeText={setOrganizationSearch} placeholder="Pesquisar igrejas, partidos, escritores, ONGs…" placeholderTextColor={COLORS.muted}/>
         {organizationsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:22}}/> : (() => {
           const filteredOrganizations = organizations.filter(org => {
             const matchesCategory = organizationCategoryFilter==='Todas' || org.category===({
-              'Igrejas':'church','Partidos Políticos':'political_party','Movimentos Cívicos':'civic_movement','Escritores e Poetas':'author','Associações':'association','ONGs':'ngo','Escolas e Universidades':'school','Outras Instituições':'other'
+              'Igrejas':'church','Partidos Políticos':'political_party','Movimentos Cívicos':'civic_movement','Escritores e Poetas':'writer_poet','Associações':'association','ONGs':'ngo','Escolas e Universidades':'school_university','Outras Instituições':'other'
             }[organizationCategoryFilter]);
             const matchesProvince = organizationProvinceFilter==='Todas as Províncias' || (org.province||'').toLocaleLowerCase('pt').includes(organizationProvinceFilter.toLocaleLowerCase('pt'));
             const matchesMine = !organizationMineOnly || org.owner_id===session.user.id;
@@ -1945,9 +1984,24 @@ export default function App() {
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
           {['Luanda','Bengo','Benguela','Bié','Cabinda','Cuando','Cubango','Cuanza Norte','Cuanza Sul','Cunene','Huambo','Huíla','Icolo e Bengo','Lunda Norte','Lunda Sul','Malanje','Moxico','Moxico Leste','Namibe','Uíge','Zaire'].map(p=><Pressable key={p} onPress={()=>setOrganizationProvince(p)} style={[styles.chatFilter,organizationProvince===p&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationProvince===p&&{color:COLORS.white}]}>{p}</Text></Pressable>)}
         </View>
-        <Text style={styles.fieldLabel}>Descrição / Missão</Text>
-        <TextInput style={[styles.input,{minHeight:110,textAlignVertical:'top'}]} value={organizationDescription} onChangeText={setOrganizationDescription} multiline placeholder="Apresenta a missão e os objetivos da organização…" placeholderTextColor={COLORS.muted}/>
-        <Action title={organizationBusy?'A criar…':'Criar Organização'} onPress={createOrganization} disabled={organizationBusy||organizationName.trim().length<2}/>
+        <Text style={styles.fieldLabel}>Logótipo e imagem de capa</Text>
+        <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
+          <Pressable style={[styles.chatFilter,{flex:1,alignItems:'center'}]} onPress={()=>chooseOrganizationAsset('logo')} disabled={organizationMediaBusy}><Text style={styles.chatFilterText}>{organizationLogoUrl?'Logótipo carregado ✓':'＋ Carregar logótipo'}</Text></Pressable>
+          <Pressable style={[styles.chatFilter,{flex:1,alignItems:'center'}]} onPress={()=>chooseOrganizationAsset('cover')} disabled={organizationMediaBusy}><Text style={styles.chatFilterText}>{organizationCoverUrl?'Capa carregada ✓':'＋ Carregar capa'}</Text></Pressable>
+        </View>
+        {organizationMediaBusy?<ActivityIndicator color={COLORS.primary} style={{marginBottom:10}}/>:null}
+        <Text style={styles.fieldLabel}>Descrição</Text>
+        <TextInput style={[styles.input,{minHeight:85,textAlignVertical:'top'}]} value={organizationDescription} onChangeText={setOrganizationDescription} multiline placeholder="Apresenta a organização…" placeholderTextColor={COLORS.muted}/>
+        <Text style={styles.fieldLabel}>Missão e objetivos</Text>
+        <TextInput style={[styles.input,{minHeight:75,textAlignVertical:'top'}]} value={organizationMission} onChangeText={setOrganizationMission} multiline placeholder="Qual é a missão da organização?" placeholderTextColor={COLORS.muted}/>
+        <Text style={styles.fieldLabel}>Contactos e localização</Text>
+        <TextInput style={styles.input} value={organizationWebsite} onChangeText={setOrganizationWebsite} autoCapitalize="none" placeholder="Website (opcional)" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationEmail} onChangeText={setOrganizationEmail} autoCapitalize="none" keyboardType="email-address" placeholder="E-mail institucional" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationPhone} onChangeText={setOrganizationPhone} keyboardType="phone-pad" placeholder="Telefone" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationAddress} onChangeText={setOrganizationAddress} placeholder="Morada / endereço" placeholderTextColor={COLORS.muted}/>
+        <TextInput style={styles.input} value={organizationMunicipality} onChangeText={setOrganizationMunicipality} placeholder="Município" placeholderTextColor={COLORS.muted}/>
+        <Text style={styles.date}>A organização será criada como não verificada. O selo de verificação depende de análise própria.</Text>
+        <Action title={organizationBusy?'A criar…':'Criar Organização'} onPress={createOrganization} disabled={organizationBusy||organizationMediaBusy||organizationName.trim().length<2}/>
       </ScrollView>}
       {tab === 'Admin' && isAdmin && <View style={styles.page}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Painel de Administração</Text><Pressable onPress={() => adminSection === 'moderation' ? loadModerationInbox() : loadAdminSubscriptionRequests()}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
