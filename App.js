@@ -294,7 +294,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    const openNativeLink = (url) => {
+    const openNativeLink = async (url) => {
       const route = resolveKonectaDeepLink(url);
       if (!route) return;
       const target = NATIVE_TAB_BY_ROUTE[route.type];
@@ -303,6 +303,34 @@ export default function App() {
       if (target === 'Mensagens') {
         setActiveConversation(null);
         setConversationMenuOpen(false);
+      }
+      if (route.type === 'public-profile' && route.params?.username) {
+        const {data} = await supabase.from('profiles').select('user_id').eq('username',route.params.username).maybeSingle();
+        if (active && data?.user_id) openPublicProfile(data.user_id);
+      }
+      if (['community','organization','project'].includes(route.type)) {
+        const kind = route.type;
+        const table = kind === 'community' ? 'communities' : kind === 'organization' ? 'organizations' : 'projects';
+        const key = kind === 'project' ? 'id' : 'slug';
+        const value = route.params?.[key] || route.params?.slug || route.params?.id;
+        if (value) {
+          const {data} = await supabase.from(table).select('id').eq(key,value).maybeSingle();
+          if (active && data?.id) { setSelectedEntity({kind,id:data.id,returnTab:target}); setTab('Detalhes'); }
+        }
+      }
+      if (route.type === 'video' && route.params?.id) {
+        const {data} = await supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').eq('id',route.params.id).maybeSingle();
+        if (active && data) { setSelectedVideo(data); setTab('Vídeos'); }
+      }
+      if (route.type === 'story' && route.params?.id) {
+        const {data} = await supabase.from('stories').select('id,author_id,caption,photo_url,created_at,expires_at').eq('id',route.params.id).maybeSingle();
+        if (active && data) {
+          const {data:author} = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',data.author_id).maybeSingle();
+          const story={...data,author:author||{}};
+          setStories(current=>[story,...current.filter(item=>item.id!==story.id)]);
+          setSelectedStory(story);
+          setTab('Histórias');
+        }
       }
     };
     Linking.getInitialURL().then(url => { if (active && url) openNativeLink(url); }).catch(() => {});
@@ -1599,6 +1627,15 @@ export default function App() {
   );
 
   const swipeBackResponder = PanResponder.create({onMoveShouldSetPanResponder:(_event,g)=>g.x0<26&&g.dx>52&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_event,g)=>{if(g.dx<105)return;if(selectedStory){setSelectedStory(null);return;}if(tab==='Criar'){setTab('Início');return;}if(tab==='Respostas'){setTab('Comentários');setSelectedCommentThread(null);return;}if(tab==='Comentários'){setTab('Início');setExpandedPostId(null);setCommentReplyTo(null);return;}if(selectedVideo){setSelectedVideo(null);return;}if(activeConversation){setActiveConversation(null);return;}if(tab==='Perfil Público'){setTab(publicProfileReturnTab||'Início');return;}if(tab==='Detalhes'&&selectedEntity){setTab(selectedEntity.returnTab||'Mais');setSelectedEntity(null);return;}if(tab!=='Início')setTab('Início');}});
+  const storySwipeResponder = PanResponder.create({
+    onMoveShouldSetPanResponder:(_event,g)=>!!selectedStory&&Math.abs(g.dx)>35&&Math.abs(g.dx)>Math.abs(g.dy)*1.35,
+    onPanResponderRelease:(_event,g)=>{
+      if(!selectedStory||Math.abs(g.dx)<65)return;
+      const index=stories.findIndex(item=>item.id===selectedStory.id);
+      if(g.dx<0&&index>=0&&index<stories.length-1)openStory(stories[index+1]);
+      else if(g.dx>0&&index>0)openStory(stories[index-1]);
+    }
+  });
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
@@ -2019,7 +2056,7 @@ export default function App() {
         </> : adminSubscriptionsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={adminSubscriptionRequests} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não existem pedidos de planos.</Text>} renderItem={({item}) => <View style={styles.adminCard}><Text style={styles.author}>{item.profiles?.display_name || item.profiles?.username || 'Utilizador KONECTA'}</Text><Text style={styles.bookTitle}>{item.subscription_plans?.name || 'Plano KONECTA'}</Text><Text style={styles.date}>{item.status} · {Number(item.subscription_plans?.price_amount || 0).toLocaleString('pt-AO')} {item.subscription_plans?.currency || 'Kz'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>{item.status !== 'approved' && item.status !== 'rejected' ? <View style={styles.mediaActions}><Action title={subscriptionDecisionBusy ? 'A processar…' : 'Aprovar e ativar'} onPress={() => reviewAdminSubscription(item,'approved')} disabled={subscriptionDecisionBusy}/><Action title="Rejeitar" secondary onPress={() => reviewAdminSubscription(item,'rejected')} disabled={subscriptionDecisionBusy}/></View> : null}</View>}/>}
       </View>}
       {tab === 'Histórias' && <View style={styles.page}>
-        {selectedStory ? <View style={styles.storyViewer}><Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Voltar às histórias</Text></Pressable><Image source={{uri:selectedStory.photo_url}} style={styles.storyImage} resizeMode="contain"/><LinkifiedText style={styles.storyCaption}>{selectedStory.caption||''}</LinkifiedText><Pressable onPress={()=>openPublicProfile(selectedStory.author_id)}><Text style={styles.date}>{selectedStory.author?.display_name||selectedStory.author?.username||'Membro KONECTA'} · expira em 24h</Text></Pressable><View style={{flexDirection:'row',justifyContent:'space-between',width:'100%',marginTop:12}}><Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>0)openStory(stories[i-1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)<=0}><Text style={{color:COLORS.white,fontWeight:'800',opacity:stories.findIndex(x=>x.id===selectedStory.id)<=0?0.35:1}}>‹ Anterior</Text></Pressable><Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>=0&&i<stories.length-1)openStory(stories[i+1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1}><Text style={{color:COLORS.white,fontWeight:'800',opacity:stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1?0.35:1}}>Próximo ›</Text></Pressable></View><View style={{flexDirection:'row',gap:10,marginTop:18,flexWrap:'wrap'}}><Pressable onPress={()=>toggleStoryReaction(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.danger,fontWeight:'900'}}>{storyReactionMap[selectedStory.id]?.reacted?'♥ Adoraste':'♡ Adoro'} · {storyReactionMap[selectedStory.id]?.count||0}</Text></Pressable><Pressable onPress={()=>replyToStoryByMessage(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>✉ Enviar mensagem</Text></Pressable><Pressable onPress={()=>openInternalShare({type:'story',id:selectedStory.id,title:'Story de '+(selectedStory.author?.display_name||'membro')})} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>↗ Partilhar</Text></Pressable></View></View> : <>
+        {selectedStory ? <View style={styles.storyViewer} {...storySwipeResponder.panHandlers}><Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Voltar às histórias</Text></Pressable><Image source={{uri:selectedStory.photo_url}} style={styles.storyImage} resizeMode="contain"/><LinkifiedText style={styles.storyCaption}>{selectedStory.caption||''}</LinkifiedText><Pressable onPress={()=>openPublicProfile(selectedStory.author_id)}><Text style={styles.date}>{selectedStory.author?.display_name||selectedStory.author?.username||'Membro KONECTA'} · expira em 24h</Text></Pressable><View style={{flexDirection:'row',justifyContent:'space-between',width:'100%',marginTop:12}}><Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>0)openStory(stories[i-1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)<=0}><Text style={{color:COLORS.white,fontWeight:'800',opacity:stories.findIndex(x=>x.id===selectedStory.id)<=0?0.35:1}}>‹ Anterior</Text></Pressable><Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>=0&&i<stories.length-1)openStory(stories[i+1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1}><Text style={{color:COLORS.white,fontWeight:'800',opacity:stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1?0.35:1}}>Próximo ›</Text></Pressable></View><View style={{flexDirection:'row',gap:10,marginTop:18,flexWrap:'wrap'}}><Pressable onPress={()=>toggleStoryReaction(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.danger,fontWeight:'900'}}>{storyReactionMap[selectedStory.id]?.reacted?'♥ Adoraste':'♡ Adoro'} · {storyReactionMap[selectedStory.id]?.count||0}</Text></Pressable><Pressable onPress={()=>replyToStoryByMessage(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>✉ Enviar mensagem</Text></Pressable><Pressable onPress={()=>openInternalShare({type:'story',id:selectedStory.id,title:'Story de '+(selectedStory.author?.display_name||'membro')})} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>↗ Partilhar</Text></Pressable></View></View> : <>
           <Text style={styles.sectionTitle}>Histórias</Text>
           <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Publicar história</Text><Pressable style={styles.storyPicker} onPress={chooseStoryPhoto}><Text style={styles.refresh}>{storyMedia ? 'Fotografia selecionada ✓' : '＋ Escolher fotografia'}</Text></Pressable><TextInput style={styles.input} value={storyCaption} onChangeText={setStoryCaption} placeholder="Escreve uma legenda…" placeholderTextColor={COLORS.muted}/><Action title={storyBusy ? 'A publicar…' : 'Publicar por 24 horas'} onPress={publishStory} disabled={storyBusy || !storyMedia}/></View>
           <View style={styles.feedHeader}><Text style={styles.commentsTitle}>Stories recentes</Text><Pressable onPress={loadStories}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
