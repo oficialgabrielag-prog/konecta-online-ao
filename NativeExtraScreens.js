@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
-import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
 
@@ -357,6 +357,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [updateBody,setUpdateBody]=useState('');
   const [discussionBody,setDiscussionBody]=useState('');
   const [applicationMessage,setApplicationMessage]=useState('');
+  const [communityDraft,setCommunityDraft]=useState('');
+  const [communityCommentDraft,setCommunityCommentDraft]=useState('');
+  const [communityCommentTarget,setCommunityCommentTarget]=useState(null);
+  const [communityCommentBusy,setCommunityCommentBusy]=useState(false);
+
 
   const config={
     community:{table:'communities',member:'community_members',fk:'community_id',action:'Participar'},
@@ -544,6 +549,36 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     const {error}=await supabase.from('project_applications').update({status,reviewed_by:userId,reviewed_at:now,updated_at:now}).eq('id',application.id);
     if(error)Alert.alert('Candidatura',error.message);else load();
   };
+  const publishCommunityPost=async()=>{
+    if(kind!=='community'||(!isMember&&!isLeader))return Alert.alert('Comunidade','Tens de participar na comunidade para publicar.');
+    const body=communityDraft.trim();
+    if(!body)return Alert.alert('Publicação','Escreve algo antes de publicar.');
+    setBusy(true);
+    const now=new Date().toISOString();
+    const {error}=await supabase.from('posts').insert({author_id:userId,community_id:entityId,body,status:'review',visibility:'public',created_at:now,updated_at:now});
+    setBusy(false);
+    if(error)return Alert.alert('Publicação',error.message);
+    setCommunityDraft('');
+    Alert.alert('Enviado para análise','A publicação ficará visível na comunidade depois da aprovação da moderação.');
+    await load();
+  };
+  const publishCommunityComment=async(post)=>{
+    const body=communityCommentDraft.trim();
+    if(!body||!post?.id||communityCommentBusy)return;
+    if(!isMember&&!isLeader)return Alert.alert('Comunidade','Participa na comunidade para comentar.');
+    setCommunityCommentBusy(true);
+    const {error}=await supabase.from('post_comments').insert({post_id:post.id,author_id:userId,body,status:'published'});
+    setCommunityCommentBusy(false);
+    if(error)return Alert.alert('Comentário',error.message);
+    setCommunityCommentDraft('');setCommunityCommentTarget(null);
+    Alert.alert('Comentário publicado','A tua resposta foi adicionada à publicação.');
+  };
+  const shareCommunityPost=async(post)=>{
+    const url='https://konectaangola.online/p/'+encodeURIComponent(String(post.id));
+    try{await Share.share({message:[post.body||'Publicação da comunidade KONECTA',url].join('\\n')});}
+    catch(error){Alert.alert('Partilhar',error?.message||'Não foi possível partilhar.');}
+  };
+
   const openExternal=async(url)=>{
     if(!url)return;
     try{await Linking.openURL(url);}catch(error){Alert.alert('Ligação','Não foi possível abrir esta ligação.');}
@@ -662,6 +697,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
       {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
       {kind==='community'&&activeSection==='Publicações'?<Section title="Publicações da comunidade">
+        {isMember||isLeader?<><Field label="Nova publicação" value={communityDraft} onChangeText={setCommunityDraft} placeholder="Partilha uma ideia com a comunidade…" multiline/><Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy||!communityDraft.trim()}/></>:<Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text>}
         {!communityPosts.length?<Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>:communityPosts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
           <Pressable onPress={()=>onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:7}}>
             {post.profile?.avatar_url?<Image source={{uri:post.profile.avatar_url}} style={{width:32,height:32,borderRadius:16,backgroundColor:C.soft}}/>:null}
@@ -670,6 +706,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <Text style={s.note}>{post.body||''}</Text>
           {(post.media||[]).filter(media=>String(media.media_type||'').toLowerCase()==='image').map((media,index)=><Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>)}
           {post.video?.video_url?<EntityInlineVideo uri={post.video.video_url}/>:null}
+          <View style={{flexDirection:'row',gap:18,alignItems:'center',paddingTop:10}}>
+            <Pressable onPress={()=>setCommunityCommentTarget(communityCommentTarget===post.id?null:post.id)}><Text style={s.backText}>Comentar</Text></Pressable>
+            <Pressable onPress={()=>shareCommunityPost(post)}><Text style={s.backText}>Partilhar</Text></Pressable>
+          </View>
+          {communityCommentTarget===post.id?<View style={{flexDirection:'row',gap:8,alignItems:'center',marginTop:9}}><TextInput value={communityCommentDraft} onChangeText={setCommunityCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={C.muted} style={[s.input,{flex:1,marginBottom:0}]}/><Pressable disabled={communityCommentBusy||!communityCommentDraft.trim()} onPress={()=>publishCommunityComment(post)} style={[s.button,{marginTop:0,paddingHorizontal:13,opacity:communityCommentBusy?.5:1}]}><Text style={s.buttonText}>Enviar</Text></Pressable></View>:null}
         </View>)}
       </Section>:null}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
