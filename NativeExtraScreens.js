@@ -310,7 +310,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         const ids=[...new Set([data.owner_id,...memberRows.map(row=>row.user_id),...updateRows.map(row=>row.author_id),...discussionRows.map(row=>row.author_id),...applicationRows.map(row=>row.applicant_id)].filter(Boolean))];
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis do projeto'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
-        setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
+        setMembers(memberRows.filter(row=>!row.status||row.status==='active').map(row=>({...row,profile:profileMap[row.user_id]||null})));
         setUpdates(updateRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
         setDiscussions(discussionRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
         setApplications(applicationRows.map(row=>({...row,profile:profileMap[row.applicant_id]||null})));
@@ -330,7 +330,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
   useEffect(()=>{if(entityId)load();},[entityId,kind]);
 
-  const isLeader=entity?.owner_id===userId||entity?.leader_id===userId;
+  const isLeader=entity?.owner_id===userId||members.some(row=>row.user_id===userId&&row.status==='active'&&['owner','admin'].includes(row.member_role));
   const isMember=kind==='organization'
     ? followers.some(row=>row.user_id===userId)
     : members.some(row=>row.user_id===userId&&(!row.status||row.status==='active'));
@@ -470,7 +470,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
         </View>
         <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&isLeader)} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':'Candidatar-me'):isMember?'A seguir':'Seguir organização'}</Text></Pressable>
+          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):isMember?'A seguir':'Seguir organização'}</Text></Pressable>
           {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
         </View>
         {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website ›</Text></Pressable>:null}
