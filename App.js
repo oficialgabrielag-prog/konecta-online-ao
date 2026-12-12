@@ -170,6 +170,7 @@ export default function App() {
   const [profileStats, setProfileStats] = useState({posts:0,followers:0,following:0});
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [conversations, setConversations] = useState([]);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [conversationSearch, setConversationSearch] = useState('');
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -443,7 +444,7 @@ export default function App() {
       .select('conversation_id, last_read_at').eq('user_id', session.user.id);
     if (memberError) { Alert.alert('Mensagens', memberError.message); return; }
     const ids = (memberships || []).map(m => m.conversation_id);
-    if (!ids.length) { setConversations([]); return; }
+    if (!ids.length) { setConversations([]); setUnreadMessagesCount(0); return; }
     const { data: convs, error } = await supabase.from('conversations')
       .select('id, updated_at, created_at, conversation_members(user_id)')
       .in('id', ids).order('updated_at', { ascending: false });
@@ -454,10 +455,31 @@ export default function App() {
     (profs || []).forEach(p => { pmap[p.user_id] = p; });
     const mapped = await Promise.all((convs || []).map(async c => {
       const other = (c.conversation_members || []).map(m => m.user_id).find(id => id !== session.user.id);
-      const { data: last } = await supabase.from('messages').select('body, created_at').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      const { data: last } = await supabase.from('messages').select('body, sender_id, created_at').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
       return { ...c, otherId: other, person: pmap[other] || {}, lastText: last?.body || 'Conversa iniciada', lastAt: last?.created_at || c.updated_at };
     }));
     setConversations(mapped);
+
+    // Contagem de mensagens recebidas após o último acesso guardado em conversation_members.
+    const hasNeverRead = (memberships || []).some(member => !member.last_read_at);
+    const readDates = (memberships || []).map(member => member.last_read_at).filter(Boolean).sort();
+    const oldestReadAt = hasNeverRead ? '1970-01-01T00:00:00.000Z' : (readDates[0] || '1970-01-01T00:00:00.000Z');
+    const { data: unreadRows, error: unreadError } = await supabase.from('messages')
+      .select('conversation_id, sender_id, created_at, expires_at')
+      .in('conversation_id', ids)
+      .neq('sender_id', session.user.id)
+      .gte('created_at', oldestReadAt)
+      .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    if (!unreadError) {
+      const readAtByConversation = new Map((memberships || []).map(member => [member.conversation_id, member.last_read_at]));
+      const count = (unreadRows || []).filter(message => {
+        const lastReadAt = readAtByConversation.get(message.conversation_id);
+        return !lastReadAt || new Date(message.created_at).getTime() > new Date(lastReadAt).getTime();
+      }).length;
+      setUnreadMessagesCount(count);
+    }
   };
 
   const loadMessages = async (conv) => {
@@ -469,6 +491,7 @@ export default function App() {
     setMessages(data || []);
     setMessagesLoading(false);
     await supabase.from('conversation_members').update({ last_read_at: new Date().toISOString() }).eq('conversation_id', conv.id).eq('user_id', session.user.id);
+    await loadConversations();
   };
 
   const openConversationWith = async (targetId) => {
@@ -497,7 +520,6 @@ export default function App() {
     const entry = { ...conv, otherId: targetId, person };
     setTab('Mensagens');
     await loadMessages(entry);
-    await loadConversations();
   };
 
   const chooseMessageMedia = async (kind) => {
@@ -1241,6 +1263,7 @@ export default function App() {
   };
 
 
+  useEffect(() => { if (session) loadNotifications(); }, [session]);
   useEffect(() => { if (session && tab === 'Notificações') loadNotifications(); }, [session, tab]);
 
   const signIn = async () => {
@@ -1400,7 +1423,7 @@ export default function App() {
     );
   }
 
-  if (booting) return <View style={{flex:1,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:132,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:40,fontWeight:'900',letterSpacing:3,color:COLORS.white,marginTop:8}}>KONECTA</Text><Text style={{fontSize:16,color:COLORS.white,marginTop:20}}>Conecte-se. Compartilhe. Faça parte desta rede.</Text><ActivityIndicator color=COLORS.white size="large" style={{marginTop:50}}/></View>;
+  if (booting) return <View style={{flex:1,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:132,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:40,fontWeight:'900',letterSpacing:3,color:COLORS.white,marginTop:8}}>KONECTA</Text><Text style={{fontSize:16,color:COLORS.white,marginTop:20}}>Conecte-se. Compartilhe. Faça parte desta rede.</Text><ActivityIndicator color={COLORS.white} size="large" style={{marginTop:50}}/></View>;
 
   if (!session) return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -1422,9 +1445,9 @@ export default function App() {
           </View>
           <View style={styles.authForm}>
             <Text style={styles.fieldLabel}>E-mail</Text>
-            <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor=COLORS.primary autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
+            <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor={COLORS.primary} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
             <Text style={styles.fieldLabel}>Palavra-passe</Text>
-            <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor=COLORS.primary secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
+            <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor={COLORS.primary} secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
             <Action title={authMode === 'login' ? 'Entrar na KONECTA →' : 'Criar conta gratuita'} onPress={signIn}/>
             <Pressable onPress={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}><Text style={styles.switchText}>{authMode === 'login' ? 'Ainda não tens conta? Criar conta gratuita' : 'Já tens conta? Entrar'}</Text></Pressable>
           </View>
@@ -1441,7 +1464,7 @@ export default function App() {
         <NativeHeader
           menuActive={tab === 'Mais'}
           unreadNotifications={notifications.filter(item => !item.read_at).length}
-          unreadMessages={0}
+          unreadMessages={unreadMessagesCount}
           onHome={() => setTab('Início')}
           onHighlights={() => setTab('Destaques')}
           onVideos={() => setTab('Vídeos')}
@@ -1583,7 +1606,7 @@ export default function App() {
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
         <Text style={styles.createTitle}>Criar publicação</Text>
         <View style={styles.createComposerBox}>
-          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor=COLORS.primary/>
+          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.primary}/>
           {pickedMedia ? <View style={styles.createSelected}><Text style={styles.author}>{pickedMedia.kind === 'video' ? 'Vídeo selecionado' : 'Imagem selecionada'}</Text><Text style={styles.date} numberOfLines={1}>{pickedMedia.fileName || pickedMedia.uri}</Text><Pressable onPress={() => setPickedMedia(null)}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable></View> : null}
           {pickedMusicTrack ? <View style={styles.createSelected}><Text style={styles.author}>♫ {pickedMusicTrack.title}</Text><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
           <View style={styles.createChips}>
@@ -1595,7 +1618,7 @@ export default function App() {
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
       </ScrollView>}
       {tab === 'Processando' && <View style={styles.processingPage}>
-        <View style={styles.processingCircle}><ActivityIndicator size="large" color=COLORS.primary/><Text style={styles.processingPercent}>{uploadProgress>0?uploadProgress+'%':'…'}</Text></View>
+        <View style={styles.processingCircle}><ActivityIndicator size="large" color={COLORS.primary}/><Text style={styles.processingPercent}>{uploadProgress>0?uploadProgress+'%':'…'}</Text></View>
         <Text style={styles.processingTitle}>A processar...</Text>
         <Text style={styles.processingCopy}>A preparar e enviar a tua publicação para a comunidade.</Text>
         <View style={styles.processingNotice}><Text style={styles.processingShield}>⬡</Text><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
@@ -1633,7 +1656,7 @@ export default function App() {
             {messageMedia ? <Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Anexo seleccionado · Remover ×</Text></Pressable> : null}
             <View style={styles.chatInputBox}>
               <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>▧</Text></Pressable>
-              <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor=COLORS.muted/>
+              <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
               <Pressable onPress={() => Alert.alert('Áudio', 'A gravação de áudio ainda não está ligada nesta versão.')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>♩</Text></Pressable>
             </View>
             <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending} onPress={sendNativeMessage}><Text style={styles.chatSendGlyph}>➤</Text></Pressable>
@@ -1647,7 +1670,7 @@ export default function App() {
             <Pressable style={[styles.chatCircle,{marginLeft:'auto',backgroundColor:COLORS.warningSoft}]} onPress={() => setTab('KONECTA AI')} accessibilityLabel="KONECTA AI"><Text style={[styles.chatHeaderGlyph,{color:COLORS.warning}]}>★</Text></Pressable>
           </View>
           <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Mensagens</Text><Pressable onPress={loadConversations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-          <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:COLORS.surfaceSoft,borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:COLORS.navy}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor=COLORS.muted/>
+          <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:COLORS.surfaceSoft,borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:COLORS.navy}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor={COLORS.muted}/>
           <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}}>
             <View style={{width:52,height:52,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:11,color:COLORS.warning,marginTop:-5}}>★</Text></View>
             <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:COLORS.navy}}>KONECTA AI <Text style={{fontSize:11,color:COLORS.primary}}>AI</Text></Text><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}}>Pergunta-me qualquer coisa</Text></View><Text style={{fontSize:12,color:COLORS.muted}}>Abrir</Text>
@@ -1657,7 +1680,7 @@ export default function App() {
       </View>}
       {tab === 'Histórico de chamadas' && <View style={styles.page}>
         <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}}><Text style={styles.refresh}>‹ Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><Text style={styles.refresh}>↻</Text></Pressable></View>
-        <TextInput style={{backgroundColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:17,paddingVertical:12,color:COLORS.navy,marginBottom:14}} placeholder="Pesquisar chamada" placeholderTextColor=COLORS.muted onChangeText={setConversationSearch} value={conversationSearch}/>
+        <TextInput style={{backgroundColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:17,paddingVertical:12,color:COLORS.navy,marginBottom:14}} placeholder="Pesquisar chamada" placeholderTextColor={COLORS.muted} onChangeText={setConversationSearch} value={conversationSearch}/>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:14}}>
           {['Todas','Perdidas','Recebidas','Feitas'].map(filter => <Pressable key={filter} onPress={() => setCallHistoryFilter(filter)} style={[styles.chatFilter,callHistoryFilter===filter&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,callHistoryFilter===filter&&{color:COLORS.white}]}>{filter}</Text></Pressable>)}
         </ScrollView>
@@ -1869,7 +1892,7 @@ export default function App() {
               else if(label==='Seguindo') { setVideoFilter('Seguindo'); loadPeople(''); }
             }} style={[styles.videoFilter,videoFilter===label&&styles.videoFilterActive]}><Text style={[styles.videoFilterText,videoFilter===label&&styles.videoFilterTextActive]}>{label}</Text></Pressable>)}
           </ScrollView>
-          {videosLoading ? <ActivityIndicator color=COLORS.primary style={{marginTop:24}}/> : <FlatList
+          {videosLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : <FlatList
             data={videos.filter(v => videoFilter!=='Seguindo' || followingIds.includes(v.author_id))}
             keyExtractor={v=>v.id}
             contentContainerStyle={{paddingBottom:28}}
@@ -1896,11 +1919,11 @@ export default function App() {
       </View>}
       {tab === 'Música' && <View style={styles.musicPage}>
         <View style={styles.musicHeader}><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor=COLORS.primary/>
+        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor={COLORS.primary}/>
         <View style={styles.musicTabs}>{['Para ti','Tendências','Favoritos'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:42,marginBottom:8}}><Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip,selectedMusicCategory==='all'&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory==='all'&&styles.categoryChipTextActive]}>Todas</Text></Pressable>{musicCategories.map(category=><Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip,selectedMusicCategory===category.id&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory===category.id&&styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}</ScrollView>
         {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><Text style={styles.musicPlayText}>{musicStatus.playing?'Ⅱ Pausar':'▶ Ouvir'}</Text></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
-        {musicLoading ? <ActivityIndicator color=COLORS.primary style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory)&&(musicLibraryTab!=='Favoritos'||musicFavorites.includes(track.id));}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
+        {musicLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory)&&(musicLibraryTab!=='Favoritos'||musicFavorites.includes(track.id));}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
           {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Text style={{fontSize:23,color:COLORS.primary}}>♫</Text></View>}
           <View style={{flex:1,minWidth:0}}><Text style={styles.author} numberOfLines={1}>{item.title}</Text><Text style={styles.date} numberOfLines={1}>{item.artist||'Artista KONECTA'} · {_formatMusicTime(item.duration_ms || (item.duration||0)*1000)}</Text></View>
           <Pressable onPress={() => toggleMusicFavorite(item.id)} style={styles.musicFavoriteButton}><Text style={styles.musicFavoriteText}>{musicFavorites.includes(item.id)?'♥':'♡'}</Text></Pressable>
