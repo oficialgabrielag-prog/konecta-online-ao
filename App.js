@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView,
-  Pressable, RefreshControl, StatusBar, StyleSheet, Modal,
+  Pressable, RefreshControl, StatusBar, StyleSheet, Modal, PanResponder,
   Text as NativeText, TextInput as NativeTextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
 import { supabase } from './nativeSupabase';
@@ -21,7 +21,7 @@ import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
 import NativeCreateSheet from './NativeCreateSheet';
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/deepLinks';
-import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen, NativePlansScreen } from './NativeExtraScreens';
+import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen, NativePlansScreen, NativePublicProfileScreen } from './NativeExtraScreens';
 
 
 Notifications.setNotificationHandler({
@@ -47,6 +47,14 @@ function Text({ style, ...props }) {
 function TextInput({ style, ...props }) {
   return <NativeTextInput {...props} style={[{ fontFamily: fonts.regular, color: theme.colors.text }, style]} />;
 }
+
+function LinkifiedText({ children, style }) {
+  const parts = String(children || '').split(/(https?:\/\/[^\s]+)/gi);
+  return <Text style={style}>{parts.map((part, index) => /^https?:\/\//i.test(part)
+    ? <NativeText key={String(index)} onPress={() => Linking.openURL(part.replace(/[),.!?]+$/, '')).catch(() => Alert.alert('Link', 'Não foi possível abrir este endereço.'))} style={{color:COLORS.primary,textDecorationLine:'underline'}}>{part}</NativeText>
+    : part)}</Text>;
+}
+
 
 // Cloudinary: entrega variantes comprimidas dimensionadas para ecrãs móveis.
 function optimizedImageUri(uri, style) {
@@ -134,6 +142,10 @@ export default function App() {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [feedFilter, setFeedFilter] = useState('Início');
   const [selectedEntity, setSelectedEntity] = useState(null);
+  const [publicProfileId, setPublicProfileId] = useState(null);
+  const [publicProfileReturnTab, setPublicProfileReturnTab] = useState('Início');
+  const [shareItem, setShareItem] = useState(null);
+  const [shareSending, setShareSending] = useState(false);
   const [posts, setPosts] = useState([]);
   const [profiles, setProfiles] = useState({});
   const [loading, setLoading] = useState(false);
@@ -192,6 +204,9 @@ export default function App() {
   const [expandedPostId, setExpandedPostId] = useState(null);
   const [selectedPostImage, setSelectedPostImage] = useState(null);
   const [postComments, setPostComments] = useState([]);
+  const [commentReplyTo, setCommentReplyTo] = useState(null);
+  const [expandedCommentThreads, setExpandedCommentThreads] = useState({});
+  const [storyReactionMap, setStoryReactionMap] = useState({});
   const [commentDraft, setCommentDraft] = useState('');
   const [musicTracks, setMusicTracks] = useState([]);
   const [musicLoading, setMusicLoading] = useState(false);
@@ -364,6 +379,8 @@ export default function App() {
     if (!error) { setMyProfile(data || null); setProfileNameDraft(data?.display_name || ''); setProfileUsernameDraft(data?.username || ''); }
   };
 
+  const openPublicProfile = (userId) => { if (!userId) return; setPublicProfileReturnTab(tab); setPublicProfileId(userId); setTab('Perfil Público'); };
+
   const loadProfileOverview = async () => {
     if (!session?.user?.id) return;
     const userId = session.user.id;
@@ -525,7 +542,8 @@ export default function App() {
       }
     }
     if (!conv) return Alert.alert('Mensagens', 'Não foi possível iniciar a conversa. Verifica as permissões de mensagens.');
-    const person = people.find(p => p.user_id === targetId) || {};
+    let person = people.find(p => p.user_id === targetId) || {};
+    if (!person.user_id) { const {data: profile} = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',targetId).maybeSingle(); person = profile || {}; }
     const entry = { ...conv, otherId: targetId, person };
     setTab('Mensagens');
     await loadMessages(entry);
@@ -773,8 +791,18 @@ export default function App() {
 
   const openStory = async (story) => {
     setSelectedStory(story);
-    await supabase.from('story_views').upsert({ story_id: story.id, viewer_id: session.user.id, viewed_at: new Date().toISOString() }, { onConflict: 'story_id,viewer_id' });
+    if(session?.user?.id)await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
+    const {data}=await supabase.from('story_reactions').select('user_id').eq('story_id',story.id);const rows=data||[];
+    setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));
   };
+  const toggleStoryReaction=async(story)=>{
+    if(!session?.user?.id)return Alert.alert('Reação','Inicia sessão para reagir a este story.');
+    const current=storyReactionMap[story.id]||{count:0,reacted:false};
+    const result=current.reacted?await supabase.from('story_reactions').delete().match({story_id:story.id,user_id:session.user.id}):await supabase.from('story_reactions').upsert({story_id:story.id,user_id:session.user.id,reaction_type:'adoro'},{onConflict:'story_id,user_id'});
+    if(result.error)return Alert.alert('Reação',result.error.message);
+    setStoryReactionMap(map=>({...map,[story.id]:{count:Math.max(0,current.count+(current.reacted?-1:1)),reacted:!current.reacted}}));
+  };
+  const replyToStoryByMessage=async(story)=>{await openConversationWith(story.author_id);setMessageDraft('A responder ao teu story: '+(story.caption||'Gostei do teu story.'));setSelectedStory(null);};
 
   const chooseStoryPhoto = async () => {
     try {
@@ -1329,6 +1357,24 @@ export default function App() {
     else if (authMode === 'register' && !result.data.session) Alert.alert('Confirma o email', 'Enviámos um link de confirmação para o teu email.');
   };
 
+  const openInternalShare = (payload) => { setShareItem(payload); if (!conversations.length) loadConversations(); };
+  const sendInternalShare = async (conversation) => {
+    if (!shareItem || !session?.user?.id || shareSending) return;
+    setShareSending(true);
+    const routes={post:'/p/',video:'/v/',story:'/s/',profile:'/u/',community:'/c/',organization:'/organizations/',project:'/projects/'};
+    const type=shareItem.type||'post';const identifier=shareItem.slug||shareItem.username||shareItem.id;
+    const url='https://konectaangola.online'+(routes[type]||'/p/')+encodeURIComponent(String(identifier||''));
+    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'\\n'+url;
+    try {
+      const {error}=await supabase.from('messages').insert({conversation_id:conversation.id,sender_id:session.user.id,body,attachment_url:null,message_type:'text',expires_at:null,media_metadata:{shared_content:{type,id:shareItem.id||null,url,title:shareItem.title||null}}});
+      if(error)throw error;
+      await supabase.from('conversations').update({updated_at:new Date().toISOString()}).eq('id',conversation.id);
+      setShareItem(null);Alert.alert('Partilha enviada','O conteúdo foi enviado na conversa selecionada.');
+      if(activeConversation?.id===conversation.id)await loadMessages(conversation);loadConversations();
+    }catch(error){Alert.alert('Partilhar',error?.message||'Não foi possível enviar este conteúdo.');}
+    finally{setShareSending(false);}
+  };
+
   const togglePostLike = async (postId) => {
     const current = postReactions[postId] || { count: 0, liked: false };
     const table = supabase.from('post_reactions');
@@ -1341,25 +1387,24 @@ export default function App() {
 
   const loadPostComments = async (postId) => {
     setExpandedPostId(postId);
-    setPostComments([]);
-    setTab('Comentários');
-    const { data, error } = await supabase.from('post_comments')
-      .select('id, post_id, author_id, body, created_at')
-      .eq('post_id', postId).eq('status', 'published')
-      .order('created_at', { ascending: true }).limit(60);
-    if (error) Alert.alert('Comentários', error.message);
-    setPostComments(data || []);
+    setPostComments([]);setCommentReplyTo(null);setExpandedCommentThreads({});setTab('Comentários');
+    const {data,error}=await supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(100);
+    if(error)Alert.alert('Comentários',error.message);
+    const rows=data||[];const authorIds=[...new Set(rows.map(row=>row.author_id).filter(Boolean))];
+    const fetched=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):{data:[]};
+    const map={};(fetched.data||[]).forEach(profile=>{map[profile.user_id]=profile;});
+    setPostComments(rows.map(row=>({...row,profiles:map[row.author_id]||{}})));
   };
 
   const publishComment = async () => {
     const body = commentDraft.trim();
     if (!body || !expandedPostId) return;
     const { data, error } = await supabase.from('post_comments').insert({
-      post_id: expandedPostId, author_id: session.user.id, body, status: 'published'
-    }).select('id, post_id, author_id, body, created_at').single();
+      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body, status: 'published'
+    }).select('id, post_id, author_id, parent_comment_id, body, created_at').single();
     if (error) return Alert.alert('Comentário', error.message);
-    setPostComments(current => [...current, data]);
-    setCommentDraft('');
+    setPostComments(current => [...current, {...data,profiles:myProfile||{display_name:'Tu'}}]);
+    setCommentDraft('');setCommentReplyTo(null);
   };
 
   const chooseMedia = async (kind) => {
@@ -1511,8 +1556,10 @@ export default function App() {
     </SafeAreaView>
   );
 
+  const swipeBackResponder = useMemo(() => PanResponder.create({onMoveShouldSetPanResponder:(_event,g)=>g.x0<26&&g.dx>52&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_event,g)=>{if(g.dx<105)return;if(selectedStory){setSelectedStory(null);return;}if(tab==='Criar'){setTab('Início');return;}if(tab==='Comentários'){setTab('Início');setExpandedPostId(null);setCommentReplyTo(null);return;}if(selectedVideo){setSelectedVideo(null);return;}if(activeConversation){setActiveConversation(null);return;}if(tab==='Perfil Público'){setTab(publicProfileReturnTab||'Início');return;}if(tab==='Detalhes'&&selectedEntity){setTab(selectedEntity.returnTab||'Mais');setSelectedEntity(null);return;}if(tab!=='Início')setTab('Início');}}),[tab,selectedStory,selectedVideo,activeConversation,selectedEntity,publicProfileReturnTab]);
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content"/>
       {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && (
         <NativeHeader
@@ -1579,20 +1626,20 @@ export default function App() {
             const profile = profiles[item.author_id] || {};
             return <View key={String(item.id)} style={styles.post}>
               <View style={styles.postHead}>
-                {profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
+                <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
-                  <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'} <Text style={{color:COLORS.primary}}>●</Text></Text>
+                  <Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'} <Text style={{color:COLORS.primary}}>●</Text></Text></Pressable>
                   <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · ◉</Text>
                 </View>
                 <Text style={styles.postMore}>•••</Text>
               </View>
-              {item.body ? <Text style={styles.postBody}>{item.body}</Text> : null}{item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume})} style={styles.postMusic}><Text style={styles.postMusicIcon}>♫</Text><View style={{flex:1}}><Text style={styles.postMusicTitle}>{item.music_track.title}</Text><Text style={styles.date}>{item.music_track.artist || 'Artista KONECTA'}</Text></View><Text style={styles.refresh}>Ouvir</Text></Pressable> : null}
+              {item.body ? <LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText> : null}{item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume})} style={styles.postMusic}><Text style={styles.postMusicIcon}>♫</Text><View style={{flex:1}}><Text style={styles.postMusicTitle}>{item.music_track.title}</Text><Text style={styles.date}>{item.music_track.artist || 'Artista KONECTA'}</Text></View><Text style={styles.refresh}>Ouvir</Text></Pressable> : null}
               {item.image_url ? <Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/> : null}
               {item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}
               <View style={styles.postActions}>
                 <Pressable onPress={() => togglePostLike(item.id)}><Text style={[styles.postActionText, postReactions[item.id]?.liked && styles.likedText]}>{postReactions[item.id]?.liked ? '♥' : '♡'} Curtir · {postReactions[item.id]?.count || 0}</Text></Pressable>
                 <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>◯ Comentar</Text></Pressable>
-                <Pressable onPress={() => Share.share({message: (item.body || 'Publicação KONECTA') + (item.image_url ? '\n' + item.image_url : '')})}><Text style={styles.postActionText}>↗ Partilhar</Text></Pressable>
+                <Pressable onPress={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}><Text style={styles.postActionText}>↗ Partilhar</Text></Pressable>
               </View>
             </View>;
           })}
@@ -1604,15 +1651,15 @@ export default function App() {
           posts.map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
             <View style={styles.postHead}>
               {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-              <View style={{flex:1}}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
+              <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
             </View>
-            {item.body?<Text style={styles.postBody}>{item.body}</Text>:null}
+            {item.body?<LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText>:null}
             {item.image_url?<Pressable onPress={() => setSelectedPostImage(item.image_url)}><Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/></Pressable>:null}
             {item.video_url?<NativeVideoPlayer uri={item.video_url}/>:null}
             <View style={styles.postActions}>
               <Pressable onPress={()=>togglePostLike(item.id)}><Text style={[styles.postActionText,postReactions[item.id]?.liked&&styles.likedText]}>{postReactions[item.id]?.liked?'♥':'♡'} Curtir · {postReactions[item.id]?.count||0}</Text></Pressable>
               <Pressable onPress={()=>loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
-              <Pressable onPress={() => Share.share({message: (item.body || 'Publicação KONECTA') + (item.image_url ? '\n' + item.image_url : '')})}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
+              <Pressable onPress={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
             </View>
           </View>;})}
       </ScrollView>}
@@ -1625,9 +1672,9 @@ export default function App() {
           const post = posts.find(item => item.id === expandedPostId);
           const profile = post ? profiles[post.author_id] || {} : {};
           return post ? <View style={styles.post}>
-            <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>
+            <Pressable onPress={()=>openPublicProfile(post.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text></Pressable>
             <Text style={styles.date}>{post.created_at ? new Date(post.created_at).toLocaleString() : ''}</Text>
-            {post.body ? <Text style={styles.postBody}>{post.body}</Text> : null}
+            {post.body ? <LinkifiedText style={styles.postBody}>{post.body}</LinkifiedText> : null}
             {post.image_url ? <Image source={{uri:post.image_url}} style={styles.feedImage} resizeMode="contain"/> : null}
             {post.video_url ? <NativeVideoPlayer uri={post.video_url}/> : null}
             <Pressable onPress={() => togglePostLike(post.id)} style={{paddingVertical:12}}>
@@ -1637,16 +1684,16 @@ export default function App() {
         })()}
         <Text style={styles.commentsTitle}>Comentários e respostas</Text>
         <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:18}}>
-          {postComments.map(comment => <View key={comment.id} style={styles.commentItem}>
-            <Text style={styles.commentText}>{comment.body}</Text>
-            <Text style={styles.date}>{comment.created_at ? new Date(comment.created_at).toLocaleString() : ''}</Text>
-          </View>)}
-          {!postComments.length ? <Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text> : null}
+          {postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id)).map(comment=>{
+            const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);const expanded=!!expandedCommentThreads[comment.id];
+            return <View key={comment.id} style={styles.commentItem}><Pressable onPress={()=>openPublicProfile(comment.author_id)}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{comment.body}</LinkifiedText>
+              <View style={{flexDirection:'row',gap:18,marginTop:7,alignItems:'center'}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Pressable onPress={()=>setExpandedCommentThreads(state=>({...state,[comment.id]:!state[comment.id]}))}><Text style={styles.refresh}>{expanded?'Ocultar respostas':'Ver respostas'} · {replies.length}</Text></Pressable></View>
+              {expanded?replies.map(reply=><View key={reply.id} style={{marginLeft:24,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Pressable onPress={()=>openPublicProfile(reply.author_id)}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>):null}
+              <Text style={styles.date}>{comment.created_at?new Date(comment.created_at).toLocaleString():''}</Text></View>;
+          })}
+          {!postComments.length?<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>:null}
         </ScrollView>
-        <View style={styles.commentComposer}>
-          <TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={COLORS.muted}/>
-          <Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable>
-        </View>
+        <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
       </View>}
       {tab === 'Explorar' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Explorar pessoas</Text>
@@ -1658,7 +1705,7 @@ export default function App() {
           />}
       </View>}
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
-        <Text style={styles.createTitle}>Criar publicação</Text>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><Text style={{fontSize:25,color:COLORS.navy}}>‹</Text></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
         <View style={styles.createComposerBox}>
           <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
           {pickedMedia ? <View style={styles.createSelected}><Text style={styles.author}>{pickedMedia.kind === 'video' ? 'Vídeo selecionado' : 'Imagem selecionada'}</Text><Text style={styles.date} numberOfLines={1}>{pickedMedia.fileName || pickedMedia.uri}</Text><Pressable onPress={() => setPickedMedia(null)}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable></View> : null}
@@ -1882,13 +1929,14 @@ export default function App() {
         </> : adminSubscriptionsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={adminSubscriptionRequests} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não existem pedidos de planos.</Text>} renderItem={({item}) => <View style={styles.adminCard}><Text style={styles.author}>{item.profiles?.display_name || item.profiles?.username || 'Utilizador KONECTA'}</Text><Text style={styles.bookTitle}>{item.subscription_plans?.name || 'Plano KONECTA'}</Text><Text style={styles.date}>{item.status} · {Number(item.subscription_plans?.price_amount || 0).toLocaleString('pt-AO')} {item.subscription_plans?.currency || 'Kz'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>{item.status !== 'approved' && item.status !== 'rejected' ? <View style={styles.mediaActions}><Action title={subscriptionDecisionBusy ? 'A processar…' : 'Aprovar e ativar'} onPress={() => reviewAdminSubscription(item,'approved')} disabled={subscriptionDecisionBusy}/><Action title="Rejeitar" secondary onPress={() => reviewAdminSubscription(item,'rejected')} disabled={subscriptionDecisionBusy}/></View> : null}</View>}/>}
       </View>}
       {tab === 'Histórias' && <View style={styles.page}>
-        {selectedStory ? <View style={styles.storyViewer}><Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Voltar às histórias</Text></Pressable><Image source={{uri:selectedStory.photo_url}} style={styles.storyImage} resizeMode="contain"/><Text style={styles.storyCaption}>{selectedStory.caption || ''}</Text><Text style={styles.date}>{selectedStory.author?.display_name || selectedStory.author?.username || 'Membro KONECTA'} · expira em 24h</Text></View> : <>
+        {selectedStory ? <View style={styles.storyViewer}><Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Voltar às histórias</Text></Pressable><Image source={{uri:selectedStory.photo_url}} style={styles.storyImage} resizeMode="contain"/><LinkifiedText style={styles.storyCaption}>{selectedStory.caption||''}</LinkifiedText><Pressable onPress={()=>openPublicProfile(selectedStory.author_id)}><Text style={styles.date}>{selectedStory.author?.display_name||selectedStory.author?.username||'Membro KONECTA'} · expira em 24h</Text></Pressable><View style={{flexDirection:'row',gap:10,marginTop:18,flexWrap:'wrap'}}><Pressable onPress={()=>toggleStoryReaction(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.danger,fontWeight:'900'}}>{storyReactionMap[selectedStory.id]?.reacted?'♥ Adoraste':'♡ Adoro'} · {storyReactionMap[selectedStory.id]?.count||0}</Text></Pressable><Pressable onPress={()=>replyToStoryByMessage(selectedStory)} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>✉ Enviar mensagem</Text></Pressable><Pressable onPress={()=>openInternalShare({type:'story',id:selectedStory.id,title:'Story de '+(selectedStory.author?.display_name||'membro')})} style={{paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:22,backgroundColor:COLORS.white}}><Text style={{fontSize:14,color:COLORS.primary,fontWeight:'900'}}>↗ Partilhar</Text></Pressable></View></View> : <>
           <Text style={styles.sectionTitle}>Histórias</Text>
           <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Publicar história</Text><Pressable style={styles.storyPicker} onPress={chooseStoryPhoto}><Text style={styles.refresh}>{storyMedia ? 'Fotografia selecionada ✓' : '＋ Escolher fotografia'}</Text></Pressable><TextInput style={styles.input} value={storyCaption} onChangeText={setStoryCaption} placeholder="Escreve uma legenda…" placeholderTextColor={COLORS.muted}/><Action title={storyBusy ? 'A publicar…' : 'Publicar por 24 horas'} onPress={publishStory} disabled={storyBusy || !storyMedia}/></View>
           <View style={styles.feedHeader}><Text style={styles.commentsTitle}>Stories recentes</Text><Pressable onPress={loadStories}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-          {storiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={stories} keyExtractor={x => x.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há histórias ativas.</Text>} renderItem={({item}) => <Pressable style={styles.storyRow} onPress={() => openStory(item)}><Image source={{uri:item.photo_url}} style={styles.storyThumb}/><View style={{flex:1}}><Text style={styles.author}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text><Text style={styles.date}>{item.caption || 'Ver história'}</Text></View><Text style={styles.refresh}>Ver ›</Text></Pressable>}/>}
+          {storiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={stories} keyExtractor={x => x.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há histórias ativas.</Text>} renderItem={({item}) => <Pressable style={styles.storyRow} onPress={() => openStory(item)}><Image source={{uri:item.photo_url}} style={styles.storyThumb}/><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.caption || 'Ver história'}</Text></View><Text style={styles.refresh}>Ver ›</Text></Pressable>}/>}
         </>}
       </View>}
+      {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} />}
       {tab === 'Detalhes' && selectedEntity && <NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} />}
       {tab === 'Comunidades' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
@@ -1935,13 +1983,13 @@ export default function App() {
             <Text style={{fontSize:12,color:COLORS.muted,marginTop:6}}>{selectedVideo.created_at ? new Date(selectedVideo.created_at).toLocaleString() : 'Vídeo publicado na KONECTA'}</Text>
             <View style={styles.videoDetailAuthor}>
               {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-              <View style={{flex:1}}><Text style={styles.author}>{selectedVideo.author?.display_name || selectedVideo.author?.username || 'Membro KONECTA'}</Text><Text style={styles.date}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
+              <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)}><Text style={styles.author}>{selectedVideo.author?.display_name || selectedVideo.author?.username || 'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
               {selectedVideo.author_id !== session?.user?.id ? <Pressable onPress={() => toggleFollow(selectedVideo.author_id)} style={{backgroundColor:COLORS.primary,paddingHorizontal:18,paddingVertical:9,borderRadius:20}}><Text style={{color:COLORS.white,fontWeight:'700'}}>{followingIds.includes(selectedVideo.author_id) ? 'A seguir' : 'Seguir'}</Text></Pressable> : null}
             </View>
             <View style={styles.videoActions}>
               <Pressable onPress={()=>selectedVideo.post_id&&togglePostLike(selectedVideo.post_id)} style={styles.videoAction}><Text style={[styles.videoActionIcon,videoMetrics[selectedVideo.post_id]?.liked&&styles.videoLiked]}>{videoMetrics[selectedVideo.post_id]?.liked?'♥':'♡'}</Text><Text style={styles.videoActionText}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
               <Pressable onPress={()=>selectedVideo.post_id&&loadPostComments(selectedVideo.post_id)} style={styles.videoAction}><Text style={styles.videoActionIcon}>▢</Text><Text style={styles.videoActionText}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
-              <Pressable onPress={()=>Share.share({message:(selectedVideo.caption||'Vídeo na KONECTA')+' '+selectedVideo.video_url})} style={styles.videoAction}><Text style={styles.videoActionIcon}>↗</Text><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
+              <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={styles.videoAction}><Text style={styles.videoActionIcon}>↗</Text><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
             </View>
             {selectedVideo.caption ? <Text style={styles.videoDetailCaption}>{selectedVideo.caption}</Text> : null}
           </View>
@@ -1964,7 +2012,7 @@ export default function App() {
             renderItem={({item})=><View style={styles.videoFeedItem}>
               <View style={styles.videoFeedAuthor}>
                 {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(item.author?.display_name||item.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-                <View style={{flex:1}}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
+                <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
                 <Pressable onPress={()=>Alert.alert('Opções do vídeo','As opções de denúncia e moderação estão disponíveis no menu da publicação.')}><Text style={styles.videoMore}>•••</Text></Pressable>
               </View>
               <Pressable onPress={()=>setSelectedVideo(item)} style={styles.videoThumbWrap}>
@@ -1976,7 +2024,7 @@ export default function App() {
               <View style={styles.videoActions}>
                 <Pressable onPress={()=>item.post_id&&togglePostLike(item.post_id)} style={styles.videoAction}><Text style={[styles.videoActionIcon,videoMetrics[item.post_id]?.liked&&styles.videoLiked]}>♡</Text><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.likes||0}</Text></Pressable>
                 <Pressable onPress={()=>item.post_id&&loadPostComments(item.post_id)} style={styles.videoAction}><Text style={styles.videoActionIcon}>▢</Text><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.comments||0}</Text></Pressable>
-                <Pressable onPress={()=>Share.share({message:(item.caption||'Vídeo na KONECTA')+' '+item.video_url})} style={styles.videoAction}><Text style={styles.videoActionIcon}>↗</Text><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
+                <Pressable onPress={()=>openInternalShare({type:'video',id:item.id,title:item.caption||'Vídeo KONECTA'})} style={styles.videoAction}><Text style={styles.videoActionIcon}>↗</Text><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
               </View>
             </View>}
           />}
@@ -2111,6 +2159,7 @@ export default function App() {
           }
         }}
       />
+      <Modal visible={!!shareItem} transparent animationType="slide" onRequestClose={()=>setShareItem(null)}><View style={{flex:1,backgroundColor:'rgba(7,29,73,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:COLORS.white,borderTopLeftRadius:24,borderTopRightRadius:24,padding:18,maxHeight:'72%'}}><View style={styles.feedHeader}><Text style={styles.sectionTitle}>Partilhar na KONECTA</Text><Pressable onPress={()=>setShareItem(null)}><Text style={styles.refresh}>Fechar ×</Text></Pressable></View><Text style={styles.date}>Escolhe uma conversa para enviar: {shareItem?.title||'Conteúdo'}</Text><FlatList data={conversations} keyExtractor={item=>item.id} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas. Inicia uma conversa em Explorar.</Text>} renderItem={({item})=><Pressable disabled={shareSending} onPress={()=>sendInternalShare(item)} style={styles.personRow}><View style={styles.avatar}>{item.person?.avatar_url?<Image source={{uri:item.person.avatar_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{(item.person?.display_name||'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={styles.author}>{item.person?.display_name||item.person?.username||'Conversa KONECTA'}</Text><Text style={styles.date} numberOfLines={1}>{item.lastText||'Enviar conteúdo'}</Text></View><Text style={styles.refresh}>{shareSending?'A enviar…':'Enviar ›'}</Text></Pressable>}/></View></View></Modal>
       <Modal visible={!!selectedPostImage} transparent animationType="fade" onRequestClose={() => setSelectedPostImage(null)}>
         <Pressable style={{flex:1,backgroundColor:COLORS.black,justifyContent:'center',alignItems:'center'}} onPress={() => setSelectedPostImage(null)}>
           <Pressable onPress={() => {}} style={{width:'100%',height:'82%',justifyContent:'center'}}>
