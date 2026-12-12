@@ -1,6 +1,10 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Video, PhoneMissed, PhoneOutgoing, PhoneIncoming } from 'lucide-react-native';
+import KonectaIcon from '../../../NativeIcon';
+const Video = props => <KonectaIcon name="videos" {...props} />;
+const PhoneMissed = props => <KonectaIcon name="phone" {...props} />;
+const PhoneOutgoing = props => <KonectaIcon name="phone" {...props} />;
+const PhoneIncoming = props => <KonectaIcon name="phone" {...props} />;
 import { colors, fonts, radius } from '../../theme/theme';
 
 const pad = value => String(value).padStart(2, '0');
