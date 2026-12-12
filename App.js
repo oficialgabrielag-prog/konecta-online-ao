@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView,
+  ActivityIndicator, Alert, Animated, FlatList, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, StatusBar, StyleSheet, Modal, PanResponder,
   Text as NativeText, TextInput as NativeTextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
@@ -89,6 +89,27 @@ function NativeVideoPlayer({ uri }) {
     <Text style={styles.inlineVideoText}>▶  Tocar para reproduzir vídeo</Text>
     <Text style={{color:COLORS.primarySoft,fontSize:11,marginTop:5}}>O vídeo só usa dados quando o abres.</Text>
   </Pressable>;
+}
+
+function FloatingVideoHeart({ trigger }) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(0.65)).current;
+  useEffect(() => {
+    if (!trigger) return;
+    opacity.setValue(1);
+    translateY.setValue(0);
+    scale.setValue(0.65);
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 0, duration: 950, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: -115, duration: 950, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.spring(scale, { toValue: 1.18, friction: 5, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 0.9, duration: 500, useNativeDriver: true })
+      ])
+    ]).start();
+  }, [trigger, opacity, translateY, scale]);
+  return <Animated.Text pointerEvents="none" style={{position:'absolute',right:30,bottom:34,fontSize:54,color:'#ff5578',opacity,transform:[{translateY},{scale}],textShadowColor:'#00000088',textShadowRadius:8}}>♥</Animated.Text>;
 }
 
 function NativeVideoDetailPlayer({ uri, fullscreen=false }) {
@@ -229,6 +250,8 @@ export default function App() {
   const [videoFilter, setVideoFilter] = useState('Todos');
   const [videoSearch, setVideoSearch] = useState('');
   const [videoMetrics, setVideoMetrics] = useState({});
+  const [videoHeartBurst, setVideoHeartBurst] = useState(0);
+  const [videoInlineComments, setVideoInlineComments] = useState([]);
   const [aiConversations, setAiConversations] = useState([]);
   const [aiConversationId, setAiConversationId] = useState(null);
   const [aiMessages, setAiMessages] = useState([]);
@@ -863,6 +886,30 @@ export default function App() {
   };
 
   useEffect(() => { if (session && tab === 'Vídeos') loadVideos(); }, [session, tab]);
+
+  useEffect(() => {
+    let active = true;
+    const postId = selectedVideo?.post_id;
+    if (!postId) { setVideoInlineComments([]); return () => { active = false; }; }
+    (async () => {
+      const { data, error } = await supabase.from('post_comments')
+        .select('id, body, author_id, created_at')
+        .eq('post_id', postId).eq('status', 'published')
+        .order('created_at', { ascending: false }).limit(3);
+      if (error) { if (active) setVideoInlineComments([]); return; }
+      const rows = data || [];
+      const authorIds = [...new Set(rows.map(row => row.author_id).filter(Boolean))];
+      const { data: profilesData } = authorIds.length
+        ? await supabase.from('profiles').select('user_id, display_name, username').in('user_id', authorIds)
+        : { data: [] };
+      const profileMap = {};
+      (profilesData || []).forEach(profile => { profileMap[profile.user_id] = profile; });
+      if (active) setVideoInlineComments(rows.map(row => ({ ...row, author: profileMap[row.author_id] || {} })).reverse());
+    })();
+    return () => { active = false; };
+  }, [selectedVideo?.id, selectedVideo?.post_id]);
+
+
 
   const loadStories = async () => {
     setStoriesLoading(true);
@@ -2211,6 +2258,13 @@ export default function App() {
             </View>
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
               <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen/>
+              {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:18,maxWidth:'78%',gap:6}}>
+                {videoInlineComments.slice(-2).map(comment => <View key={comment.id} style={{backgroundColor:'#05070bcc',paddingHorizontal:10,paddingVertical:7,borderRadius:12}}>
+                  <Text numberOfLines={2} style={{color:COLORS.white,fontSize:11}}><Text style={{fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'} </Text>{comment.body}</Text>
+                </View>)}
+              </View> : null}
+              <FloatingVideoHeart trigger={videoHeartBurst}/>
+
             </View>
             <View style={{paddingHorizontal:16,paddingTop:14,paddingBottom:22,backgroundColor:'#080b12'}}>
               <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
@@ -2220,7 +2274,7 @@ export default function App() {
               </View>
               {!!selectedVideo.caption&&<Text style={{color:COLORS.white,fontSize:14,lineHeight:20,marginTop:12}}>{selectedVideo.caption}</Text>}
               <View style={{flexDirection:'row',alignItems:'center',gap:26,marginTop:14}}>
-                <Pressable onPress={()=>selectedVideo.post_id&&togglePostLike(selectedVideo.post_id)} style={{flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:25,color:videoMetrics[selectedVideo.post_id]?.liked?'#ff5578':COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.liked?'♥':'♡'}</Text><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
+                <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:25,color:videoMetrics[selectedVideo.post_id]?.liked?'#ff5578':COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.liked?'♥':'♡'}</Text><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
                 <Pressable onPress={()=>{const id=selectedVideo.post_id;setSelectedVideo(null);if(id)loadPostComments(id);}} style={{flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:21,color:COLORS.white}}>▢</Text><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.comments||0} comentários</Text></Pressable>
                 <Text style={{color:'#9aa5b5',fontSize:11,marginLeft:'auto'}}>{selectedVideo.created_at?new Date(selectedVideo.created_at).toLocaleDateString('pt-PT'):''}</Text>
               </View>
