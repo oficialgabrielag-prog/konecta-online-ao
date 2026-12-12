@@ -2226,9 +2226,9 @@ function AppContent() {
       </View>}
       {tab === 'Explorar' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Explorar</Text>
-        {exploreTabsVisible ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
           {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=><Pressable key={label} onPress={()=>loadExploreCategory(label)} style={[styles.chatFilter,exploreCategory===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
-        </ScrollView> : null}
+        </ScrollView>
         <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nesta secção" placeholderTextColor={COLORS.muted} onSubmitEditing={()=>loadExploreCategory(exploreCategory)}/><Pressable style={styles.searchButton} onPress={()=>loadExploreCategory(exploreCategory)}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
         {peopleLoading?<ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/>:<FlatList key={exploreCategory==='Vídeos'?'explore-videos':'explore-list'} data={exploreItems} numColumns={exploreCategory==='Vídeos'?3:1} keyExtractor={item=>String(item.id||item.user_id)} contentContainerStyle={{paddingBottom:24}} columnWrapperStyle={exploreCategory==='Vídeos'?{gap:4}:undefined} onScroll={event=>{const y=event.nativeEvent.contentOffset.y;const last=exploreLastY.current;if(y>last+5)setExploreTabsVisible(false);else if(y<last-5)setExploreTabsVisible(true);exploreLastY.current=Math.max(0,y);handleMainScroll(event);}} scrollEventThrottle={16} ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>} renderItem={({item})=><Pressable onPress={()=>{
           if(item.kind==='Pessoa')openPublicProfile(item.user_id);
