@@ -1296,10 +1296,30 @@ export default function App() {
     if (!activeConversation?.id) return;
     const channel = supabase.channel('native-messages-' + activeConversation.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + activeConversation.id }, payload => {
-        if (payload.new.sender_id !== session?.user?.id) setMessages(current => current.some(m => m.id === payload.new.id) ? current : [...current, payload.new]);
+        if (payload.new.sender_id !== session?.user?.id) {
+          setMessages(current => current.some(m => m.id === payload.new.id) ? current : [...current, payload.new]);
+          const readAt = payload.new.created_at || new Date().toISOString();
+          supabase.from('conversation_members').update({ last_read_at: readAt })
+            .eq('conversation_id', activeConversation.id).eq('user_id', session?.user?.id)
+            .then(() => { void loadConversations(); });
+        }
       }).subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [activeConversation?.id, session?.user?.id]);
+
+  // Keep the inbox preview and unread badge fresh even when another conversation receives a message.
+  // Realtime only delivers rows visible to this authenticated user's existing Supabase policies.
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    const channel = supabase.channel('native-inbox-' + userId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+        if (!payload.new || payload.new.sender_id === userId) return;
+        if (payload.new.conversation_id === activeConversation?.id) return;
+        void loadConversations();
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [session?.user?.id, activeConversation?.id]);
 
   const activateNativePush = async () => {
     if (!session?.user?.id || (Platform.OS !== 'android' && Platform.OS !== 'ios')) {
