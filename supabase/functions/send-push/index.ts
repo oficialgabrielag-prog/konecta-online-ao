@@ -41,47 +41,98 @@ serve(async (req) => {
     if (error) throw error;
     if (!devices?.length) return new Response(JSON.stringify({ success: true, count: 0, attempted: 0, message: "Sem dispositivos associados." }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-    const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
-    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-    const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:suporte@konectaangola.online";
-    if (!vapidPublicKey || !vapidPrivateKey) return new Response(JSON.stringify({ success: false, message: "Notificações push não configuradas." }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
     const isIncomingCall = notification_type === "incoming_call";
     const officialLogo = icon || "https://pub-1254e1eb3a2d4f5c862358bd53521486.r2.dev/Emails/file_0000000048e081f4b8e6153888da12ba.png";
-    const payload = JSON.stringify({
+    const notificationData = {
       id: notification_id || target_id || undefined,
-      title,
-      body: body || "",
-      icon: officialLogo,
-      badge: officialLogo,
       url: url || (isIncomingCall ? "/messages" : "/notifications"),
       notification_type: notification_type || "push",
       target_id: target_id || null,
       tag: isIncomingCall ? `konecta-call-${target_id || notification_id || user_id}` : (notification_id || undefined),
-      requireInteraction: isIncomingCall,
-      silent: false
+    };
+    const nativeDevices = devices.filter((device) => {
+      const token = typeof device.device_token === "string" ? device.device_token : "";
+      return /^Expo(nent)?PushToken\\[/.test(token) || device.platform === "android" || device.platform === "ios";
     });
+    const webDevices = devices.filter((device) => !nativeDevices.includes(device));
+    const results = [];
+    let sent = 0;
 
-    const sendResults = await Promise.allSettled(devices.map(async (device) => {
-      let subscription;
-      try { subscription = typeof device.device_token === "string" ? JSON.parse(device.device_token) : device.device_token; }
-      catch { return { id: device.id, status: "invalid_json" }; }
-      try {
-        await webpush.sendNotification(subscription, payload);
-        return { id: device.id, status: "sent" };
-      } catch (err) {
-        if (err?.statusCode === 410 || err?.statusCode === 404) await supabaseClient.from("push_devices").delete().eq("id", device.id);
-        throw err;
+    // Expo Push Service delivers native Android/iOS tokens through FCM/APNs.
+    // VAPID is exclusively for browser Web Push subscriptions.
+    for (let offset = 0; offset < nativeDevices.length; offset += 100) {
+      const batch = nativeDevices.slice(offset, offset + 100);
+      const messages = batch.map((device) => ({
+        to: device.device_token,
+        title,
+        body: body || "",
+        sound: "default",
+        priority: isIncomingCall ? "high" : "default",
+        channelId: isIncomingCall ? "calls" : "default",
+        data: notificationData,
+      }));
+      const response = await fetch("https://exp.host/--/api/v2/push/send", {
+        method: "POST",
+        headers: { "Accept": "application/json", "Accept-Encoding": "gzip, deflate", "Content-Type": "application/json" },
+        body: JSON.stringify(messages),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        results.push({ status: "expo_service_error", reason: payload?.errors?.[0]?.message || response.statusText });
+        continue;
       }
-    }));
-    const sent = sendResults.filter(x => x.status === "fulfilled").length;
-    return new Response(JSON.stringify({
-      success: sent > 0,
-      count: sent,
-      attempted: sendResults.length,
-      results: sendResults.map(x => x.status === "fulfilled" ? x.value : { status: "failed", reason: String(x.reason?.message || x.reason || "Erro push") })
-    }), { status: sent > 0 ? 200 : 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const tickets = Array.isArray(payload?.data) ? payload.data : [payload?.data];
+      for (let i = 0; i < batch.length; i++) {
+        const ticket = tickets[i];
+        if (ticket?.status === "ok") {
+          sent++;
+          results.push({ id: batch[i].id, status: "sent", provider: "expo" });
+        } else {
+          const reason = ticket?.details?.error || ticket?.message || "Falha no serviço Expo Push";
+          results.push({ id: batch[i].id, status: "failed", provider: "expo", reason });
+          if (reason === "DeviceNotRegistered") await supabaseClient.from("push_devices").delete().eq("id", batch[i].id);
+        }
+      }
+    }
+
+    if (webDevices.length > 0) {
+      const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
+      const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
+      const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:suporte@konectaangola.online";
+      if (!vapidPublicKey || !vapidPrivateKey) {
+        results.push({ status: "web_push_not_configured", attempted: webDevices.length });
+      } else {
+        webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+        const webPayload = JSON.stringify({
+          ...notificationData, title, body: body || "", icon: officialLogo, badge: officialLogo,
+          requireInteraction: isIncomingCall, silent: false
+        });
+        const webResults = await Promise.allSettled(webDevices.map(async (device) => {
+          let subscription;
+          try { subscription = typeof device.device_token === "string" ? JSON.parse(device.device_token) : device.device_token; }
+          catch { return { id: device.id, status: "invalid_json", provider: "web" }; }
+          try {
+            await webpush.sendNotification(subscription, webPayload);
+            return { id: device.id, status: "sent", provider: "web" };
+          } catch (err) {
+            if (err?.statusCode === 410 || err?.statusCode === 404) await supabaseClient.from("push_devices").delete().eq("id", device.id);
+            throw err;
+          }
+        }));
+        for (const item of webResults) {
+          if (item.status === "fulfilled") {
+            results.push(item.value);
+            if (item.value.status === "sent") sent++;
+          } else results.push({ status: "failed", provider: "web", reason: String(item.reason?.message || item.reason || "Erro push") });
+        }
+      }
+    }
+
+    const attempted = devices.length;
+    return new Response(JSON.stringify({ success: sent > 0, count: sent, attempted, results }), {
+      status: sent > 0 || attempted === 0 ? 200 : 502,
+      headers: { ...corsHeaders, "Content-Type": "application/json" }
+    });
   } catch (err) {
     return new Response(JSON.stringify({ error: err?.message || "Erro interno no servidor push" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
