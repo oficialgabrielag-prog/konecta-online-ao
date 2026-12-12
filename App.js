@@ -181,6 +181,8 @@ export default function App() {
   const [adminSubscriptionsLoading, setAdminSubscriptionsLoading] = useState(false);
   const [subscriptionDecisionBusy, setSubscriptionDecisionBusy] = useState(false);
   const [exploreQuery, setExploreQuery] = useState('');
+  const [exploreCategory, setExploreCategory] = useState('Pessoas');
+  const [exploreItems, setExploreItems] = useState([]);
   const [people, setPeople] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [followingIds, setFollowingIds] = useState([]);
@@ -506,7 +508,59 @@ export default function App() {
     setPeopleLoading(false);
   };
 
-  useEffect(() => { if (session && tab === 'Explorar') loadPeople(''); }, [session, tab]);
+  const loadExploreCategory = async (category = exploreCategory, term = exploreQuery) => {
+    if (!session?.user?.id) return;
+    setExploreCategory(category);
+    setPeopleLoading(true);
+    const clean = String(term || '').trim().replace(/[%,()]/g, '');
+    try {
+      let rows = [];
+      if (category === 'Pessoas') {
+        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url').neq('user_id', session.user.id).order('display_name').limit(40);
+        if (clean) q = q.or('display_name.ilike.%' + clean + '%,username.ilike.%' + clean + '%');
+        const {data,error} = await q;
+        if (error) throw error;
+        rows = (data || []).map(x => ({...x,kind:'Pessoa',title:x.display_name || x.username || 'Membro KONECTA',subtitle:x.username?'@'+x.username:'Membro da comunidade'}));
+        setPeople(data || []);
+        const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
+        setFollowingIds((follows || []).map(x=>x.following_id));
+      } else if (category === 'Ideias') {
+        const result = await supabase.from('ideas').select('id,title,description,category,image_url,cover_url,author_id,status,created_at').order('created_at',{ascending:false}).limit(40);
+        if (result.error) throw result.error;
+        rows = (result.data || []).filter(x => ['approved','published','open','active'].includes(String(x.status||'').toLowerCase())).map(x=>({...x,kind:'Ideia',title:x.title,subtitle:x.category||'Ideia da comunidade'}));
+      } else if (category === 'Vídeos') {
+        const result = await supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').eq('status','published').order('created_at',{ascending:false}).limit(40);
+        if (result.error) throw result.error;
+        rows = result.data || [];
+        const ids=[...new Set(rows.map(x=>x.author_id).filter(Boolean))];
+        const prof=ids.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids):{data:[]};
+        const map={};(prof.data||[]).forEach(x=>map[x.user_id]=x);
+        const postsIds=[...new Set(rows.map(x=>x.post_id).filter(Boolean))];
+        const postRes=postsIds.length?await supabase.from('posts').select('id,body').in('id',postsIds):{data:[]};
+        const captions={};(postRes.data||[]).forEach(x=>captions[x.id]=x.body||'');
+        rows=rows.map(x=>({...x,author:map[x.author_id]||{},kind:'Vídeo',title:captions[x.post_id]||'Vídeo KONECTA',subtitle:map[x.author_id]?.display_name||'Membro KONECTA'}));
+      } else if (category === 'Comunidades') {
+        const result=await supabase.from('communities').select('id,name,description,slug,avatar_url,cover_url,created_at').order('created_at',{ascending:false}).limit(40);
+        if(result.error)throw result.error;
+        rows=(result.data||[]).map(x=>({...x,kind:'Comunidade',title:x.name,subtitle:x.description||'Comunidade KONECTA'}));
+      } else if (category === 'Projetos') {
+        const result=await supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').order('created_at',{ascending:false}).limit(40);
+        if(result.error)throw result.error;
+        rows=(result.data||[]).filter(x=>!x.status||['active','approved','published'].includes(String(x.status).toLowerCase())).map(x=>({...x,kind:'Projeto',subtitle:x.category||'Projeto da comunidade'}));
+      } else if (category === 'Organizações') {
+        const result=await supabase.from('organizations').select('id,name,description,category,logo_url,cover_url,created_at,status').order('created_at',{ascending:false}).limit(40);
+        if(result.error)throw result.error;
+        rows=(result.data||[]).filter(x=>!x.status||['active','approved','published'].includes(String(x.status).toLowerCase())).map(x=>({...x,kind:'Organização',title:x.name,subtitle:x.category||'Organização KONECTA'}));
+      }
+      if(clean && category!=='Pessoas') rows=rows.filter(x=>String(x.title||'').toLowerCase().includes(clean.toLowerCase())||String(x.subtitle||'').toLowerCase().includes(clean.toLowerCase())||String(x.description||'').toLowerCase().includes(clean.toLowerCase()));
+      setExploreItems(rows);
+    } catch(error) {
+      Alert.alert('Explorar',error?.message||'Não foi possível carregar os conteúdos.');
+      setExploreItems([]);
+    } finally { setPeopleLoading(false); }
+  };
+
+  useEffect(() => { if (session && tab === 'Explorar') loadExploreCategory(exploreCategory,''); }, [session, tab]);
   useEffect(() => { if (session && tab === 'Perfil') loadProfileOverview(); }, [session, tab]);
 
   const loadConversations = async () => {
@@ -1830,14 +1884,21 @@ export default function App() {
       {tab === 'Explorar' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Explorar</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
-          {[['Pessoas','Explorar'],['Comunidades','Comunidades'],['Projetos','Projetos'],['Ideias','Feed'],['Vídeos','Vídeos'],['Organizações','Organizações']].map(([label,target])=><Pressable key={label} onPress={()=>{if(target==='Comunidades')loadCommunities();if(target==='Projetos')loadProjects();if(target==='Organizações')loadOrganizations();if(target==='Vídeos')loadVideos();setTab(target);}} style={[styles.chatFilter,(target===tab||label==='Pessoas'&&tab==='Explorar')&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,(target===tab||label==='Pessoas'&&tab==='Explorar')&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
+          {['Pessoas','Comunidades','Projetos','Ideias','Vídeos','Organizações'].map(label=><Pressable key={label} onPress={()=>loadExploreCategory(label)} style={[styles.chatFilter,exploreCategory===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
         </ScrollView>
-        <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nome ou @utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none" onSubmitEditing={() => loadPeople()}/><Pressable style={styles.searchButton} onPress={() => loadPeople()}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
-        {peopleLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
-          <FlatList data={people} keyExtractor={p => p.user_id} contentContainerStyle={{paddingBottom:24}}
-            ListEmptyComponent={<Text style={styles.empty}>Não foram encontrados membros.</Text>}
-            renderItem={({item}) => <View style={styles.personRow}><Pressable onPress={()=>openPublicProfile(item.user_id)} style={styles.avatar}><Text style={styles.avatarText}>{(item.display_name || item.username || 'K').slice(0,1).toUpperCase()}</Text></Pressable><Pressable onPress={()=>openPublicProfile(item.user_id)} style={{flex:1}}><Text style={styles.author}>{item.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{item.username ? '@' + item.username : 'Membro da comunidade'}</Text></Pressable><View style={styles.personActions}><Pressable onPress={() => toggleFollow(item.user_id)}><Text style={styles.refresh}>{followingIds.includes(item.user_id) ? 'A seguir' : 'Seguir'}</Text></Pressable><Pressable onPress={() => openConversationWith(item.user_id)}><Text style={styles.refresh}>Mensagem</Text></Pressable></View></View>}
-          />}
+        <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nesta secção" placeholderTextColor={COLORS.muted} onSubmitEditing={()=>loadExploreCategory(exploreCategory)}/><Pressable style={styles.searchButton} onPress={()=>loadExploreCategory(exploreCategory)}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
+        {peopleLoading?<ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/>:<FlatList data={exploreItems} keyExtractor={item=>String(item.id||item.user_id)} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>} renderItem={({item})=><Pressable onPress={()=>{
+          if(item.kind==='Pessoa')openPublicProfile(item.user_id);
+          else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
+          else if(item.kind==='Comunidade')setSelectedEntity({type:'community',id:item.id});
+          else if(item.kind==='Projeto')setSelectedEntity({type:'project',id:item.id});
+          else if(item.kind==='Organização')setSelectedEntity({type:'organization',id:item.id});
+          else if(item.kind==='Ideia')setSelectedEntity({type:'idea',id:item.id});
+        }} style={styles.personRow}>
+          <View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>{item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url?<Image source={{uri:item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{String(item.title||'K').slice(0,1).toUpperCase()}</Text>}</View>
+          <View style={{flex:1}}><Text style={styles.author} numberOfLines={1}>{item.title||'Conteúdo KONECTA'}</Text><Text style={styles.date} numberOfLines={2}>{item.subtitle||item.description||item.kind}</Text></View>
+          <Text style={styles.refresh}>›</Text>
+        </Pressable>}/>}
       </View>}
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><Text style={{fontSize:25,color:COLORS.navy}}>‹</Text></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
