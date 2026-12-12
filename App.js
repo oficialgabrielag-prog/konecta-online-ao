@@ -1671,8 +1671,8 @@ export default function App() {
   const updateRegisterField = (key, value) => setRegisterData(current => ({...current,[key]:value}));
   const nextRegisterStep = () => {
     if (registerStep===1 && !registerData.username.trim()) return Alert.alert('Nome de utilizador','Escolhe o teu nome de utilizador.');
-    if (registerStep===2 && (!registerData.fullName.trim() || !/^\\d{4}-\\d{2}-\\d{2}$/.test(registerData.birthDate))) return Alert.alert('Dados pessoais','Indica o nome completo e a data de nascimento no formato AAAA-MM-DD.');
-    if (registerStep===3 && (!/^\\S+@\\S+\\.\\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
+    if (registerStep===2 && (!registerData.fullName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(registerData.birthDate))) return Alert.alert('Dados pessoais','Indica o nome completo e a data de nascimento no formato AAAA-MM-DD.');
+    if (registerStep===3 && (!/^\S+@\S+\\.\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
     if (registerStep===4 && (!registerData.country.trim() || !registerData.province.trim())) return Alert.alert('Localização','Indica o país e a província.');
     if (registerStep<5) setRegisterStep(value=>value+1);
   };
