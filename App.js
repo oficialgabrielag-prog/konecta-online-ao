@@ -150,6 +150,11 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login');
   const [draft, setDraft] = useState('');
   const [pickedMedia, setPickedMedia] = useState(null);
+  const [pickedMusicTrack, setPickedMusicTrack] = useState(null);
+  const [musicTrimStartMs, setMusicTrimStartMs] = useState(0);
+  const [musicTrimEndMs, setMusicTrimEndMs] = useState(0);
+  const [musicVolume, setMusicVolume] = useState(0.8);
+  const [musicLibraryTab, setMusicLibraryTab] = useState('Para ti');
   const [publishing, setPublishing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [notifications, setNotifications] = useState([]);
@@ -259,7 +264,7 @@ export default function App() {
   const loadFeed = async () => {
     setLoading(true);
     const { data, error } = await supabase.from('posts')
-      .select('id, body, author_id, community_id, created_at, status')
+      .select('id, body, author_id, community_id, created_at, status, music_track_id, music_start_ms, music_end_ms, music_volume')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
       .limit(30);
@@ -269,15 +274,19 @@ export default function App() {
     } else {
       const rows = data || [];
       const ids = rows.map(p => p.id).filter(Boolean);
-      const [mediaResult, videoResult] = await Promise.all([
+      const trackIds = [...new Set(rows.map(p => p.music_track_id).filter(Boolean))];
+      const [mediaResult, videoResult, musicResult] = await Promise.all([
         ids.length ? supabase.from('post_media').select('post_id, media_url, media_type, position').in('post_id', ids).eq('media_type', 'image').order('position', { ascending: true }) : Promise.resolve({data:[]}),
-        ids.length ? supabase.from('videos').select('post_id, video_url, status').in('post_id', ids).eq('status', 'published') : Promise.resolve({data:[]})
+        ids.length ? supabase.from('videos').select('post_id, video_url, status').in('post_id', ids).eq('status', 'published') : Promise.resolve({data:[]}),
+        trackIds.length ? supabase.from('music_tracks').select('id, title, artist, audio_url, cover_url').in('id', trackIds) : Promise.resolve({data:[]})
       ]);
       const images = {};
       (mediaResult.data || []).forEach(m => { if (!images[m.post_id]) images[m.post_id] = m.media_url; });
       const videoMap = {};
       (videoResult.data || []).forEach(v => { videoMap[v.post_id] = v.video_url; });
-      const mapped = rows.map(p => ({ ...p, image_url: images[p.id] || null, video_url: videoMap[p.id] || null }));
+      const musicMap = {};
+      (musicResult.data || []).forEach(track => { musicMap[track.id] = track; });
+      const mapped = rows.map(p => ({ ...p, image_url: images[p.id] || null, video_url: videoMap[p.id] || null, music_track: musicMap[p.music_track_id] || null }));
       setPosts(mapped);
       if (ids.length) {
         const { data: reactions } = await supabase.from('post_reactions').select('post_id, user_id').in('post_id', ids);
@@ -577,6 +586,18 @@ export default function App() {
     }
     setMusicLoading(false);
   };
+
+  const chooseMusicForPost = (track) => {
+    if (!track?.id || !track?.audio_url) return Alert.alert('Música', 'Esta faixa ainda não está disponível para utilização.');
+    const duration = Math.max(1000, Number(track.duration_ms || (track.duration ? track.duration * 1000 : 180000)));
+    setPickedMusicTrack(track); setMusicTrimStartMs(0); setMusicTrimEndMs(duration); setMusicVolume(0.8); setTab('Criar');
+  };
+  const adjustMusicTrim = (edge, delta) => {
+    const duration = Math.max(1000, Number(pickedMusicTrack?.duration_ms || (pickedMusicTrack?.duration ? pickedMusicTrack.duration * 1000 : 180000)));
+    if (edge === 'start') setMusicTrimStartMs(current => Math.max(0, Math.min(musicTrimEndMs - 1000, current + delta)));
+    else setMusicTrimEndMs(current => Math.max(musicTrimStartMs + 1000, Math.min(duration, current + delta)));
+  };
+  const changeMusicVolume = (delta) => setMusicVolume(current => { const next = Math.max(0, Math.min(1, Number((current + delta).toFixed(2)))); try { musicPlayer.volume = next; } catch {} return next; });
 
   const openMusicTrack = async (track) => {
     if (!track?.audio_url) return Alert.alert('Música', 'Este ficheiro ainda não tem um endereço de reprodução.');
@@ -1257,7 +1278,7 @@ export default function App() {
     const body = draft.trim();
     if (!body && !pickedMedia) return;
     if (!session?.user?.id) return Alert.alert('Sessão necessária', 'Inicia sessão para publicar.');
-    setPublishing(true); setUploadProgress(0);
+    setPublishing(true); setUploadProgress(0); setTab('Processando');
     let postId = null;
     try {
       const uploadedMedia = pickedMedia ? await uploadToStorage(pickedMedia, pickedMedia.kind === 'video' ? 'videos' : 'posts') : null;
@@ -1269,7 +1290,11 @@ export default function App() {
       const now = new Date().toISOString();
       const { error } = await supabase.from('posts').insert({
         id: postId, body, author_id: session.user.id, status: 'review',
-        visibility: 'public', created_at: now, updated_at: now
+        visibility: 'public', created_at: now, updated_at: now,
+        music_track_id: pickedMusicTrack?.id || null,
+        music_start_ms: pickedMusicTrack ? musicTrimStartMs : null,
+        music_end_ms: pickedMusicTrack ? musicTrimEndMs : null,
+        music_volume: pickedMusicTrack ? musicVolume : null
       });
       if (error) throw error;
       if (mediaUrl && isVideo) {
@@ -1295,10 +1320,11 @@ export default function App() {
         if (mediaError) throw mediaError;
       }
       // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
-      setDraft(''); setPickedMedia(null); setTab('Início');
+      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setTab('Início');
       await loadFeed();
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
     } catch (error) {
+      setTab('Criar');
       Alert.alert('Publicação', error?.message || 'Não foi possível enviar a publicação.');
       if (postId) console.warn('A publicação pode ter sido criada antes do erro. ID:', postId);
     } finally { setPublishing(false); setUploadProgress(0); }
@@ -1341,10 +1367,10 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF"/>
-      <View style={styles.topbar}>
+      {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && <View style={styles.topbar}>
         <View style={styles.headerBrand}><View style={styles.headerMark}><Text style={styles.headerMarkText}>K</Text></View><Text style={styles.topLogo}>KONECTA</Text></View>
         <Pressable style={styles.menuButton} onPress={() => setTab('Mais')} accessibilityLabel="Abrir menu"><Text style={styles.menuGlyph}>☰</Text></Pressable>
-      </View>
+      </View>}
       {tab === 'Início' && <View style={styles.homeIconRow}>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Explorar')} accessibilityLabel="Pesquisar"><Text style={styles.homeIconGlyph}>⌕</Text></Pressable>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Text style={styles.homeIconGlyph}>▷</Text></Pressable>
