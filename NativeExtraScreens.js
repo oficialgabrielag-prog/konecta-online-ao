@@ -203,9 +203,13 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   </ScrollView>;
 }
 
-export function NativeHighlightsScreen({ supabase, onBack, onOpenPin }) {
-  const [items,setItems]=useState([]); const [loading,setLoading]=useState(true);
+export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare }) {
+  const [items,setItems]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [category,setCategory]=useState('Todos');
+  const [metrics,setMetrics]=useState({});
   useEffect(()=>{let alive=true;(async()=>{
+    setLoading(true);
     const now=new Date().toISOString();let pins=[];
     try{
       const response=await fetch('https://konectaangola.online/api/platform-pins?activeOnly=1');
@@ -213,28 +217,63 @@ export function NativeHighlightsScreen({ supabase, onBack, onOpenPin }) {
     }catch{}
     if(!pins.length){
       const {data,error}=await supabase.from('platform_pins').select('*').eq('is_active',true).or('starts_at.is.null,starts_at.lte.'+now).or('expires_at.is.null,expires_at.gt.'+now).order('priority',{ascending:false}).limit(40);
-      if(error)Alert.alert('Destaques',error.message);pins=data||[];
+      if(error)throw error;
+      pins=data||[];
     }
     if(!alive)return;
     const ids=[...new Set(pins.map(item=>item.post_id||item.content_id).filter(Boolean))];
     const pinKeys=pins.map(item=>'pin_media:'+item.id).filter(key=>!key.endsWith(':undefined'));
-    const [mediaResult,videoResult,pinMediaResult]=await Promise.all([
+    const [mediaResult,videoResult,pinMediaResult,reactionsResult,commentsResult]=await Promise.all([
       ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
       ids.length?supabase.from('videos').select('post_id,thumbnail_url,video_url').in('post_id',ids):Promise.resolve({data:[]}),
-      pinKeys.length?supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pinKeys):Promise.resolve({data:[]})
+      pinKeys.length?supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pinKeys):Promise.resolve({data:[]}),
+      ids.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids):Promise.resolve({data:[]}),
+      ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
     ]);
     const mediaMap={};(mediaResult.data||[]).forEach(media=>{if(media.media_type==='image'&&!mediaMap[media.post_id])mediaMap[media.post_id]=media.media_url;});
     const videoMap={};(videoResult.data||[]).forEach(video=>{if(video.thumbnail_url)videoMap[video.post_id]=video.thumbnail_url;});
     const pinMediaMap={};(pinMediaResult.data||[]).forEach(row=>{const id=String(row.announcement_key||'').replace(/^pin_media:/,'');let stored={};if(typeof row.body==='string'&&row.body.trim().startsWith('{')){try{stored=JSON.parse(row.body);}catch{}}pinMediaMap[id]=stored.image_url||(typeof row.action_url==='string'?row.action_url.trim():null)||null;});
+    const countMap={};ids.forEach(id=>countMap[id]={likes:0,comments:0,liked:false});
+    (reactionsResult.data||[]).forEach(row=>{if(countMap[row.post_id]){countMap[row.post_id].likes++;if(row.user_id===userId)countMap[row.post_id].liked=true;}});
+    (commentsResult.data||[]).forEach(row=>{if(countMap[row.post_id])countMap[row.post_id].comments++;});
     const resolved=pins.map(item=>({...item,display_image_url:item.image_url||item.thumbnail_url||item.media_url||item.cover_url||item.photo_url||item.image||item.media_items?.find(media=>media?.media_type==='image')?.url||pinMediaMap[String(item.id)]||mediaMap[item.post_id||item.content_id]||videoMap[item.post_id||item.content_id]||null}));
-    if(alive){setItems(resolved);setLoading(false);}
-  })().catch(error=>{if(alive){Alert.alert('Destaques',error?.message||'Não foi possível carregar os destaques.');setLoading(false);}});return()=>{alive=false;};},[supabase]);
-  return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Destaques" subtitle="Conteúdos e espaços em evidência na KONECTA." onBack={onBack}/>{loading?<ActivityIndicator color={C.blue}/>:items.length?items.map(item=><Pressable key={item.id} onPress={()=>onOpenPin?.(item)} style={s.highlight}>
-    <Text style={s.tag}>{item.tag||'EM DESTAQUE'}</Text>
-    {item.display_image_url?<Image source={{uri:item.display_image_url}} style={{width:'100%',height:210,borderRadius:10,marginBottom:10,backgroundColor:C.soft}} resizeMode="cover" onError={()=>setItems(current=>current.map(pin=>pin.id===item.id?{...pin,display_image_url:null}:pin))}/>:null}
-    <Text style={s.lineTitle}>{item.title}</Text>{!!item.summary&&<Text style={s.note}>{item.summary}</Text>}
-    {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.backText}>Abrir conteúdo</Text>}
-  </Pressable>):<Text style={s.note}>Ainda não existem destaques ativos.</Text>}</ScrollView>;
+    if(alive){setItems(resolved);setMetrics(countMap);setLoading(false);}
+  })().catch(error=>{if(alive){Alert.alert('Destaques',error?.message||'Não foi possível carregar os destaques.');setLoading(false);}});return()=>{alive=false;};},[supabase,userId]);
+  const categoryFor=item=>{
+    const raw=String(item.category||item.content_type||item.tag||'').toLowerCase();
+    if(item.video_id||item.video_url||raw.includes('vídeo')||raw.includes('video'))return 'Vídeos';
+    if(item.post_id||item.content_id)return 'Publicações';
+    if(raw.includes('projeto'))return 'Projetos';
+    if(raw.includes('ideia'))return 'Ideias';
+    if(raw.includes('comun'))return 'Comunidades';
+    return 'Outros';
+  };
+  const visible=category==='Todos'?items:items.filter(item=>categoryFor(item)===category);
+  const categories=['Todos','Publicações','Vídeos','Comunidades','Projetos','Ideias','Outros'];
+  return <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <Header title="Destaques" subtitle="Descobre os conteúdos em evidência na KONECTA." onBack={onBack}/>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
+      {categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label}</Text></Pressable>)}
+    </ScrollView>
+    {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=>{
+      const postId=item.post_id||item.content_id;
+      const metric=metrics[postId]||{likes:0,comments:0,liked:false};
+      return <View key={item.id} style={s.highlightCard}>
+        <Pressable onPress={()=>onOpenPin?.(item)} accessibilityRole="button">
+          <View style={s.highlightMeta}><Text style={s.tag}>{item.tag||categoryFor(item).toUpperCase()}</Text><Text style={s.highlightPriority}>EM EVIDÊNCIA</Text></View>
+          {item.display_image_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover" onError={()=>setItems(current=>current.map(pin=>pin.id===item.id?{...pin,display_image_url:null}:pin))}/>:<View style={s.highlightPlaceholder}><Text style={s.highlightPlaceholderText}>{categoryFor(item)}</Text></View>}
+          <Text style={s.lineTitle}>{item.title||'Conteúdo em destaque'}</Text>
+          {!!item.summary&&<Text style={s.note}>{item.summary}</Text>}
+          {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.highlightOpen}>Ver conteúdo  ›</Text>}
+        </Pressable>
+        {postId?<View style={s.highlightActions}>
+          <Pressable onPress={()=>onLike?.(postId)} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>{metric.likes} Gostos</Text></Pressable>
+          <Pressable onPress={()=>onComment?.(item)} style={s.highlightAction}><MessageCircle size={18} color={C.muted}/><Text style={s.highlightActionText}>{metric.comments} Comentários</Text></Pressable>
+          <Pressable onPress={()=>onShare?.(item)} style={s.highlightAction}><Share2 size={18} color={C.muted}/><Text style={s.highlightActionText}>Partilhar</Text></Pressable>
+        </View>:null}
+      </View>;
+    }):<Text style={s.note}>{items.length?'Não há destaques nesta categoria.':'Ainda não existem destaques ativos.'}</Text>}
+  </ScrollView>;
 }
 
 export function NativeSupportScreen({ supabase, userId, onBack }) {
@@ -287,7 +326,7 @@ const s=StyleSheet.create({
   field:{marginBottom:12},fieldLabel:{fontSize:12,fontWeight:'800',color:C.ink,marginBottom:6},input:{borderWidth:1,borderColor:C.line,borderRadius:10,padding:12,color:C.ink,fontSize:14,backgroundColor:C.white},
   multiline:{minHeight:96,textAlignVertical:'top'},button:{backgroundColor:C.blue,borderRadius:10,padding:14,alignItems:'center',marginTop:4},buttonText:{color:C.white,fontSize:14,fontWeight:'900'},
   note:{fontSize:13,color:C.muted,lineHeight:20,marginBottom:6},status:{fontSize:12,color:C.muted,paddingTop:14},
-  listRow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},highlight:{paddingVertical:16,borderBottomWidth:1,borderBottomColor:C.line},tag:{fontSize:10,fontWeight:'900',color:C.blue,letterSpacing:1,marginBottom:6},
+  listRow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},highlight:{paddingVertical:16,borderBottomWidth:1,borderBottomColor:C.line},highlightCard:{backgroundColor:C.white,borderRadius:16,padding:13,marginBottom:14,borderWidth:1,borderColor:C.line},highlightMeta:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8},highlightPriority:{fontSize:9,fontWeight:'900',color:C.blue,letterSpacing:1},highlightImage:{width:'100%',aspectRatio:16/9,borderRadius:12,marginBottom:10,backgroundColor:C.soft},highlightPlaceholder:{width:'100%',aspectRatio:16/9,borderRadius:12,marginBottom:10,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'},highlightPlaceholderText:{fontSize:14,fontWeight:'800',color:C.blue},highlightOpen:{fontSize:12,fontWeight:'900',color:C.blue,marginTop:8},highlightActions:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,borderTopWidth:1,borderTopColor:C.line,marginTop:12,paddingTop:12},highlightAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},highlightActionText:{fontSize:11,fontWeight:'800',color:C.muted},highlightCategory:{paddingHorizontal:13,paddingVertical:9,borderRadius:22,backgroundColor:C.soft},highlightCategoryActive:{backgroundColor:C.blue},tag:{fontSize:10,fontWeight:'900',color:C.blue,letterSpacing:1,marginBottom:6},
   categoryRow:{flexDirection:'row',gap:7,flexWrap:'wrap',marginBottom:10},category:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:C.soft},categoryActive:{backgroundColor:C.blue},categoryText:{fontSize:11,fontWeight:'800',color:C.muted}
 });
 
