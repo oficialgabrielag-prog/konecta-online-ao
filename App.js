@@ -2142,7 +2142,7 @@ const styles = StyleSheet.create({
   ,videoLiked:{color:'#D83B59'}
   ,videoBack:{paddingVertical:10}
   ,videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13}
-  ,videoDetailCaption:{fontSize:15,color:'#263449',lineHeight:22,marginTop:13}
+  ,videoDetailCaption:{fontSize:15,color:'#263449',lineHeight:22,marginTop:13},
 
 
   // KONECTA Premium Blue — camada visual aplicada sobre os componentes nativos existentes.
