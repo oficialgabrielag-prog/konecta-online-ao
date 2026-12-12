@@ -1,6 +1,6 @@
 import React from 'react';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
-import { theme } from '../theme/theme';
+import { theme } from './src/theme/theme';
 
 const P = {
   home: ['M12 2 1.5 11h3v10h6v-6h3v6h6V11h3z'],
@@ -28,9 +28,9 @@ const P = {
   book: ['M3 4a3 3 0 0 1 3-3h15v21H6a3 3 0 0 1-3-3z','M3 18a3 3 0 0 1 3-3h15'],
   help: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20','M9 9a3 3 0 1 1 5 2c-1.5 1-2 1.5-2 3','M12 17h.01'],
   shield: ['M12 1 22 5v6c0 6-4 10-10 12C6 21 2 17 2 11V5z','M7 12l3 3 7-7'],
-  searchMore: ['M5 12a1 1 0 1 0 0 .01M12 12a1 1 0 1 0 0 .01M19 12a1 1 0 1 0 0 .01'],
+  searchMore: ['M5 12a1 1 0 1 0 0 .01M12 12a1 1 0 1 0 0 .01M19 12a1 1 0 1 0 0 .01'],\n  back: ['M15 3 6 12l9 9'],
 };
-const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'verified', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'search', Building2:'groups', FolderKanban:'feed', Trophy:'verified', Lightbulb:'help', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', ChevronRight:'share', ChevronLeft:'share', Sparkles:'verified' };
+const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'verified', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'search', ChevronLeft:'back', ChevronRight:'back', Building2:'groups', FolderKanban:'feed', Trophy:'verified', Lightbulb:'help', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', Sparkles:'verified' };
 export default function KonectaIcon({ name, size=22, color=theme.colors.primary, style }) {
   const key = P[name] ? name : (aliases[name] || 'feed');
   return <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
