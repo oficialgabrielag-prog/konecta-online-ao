@@ -1526,10 +1526,16 @@ export default function App() {
   };
 
   const openAIConversation = async (id) => {
-    const { data, error } = await supabase.from('konecta_ai_chat_messages')
-      .select('id, role, content, created_at').eq('conversation_id', id)
-      .eq('user_id', session.user.id).order('created_at', { ascending: true }).limit(100);
+    const [{data:conversation,error:conversationError},{data,error}] = await Promise.all([
+      supabase.from('konecta_ai_chat_conversations').select('metadata').eq('id',id).eq('user_id',session.user.id).maybeSingle(),
+      supabase.from('konecta_ai_chat_messages').select('id, role, content, created_at').eq('conversation_id', id)
+        .eq('user_id', session.user.id).order('created_at', { ascending: true }).limit(100)
+    ]);
+    if (conversationError) return setAiError(conversationError.message);
     if (error) return setAiError(error.message);
+    const agentKey=conversation?.metadata?.agent_key||'core';
+    if (aiAgents.some(agent=>agent.agent_key===agentKey&&agent.has_access)) setSelectedAiAgent(agentKey);
+    else setSelectedAiAgent('core');
     setAiConversationId(id); setAiMessages(data || []); setAiError('');
   };
 
