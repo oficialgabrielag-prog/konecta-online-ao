@@ -403,6 +403,7 @@ export const Highlights: React.FC<HighlightsProps> = ({
             title,
             text,
             author_name: authorName,
+            author_id: authorProfile?.user_id || authorProfile?.id || matchedVideo?.author_id || matchedPost?.user_id || matchedIdea?.user_id || null,
             author_avatar: authorAvatar,
             created_at: matchedPost?.created_at || matchedIdea?.created_at || matchedOrgPost?.created_at || pin.created_at || pin.updated_at,
             image_url: imageUrl,
@@ -641,6 +642,26 @@ export const Highlights: React.FC<HighlightsProps> = ({
     }
   };
 
+  const handleOpenAuthor = (post: HighlightPost) => {
+    const authorId = post.author_id || post._rawRecord?.author_id || post._rawRecord?.user_id;
+    if (!authorId) {
+      showToast('Não foi possível identificar o autor desta publicação.', 'info');
+      return;
+    }
+    window.history.pushState({}, '', `/u/${encodeURIComponent(String(authorId))}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleComment = (post: HighlightPost) => {
+    if (post.raw_content_type === 'video' && post._rawRecord?.posts && onOpenFullscreenPost) {
+      // Abre os comentários do post por cima do vídeo, sem desmontar o ecrã de Destaques.
+      onOpenFullscreenPost(post._rawRecord.posts);
+      return;
+    }
+    void handleOpenPost(post);
+  };
+
   const handleShare = (post: HighlightPost) => {
     const targetType = String(post.raw_content_type || 'post');
     const targetId = String(post.target_id || post.id);
@@ -662,9 +683,10 @@ export const Highlights: React.FC<HighlightsProps> = ({
       loading={loading}
       currentUserId={user?.id}
       onAdore={handleAdore}
-      onComment={handleOpenPost}
+      onComment={handleComment}
       onShare={handleShare}
       onOpenPost={handleOpenPost}
+      onOpenAuthor={handleOpenAuthor}
       onOpenLikes={onOpenLikes}
     />
   );
