@@ -1,0 +1,39 @@
+import React from 'react';
+import Svg, { Path, Circle, Rect } from 'react-native-svg';
+import { theme } from '../theme/theme';
+
+const P = {
+  home: ['M12 2 1.5 11h3v10h6v-6h3v6h6V11h3z'],
+  feed: ['M4 3h16v18H4z','M7 7h10v1.8H7z','M7 11h10v1.8H7z','M7 15h7v1.8H7z'],
+  friends: ['M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8','M2 21v-1a7 7 0 0 1 14 0v1z','M16 4a4 4 0 0 1 0 7.8','M17 14a6 6 0 0 1 5 6v1h-4'],
+  groups: ['M9 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7','M18 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6','M1 21v-1a8 8 0 0 1 16 0v1z','M16 14a6 6 0 0 1 7 6v1h-5'],
+  videos: ['M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2','M10 8v8l7-4z'],
+  messages: ['M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2z','M7 9h10v2H7z','M7 13h7v2H7z'],
+  notifications: ['M12 2a6 6 0 0 0-6 6c0 7-3 7-3 10h18c0-3-3-3-3-10a6 6 0 0 0-6-6','M9 20a3 3 0 0 0 6 0z'],
+  search: ['M10.5 2a8.5 8.5 0 1 0 5.4 15.1l5 5 2.1-2.1-5-5A8.5 8.5 0 0 0 10.5 2z'],
+  menu: ['M3 5h18v3H3z','M3 10.5h18v3H3z','M3 16h18v3H3z'],
+  create: ['M10 2h4v8h8v4h-8v8h-4v-8H2v-4h8z'],
+  like: ['M2 10h5v12H2z','M9 10l5-8a3 3 0 0 1 2 3l-1 5h5a3 3 0 0 1 3 3l-2 7H9z'],
+  comment: ['M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2z'],
+  share: ['M18 2a4 4 0 1 0 3.9 4.8L8.8 13.1a4 4 0 1 0 .1 2.8l13-6.5A4 4 0 0 0 18 2z','M6 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8'],
+  bookmark: ['M5 2h14v20l-7-4.5L5 22z'],
+  profile: ['M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10','M2 22a10 10 0 0 1 20 0z'],
+  camera: ['M8 3 6 6H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-2-3z','M12 18a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
+  image: ['M3 2h18a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2','M4 18l5-6 4 4 3-4 4 6z','M8 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4'],
+  music: ['M10 3v13.2a4 4 0 1 1-2-3.5V6l13-3v13.2a4 4 0 1 1-2-3.5V3z'],
+  phone: ['M6.6 2 2 6.6c-.8.8-.3 4.7 4.8 9.8s9 5.6 9.8 4.8l4.6-4.6-5-4-2.8 2.8a16 16 0 0 1-4-4L12 8.6z'],
+  settings: ['M19.4 13a7.7 7.7 0 0 0 0-2l2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L15 3h-6l-.4 3a8 8 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.7 7.7 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a8 8 0 0 0 1.7 1L9 22h6l.4-3a8 8 0 0 0 1.7-1l2.4 1 2-3.5z','M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7'],
+  verified: ['M12 1 15 3l4-.2 1.5 3.5L24 9l-1 4 1 4-3.5 2.7L19 23l-4-.2-3 2-3-2-4 .2-1.5-3.5L0 17l1-4-1-4 3.5-2.7L5 3l4 .2z','M6 12l4 4 8-9'],
+  calendar: ['M3 4h18v18H3z','M7 2v5M17 2v5M3 9h18M7 13h3v3H7zM13 13h4v3h-4z'],
+  book: ['M3 4a3 3 0 0 1 3-3h15v21H6a3 3 0 0 1-3-3z','M3 18a3 3 0 0 1 3-3h15'],
+  help: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20','M9 9a3 3 0 1 1 5 2c-1.5 1-2 1.5-2 3','M12 17h.01'],
+  shield: ['M12 1 22 5v6c0 6-4 10-10 12C6 21 2 17 2 11V5z','M7 12l3 3 7-7'],
+  searchMore: ['M5 12a1 1 0 1 0 0 .01M12 12a1 1 0 1 0 0 .01M19 12a1 1 0 1 0 0 .01'],
+};
+const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'verified', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'search', Building2:'groups', FolderKanban:'feed', Trophy:'verified', Lightbulb:'help', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', ChevronRight:'share', ChevronLeft:'share', Sparkles:'verified' };
+export default function KonectaIcon({ name, size=22, color=theme.colors.primary, style }) {
+  const key = P[name] ? name : (aliases[name] || 'feed');
+  return <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+    {P[key].map((d,i)=><Path key={i} d={d} fill={key==='verified' && i===1 ? 'none' : color} stroke={key==='verified' && i===1 ? color : 'none'} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round} />)}
+  </Svg>;
+}
