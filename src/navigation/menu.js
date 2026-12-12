@@ -17,6 +17,8 @@ export const MENU = [
   { title: 'Conhecimento & Oportunidades', items: [
     { id: 'library', label: 'Biblioteca', nativeTarget: 'Biblioteca' },
     { id: 'projects', label: 'Projectos', nativeTarget: 'Projetos' },
+    { id: 'events', label: 'Eventos', nativeTarget: 'Eventos' },
+    { id: 'challenges', label: 'Desafios', nativeTarget: 'Desafios' },
   ]},
   { title: 'Rede & Organizações', items: [
     { id: 'community', label: 'Comunidades', nativeTarget: 'Comunidades' },
