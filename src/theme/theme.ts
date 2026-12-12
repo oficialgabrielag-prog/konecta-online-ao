@@ -22,6 +22,7 @@ export const colors = {
   success: '#16834A',
   callBackground: '#0A1630',
   callMuted: '#B8C5D9',
+  backdrop: 'rgba(0,0,0,0.5)',
 } as const;
 
 export const radius = { base: 12, full: 999 } as const;
