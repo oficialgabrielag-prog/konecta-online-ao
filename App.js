@@ -1828,7 +1828,10 @@ export default function App() {
         </> : <Text style={styles.empty}>Seleciona um comentário para ver a conversa.</Text>}
       </View>}
       {tab === 'Explorar' && <View style={styles.page}>
-        <Text style={styles.sectionTitle}>Explorar pessoas</Text>
+        <Text style={styles.sectionTitle}>Explorar</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
+          {[['Pessoas','Explorar'],['Comunidades','Comunidades'],['Projetos','Projetos'],['Ideias','Feed'],['Vídeos','Vídeos'],['Organizações','Organizações']].map(([label,target])=><Pressable key={label} onPress={()=>{if(target==='Comunidades')loadCommunities();if(target==='Projetos')loadProjects();if(target==='Organizações')loadOrganizations();if(target==='Vídeos')loadVideos();setTab(target);}} style={[styles.chatFilter,(target===tab||label==='Pessoas'&&tab==='Explorar')&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,(target===tab||label==='Pessoas'&&tab==='Explorar')&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
+        </ScrollView>
         <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nome ou @utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none" onSubmitEditing={() => loadPeople()}/><Pressable style={styles.searchButton} onPress={() => loadPeople()}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
         {peopleLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           <FlatList data={people} keyExtractor={p => p.user_id} contentContainerStyle={{paddingBottom:24}}
