@@ -1074,7 +1074,7 @@ export default function App() {
     else setCommunities((data || []).map(c => ({
       ...c,
       member_count: c.community_members?.length || 0,
-      joined: (c.community_members || []).some(m => m.user_id === session.user.id)
+      joined: c.owner_id === session.user.id || (c.community_members || []).some(m => m.user_id === session.user.id)
     })));
     setCommunitiesLoading(false);
   };
