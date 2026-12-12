@@ -196,7 +196,7 @@ export default function App() {
   const [adminSubscriptionsLoading, setAdminSubscriptionsLoading] = useState(false);
   const [subscriptionDecisionBusy, setSubscriptionDecisionBusy] = useState(false);
   const [exploreQuery, setExploreQuery] = useState('');
-  const [exploreCategory, setExploreCategory] = useState('Pessoas');
+  const [exploreCategory, setExploreCategory] = useState('Publicações');
   const [exploreItems, setExploreItems] = useState([]);
   const [people, setPeople] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -541,6 +541,20 @@ export default function App() {
         setPeople(data || []);
         const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
         setFollowingIds((follows || []).map(x=>x.following_id));
+      } else if (category === 'Publicações') {
+        const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published').order('created_at',{ascending:false}).limit(40);
+        if(result.error)throw result.error;
+        const ids=(result.data||[]).map(x=>x.id);
+        const [mediaRes,videoRes]=await Promise.all([
+          ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
+          ids.length?supabase.from('videos').select('post_id,video_url,thumbnail_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
+        ]);
+        const mediaMap={};(mediaRes.data||[]).forEach(m=>{if(!mediaMap[m.post_id])mediaMap[m.post_id]=m.media_url;});
+        const videoMap={};(videoRes.data||[]).forEach(v=>videoMap[v.post_id]=v.video_url);
+        const authorIds=[...new Set((result.data||[]).map(x=>x.author_id).filter(Boolean))];
+        const authorRes=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):{data:[]};
+        const authorMap={};(authorRes.data||[]).forEach(x=>authorMap[x.user_id]=x);
+        rows=(result.data||[]).map(x=>({...x,image_url:mediaMap[x.id]||null,video_url:videoMap[x.id]||null,author:authorMap[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authorMap[x.author_id]?.display_name||'Membro KONECTA'}));
       } else if (category === 'Ideias') {
         const result = await supabase.from('ideas').select('id,title,description,category,image_url,cover_url,author_id,status,created_at').order('created_at',{ascending:false}).limit(40);
         if (result.error) throw result.error;
@@ -862,11 +876,15 @@ export default function App() {
       const postIds = [...new Set(rows.map(v => v.post_id).filter(Boolean))];
       const [authorsResult, postsResult] = await Promise.all([
         authorIds.length ? supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds) : Promise.resolve({data:[]}),
-        postIds.length ? supabase.from('posts').select('id, body').in('id', postIds) : Promise.resolve({data:[]})
+        postIds.length ? supabase.from('posts').select('id, body, music_track_id').in('id', postIds) : Promise.resolve({data:[]})
       ]);
       const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
       const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
-      const mapped = rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '' }));
+      const trackIds=[...new Set((postsResult.data||[]).map(p=>p.music_track_id).filter(Boolean))];
+      const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
+      const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
+      const postMap={};(postsResult.data||[]).forEach(p=>postMap[p.id]=p);
+      const mapped = rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_track:trackMap[postMap[v.post_id]?.music_track_id]||null }));
       setVideos(mapped);
       const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
       if (ids.length) {
@@ -1926,11 +1944,13 @@ export default function App() {
       {tab === 'Explorar' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Explorar</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
-          {['Pessoas','Comunidades','Projetos','Ideias','Vídeos','Organizações'].map(label=><Pressable key={label} onPress={()=>loadExploreCategory(label)} style={[styles.chatFilter,exploreCategory===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
+          {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=><Pressable key={label} onPress={()=>loadExploreCategory(label)} style={[styles.chatFilter,exploreCategory===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
         </ScrollView>
         <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nesta secção" placeholderTextColor={COLORS.muted} onSubmitEditing={()=>loadExploreCategory(exploreCategory)}/><Pressable style={styles.searchButton} onPress={()=>loadExploreCategory(exploreCategory)}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
         {peopleLoading?<ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/>:<FlatList data={exploreItems} keyExtractor={item=>String(item.id||item.user_id)} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>} renderItem={({item})=><Pressable onPress={()=>{
           if(item.kind==='Pessoa')openPublicProfile(item.user_id);
+          else if(item.kind==='Publicação' && item.video_url){const v=videos.find(x=>x.post_id===item.id);if(v)setSelectedVideo(v);else setSelectedVideo({id:item.id,post_id:item.id,author_id:item.author_id,video_url:item.video_url,caption:item.body,author:item.author||{}});setTab('Vídeos');}
+          else if(item.kind==='Publicação' && item.image_url)setSelectedPostImage(item.image_url);
           else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
           else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
           else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
@@ -2187,10 +2207,10 @@ export default function App() {
         </> : adminSubscriptionsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={adminSubscriptionRequests} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não existem pedidos de planos.</Text>} renderItem={({item}) => <View style={styles.adminCard}><Text style={styles.author}>{item.profiles?.display_name || item.profiles?.username || 'Utilizador KONECTA'}</Text><Text style={styles.bookTitle}>{item.subscription_plans?.name || 'Plano KONECTA'}</Text><Text style={styles.date}>{item.status} · {Number(item.subscription_plans?.price_amount || 0).toLocaleString('pt-AO')} {item.subscription_plans?.currency || 'Kz'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>{item.status !== 'approved' && item.status !== 'rejected' ? <View style={styles.mediaActions}><Action title={subscriptionDecisionBusy ? 'A processar…' : 'Aprovar e ativar'} onPress={() => reviewAdminSubscription(item,'approved')} disabled={subscriptionDecisionBusy}/><Action title="Rejeitar" secondary onPress={() => reviewAdminSubscription(item,'rejected')} disabled={subscriptionDecisionBusy}/></View> : null}</View>}/>}
       </View>}
       <Modal visible={tab === 'Histórias' && !!selectedStory} animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setSelectedStory(null)}>
-        <StatusBar hidden={!!selectedStory}/>
-        {selectedStory ? <View style={{flex:1,backgroundColor:COLORS.black,padding:12}} {...storySwipeResponder.panHandlers}>
+        <StatusBar hidden={!!selectedStory} />
+        {selectedStory ? <View style={{flex:1,backgroundColor:COLORS.black,padding:0,paddingTop:0}} {...storySwipeResponder.panHandlers}>
           <Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Fechar história</Text></Pressable>
-          <Image source={{uri:selectedStory.photo_url}} style={{width:'100%',flex:1,minHeight:260}} resizeMode="contain"/>
+          <Image source={{uri:selectedStory.photo_url}} style={{width:'100%',flex:1,minHeight:260}} resizeMode="cover"/>
           <LinkifiedText style={styles.storyCaption}>{selectedStory.caption||''}</LinkifiedText>
           <Pressable onPress={()=>openPublicProfile(selectedStory.author_id)}><Text style={styles.date}>{selectedStory.author?.display_name||selectedStory.author?.username||'Membro KONECTA'} · expira em 24h</Text></Pressable>
           <View style={{flexDirection:'row',justifyContent:'space-between',width:'100%',marginTop:12}}>
