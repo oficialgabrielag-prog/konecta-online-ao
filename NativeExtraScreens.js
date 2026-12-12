@@ -203,13 +203,16 @@ export function NativeHighlightsScreen({ supabase, onBack, onOpenPin }) {
     }
     if(!alive)return;
     const ids=[...new Set(pins.map(item=>item.post_id||item.content_id).filter(Boolean))];
-    const [mediaResult,videoResult]=await Promise.all([
+    const pinKeys=pins.map(item=>'pin_media:'+item.id).filter(key=>!key.endsWith(':undefined'));
+    const [mediaResult,videoResult,pinMediaResult]=await Promise.all([
       ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
-      ids.length?supabase.from('videos').select('post_id,thumbnail_url,video_url').in('post_id',ids):Promise.resolve({data:[]})
+      ids.length?supabase.from('videos').select('post_id,thumbnail_url,video_url').in('post_id',ids):Promise.resolve({data:[]}),
+      pinKeys.length?supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pinKeys):Promise.resolve({data:[]})
     ]);
     const mediaMap={};(mediaResult.data||[]).forEach(media=>{if(media.media_type==='image'&&!mediaMap[media.post_id])mediaMap[media.post_id]=media.media_url;});
     const videoMap={};(videoResult.data||[]).forEach(video=>{if(video.thumbnail_url)videoMap[video.post_id]=video.thumbnail_url;});
-    const resolved=pins.map(item=>({...item,display_image_url:item.image_url||item.thumbnail_url||item.media_url||item.cover_url||item.photo_url||item.image||item.media_items?.find(media=>media?.media_type==='image')?.url||mediaMap[item.post_id||item.content_id]||videoMap[item.post_id||item.content_id]||null}));
+    const pinMediaMap={};(pinMediaResult.data||[]).forEach(row=>{const id=String(row.announcement_key||'').replace(/^pin_media:/,'');let stored={};if(typeof row.body==='string'&&row.body.trim().startsWith('{')){try{stored=JSON.parse(row.body);}catch{}}pinMediaMap[id]=stored.image_url||(typeof row.action_url==='string'?row.action_url.trim():null)||null;});
+    const resolved=pins.map(item=>({...item,display_image_url:item.image_url||item.thumbnail_url||item.media_url||item.cover_url||item.photo_url||item.image||item.media_items?.find(media=>media?.media_type==='image')?.url||pinMediaMap[String(item.id)]||mediaMap[item.post_id||item.content_id]||videoMap[item.post_id||item.content_id]||null}));
     if(alive){setItems(resolved);setLoading(false);}
   })().catch(error=>{if(alive){Alert.alert('Destaques',error?.message||'Não foi possível carregar os destaques.');setLoading(false);}});return()=>{alive=false;};},[supabase]);
   return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Destaques" subtitle="Conteúdos e espaços em evidência na KONECTA." onBack={onBack}/>{loading?<ActivityIndicator color={C.blue}/>:items.length?items.map(item=><Pressable key={item.id} onPress={()=>onOpenPin?.(item)} style={s.highlight}>
