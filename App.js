@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, SafeAreaView, StatusBar, StyleSheet,
@@ -160,6 +161,7 @@ export default function App() {
   const [musicTrimEndMs, setMusicTrimEndMs] = useState(0);
   const [musicVolume, setMusicVolume] = useState(0.8);
   const [musicLibraryTab, setMusicLibraryTab] = useState('Para ti');
+  const [musicFavorites, setMusicFavorites] = useState([]);
   const [publishing, setPublishing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [notifications, setNotifications] = useState([]);
@@ -618,6 +620,8 @@ export default function App() {
   };
 
   useEffect(() => { if (session && tab === 'Música') loadMusicLibrary(); }, [session, tab]);
+  useEffect(() => { AsyncStorage.getItem('konecta_music_favorites').then(raw => { if (raw) setMusicFavorites(JSON.parse(raw)); }).catch(() => {}); }, []);
+  const toggleMusicFavorite = (trackId) => setMusicFavorites(current => { const next = current.includes(trackId) ? current.filter(id => id !== trackId) : [...current, trackId]; AsyncStorage.setItem('konecta_music_favorites', JSON.stringify(next)).catch(() => {}); return next; });
   useEffect(() => {
     if (musicStatus.playing && activeMusicTrack?._clipEndMs && musicStatus.currentTime * 1000 >= activeMusicTrack._clipEndMs) musicPlayer.pause();
   }, [musicStatus.currentTime, musicStatus.playing, activeMusicTrack?._clipEndMs]);
@@ -1768,12 +1772,13 @@ export default function App() {
       {tab === 'Música' && <View style={styles.musicPage}>
         <View style={styles.musicHeader}><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor="#8994A5"/>
-        <View style={styles.musicTabs}>{['Para ti','Tendências'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
+        <View style={styles.musicTabs}>{['Para ti','Tendências','Favoritos'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:42,marginBottom:8}}><Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip,selectedMusicCategory==='all'&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory==='all'&&styles.categoryChipTextActive]}>Todas</Text></Pressable>{musicCategories.map(category=><Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip,selectedMusicCategory===category.id&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory===category.id&&styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}</ScrollView>
         {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><Text style={styles.musicPlayText}>{musicStatus.playing?'Ⅱ Pausar':'▶ Ouvir'}</Text></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
-        {musicLoading ? <ActivityIndicator color="#0B5FFF" style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory);}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
+        {musicLoading ? <ActivityIndicator color="#0B5FFF" style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory)&&(musicLibraryTab!=='Favoritos'||musicFavorites.includes(track.id));}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
           {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Text style={{fontSize:23,color:'#0B5FFF'}}>♫</Text></View>}
           <View style={{flex:1,minWidth:0}}><Text style={styles.author} numberOfLines={1}>{item.title}</Text><Text style={styles.date} numberOfLines={1}>{item.artist||'Artista KONECTA'} · {_formatMusicTime(item.duration_ms || (item.duration||0)*1000)}</Text></View>
+          <Pressable onPress={() => toggleMusicFavorite(item.id)} style={styles.musicFavoriteButton}><Text style={styles.musicFavoriteText}>{musicFavorites.includes(item.id)?'♥':'♡'}</Text></Pressable>
           <Pressable onPress={() => openMusicTrack(item)} style={styles.musicSmallButton}><Text style={styles.musicSmallButtonText}>▶</Text></Pressable>
           <Pressable onPress={() => chooseMusicForPost(item)} style={styles.musicUseButton}><Text style={styles.musicUseText}>Usar</Text></Pressable>
         </View>}/>}
@@ -2042,5 +2047,8 @@ const styles = StyleSheet.create({
 
   ,musicPreviewButton:{borderWidth:1,borderColor:'#0B5FFF',borderRadius:24,alignItems:'center',justifyContent:'center',paddingVertical:12,marginTop:15}
   ,musicPreviewText:{fontSize:13,fontWeight:'800',color:'#0B5FFF'}
+
+  ,musicFavoriteButton:{width:32,height:36,alignItems:'center',justifyContent:'center'}
+  ,musicFavoriteText:{fontSize:21,color:'#E14B69'}
 
 });
