@@ -24,7 +24,7 @@ import NativePdfReader from './NativePdfReader';
 import { ChipRow } from './src/components/ChipRow';
 import { PostActions } from './src/components/PostActions';
 import { CallHistoryItem } from './src/features/calls/CallHistoryItem';
-import { ChevronLeft, Image as ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus } from 'lucide-react-native';
+import { ChevronLeft, Image as ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus, ChevronRight, Check, Circle, ShieldCheck, CheckSquare, Square, Paperclip, X } from 'lucide-react-native';
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/deepLinks';
 import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen, NativePlansScreen, NativePublicProfileScreen } from './NativeExtraScreens';
 
@@ -1819,7 +1819,7 @@ export default function App() {
             <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor={COLORS.muted} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
             <Text style={styles.fieldLabel}>Palavra-passe</Text>
             <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor={COLORS.muted} secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
-            <Action title={authMode === 'login' ? 'Entrar na KONECTA →' : 'Criar conta gratuita'} onPress={signIn}/>
+            <Action title={authMode === 'login' ? 'Entrar na KONECTA' : 'Criar conta gratuita'} onPress={signIn}/>
             <Pressable onPress={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}><Text style={styles.switchText}>{authMode === 'login' ? 'Ainda não tens conta? Criar conta gratuita' : 'Já tens conta? Entrar'}</Text></Pressable>
           </View>
         </ScrollView>
@@ -2012,7 +2012,7 @@ export default function App() {
         }} style={styles.personRow}>
           <View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>{item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url?<Image source={{uri:item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{String(item.title||'K').slice(0,1).toUpperCase()}</Text>}</View>
           <View style={{flex:1}}><Text style={styles.author} numberOfLines={1}>{item.title||'Conteúdo KONECTA'}</Text><Text style={styles.date} numberOfLines={2}>{item.subtitle||item.description||item.kind}</Text></View>
-          <Text style={styles.refresh}>›</Text>
+          <ChevronRight size={18} color={COLORS.primary}/>
         </Pressable>}/>}
       </View>}
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
@@ -2020,11 +2020,11 @@ export default function App() {
         <View style={styles.createComposerBox}>
           <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
           {pickedMedia ? <View style={styles.createSelected}><Text style={styles.author}>{pickedMedia.kind === 'video' ? 'Vídeo selecionado' : 'Imagem selecionada'}</Text><Text style={styles.date} numberOfLines={1}>{pickedMedia.fileName || pickedMedia.uri}</Text><Pressable onPress={() => setPickedMedia(null)}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable></View> : null}
-          {pickedMusicTrack ? <View style={styles.createSelected}><Text style={styles.author}>♫ {pickedMusicTrack.title}</Text><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
+          {pickedMusicTrack ? <View style={styles.createSelected}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Music2 size={16} color={COLORS.muted}/><Text style={styles.author}>{pickedMusicTrack.title}</Text></View><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
           <View style={styles.createChips}>
-            <Pressable style={styles.createChip} onPress={() => chooseMedia('image')} disabled={publishing}><Text style={styles.createChipText}>▧  Imagem</Text></Pressable>
-            <Pressable style={styles.createChip} onPress={() => chooseMedia('video')} disabled={publishing}><Text style={styles.createChipText}>▷  Vídeo</Text></Pressable>
-            <Pressable style={styles.createChip} onPress={() => { setMusicSearch(''); setTab('Música'); }} disabled={publishing}><Text style={styles.createChipText}>♫  Música</Text></Pressable>
+            <Pressable style={styles.createChip} onPress={() => chooseMedia('image')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><ImageIcon size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Imagem</Text></View></Pressable>
+            <Pressable style={styles.createChip} onPress={() => chooseMedia('video')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Video size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Vídeo</Text></View></Pressable>
+            <Pressable style={styles.createChip} onPress={() => { setMusicSearch(''); setTab('Música'); }} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Music2 size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Música</Text></View></Pressable>
           </View>
         </View>
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
@@ -2033,7 +2033,7 @@ export default function App() {
         <View style={styles.processingCircle}><ActivityIndicator size="large" color={COLORS.primary}/><Text style={styles.processingPercent}>{uploadProgress>0?uploadProgress+'%':'…'}</Text></View>
         <Text style={styles.processingTitle}>A processar...</Text>
         <Text style={styles.processingCopy}>A preparar e enviar a tua publicação para a comunidade.</Text>
-        <View style={styles.processingNotice}><Text style={styles.processingShield}>⬡</Text><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
+        <View style={styles.processingNotice}><ShieldCheck size={25} color={COLORS.primary}/><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
       </View>}
       {tab === 'Notificações' && <View style={styles.page}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Notificações</Text><Pressable onPress={loadNotifications}><Text style={styles.refresh}>Atualizar</Text></Pressable></View><View style={styles.pushPanel}><Text style={styles.date}>{pushStatus}</Text><Action title={pushBusy ? 'A ativar…' : 'Ativar push neste dispositivo'} secondary onPress={activateNativePush} disabled={pushBusy}/></View>
@@ -2041,7 +2041,7 @@ export default function App() {
           <FlatList data={notifications} keyExtractor={item => String(item.id)} contentContainerStyle={{paddingBottom:24}}
             ListEmptyComponent={<Text style={styles.empty}>Não tens notificações neste momento.</Text>}
             renderItem={({item}) => <Pressable onPress={() => markNotificationRead(item)} style={[styles.notification, !item.read_at && styles.notificationUnread]}>
-              <View style={styles.notificationDot}><Text style={styles.notificationDotText}>{item.read_at ? '✓' : '•'}</Text></View>
+              <View style={styles.notificationDot}>{item.read_at ? <Check size={16} color={COLORS.success}/> : <Circle size={9} color={COLORS.primary} fill={COLORS.primary}/>}</View>
               <View style={{flex:1}}><Text style={styles.notificationTitle}>{item.title || 'Notificação KONECTA'}</Text><Text style={styles.notificationBody}>{item.body || 'Tens uma nova atualização.'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text></View>
               {!item.read_at ? <Text style={styles.unreadLabel}>NOVA</Text> : null}
             </Pressable>}
@@ -2121,7 +2121,7 @@ export default function App() {
         <TextInput style={styles.input} value={eventDescription} onChangeText={setEventDescription} placeholder="Descrição" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={eventStartsAt} onChangeText={setEventStartsAt} placeholder="Data/hora (AAAA-MM-DDTHH:mm)" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={eventVenue} onChangeText={setEventVenue} placeholder="Local do evento" placeholderTextColor={COLORS.muted}/>
-        <Action title={eventBusy ? 'A criar…' : '＋ Criar evento'} onPress={createEvent} disabled={eventBusy}/>
+        <Action title={eventBusy ? 'A criar…' : 'Criar evento'} onPress={createEvent} disabled={eventBusy}/>
         {eventsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
           {events.filter(event => { const q=eventSearch.trim().toLowerCase(); const matches=!q || [event.title,event.venue,event.description,event.category].some(v=>String(v||'').toLowerCase().includes(q)); const future=event.starts_at && new Date(event.starts_at).getTime()>=Date.now() && event.status!=='cancelled'; const mine=event.organizer_id===session?.user?.id; return matches && (eventScope==='Todos' || (eventScope==='Futuros' && future) || (eventScope==='Os meus' && mine)); }).map(event => <View key={event.id} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{event.title}</Text>
@@ -2143,7 +2143,7 @@ export default function App() {
         </View>
         <Text style={styles.fieldLabel}>Subcategoria / área específica (opcional)</Text>
         <TextInput style={styles.input} value={projectSubcategory} onChangeText={setProjectSubcategory} placeholder="Ex.: programação, agricultura, saúde materna…" placeholderTextColor={COLORS.muted}/>
-        <Action title={projectBusy ? 'A criar…' : '＋ Criar projeto'} onPress={createProject} disabled={projectBusy}/>
+        <Action title={projectBusy ? 'A criar…' : 'Criar projeto'} onPress={createProject} disabled={projectBusy}/>
         <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
         {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
           {projects.map(project => <Pressable key={project.id} onPress={() => { setSelectedEntity({kind:'project',id:project.id,returnTab:'Projetos'}); setTab('Detalhes'); }} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
@@ -2163,13 +2163,13 @@ export default function App() {
         <Pressable onPress={()=>setTab('Biblioteca')} style={{flexDirection:'row',alignItems:'center',paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.line,marginBottom:12}}>
           <Text style={{fontSize:23,color:COLORS.primary,marginRight:12}}>▤</Text><View style={{flex:1}}><Text style={styles.author}>Biblioteca Digital & Autores</Text><Text style={styles.date}>Livros, escritores e poetas</Text></View><Text style={styles.refresh}>›</Text>
         </Pressable>
-        <Action title="＋ Criar Organização" onPress={()=>setTab('Criar Organização')}/>
+        <Action title="Criar Organização" onPress={()=>setTab('Criar Organização')}/>
         <View style={{flexDirection:'row',gap:8,marginTop:14,marginBottom:10}}>
           <Pressable onPress={()=>setOrganizationMineOnly(false)} style={[styles.chatFilter,!organizationMineOnly&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,!organizationMineOnly&&{color:COLORS.white}]}>Todas</Text></Pressable>
           <Pressable onPress={()=>setOrganizationMineOnly(true)} style={[styles.chatFilter,organizationMineOnly&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationMineOnly&&{color:COLORS.white}]}>Minhas Organizações</Text></Pressable>
         </View>
         <Pressable onPress={()=>setOrganizationVerifiedOnly(v=>!v)} style={{flexDirection:'row',alignItems:'center',paddingVertical:8}}>
-          <Text style={{fontSize:18,color:organizationVerifiedOnly?COLORS.primary:COLORS.primary,marginRight:9}}>{organizationVerifiedOnly?'☑':'□'}</Text><Text style={{fontSize:13,color:COLORS.ink}}>Apenas verificadas</Text>
+          {organizationVerifiedOnly?<CheckSquare size={18} color={COLORS.primary} style={{marginRight:9}}/>:<Square size={18} color={COLORS.muted} style={{marginRight:9}}/>}<Text style={{fontSize:13,color:COLORS.ink}}>Apenas verificadas</Text>
         </Pressable>
         <Text style={styles.fieldLabel}>Província</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:7,paddingBottom:12}}>
@@ -2208,7 +2208,7 @@ export default function App() {
         })()}
       </ScrollView>}
       {tab === 'Criar Organização' && <ScrollView style={styles.page} contentContainerStyle={{paddingBottom:30}}>
-        <Pressable onPress={()=>setTab('Organizações')} style={{paddingVertical:8}}><Text style={styles.refresh}>‹ Voltar às organizações</Text></Pressable>
+        <Pressable onPress={()=>setTab('Organizações')} style={{paddingVertical:8}}><View style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar às organizações</Text></View></Pressable>
         <Text style={[styles.sectionTitle,{fontSize:25}]}>Criar Organização</Text>
         <Text style={{fontSize:13,color:COLORS.muted,lineHeight:20,marginBottom:16}}>Regista uma igreja, partido, movimento, associação, ONG, escola, autor ou outra instituição na KONECTA.</Text>
         <Text style={styles.fieldLabel}>Nome da organização</Text>
@@ -2430,7 +2430,7 @@ export default function App() {
         <View style={styles.profileIdentity}>
           <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
             {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
-            <View style={styles.profileAvatarEdit}><Text style={styles.profileAvatarEditText}>＋</Text></View>
+            <View style={styles.profileAvatarEdit}><Plus size={22} color={COLORS.white}/></View>
           </Pressable>
           <View style={styles.profileIdentityText}>
             <Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'} <Text style={{color:COLORS.primary}}>✓</Text></Text>
@@ -2552,7 +2552,7 @@ export default function App() {
           <Pressable onPress={() => {}} style={{width:'100%',height:'82%',justifyContent:'center'}}>
             {selectedPostImage ? <Image source={{uri:selectedPostImage}} resizeMode="contain" style={{width:'100%',height:'100%'}} /> : null}
           </Pressable>
-          <Pressable onPress={() => setSelectedPostImage(null)} style={{position:'absolute',top:48,right:20,width:42,height:42,borderRadius:21,backgroundColor:COLORS.text,alignItems:'center',justifyContent:'center'}}><Text style={{color:COLORS.white,fontSize:25}}>×</Text></Pressable>
+          <Pressable onPress={() => setSelectedPostImage(null)} style={{position:'absolute',top:48,right:20,width:42,height:42,borderRadius:21,backgroundColor:COLORS.text,alignItems:'center',justifyContent:'center'}}><X size={22} color={COLORS.white}/></Pressable>
           <Text style={{position:'absolute',bottom:30,color:COLORS.white,fontSize:12}}>Toca fora da imagem para fechar</Text>
         </Pressable>
       </Modal>
