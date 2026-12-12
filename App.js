@@ -1811,7 +1811,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
-      <StatusBar barStyle="light-content"/>
+      <StatusBar barStyle="dark-content"/>
       {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && !(tab === 'Histórias' && selectedStory) && (
         <Animated.View style={{transform:[{translateY:headerTranslateY}],zIndex:30}}>
         <NativeHeader
@@ -1985,7 +1985,7 @@ export default function App() {
           {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=><Pressable key={label} onPress={()=>loadExploreCategory(label)} style={[styles.chatFilter,exploreCategory===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
         </ScrollView>
         <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nesta secção" placeholderTextColor={COLORS.muted} onSubmitEditing={()=>loadExploreCategory(exploreCategory)}/><Pressable style={styles.searchButton} onPress={()=>loadExploreCategory(exploreCategory)}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
-        {peopleLoading?<ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/>:<FlatList data={exploreItems} keyExtractor={item=>String(item.id||item.user_id)} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>} renderItem={({item})=><Pressable onPress={()=>{
+        {peopleLoading?<ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/>:<FlatList data={exploreItems} keyExtractor={item=>String(item.id||item.user_id)} contentContainerStyle={{paddingBottom:24}} onScroll={handleMainScroll} scrollEventThrottle={16} ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>} renderItem={({item})=><Pressable onPress={()=>{
           if(item.kind==='Pessoa')openPublicProfile(item.user_id);
           else if(item.kind==='Publicação' && item.video_url){const v=videos.find(x=>x.post_id===item.id);if(v)setSelectedVideo(v);else setSelectedVideo({id:item.id,post_id:item.id,author_id:item.author_id,video_url:item.video_url,caption:item.body,author:item.author||{}});setTab('Vídeos');}
           else if(item.kind==='Publicação' && item.image_url)setSelectedPostImage(item.image_url);
@@ -2351,6 +2351,8 @@ export default function App() {
               return matches && followed && music;
             }).sort((a,b)=>videoFilter==='Mais recentes'?new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime():0)}
             keyExtractor={v=>v.id}
+            onScroll={handleMainScroll}
+            scrollEventThrottle={16}
             contentContainerStyle={{paddingBottom:28}}
             ListEmptyComponent={<Text style={styles.empty}>{videoFilter==='Seguindo'?'Ainda não há vídeos de pessoas que segues.':'Ainda não há vídeos publicados.'}</Text>}
             renderItem={({item})=><View style={styles.videoFeedItem}>
