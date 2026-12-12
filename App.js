@@ -870,8 +870,9 @@ export default function App() {
     setMusicLoading(true);
     const [tracksResult, categoriesResult] = await Promise.all([
       supabase.from('music_tracks')
-        .select('id, title, artist, album, category_id, audio_url, cover_url, duration_ms, duration, status, published_at, created_at')
+        .select('id, title, artist, album, category_id, audio_url, cover_url, duration_ms, duration, status, rights_confirmed, published_at, created_at')
         .eq('status', 'published')
+        .eq('rights_confirmed', true)
         .order('title', { ascending: true })
         .limit(40),
       supabase.from('music_categories')
@@ -946,12 +947,20 @@ export default function App() {
     else {
       const rows = data || [];
       const q = term.trim().toLowerCase();
-      const filtered = q ? rows.filter(b => (b.title || '').toLowerCase().includes(q) || (b.synopsis || '').toLowerCase().includes(q) || (b.genre || '').toLowerCase().includes(q)) : rows;
-      const authorIds = [...new Set(filtered.map(b => b.author_id).filter(Boolean))];
+      const authorIds = [...new Set(rows.map(b => b.author_id).filter(Boolean))];
       const { data: authors } = authorIds.length ? await supabase.from('profiles').select('user_id, display_name, username').in('user_id', authorIds) : { data: [] };
       const map = {};
       (authors || []).forEach(a => { map[a.user_id] = a; });
-      setBooks(filtered.map(b => ({ ...b, author: map[b.author_id] || {}, book_chapters: (b.book_chapters || []).sort((a,c) => (a.chapter_number || 0) - (c.chapter_number || 0)) })));
+      const mapped = rows.map(b => ({
+        ...b,
+        author: map[b.author_id] || {},
+        book_chapters: (b.book_chapters || []).sort((a,c) => (a.chapter_number || 0) - (c.chapter_number || 0))
+      }));
+      const filtered = q ? mapped.filter(b =>
+        [b.title, b.synopsis, b.genre, b.author?.display_name, b.author?.username]
+          .some(value => String(value || '').toLowerCase().includes(q))
+      ) : mapped;
+      setBooks(filtered);
     }
     setBooksLoading(false);
   };
