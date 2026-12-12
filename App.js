@@ -217,6 +217,8 @@ export default function App() {
   const [aiError, setAiError] = useState('');
   const [communities, setCommunities] = useState([]);
   const [communitiesLoading, setCommunitiesLoading] = useState(false);
+  const [communitySearch, setCommunitySearch] = useState('');
+  const [communityFilter, setCommunityFilter] = useState('Todas');
   const [communityName, setCommunityName] = useState('');
   const [communityDescription, setCommunityDescription] = useState('');
   const [communityBusy, setCommunityBusy] = useState(false);
@@ -1031,12 +1033,14 @@ export default function App() {
 
   const createCommunity = async () => {
     const name = communityName.trim();
+    const description = communityDescription.trim();
     if (!name) return Alert.alert('Comunidade', 'Escreve o nome da comunidade.');
+    if (!description) return Alert.alert('Comunidade', 'Escreve uma descrição para a comunidade.');
     setCommunityBusy(true);
     const slugBase = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'comunidade';
     const { data, error } = await supabase.from('communities').insert({
       name, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      description: communityDescription.trim(), owner_id: session.user.id,
+      description, owner_id: session.user.id,
       visibility: 'public', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
     }).select('id').single();
     if (error) { setCommunityBusy(false); return Alert.alert('Comunidade', error.message); }
@@ -1835,9 +1839,13 @@ export default function App() {
       {tab === 'Detalhes' && selectedEntity && <NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} />}
       {tab === 'Comunidades' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
-        <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Criar comunidade</Text><TextInput style={styles.input} value={communityName} onChangeText={setCommunityName} placeholder="Nome da comunidade" placeholderTextColor={COLORS.muted}/><TextInput style={[styles.input,styles.communityDescription]} value={communityDescription} onChangeText={setCommunityDescription} placeholder="Descrição (opcional)" placeholderTextColor={COLORS.muted} multiline/><Action title={communityBusy ? 'A criar…' : 'Criar comunidade'} onPress={createCommunity} disabled={communityBusy || !communityName.trim()}/></View>
+        <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Criar comunidade</Text><TextInput style={styles.input} value={communityName} onChangeText={setCommunityName} placeholder="Nome da comunidade" placeholderTextColor={COLORS.muted}/><TextInput style={[styles.input,styles.communityDescription]} value={communityDescription} onChangeText={setCommunityDescription} placeholder="Descrição da comunidade" placeholderTextColor={COLORS.muted} multiline/><Action title={communityBusy ? 'A criar…' : 'Criar comunidade'} onPress={createCommunity} disabled={communityBusy || !communityName.trim() || !communityDescription.trim()}/></View>
         <View style={styles.feedHeader}><Text style={styles.commentsTitle}>Descobrir comunidades</Text><Pressable onPress={loadCommunities}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não existem comunidades.</Text>} renderItem={({item}) => <Pressable onPress={() => { setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'}); setTab('Detalhes'); }} style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Text style={styles.refresh}>{item.joined ? 'Já és membro · Abrir ›' : 'Ver comunidade ›'}</Text></View></Pressable>}/>}
+        <TextInput style={styles.input} value={communitySearch} onChangeText={setCommunitySearch} placeholder="Pesquisar comunidades" placeholderTextColor={COLORS.muted}/>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:10}}>
+          {['Todas','As minhas','Populares'].map(filter => <Pressable key={filter} onPress={() => setCommunityFilter(filter)} style={[styles.chatFilter,communityFilter===filter&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,communityFilter===filter&&{color:COLORS.white}]}>{filter}</Text></Pressable>)}
+        </ScrollView>
+        {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities.filter(item => { const q=communitySearch.trim().toLowerCase(); const match=!q || String(item.name||'').toLowerCase().includes(q) || String(item.description||'').toLowerCase().includes(q); return match && (communityFilter!=='As minhas' || item.joined || item.owner_id===session?.user?.id); }).sort((a,b)=>communityFilter==='Populares'?(b.member_count||0)-(a.member_count||0):0)} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não foram encontradas comunidades.</Text>} renderItem={({item}) => <Pressable onPress={() => { setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'}); setTab('Detalhes'); }} style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Text style={styles.refresh}>{item.joined ? 'Já és membro · Abrir ›' : 'Ver comunidade ›'}</Text></View></Pressable>}/>}
       </View>}
       {tab === 'KONECTA AI' && <View style={[styles.page,{paddingTop:12}]}>
         <View style={styles.aiTopbar}>
