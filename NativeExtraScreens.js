@@ -231,12 +231,12 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
       ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
     ]);
     const mediaMap={};(mediaResult.data||[]).forEach(media=>{if(media.media_type==='image'&&!mediaMap[media.post_id])mediaMap[media.post_id]=media.media_url;});
-    const videoMap={};(videoResult.data||[]).forEach(video=>{if(video.thumbnail_url)videoMap[video.post_id]=video.thumbnail_url;});
+    const videoMap={};(videoResult.data||[]).forEach(video=>{if(video.post_id)videoMap[video.post_id]=video;});
     const pinMediaMap={};(pinMediaResult.data||[]).forEach(row=>{const id=String(row.announcement_key||'').replace(/^pin_media:/,'');let stored={};if(typeof row.body==='string'&&row.body.trim().startsWith('{')){try{stored=JSON.parse(row.body);}catch{}}pinMediaMap[id]=stored.image_url||(typeof row.action_url==='string'?row.action_url.trim():null)||null;});
     const countMap={};ids.forEach(id=>countMap[id]={likes:0,comments:0,liked:false});
     (reactionsResult.data||[]).forEach(row=>{if(countMap[row.post_id]){countMap[row.post_id].likes++;if(row.user_id===userId)countMap[row.post_id].liked=true;}});
     (commentsResult.data||[]).forEach(row=>{if(countMap[row.post_id])countMap[row.post_id].comments++;});
-    const resolved=pins.map(item=>({...item,display_image_url:item.image_url||item.thumbnail_url||item.media_url||item.cover_url||item.photo_url||item.image||item.media_items?.find(media=>media?.media_type==='image')?.url||pinMediaMap[String(item.id)]||mediaMap[item.post_id||item.content_id]||videoMap[item.post_id||item.content_id]||null}));
+    const resolved=pins.map(item=>{const video=videoMap[item.post_id||item.content_id]||null;return {...item,video_url:item.video_url||video?.video_url||null,video_id:item.video_id||video?.id||null,thumbnail_url:item.thumbnail_url||video?.thumbnail_url||null,display_image_url:item.image_url||item.thumbnail_url||item.media_url||item.cover_url||item.photo_url||item.image||item.media_items?.find(media=>media?.media_type==='image')?.url||pinMediaMap[String(item.id)]||mediaMap[item.post_id||item.content_id]||video?.thumbnail_url||null};});
     if(alive){setItems(resolved);setMetrics(countMap);setLoading(false);}
   })().catch(error=>{if(alive){Alert.alert('Destaques',error?.message||'Não foi possível carregar os destaques.');setLoading(false);}});return()=>{alive=false;};},[supabase,userId]);
   const categoryFor=item=>{
