@@ -420,6 +420,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     setBusy(false);if(error)return Alert.alert('Atualização',error.message);setUpdateTitle('');setUpdateBody('');load();
   };
   const addDiscussion=async()=>{
+    if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para participar.');
+    if(!isMember&&!isLeader)return Alert.alert('Acesso reservado','A discussão é exclusiva dos membros aprovados do projeto.');
     if(!discussionBody.trim())return Alert.alert('Discussão','Escreve uma mensagem.');
     setBusy(true);
     const {error}=await supabase.from('project_comments').insert({project_id:entityId,author_id:userId,body:discussionBody.trim(),created_at:new Date().toISOString()});
@@ -533,9 +535,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!updates.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem atualizações.</Text>:updates.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{item.title}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{profileName(item.profile)} · {dateLabel(item.created_at)}</Text></View>)}
       </Section>:null}
       {kind==='project'&&activeSection==='Discussão'?<Section title="Discussão da equipa">
-        <Field label="Nova mensagem" value={discussionBody} onChangeText={setDiscussionBody} placeholder="Escreve uma mensagem para a equipa…" multiline/>
-        <Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||!discussionBody.trim()}/>
-        {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
+        {!isMember&&!isLeader?<Text style={s.note}>Esta discussão é exclusiva dos membros aprovados. Envia uma candidatura na visão geral para pedir acesso.</Text>:<>
+          <Field label="Nova mensagem" value={discussionBody} onChangeText={setDiscussionBody} placeholder="Escreve uma mensagem para a equipa…" multiline/>
+          <Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||!discussionBody.trim()}/>
+          {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
+        </>}
       </Section>:null}
       {kind==='project'&&activeSection==='Equipa'?<Section title="Membros do projeto">
         {!isMember&&!isLeader?<Text style={s.note}>A equipa é visível apenas aos membros aprovados do projeto.</Text>:!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
