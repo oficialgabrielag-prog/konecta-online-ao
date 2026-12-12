@@ -2418,11 +2418,16 @@ export default function App() {
           isAdmin={isAdmin}
           onBack={() => setTab('Início')}
           onOpenAuth={() => Alert.alert('Sessão necessária', 'Inicia sessão para continuares.')}
-          onNavigate={(target) => {
+          onNavigate={(target, menuId) => {
             setTab(target);
             if (target === 'Mensagens') {
               setActiveConversation(null);
               setConversationMenuOpen(false);
+              loadConversations();
+            }
+            if (target === 'Explorar') {
+              const category = menuId === 'ideas' ? 'Ideias' : menuId === 'profiles' ? 'Pessoas' : exploreCategory;
+              setExploreCategory(category);
             }
           }}
           onSignOut={() => supabase.auth.signOut()}
