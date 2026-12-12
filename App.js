@@ -29,7 +29,7 @@ Notifications.setNotificationHandler({
 });
 
 
-const COLORS = { ...theme.colors, navy: theme.colors.primaryDark, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
+const COLORS = { ...theme.colors, navy: theme.colors.navy, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
 
 function fontFamilyFor(style) {
   const flat = StyleSheet.flatten(style) || {};
