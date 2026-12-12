@@ -2125,7 +2125,7 @@ export default function App() {
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Mensagens' ? 'messages' : tab === 'Feed' ? 'community' : tab === 'Vídeos' ? 'videos' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
-          unread={0}
+          unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
           onSelect={(id) => {
             const target = { home: 'Início', messages: 'Mensagens', community: 'Feed', videos: 'Vídeos', explore: 'Explorar', profile: 'Perfil' }[id];
