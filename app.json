@@ -100,7 +100,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./public/icon-1024.png",
         "backgroundColor": "#1877F2"
-      }
+      },
+      "googleServicesFile": "./google-services.json"
     },
     "ios": {
       "bundleIdentifier": "ao.konecta.app",
