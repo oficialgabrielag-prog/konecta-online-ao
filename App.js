@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, SafeAreaView, StatusBar, StyleSheet, Modal,
-  Text, TextInput, View, Linking, Image, DeviceEventEmitter, Share
+  Text, TextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
 import { supabase } from './nativeSupabase';
 import * as ImagePicker from 'expo-image-picker';
@@ -19,11 +19,37 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true })
 });
 
+
 const COLORS = { navy: '#2196F3', gold: '#E5B94B', bg: '#F5F8FC', ink: '#172B4D', muted: '#66758B', white: '#FFFFFF', line: '#E6ECF5' };
 
-function NativeVideoPlayer({ uri }) {
+// Cloudinary: entrega variantes comprimidas dimensionadas para ecrãs móveis.
+function optimizedImageUri(uri, style) {
+  if (typeof uri !== 'string' || !uri.startsWith('http')) return uri;
+  if (!uri.includes('res.cloudinary.com/') || !uri.includes('/image/upload/')) return uri;
+  if (uri.includes('/image/upload/f_auto')) return uri;
+  const rawWidth = Array.isArray(style) ? style.reduce((v, item) => item?.width || v, 720) : (style?.width || 720);
+  const width = Math.max(160, Math.min(960, Math.round((typeof rawWidth === 'number' ? rawWidth : 720) * 2.2)));
+  return uri.replace('/image/upload/', '/image/upload/f_auto,q_auto:eco,w_' + width + ',c_limit/');
+}
+function Image(props) {
+  const source = props.source;
+  const nextSource = source && !Array.isArray(source) && typeof source === 'object' && source.uri
+    ? { ...source, uri: optimizedImageUri(source.uri, props.style) }
+    : source;
+  return <NativeImage {...props} source={nextSource} />;
+}
+
+function NativeVideoPlayerActive({ uri }) {
   const player = useVideoPlayer(uri, instance => { instance.loop = false; });
-  return <VideoView player={player} style={{width:'100%',height:220,borderRadius:12,backgroundColor:'#071D49'}} nativeControls contentFit="contain"/>;
+  return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor:'#071D49'}} nativeControls contentFit="contain"/>;
+}
+function NativeVideoPlayer({ uri }) {
+  const [started, setStarted] = useState(false);
+  if (started) return <NativeVideoPlayerActive uri={uri}/>;
+  return <Pressable onPress={() => setStarted(true)} style={styles.inlineVideo} accessibilityRole="button" accessibilityLabel="Reproduzir vídeo">
+    <Text style={styles.inlineVideoText}>▶  Tocar para reproduzir vídeo</Text>
+    <Text style={{color:'#DCE8F8',fontSize:11,marginTop:5}}>O vídeo só usa dados quando o abres.</Text>
+  </Pressable>;
 }
 
 function NativeVideoDetailPlayer({ uri }) {
@@ -204,16 +230,33 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  const loadFeed = async () => {
+  const loadFeed = async (force = false) => {
+    const cacheKey = session?.user?.id ? 'konecta_feed_v2_' + session.user.id : null;
+    let cached = null;
+    if (cacheKey) {
+      try {
+        const raw = await AsyncStorage.getItem(cacheKey);
+        cached = raw ? JSON.parse(raw) : null;
+        if (cached?.posts) {
+          setPosts(cached.posts);
+          setProfiles(cached.profiles || {});
+          setPostReactions(cached.reactions || {});
+        }
+        if (!force && cached?.savedAt && Date.now() - cached.savedAt < 120000) {
+          setLoading(false);
+          return;
+        }
+      } catch (_) { cached = null; }
+    }
     setLoading(true);
     const { data, error } = await supabase.from('posts')
       .select('id, body, author_id, community_id, created_at, status, music_track_id, music_start_ms, music_end_ms, music_volume')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(15);
     if (error) {
-      Alert.alert('Não foi possível carregar o feed', error.message);
-      setPosts([]);
+      if (!cached?.posts) setPosts([]);
+      Alert.alert('Feed', cached?.posts?.length ? 'Sem ligação. A mostrar as publicações guardadas.' : error.message);
     } else {
       const rows = data || [];
       const ids = rows.map(p => p.id).filter(Boolean);
@@ -231,23 +274,24 @@ export default function App() {
       (musicResult.data || []).forEach(track => { musicMap[track.id] = track; });
       const mapped = rows.map(p => ({ ...p, image_url: images[p.id] || null, video_url: videoMap[p.id] || null, music_track: musicMap[p.music_track_id] || null }));
       setPosts(mapped);
+      const reactionMap = {};
       if (ids.length) {
         const { data: reactions } = await supabase.from('post_reactions').select('post_id, user_id').in('post_id', ids);
-        const reactionMap = {};
         (reactions || []).forEach(r => {
           if (!reactionMap[r.post_id]) reactionMap[r.post_id] = { count: 0, liked: false };
           reactionMap[r.post_id].count += 1;
           if (r.user_id === session?.user?.id) reactionMap[r.post_id].liked = true;
         });
-        setPostReactions(reactionMap);
-      } else setPostReactions({});
+      }
+      setPostReactions(reactionMap);
       const authorIds = [...new Set(rows.map(p => p.author_id).filter(Boolean))];
+      const profileMap = {};
       if (authorIds.length) {
         const result = await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds);
-        const map = {};
-        (result.data || []).forEach(p => { map[p.user_id] = p; });
-        setProfiles(map);
+        (result.data || []).forEach(p => { profileMap[p.user_id] = p; });
       }
+      setProfiles(profileMap);
+      if (cacheKey) AsyncStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: mapped, profiles: profileMap, reactions: reactionMap })).catch(() => {});
     }
     setLoading(false);
   };
@@ -269,8 +313,8 @@ export default function App() {
       supabase.from('posts').select('id', {count:'exact', head:true}).eq('author_id', userId),
       supabase.from('follows').select('follower_id', {count:'exact', head:true}).eq('following_id', userId),
       supabase.from('follows').select('following_id', {count:'exact', head:true}).eq('follower_id', userId),
-      supabase.from('posts').select('id, body, created_at, status').eq('author_id', userId).eq('status','published').order('created_at',{ascending:false}).limit(90),
-      supabase.from('videos').select('post_id, video_url, thumbnail_url, status').eq('author_id', userId).eq('status','published').limit(60)
+      supabase.from('posts').select('id, body, created_at, status').eq('author_id', userId).eq('status','published').order('created_at',{ascending:false}).limit(35),
+      supabase.from('videos').select('post_id, video_url, thumbnail_url, status').eq('author_id', userId).eq('status','published').limit(30)
     ]);
     setProfileStats({posts:postCount.count || 0,followers:followerCount.count || 0,following:followingCount.count || 0});
     const rows=ownPosts.data || [];
@@ -296,7 +340,7 @@ export default function App() {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1,1], quality: 0.85 });
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1,1], quality: 0.65 });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
@@ -459,7 +503,7 @@ export default function App() {
       const callIds = [...new Set((memberships || []).map(row => row.call_id).filter(Boolean))];
       let query = supabase.from('konecta_calls')
         .select('id, caller_id, call_type, status, created_at, started_at, ended_at')
-        .order('created_at', { ascending: false }).limit(100);
+        .order('created_at', { ascending: false }).limit(40);
       if (callIds.length) query = query.or('caller_id.eq.' + userId + ',id.in.(' + callIds.join(',') + ')');
       else query = query.eq('caller_id', userId);
       const { data, error } = await query;
@@ -510,7 +554,7 @@ export default function App() {
         .select('id, title, artist, album, category_id, audio_url, cover_url, duration_ms, duration, status, published_at, created_at')
         .eq('status', 'published')
         .order('title', { ascending: true })
-        .limit(100),
+        .limit(40),
       supabase.from('music_categories')
         .select('id, name, slug, is_active, sort_order')
         .eq('is_active', true)
@@ -565,8 +609,8 @@ export default function App() {
   const loadBooks = async (term = bookSearch) => {
     setBooksLoading(true);
     let query = supabase.from('author_books')
-      .select('id, title, subtitle, synopsis, genre, language, cover_url, pdf_url, author_id, created_at, book_chapters(id, title, chapter_number, content)')
-      .order('created_at', { ascending: false }).limit(60);
+      .select('id, title, subtitle, synopsis, genre, language, cover_url, pdf_url, author_id, created_at, book_chapters(id)')
+      .order('created_at', { ascending: false }).limit(25);
     const { data, error } = await query;
     if (error) Alert.alert('Biblioteca', error.message);
     else {
@@ -597,7 +641,7 @@ export default function App() {
     setVideosLoading(true);
     const { data, error } = await supabase.from('videos')
       .select('id, post_id, author_id, video_url, thumbnail_url, created_at, status')
-      .eq('status', 'published').order('created_at', { ascending: false }).limit(60);
+      .eq('status', 'published').order('created_at', { ascending: false }).limit(20);
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
@@ -636,7 +680,7 @@ export default function App() {
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, created_at, expires_at')
       .gte('created_at', cutoff).or('expires_at.is.null,expires_at.gt.' + now)
-      .order('created_at', { ascending: false }).limit(50);
+      .order('created_at', { ascending: false }).limit(15);
     if (error) Alert.alert('Stories', error.message);
     else {
       const rows = data || [];
@@ -657,7 +701,7 @@ export default function App() {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.85 });
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], story compression });
       if (!result.canceled && result.assets?.[0]) {
         const asset = result.assets[0];
         if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
@@ -686,7 +730,7 @@ export default function App() {
     finally { setStoryBusy(false); }
   };
 
-  useEffect(() => { if (session && (tab === 'Histórias' || tab === 'Início')) loadStories(); }, [session, tab]);
+  useEffect(() => { if (session && (tab === 'Histórias' || (tab === 'Início' && stories.length === 0))) loadStories(); }, [session, tab, stories.length]);
 
   const loadAdminAccess = async () => {
     if (!session?.user?.id) { setIsAdmin(false); return; }
@@ -723,8 +767,8 @@ export default function App() {
   const loadEvents = async () => {
     setEventsLoading(true);
     const { data, error } = await supabase.from('events')
-      .select('*, event_attendees(event_id,user_id,response)')
-      .order('starts_at', { ascending: true }).limit(100);
+      .select('id, organizer_id, title, description, location, starts_at, status, event_attendees(event_id,user_id,response)')
+      .order('starts_at', { ascending: true }).limit(30);
     if (error) {
       Alert.alert('Eventos', error.message);
       setEvents([]);
@@ -1098,10 +1142,10 @@ export default function App() {
     setNotificationsLoading(true);
     const [normal, admin] = await Promise.all([
       supabase.from('notifications').select('id, title, body, actor_id, target_type, target_id, action_url, read_at, notification_type, created_at')
-        .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(80),
+        .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(30),
       supabase.from('admin_message_recipients')
         .select('id, message_id, notification_id, read_at, created_at, admin_messages(id, sender_id, title, body, category, action_url, created_at)')
-        .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(40)
+        .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(15)
     ]);
     const items = normal.data || [];
     const seen = new Set(items.map(n => n.id));
@@ -1200,7 +1244,7 @@ export default function App() {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: kind === 'video' ? ['videos'] : ['images'],
         allowsEditing: kind === 'image',
-        quality: 0.85,
+        quality: 0.65,
         videoMaxDuration: 600
       });
       if (!result.canceled && result.assets?.[0]) {
@@ -1290,7 +1334,7 @@ export default function App() {
       }
       // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
       setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setTab('Início');
-      await loadFeed();
+      await loadFeed(true);
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
     } catch (error) {
       setTab('Criar');
@@ -1351,7 +1395,7 @@ export default function App() {
         style={styles.page}
         contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={loadFeed}/>}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
       >
         <View style={styles.createStoryRow}>
           <Pressable onPress={() => setTab('Histórias')} style={styles.createStoryAvatarWrap}>
@@ -1380,7 +1424,7 @@ export default function App() {
         </Pressable>
         <View style={styles.feedHeader}>
           <Text style={styles.sectionTitle}>Feed</Text>
-          <Pressable onPress={loadFeed}><Text style={styles.refresh}>Atualizar</Text></Pressable>
+          <Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable>
         </View>
         {loading && posts.length === 0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:30}}/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
@@ -1406,8 +1450,8 @@ export default function App() {
             </View>;
           })}
       </ScrollView>}
-      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={loading} onRefresh={loadFeed}/>} contentContainerStyle={{paddingBottom:24}}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={loadFeed}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
@@ -2192,6 +2236,261 @@ const styles = StyleSheet.create({
   musicPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:17,paddingTop:18},
   musicTitle:{fontSize:23,fontWeight:'900',color:'#172B4D'},
   profilePage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:16},
-  videoPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:15,paddingTop:12},
+  videoPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:16,paddingTop:13},
 
+  // KONECTA native UI — final overrides. Feed posts deliberately remain cardless.
+  safe:{flex:1,backgroundColor:'#F5F8FC'},
+  topbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,borderBottomWidth:1,borderBottomColor:'#E8EEF6'},
+  headerBrand:{flexDirection:'row',alignItems:'center',gap:10,flex:1},
+  headerMark:{width:38,height:38,borderRadius:12,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
+  headerMarkText:{fontSize:24,fontWeight:'900',color:'#FFFFFF'},
+  topLogo:{fontSize:23,fontWeight:'900',letterSpacing:-0.6,color:'#071D49'},
+  menuButton:{width:42,height:42,borderRadius:13,backgroundColor:'#EFF5FC',alignItems:'center',justifyContent:'center'},
+  menuGlyph:{fontSize:23,color:'#17365D'},
+  page:{flex:1,paddingHorizontal:17,paddingTop:14,backgroundColor:'#F5F8FC'},
+  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:9,paddingHorizontal:17,paddingVertical:11,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EAF0F7'},
+  homeRoundIcon:{width:42,height:42,borderRadius:21,backgroundColor:'#F0F5FC',alignItems:'center',justifyContent:'center'},
+  homeIconGlyph:{fontSize:22,color:'#1C5EAA',fontWeight:'700'},
+  homeBadge:{position:'absolute',top:-3,right:-4,backgroundColor:'#E23D46',borderRadius:11,minWidth:19,height:19,paddingHorizontal:4,alignItems:'center',justifyContent:'center'},
+  homeBadgeText:{fontSize:10,color:'#FFFFFF',fontWeight:'900'},
+  homeStarButton:{width:42,height:42,borderRadius:21,backgroundColor:'#FFF5D9',alignItems:'center',justifyContent:'center'},
+  homeStarGlyph:{fontSize:23,color:'#D99A00'},
+  homePageContent:{paddingBottom:28},
+  createStoryRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8,marginBottom:5,paddingHorizontal:2},
+  createStoryAvatarWrap:{width:54,height:54,position:'relative'},
+  createStoryAvatar:{width:50,height:50,borderRadius:25},
+  createStoryAvatarFallback:{width:50,height:50,borderRadius:25,backgroundColor:'#E7F1FF',alignItems:'center',justifyContent:'center'},
+  createStoryInitial:{fontSize:21,fontWeight:'900',color:'#1976D2'},
+  createStoryPlusBadge:{position:'absolute',right:0,bottom:0,width:20,height:20,borderRadius:10,backgroundColor:'#2196F3',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},
+  createStoryPlusGlyph:{fontSize:13,color:'#FFFFFF',fontWeight:'900'},
+  createStoryCopy:{gap:3},
+  createStoryTitle:{fontSize:16,fontWeight:'800',color:'#172B4D'},
+  createStorySubtitle:{fontSize:12,color:'#73839A'},
+  homeStories:{gap:13,paddingBottom:12},
+  homeStoryCompact:{width:66,alignItems:'center',gap:6},
+  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:'#2196F3',backgroundColor:'#FFFFFF'},
+  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:'#E7EEF8'},
+  homeStoryCompactName:{fontSize:10,color:'#4D6078',fontWeight:'700',textAlign:'center'},
+  feedFilters:{gap:8,paddingVertical:10,paddingBottom:14},
+  feedFilter:{paddingHorizontal:16,paddingVertical:9,borderRadius:24,backgroundColor:'#EAF0F7',marginRight:0},
+  feedFilterActive:{backgroundColor:'#2196F3'},
+  feedFilterText:{fontSize:12,fontWeight:'800',color:'#66788F'},
+  feedFilterTextActive:{color:'#FFFFFF'},
+  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,marginBottom:5},
+  sectionTitle:{fontSize:21,fontWeight:'900',color:'#172B4D',marginBottom:11,letterSpacing:-0.4},
+  composer:{backgroundColor:'#FFFFFF',borderRadius:17,padding:12,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E2EAF4',marginBottom:14,minHeight:58},
+  composerAvatar:{width:37,height:37,borderRadius:19,backgroundColor:'#E6F1FF',alignItems:'center',justifyContent:'center',marginRight:10},
+  composerAvatarText:{fontSize:18,fontWeight:'900',color:'#1976D2'},
+  composerText:{flex:1,fontSize:14,color:'#7A8AA0',marginLeft:0},
+  plus:{fontSize:22,color:'#2196F3',fontWeight:'800',paddingHorizontal:5},
+  post:{backgroundColor:'transparent',paddingVertical:16,paddingHorizontal:0,marginBottom:1,borderBottomWidth:1,borderBottomColor:'#E2EAF3',borderRadius:0},
+  postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:9},
+  avatar:{width:42,height:42,borderRadius:21,backgroundColor:'#E5F0FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  avatarText:{fontSize:16,fontWeight:'900',color:'#1769BD'},
+  author:{fontSize:14,fontWeight:'800',color:'#172B4D'},
+  date:{fontSize:11,color:'#8391A5',marginTop:3},
+  postBody:{fontSize:15,color:'#263B55',lineHeight:23,marginTop:2},
+  feedImage:{width:'100%',aspectRatio:1.2,borderRadius:13,marginVertical:11,backgroundColor:'#E8EEF5'},
+  postActions:{flexDirection:'row',justifyContent:'space-between',gap:14,borderTopWidth:0,borderColor:'transparent',marginTop:12,paddingTop:5},
+  postActionText:{fontSize:12,fontWeight:'800',color:'#61738A'},
+  likedText:{color:'#E23D58'},
+  inlineVideo:{height:150,backgroundColor:'#0D2D55',borderRadius:14,alignItems:'center',justifyContent:'center',marginVertical:10,padding:14},
+  inlineVideoText:{fontSize:14,fontWeight:'900',color:'#FFFFFF'},
+  empty:{fontSize:14,color:'#718198',textAlign:'center',lineHeight:22,marginTop:32,paddingHorizontal:20},
+  refresh:{fontSize:12,fontWeight:'800',color:'#1976D2'},
+  bottom:{height:70,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E4EBF4',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:10},
+  navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
+  navIconGlyph:{fontSize:21,color:'#8190A4',fontWeight:'700'},
+  navIconGlyphActive:{color:'#2196F3'},
+  navLabel:{fontSize:9,color:'#8190A4',fontWeight:'700',letterSpacing:-0.2},
+  navActive:{color:'#1479D0',fontWeight:'900'},
+  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:'#2196F3',justifyContent:'center',alignItems:'center',elevation:4},
+  navCreatePlus:{fontSize:25,color:'#FFFFFF',lineHeight:30},
+  input:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DCE5F0',borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:14,color:'#172B4D',marginBottom:12},
+  action:{backgroundColor:'#2196F3',padding:15,borderRadius:24,alignItems:'center',justifyContent:'center',marginTop:12},
+  actionText:{color:'#FFFFFF',fontWeight:'900',fontSize:14},
+  actionSecondary:{backgroundColor:'#EAF2FC'},
+  actionTextSecondary:{color:'#1976D2'},
+  authScreen:{flex:1,backgroundColor:'#FFFFFF'},
+  authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:'#EAF0F6',gap:12},
+  authBrandMark:{width:44,height:44,borderRadius:14,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
+  authBrandMarkText:{fontSize:27,fontWeight:'900',color:'#FFFFFF'},
+  authBrandTitle:{fontSize:22,fontWeight:'900',color:'#2196F3'},
+  authBrandSub:{fontSize:11,color:'#73839A',marginTop:3},
+  authContent:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:500,alignSelf:'center',paddingHorizontal:24,paddingVertical:32},
+  authIntro:{marginBottom:25},
+  authEyebrow:{fontSize:12,fontWeight:'900',color:'#2196F3',marginBottom:8},
+  authTitle:{fontSize:29,fontWeight:'900',color:'#172B4D'},
+  authDescription:{fontSize:14,color:'#718198',lineHeight:22,marginTop:8},
+  authInput:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DCE5F0',borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:'#172B4D',marginBottom:12},
+  fieldLabel:{fontSize:12,fontWeight:'800',color:'#314761',marginBottom:7,marginTop:8},
+  switchText:{textAlign:'center',color:'#1976D2',fontWeight:'800',marginTop:20},
+  footer:{textAlign:'center',color:'#8795A8',marginTop:'auto',marginBottom:18,fontSize:11},
+  personRow:{backgroundColor:'#FFFFFF',padding:13,borderRadius:15,marginBottom:9,borderWidth:1,borderColor:'#E7EDF5',flexDirection:'row',alignItems:'center',gap:11},
+  personActions:{alignItems:'flex-end',gap:8},
+  searchRow:{flexDirection:'row',gap:8,alignItems:'center'},
+  searchInput:{flex:1,marginBottom:12},
+  searchButton:{backgroundColor:'#2196F3',borderRadius:13,paddingHorizontal:14,paddingVertical:13,marginBottom:12},
+  searchButtonText:{color:'#FFFFFF',fontWeight:'900',fontSize:12},
+  notification:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:9,borderWidth:1,borderColor:'#E5ECF4',flexDirection:'row',alignItems:'flex-start',gap:10},
+  notificationUnread:{borderColor:'#C5DDF8',backgroundColor:'#F4F9FF'},
+  notificationTitle:{fontSize:14,fontWeight:'900',color:'#172B4D'},
+  notificationBody:{fontSize:13,color:'#3D526D',marginTop:4,lineHeight:19},
+  pushPanel:{backgroundColor:'#FFFFFF',borderRadius:15,padding:14,marginBottom:12,borderWidth:1,borderColor:'#E5ECF4'},
+  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:'#EFF5FC',alignItems:'center',justifyContent:'center'},
+  chatHeaderGlyph:{fontSize:21,color:'#1D65B3',fontWeight:'900'},
+  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  chatAvatarImage:{width:46,height:46,borderRadius:23},
+  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:'#1976D2'},
+  chatName:{fontSize:15,fontWeight:'900',color:'#172B4D'},
+  chatHandle:{fontSize:11,color:'#8190A4',marginTop:3},
+  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF4',borderRadius:14,padding:7},
+  chatMenuItem:{paddingVertical:12,paddingHorizontal:12},
+  chatMenuText:{fontSize:13,fontWeight:'800',color:'#314761'},
+  chatComposer:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:10},
+  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#E2EAF4',borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#FFFFFF'},
+  chatTextInput:{flex:1,fontSize:14,paddingVertical:9,color:'#172B4D'},
+  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
+  chatSendGlyph:{fontSize:20,color:'#FFFFFF',fontWeight:'900'},
+  chatFilter:{backgroundColor:'#EAF0F7',paddingHorizontal:15,paddingVertical:9,borderRadius:20},
+  chatFilterActive:{backgroundColor:'#2196F3'},
+  chatFilterText:{fontSize:12,fontWeight:'800',color:'#536780'},
+  bubble:{maxWidth:'82%',padding:12,borderRadius:16,marginBottom:9},
+  myBubble:{alignSelf:'flex-end',backgroundColor:'#2196F3',borderBottomRightRadius:4},
+  theirBubble:{alignSelf:'flex-start',backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF4',borderBottomLeftRadius:4},
+  bubbleText:{fontSize:14,color:'#172B4D',lineHeight:20},
+  bubbleTime:{fontSize:9,color:'#8391A5',marginTop:5,textAlign:'right'},
+  createPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:18,paddingTop:22},
+  createTitle:{fontSize:26,fontWeight:'900',color:'#172B4D',marginBottom:17},
+  createComposerBox:{minHeight:210,padding:15,backgroundColor:'#FFFFFF',borderRadius:18,borderWidth:1,borderColor:'#E3EAF3'},
+  createDraft:{flex:1,fontSize:15,color:'#172B4D',textAlignVertical:'top',minHeight:100},
+  createSelected:{paddingVertical:9,borderTopWidth:1,borderTopColor:'#E5ECF4'},
+  createChips:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},
+  createChip:{backgroundColor:'#EAF2FC',borderRadius:24,paddingHorizontal:13,paddingVertical:10},
+  createChipText:{fontSize:12,fontWeight:'900',color:'#1976D2'},
+  createPublishButton:{height:52,backgroundColor:'#2196F3',borderRadius:25,alignItems:'center',justifyContent:'center',marginTop:18},
+  createPublishText:{fontSize:15,fontWeight:'900',color:'#FFFFFF'},
+  processingPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:22,paddingTop:32,alignItems:'center'},
+  processingCircle:{width:170,height:170,borderRadius:85,borderWidth:8,borderColor:'#DCEBFA',alignItems:'center',justifyContent:'center'},
+  processingPercent:{fontSize:25,fontWeight:'900',color:'#172B4D',marginTop:12},
+  processingTitle:{fontSize:23,fontWeight:'900',color:'#172B4D',marginTop:22},
+  processingCopy:{fontSize:13,color:'#718198',textAlign:'center',lineHeight:21,marginTop:8},
+  processingNotice:{flexDirection:'row',gap:11,alignItems:'flex-start',backgroundColor:'#EAF3FD',borderRadius:16,padding:14,marginTop:24,width:'100%'},
+  processingShield:{fontSize:26,color:'#2196F3'},
+  processingNoticeTitle:{fontSize:14,fontWeight:'900',color:'#172B4D',marginBottom:5},
+  musicPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:17,paddingTop:18},
+  musicTitle:{fontSize:22,fontWeight:'900',color:'#172B4D'},
+  musicSearch:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E2EAF4',borderRadius:24,paddingHorizontal:15,paddingVertical:11,fontSize:14,color:'#172B4D',marginTop:13,marginBottom:10},
+  musicTabs:{flexDirection:'row',gap:22,marginBottom:12},
+  musicTab:{alignItems:'center',paddingVertical:8},
+  musicTabText:{fontSize:13,fontWeight:'800',color:'#8190A4'},
+  musicTabTextActive:{color:'#172B4D'},
+  musicTabUnderline:{height:3,width:30,backgroundColor:'#2196F3',borderRadius:2,marginTop:5},
+  musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E4EBF4',marginBottom:8},
+  musicNowLabel:{fontSize:10,fontWeight:'900',color:'#2196F3',letterSpacing:1,marginBottom:5},
+  musicPlaybackRow:{flexDirection:'row',alignItems:'center',gap:10,marginTop:8},
+  musicPlayButton:{backgroundColor:'#2196F3',paddingHorizontal:16,paddingVertical:10,borderRadius:22},
+  musicPlayText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'},
+  musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:'#E8F2FD',alignItems:'center',justifyContent:'center',marginLeft:5},
+  musicSmallButtonText:{fontSize:17,color:'#1976D2'},
+  musicUseButton:{backgroundColor:'#2196F3',borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6},
+  musicUseText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'},
+  musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:'#DCE8F5',backgroundColor:'#FFFFFF',marginBottom:14},
+  musicAdjustRow:{flexDirection:'row',alignItems:'center',gap:9,marginTop:10},
+  musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:'#304863'},
+  musicAdjustButton:{backgroundColor:'#EAF2FC',paddingHorizontal:13,paddingVertical:8,borderRadius:18},
+  musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E5ECF4'},
+  musicCover:{width:54,height:54,borderRadius:10,backgroundColor:'#E8EEF5'},
+  musicCoverPlaceholder:{width:54,height:54,borderRadius:10,backgroundColor:'#E8EEF5',alignItems:'center',justifyContent:'center'},
+  musicDuration:{fontSize:11,color:'#8190A4',marginTop:3},
+  categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:'#EAF0F7',marginRight:8},
+  categoryChipActive:{backgroundColor:'#2196F3'},
+  categoryChipText:{fontSize:12,fontWeight:'800',color:'#66788F'},
+  categoryChipTextActive:{color:'#FFFFFF'},
+  profilePage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:17},
+  profileIdentity:{flexDirection:'row',alignItems:'center',gap:13,marginTop:18,marginBottom:16},
+  profileAvatarWrap:{width:88,height:88,position:'relative'},
+  profileAvatar:{width:84,height:84,borderRadius:42},
+  profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:'#E6F0FF',alignItems:'center',justifyContent:'center'},
+  profileAvatarInitial:{fontSize:31,fontWeight:'900',color:'#1976D2'},
+  profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:'#2196F3',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},
+  profileAvatarEditText:{color:'#FFFFFF',fontSize:16,fontWeight:'900'},
+  profileIdentityText:{flex:1},
+  profileName:{fontSize:18,fontWeight:'900',color:'#172B4D'},
+  profileUsername:{fontSize:12,color:'#718198',marginTop:4},
+  profileBio:{fontSize:13,color:'#40536B',marginTop:6,lineHeight:19},
+  profileHint:{fontSize:11,color:'#1976D2',marginTop:4},
+  profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:6,marginBottom:17},
+  profileStat:{alignItems:'center',minWidth:78},
+  profileStatNumber:{fontSize:18,fontWeight:'900',color:'#172B4D'},
+  profileStatLabel:{fontSize:11,color:'#718198',marginTop:3},
+  profileButtons:{flexDirection:'row',gap:10,marginBottom:17},
+  profileEditButton:{flex:1,backgroundColor:'#2196F3',borderRadius:23,paddingVertical:12,alignItems:'center'},
+  profileEditText:{color:'#FFFFFF',fontWeight:'900'},
+  profileMessageButton:{flex:1,borderWidth:1,borderColor:'#D7E1ED',borderRadius:23,paddingVertical:12,alignItems:'center',backgroundColor:'#FFFFFF'},
+  profileMessageText:{color:'#253A55',fontWeight:'800'},
+  profileTabs:{gap:8,paddingBottom:12},
+  profileTab:{backgroundColor:'#EAF0F7',paddingHorizontal:14,paddingVertical:9,borderRadius:20},
+  profileTabActive:{backgroundColor:'#2196F3'},
+  profileTabText:{fontWeight:'800',color:'#63758D',fontSize:12},
+  profileTabTextActive:{color:'#FFFFFF'},
+  profileGrid:{flexDirection:'row',flexWrap:'wrap',gap:4},
+  profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:'#E9EFF6'},
+  profileGridImage:{width:'100%',height:'100%'},
+  profileGridText:{flex:1,padding:7,justifyContent:'center'},
+  profileGridTextBody:{fontSize:10,color:'#344B66',lineHeight:14},
+  profileGridVideo:{fontSize:10,color:'#2196F3',fontWeight:'900',marginTop:5},
+  profileList:{paddingTop:8},
+  profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#E5ECF4'},
+  profileEditForm:{paddingTop:8},
+  profileFormTitle:{fontSize:15,fontWeight:'900',color:'#172B4D',marginBottom:11},
+  profileFooter:{textAlign:'center',color:'#8794A7',marginVertical:18,fontSize:11},
+  videoSubheading:{fontSize:12,color:'#8190A4',marginTop:-5,marginBottom:11},
+  videoFilters:{gap:8,paddingVertical:9,paddingBottom:13},
+  videoFilter:{backgroundColor:'#EAF0F7',paddingHorizontal:14,paddingVertical:9,borderRadius:21},
+  videoFilterActive:{backgroundColor:'#2196F3'},
+  videoFilterText:{fontSize:12,fontWeight:'800',color:'#64768D'},
+  videoFilterTextActive:{color:'#FFFFFF'},
+  videoFeedItem:{paddingBottom:16,marginBottom:14,borderBottomWidth:1,borderBottomColor:'#E3EAF3'},
+  videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
+  videoAuthorName:{fontSize:14,fontWeight:'900',color:'#172B4D'},
+  videoAuthorHandle:{fontSize:11,color:'#8190A4',marginTop:3},
+  videoThumbWrap:{width:'100%',height:190,position:'relative',backgroundColor:'#EAF0F7',overflow:'hidden',borderRadius:13},
+  videoThumb:{width:'100%',height:'100%'},
+  videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#EAF0F7'},
+  videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:'#2196F3',letterSpacing:1},
+  videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},
+  videoPlayGlyph:{fontSize:25,color:'#2196F3',marginLeft:3},
+  videoTitle:{fontSize:15,fontWeight:'900',color:'#172B4D',marginTop:10,lineHeight:21},
+  videoViews:{fontSize:11,color:'#8190A4',marginTop:4},
+  videoActions:{flexDirection:'row',alignItems:'center',gap:23,marginTop:12},
+  videoAction:{flexDirection:'row',alignItems:'center',gap:6},
+  videoActionIcon:{fontSize:19,color:'#526780'},
+  videoActionText:{fontSize:12,fontWeight:'800',color:'#536780'},
+  videoLiked:{color:'#D83D58'},
+  videoBack:{paddingVertical:10},
+  videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13},
+  videoDetailCaption:{fontSize:15,color:'#263B55',lineHeight:22,marginTop:13},
+  videoOpen:{backgroundColor:'#2196F3',borderRadius:22,padding:12,alignItems:'center',justifyContent:'center',marginTop:10,marginBottom:7},
+  videoOpenText:{fontSize:13,fontWeight:'900',color:'#FFFFFF'},
+  brand:{flexDirection:'row',alignItems:'center',gap:8},
+  brandText:{fontSize:20,fontWeight:'900',color:'#2196F3'},
+  brandSub:{fontSize:11,color:'#8190A4'},
+  adminCard:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:'#E5ECF4'},
+  bookCard:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:'#E5ECF4'},
+  bookTitle:{fontSize:15,fontWeight:'900',color:'#172B4D'},
+  bookSubtitle:{fontSize:12,color:'#718198',marginTop:4},
+  bookSynopsis:{fontSize:13,color:'#425771',lineHeight:19,marginVertical:8},
+  communityCard:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:'#E5ECF4'},
+  createCommunityBox:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginVertical:10,borderWidth:1,borderColor:'#E5ECF4'},
+  moreGroup:{backgroundColor:'#FFFFFF',borderRadius:16,paddingHorizontal:14,paddingTop:14,paddingBottom:5,marginBottom:12,borderWidth:1,borderColor:'#E7EDF5'},
+  moreGroupTitle:{fontSize:11,fontWeight:'900',color:'#8492A5',letterSpacing:1,marginBottom:7},
+  moreRow:{minHeight:54,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#EEF2F6',gap:11},
+  moreIcon:{width:36,height:36,borderRadius:11,backgroundColor:'#EAF2FC',alignItems:'center',justifyContent:'center'},
+  moreIconText:{fontSize:18,color:'#1976D2',fontWeight:'900'},
+  moreLabel:{flex:1,fontSize:14,fontWeight:'800',color:'#2F4662'},
+  moreArrow:{fontSize:24,color:'#9AA8BA'},
+  moreIntro:{fontSize:13,color:'#718198',marginTop:-6,marginBottom:17,lineHeight:19},
+  moreSignOut:{padding:14,alignItems:'center',marginTop:4},
+  moreSignOutText:{fontSize:13,fontWeight:'900',color:'#C43F49'},
 });
