@@ -272,42 +272,36 @@ export function NativePolicyCenterScreen({onBack}) {
 
 
 export function NativePlansScreen({ supabase, userId, onBack }) {
-  const [annual, setAnnual] = useState(false);
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState('');
   const [notice, setNotice] = useState('');
-  const plans = [
-    {
-      id: 'free', name: 'Comunidade Grátis', kicker: 'Acesso Livre',
-      description: 'Ideal para cidadãos, estudantes e inovadores a iniciar a sua jornada.',
-      monthly: '0 Kz', annual: '0 Kz', action: 'Plano gratuito',
-      features: ['Perfil público e biografia', 'Publicar ideias e projetos comunitários', 'Participar em desafios e votações', 'Aderir a comunidades e eventos locais', 'Mensagens privadas e comentários', 'Notificações em tempo real']
-    },
-    {
-      id: 'pro', name: 'Pro Inovador', kicker: 'Mais Relevância',
-      description: 'Para empreendedores, investigadores e startups que procuram aceleração e parceiros.',
-      monthly: '5.000 Kz', annual: '45.000 Kz', action: 'Solicitar Plano Pro',
-      features: ['Tudo do Plano Grátis', 'Selo de Inovador Verificado', 'Destaque de ideias no Feed Principal', 'Estatísticas avançadas', 'Criação de comunidades ilimitadas', 'Acesso prioritário a mentores e fundos']
-    },
-    {
-      id: 'org', name: 'Organização & Empresa', kicker: 'Impacto Social',
-      description: 'Para empresas, ONGs e instituições públicas que patrocinam e lançam desafios.',
-      monthly: '25.000 Kz', annual: '240.000 Kz', action: 'Solicitar plano institucional',
-      features: ['Tudo do Plano Pro Inovador', 'Lançamento de desafios com prémios', 'Painel institucional de métricas', 'Exportação de relatórios comunitários', 'Gestão de múltiplos gestores', 'Suporte técnico e de comunicação dedicado']
-    }
-  ];
+  useEffect(() => {
+    let active = true;
+    supabase.from('subscription_plans')
+      .select('id, name, description, price_amount, currency, duration_days, benefits, is_active, is_recommended')
+      .eq('is_active', true).order('price_amount', { ascending: true })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setNotice(error.message || 'Não foi possível carregar os planos.');
+        else setPlans(data || []);
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, [supabase]);
   const requestPlan = async (plan) => {
-    if (plan.id === 'free') {
-      setNotice('O acesso gratuito à KONECTA está disponível para todos os membros.');
-      return;
-    }
     if (!userId || submitting) return;
     setSubmitting(plan.id);
     setNotice('');
-    const { error } = await supabase.from('profiles')
-      .update({ subscription_plan: plan.id, subscription_status: 'pending', updated_at: new Date().toISOString() })
-      .eq('user_id', userId);
+    const { error } = await supabase.from('subscription_requests').insert({
+      user_id: userId,
+      plan_id: plan.id,
+      status: 'awaiting_proof',
+      currency: plan.currency || 'Kz',
+      created_at: new Date().toISOString()
+    });
     if (error) setNotice(error.message || 'Não foi possível registar o pedido.');
-    else setNotice('Pedido registado como Pendente. A ativação do plano será feita manualmente pela administração da KONECTA. Não foi iniciado qualquer pagamento automático.');
+    else setNotice('Pedido registado. A equipa KONECTA fará a análise e a ativação manual através do painel de administração. Não foi iniciado qualquer pagamento automático.');
     setSubmitting('');
   };
   const c = theme.colors;
@@ -316,33 +310,26 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.text, fontSize: 23, fontWeight: '900' }}>Planos KONECTA</Text>
-          <Text style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>O acesso essencial à comunidade é gratuito.</Text>
+          <Text style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>Planos publicados e geridos pela administração.</Text>
         </View>
         <Pressable onPress={onBack} style={{ padding: 10 }}><Text style={{ color: c.primary, fontSize: 15, fontWeight: '800' }}>Voltar</Text></Pressable>
       </View>
-      <View style={{ flexDirection: 'row', alignSelf: 'center', padding: 4, borderRadius: 22, backgroundColor: c.surface, marginBottom: 16 }}>
-        {['Mensal', 'Anual'].map((label, index) => (
-          <Pressable key={label} onPress={() => setAnnual(index === 1)} style={{ paddingHorizontal: 20, paddingVertical: 9, borderRadius: 18, backgroundColor: annual === (index === 1) ? c.primary : 'transparent' }}>
-            <Text style={{ color: annual === (index === 1) ? c.white : c.muted, fontWeight: '800', fontSize: 12 }}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {plans.map(plan => (
-        <View key={plan.id} style={{ backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: plan.id === 'pro' ? c.primary : c.border, padding: 16, marginBottom: 13 }}>
-          <Text style={{ color: c.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>{plan.kicker.toUpperCase()}</Text>
-          <Text style={{ color: c.text, fontSize: 19, fontWeight: '900', marginTop: 6 }}>{plan.name}</Text>
-          <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>{plan.description}</Text>
-          <Text style={{ color: c.navy, fontSize: 25, fontWeight: '900', marginTop: 13 }}>{annual ? plan.annual : plan.monthly}<Text style={{ color: c.muted, fontSize: 11, fontWeight: '500' }}>{plan.id === 'free' ? ' · Para sempre' : annual ? ' /ano' : ' /mês'}</Text></Text>
-          <View style={{ marginTop: 13, gap: 9 }}>
-            {plan.features.map(feature => <View key={feature} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}><Text style={{ color: c.success, fontWeight: '900' }}>✓</Text><Text style={{ flex: 1, color: c.text, fontSize: 12, lineHeight: 17 }}>{feature}</Text></View>)}
+      {loading ? <ActivityIndicator color={c.primary} style={{ marginTop: 28 }} /> : plans.length === 0 ? <Text style={{ color: c.muted, textAlign: 'center', marginTop: 28 }}>Não existem planos ativos neste momento.</Text> : plans.map(plan => (
+        <View key={plan.id} style={{ backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: plan.is_recommended ? c.primary : c.border, padding: 16, marginBottom: 13 }}>
+          {plan.is_recommended ? <Text style={{ color: c.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>RECOMENDADO</Text> : null}
+          <Text style={{ color: c.text, fontSize: 19, fontWeight: '900', marginTop: 5 }}>{plan.name}</Text>
+          {plan.description ? <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18, marginTop: 5 }}>{plan.description}</Text> : null}
+          <Text style={{ color: c.navy, fontSize: 24, fontWeight: '900', marginTop: 13 }}>{Number(plan.price_amount || 0).toLocaleString('pt-AO')} {plan.currency || 'Kz'}<Text style={{ color: c.muted, fontSize: 11, fontWeight: '500' }}> / {plan.duration_days || 30} dias</Text></Text>
+          <View style={{ marginTop: 13, gap: 8 }}>
+            {(Array.isArray(plan.benefits) ? plan.benefits : []).map((benefit, index) => <View key={String(index)} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}><Text style={{ color: c.success, fontWeight: '900' }}>✓</Text><Text style={{ flex: 1, color: c.text, fontSize: 12, lineHeight: 17 }}>{String(benefit)}</Text></View>)}
           </View>
-          <Pressable onPress={() => requestPlan(plan)} disabled={!!submitting} style={{ marginTop: 16, paddingVertical: 13, borderRadius: 10, alignItems: 'center', backgroundColor: plan.id === 'free' ? c.surfaceSoft : c.primary, borderWidth: plan.id === 'free' ? 1 : 0, borderColor: c.border }}>
-            {submitting === plan.id ? <ActivityIndicator color={c.white} /> : <Text style={{ color: plan.id === 'free' ? c.text : c.white, fontWeight: '900', fontSize: 12 }}>{submitting === plan.id ? 'A registar…' : plan.action}</Text>}
+          <Pressable onPress={() => requestPlan(plan)} disabled={!!submitting} style={{ marginTop: 16, paddingVertical: 13, borderRadius: 10, alignItems: 'center', backgroundColor: c.primary }}>
+            {submitting === plan.id ? <ActivityIndicator color={c.white} /> : <Text style={{ color: c.white, fontWeight: '900', fontSize: 12 }}>Solicitar este plano</Text>}
           </Pressable>
         </View>
       ))}
       {notice ? <View style={{ padding: 13, borderRadius: 11, backgroundColor: c.primarySoft, marginTop: 3 }}><Text style={{ color: c.text, fontSize: 12, lineHeight: 18 }}>{notice}</Text></View> : null}
-      <Text style={{ color: c.muted, fontSize: 11, lineHeight: 17, marginTop: 12 }}>Os pedidos de planos pagos ficam pendentes e dependem de validação e ativação manual pela administração. Não são efetuados débitos automáticos nesta aplicação.</Text>
+      <Text style={{ color: c.muted, fontSize: 11, lineHeight: 17, marginTop: 12 }}>Os pedidos são encaminhados para análise administrativa. A ativação é manual; esta aplicação não efetua pagamentos automáticos.</Text>
     </ScrollView>
   );
 }
