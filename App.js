@@ -128,6 +128,11 @@ function NativeVideoDetailPlayer({ uri }) {
   </View>;
 }
 
+function _formatMusicTime(milliseconds) {
+  const total = Math.max(0, Math.floor(Number(milliseconds || 0) / 1000));
+  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
+}
+
 function Brand() {
   return <View style={styles.brand}><Text style={styles.brandText}>KONECTA<Text style={{color:COLORS.gold}}>.</Text></Text><Text style={styles.brandSub}>A tua comunidade, no teu bolso.</Text></View>;
 }
@@ -599,11 +604,13 @@ export default function App() {
   };
   const changeMusicVolume = (delta) => setMusicVolume(current => { const next = Math.max(0, Math.min(1, Number((current + delta).toFixed(2)))); try { musicPlayer.volume = next; } catch {} return next; });
 
-  const openMusicTrack = async (track) => {
+  const openMusicTrack = async (track, clip = null) => {
     if (!track?.audio_url) return Alert.alert('Música', 'Este ficheiro ainda não tem um endereço de reprodução.');
     try {
-      setActiveMusicTrack(track);
+      setActiveMusicTrack({ ...track, _clipStartMs: clip?.startMs ?? null, _clipEndMs: clip?.endMs ?? null });
+      musicPlayer.volume = clip?.volume ?? 1;
       musicPlayer.replace({ uri: track.audio_url, name: [track.title, track.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
+      if (clip?.startMs > 0) await musicPlayer.seekTo(clip.startMs / 1000);
       musicPlayer.play();
     } catch (error) {
       Alert.alert('Música', error?.message || 'Não foi possível reproduzir esta faixa.');
@@ -611,6 +618,9 @@ export default function App() {
   };
 
   useEffect(() => { if (session && tab === 'Música') loadMusicLibrary(); }, [session, tab]);
+  useEffect(() => {
+    if (musicStatus.playing && activeMusicTrack?._clipEndMs && musicStatus.currentTime * 1000 >= activeMusicTrack._clipEndMs) musicPlayer.pause();
+  }, [musicStatus.currentTime, musicStatus.playing, activeMusicTrack?._clipEndMs]);
 
   const loadBooks = async (term = bookSearch) => {
     setBooksLoading(true);
@@ -1276,7 +1286,7 @@ export default function App() {
 
   const publishPost = async () => {
     const body = draft.trim();
-    if (!body && !pickedMedia) return;
+    if (!body && !pickedMedia && !pickedMusicTrack) return;
     if (!session?.user?.id) return Alert.alert('Sessão necessária', 'Inicia sessão para publicar.');
     setPublishing(true); setUploadProgress(0); setTab('Processando');
     let postId = null;
@@ -1430,7 +1440,7 @@ export default function App() {
                 </View>
                 <Text style={styles.postMore}>•••</Text>
               </View>
-              {item.body ? <Text style={styles.postBody}>{item.body}</Text> : null}{item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track)} style={styles.postMusic}><Text style={styles.postMusicIcon}>♫</Text><View style={{flex:1}}><Text style={styles.postMusicTitle}>{item.music_track.title}</Text><Text style={styles.date}>{item.music_track.artist || 'Artista KONECTA'}</Text></View><Text style={styles.refresh}>Ouvir</Text></Pressable> : null}
+              {item.body ? <Text style={styles.postBody}>{item.body}</Text> : null}{item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume})} style={styles.postMusic}><Text style={styles.postMusicIcon}>♫</Text><View style={{flex:1}}><Text style={styles.postMusicTitle}>{item.music_track.title}</Text><Text style={styles.date}>{item.music_track.artist || 'Artista KONECTA'}</Text></View><Text style={styles.refresh}>Ouvir</Text></Pressable> : null}
               {item.image_url ? <Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/> : null}
               {item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}
               <View style={styles.postActions}>
@@ -1682,7 +1692,7 @@ export default function App() {
           <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
           <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
         </View>
-        <ScrollView style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · 976 848 444 (+244)</Text></ScrollView>
+        <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · 976 848 444 (+244)</Text></View>
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
         {aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
@@ -1967,5 +1977,65 @@ const styles = StyleSheet.create({
   ,createStoryCopy:{gap:3}
   ,createStoryTitle:{fontSize:15,fontWeight:'800',color:'#202B3B'}
   ,createStorySubtitle:{fontSize:12,color:'#777777'}
+
+  ,aiTopbar:{flexDirection:'row',alignItems:'center',gap:11,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#E9EEF5'}
+  ,aiBack:{width:38,height:38,borderRadius:19,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'}
+  ,aiBackText:{fontSize:29,color:'#555555',lineHeight:32}
+  ,aiLogo:{width:46,height:46,borderRadius:23,backgroundColor:'#1877F2',alignItems:'center',justifyContent:'center'}
+  ,aiLogoText:{fontSize:24,fontWeight:'900',color:'#FFFFFF'}
+  ,aiTitle:{fontSize:17,fontWeight:'900',color:'#0B3D91'}
+  ,aiSubtitle:{fontSize:11,color:'#2E9D63',marginTop:2}
+  ,aiFeeBox:{marginTop:10,borderWidth:1,borderColor:'#D6E9FF',backgroundColor:'#F5FAFF',borderRadius:14,padding:12}
+  ,aiFeeTitle:{fontSize:14,fontWeight:'900',color:'#1877F2'}
+  ,aiFeeText:{fontSize:12,color:'#555555',marginTop:4}
+  ,aiWelcomeLogo:{width:76,height:76,borderRadius:38,backgroundColor:'#EAF2FF',borderWidth:2,borderColor:'#CDE6FF',alignItems:'center',justifyContent:'center'}
+  ,aiWelcomeK:{fontSize:38,fontWeight:'900',color:'#1877F2'}
+  ,aiWelcomeTitle:{fontSize:22,fontWeight:'900',color:'#142B50',marginTop:15,textAlign:'center'}
+  ,aiWelcomeText:{fontSize:15,color:'#777777',marginTop:5,textAlign:'center'}
+  ,aiLearnButton:{backgroundColor:'#1877F2',borderRadius:24,paddingHorizontal:20,paddingVertical:13,marginTop:17,marginBottom:18}
+  ,aiLearnText:{fontSize:13,fontWeight:'800',color:'#FFFFFF'}
+  ,createPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:20,paddingTop:26}
+  ,createTitle:{fontSize:27,fontWeight:'900',color:'#0A1F44',marginBottom:20}
+  ,createComposerBox:{height:240,padding:16,backgroundColor:'#F6F9FF',borderRadius:20,borderWidth:1,borderColor:'#DCE8FF'}
+  ,createDraft:{flex:1,fontSize:15,color:'#17243B',textAlignVertical:'top'}
+  ,createSelected:{paddingVertical:8,borderTopWidth:1,borderTopColor:'#DCE8FF'}
+  ,createChips:{flexDirection:'row',alignItems:'center',gap:8}
+  ,createChip:{backgroundColor:'#EAF2FF',borderRadius:25,paddingHorizontal:11,paddingVertical:9}
+  ,createChipText:{fontSize:12,fontWeight:'700',color:'#0B5FFF'}
+  ,createPublishButton:{height:52,backgroundColor:'#0B5FFF',borderRadius:28,alignItems:'center',justifyContent:'center',marginTop:20}
+  ,createPublishText:{fontSize:16,fontWeight:'900',color:'#FFFFFF'}
+  ,processingPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:24,paddingTop:38,alignItems:'center'}
+  ,processingCircle:{width:190,height:190,borderRadius:95,borderWidth:9,borderColor:'#E3EDFF',alignItems:'center',justifyContent:'center'}
+  ,processingPercent:{fontSize:26,fontWeight:'900',color:'#0A1F44',marginTop:12}
+  ,processingTitle:{fontSize:25,fontWeight:'900',color:'#0A1F44',marginTop:24}
+  ,processingCopy:{fontSize:14,color:'#7A8494',textAlign:'center',lineHeight:21,marginTop:8}
+  ,processingNotice:{flexDirection:'row',gap:12,alignItems:'flex-start',backgroundColor:'#EEF4FF',borderRadius:17,padding:16,marginTop:28,width:'100%'}
+  ,processingShield:{fontSize:28,color:'#0B5FFF'}
+  ,processingNoticeTitle:{fontSize:15,fontWeight:'900',color:'#0A1F44',marginBottom:5}
+  ,musicPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:17,paddingTop:18}
+  ,musicHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}
+  ,musicTitle:{fontSize:23,fontWeight:'900',color:'#0A1F44'}
+  ,musicSearch:{backgroundColor:'#F1F4F9',borderRadius:28,paddingHorizontal:17,paddingVertical:12,fontSize:14,color:'#17243B',marginTop:13,marginBottom:10}
+  ,musicTabs:{flexDirection:'row',gap:25,marginBottom:12}
+  ,musicTab:{alignItems:'center',paddingVertical:7}
+  ,musicTabText:{fontSize:14,fontWeight:'700',color:'#888888'}
+  ,musicTabTextActive:{color:'#0A1F44'}
+  ,musicTabUnderline:{height:3,width:30,backgroundColor:'#0B5FFF',borderRadius:2,marginTop:6}
+  ,musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E6ECF5',marginBottom:8}
+  ,musicNowLabel:{fontSize:10,fontWeight:'900',color:'#0B5FFF',letterSpacing:1,marginBottom:5}
+  ,musicPlaybackRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8}
+  ,musicPlayButton:{backgroundColor:'#0B5FFF',paddingHorizontal:16,paddingVertical:9,borderRadius:22}
+  ,musicPlayText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'}
+  ,musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center',marginLeft:6}
+  ,musicSmallButtonText:{fontSize:17,color:'#0B5FFF'}
+  ,musicUseButton:{backgroundColor:'#0B5FFF',borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6}
+  ,musicUseText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'}
+  ,musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:'#DCE8FF',backgroundColor:'#F6F9FF',marginBottom:14}
+  ,musicAdjustRow:{flexDirection:'row',alignItems:'center',gap:9,marginTop:10}
+  ,musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:'#243B5D'}
+  ,musicAdjustButton:{backgroundColor:'#EAF2FF',paddingHorizontal:13,paddingVertical:8,borderRadius:18}
+  ,postMusic:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#F5F8FE',padding:10,borderRadius:10,marginTop:10}
+  ,postMusicIcon:{fontSize:20,color:'#0B5FFF'}
+  ,postMusicTitle:{fontSize:13,fontWeight:'800',color:'#142B50'}
 
 });
