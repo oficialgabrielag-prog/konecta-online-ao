@@ -1696,7 +1696,7 @@ export default function App() {
           <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
           <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
         </View>
-        <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · 976 848 444 (+244)</Text></View>
+        <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View>
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
         {aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
