@@ -112,6 +112,21 @@ function FloatingVideoHeart({ trigger }) {
   return <Animated.Text pointerEvents="none" style={{position:'absolute',right:30,bottom:34,fontSize:54,color:'#ff5578',opacity,transform:[{translateY},{scale}],textShadowColor:'#00000088',textShadowRadius:8}}>♥</Animated.Text>;
 }
 
+function FloatingVideoComment({ comment }) {
+  const opacity=useRef(new Animated.Value(0)).current;
+  const translateY=useRef(new Animated.Value(24)).current;
+  useEffect(()=>{
+    opacity.setValue(0);translateY.setValue(24);
+    Animated.parallel([
+      Animated.timing(opacity,{toValue:1,duration:260,useNativeDriver:true}),
+      Animated.timing(translateY,{toValue:0,duration:360,useNativeDriver:true})
+    ]).start();
+  },[comment?.id,opacity,translateY]);
+  return <Animated.View style={{backgroundColor:'#05070bdc',paddingHorizontal:10,paddingVertical:7,borderRadius:14,maxWidth:'100%',opacity,transform:[{translateY}]}}>
+    <Text numberOfLines={2} style={{color:COLORS.white,fontSize:11}}><Text style={{fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'} </Text>{comment.body}</Text>
+  </Animated.View>;
+}
+
 function NativeVideoDetailPlayer({ uri, fullscreen=false }) {
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -2217,7 +2232,7 @@ export default function App() {
           {moderationLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={moderationItems} keyExtractor={item => item.queue_id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não há conteúdos pendentes de moderação.</Text>} renderItem={({item}) => <View style={styles.adminCard}><View style={styles.feedHeader}><Text style={styles.author}>{String(item.content_type || 'conteúdo').toUpperCase()}</Text><Text style={styles.date}>Prioridade {item.priority || 0}</Text></View><Text style={styles.bookTitle}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text><Text style={styles.bookSynopsis}>{item.body || item.caption || item.content_excerpt || 'Conteúdo multimédia'}</Text>{item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}{Array.isArray(item.media_urls) && item.media_urls[0] && !item.video_url ? <Image source={{uri:item.media_urls[0]}} style={styles.feedImage} resizeMode="cover"/> : null}<Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · {item.status}</Text><View style={styles.mediaActions}><Action title={moderationBusy ? 'A processar…' : 'Aprovar'} onPress={() => decideModeration(item,'approve')} disabled={moderationBusy}/><Action title="Rejeitar" secondary onPress={() => decideModeration(item,'reject')} disabled={moderationBusy}/></View></View>}/>}
         </> : adminSubscriptionsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={adminSubscriptionRequests} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não existem pedidos de planos.</Text>} renderItem={({item}) => <View style={styles.adminCard}><Text style={styles.author}>{item.profiles?.display_name || item.profiles?.username || 'Utilizador KONECTA'}</Text><Text style={styles.bookTitle}>{item.subscription_plans?.name || 'Plano KONECTA'}</Text><Text style={styles.date}>{item.status} · {Number(item.subscription_plans?.price_amount || 0).toLocaleString('pt-AO')} {item.subscription_plans?.currency || 'Kz'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>{item.status !== 'approved' && item.status !== 'rejected' ? <View style={styles.mediaActions}><Action title={subscriptionDecisionBusy ? 'A processar…' : 'Aprovar e ativar'} onPress={() => reviewAdminSubscription(item,'approved')} disabled={subscriptionDecisionBusy}/><Action title="Rejeitar" secondary onPress={() => reviewAdminSubscription(item,'rejected')} disabled={subscriptionDecisionBusy}/></View> : null}</View>}/>}
       </View>}
-      <Modal visible={tab === 'Histórias' && !!selectedStory} animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setSelectedStory(null)}>
+      <Modal visible={!!selectedStory} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setSelectedStory(null)}>
         <StatusBar hidden={!!selectedStory} />
         {selectedStory ? <View style={{flex:1,backgroundColor:COLORS.black,padding:0,paddingTop:0}} {...storySwipeResponder.panHandlers}>
           <Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Fechar história</Text></Pressable>
@@ -2290,9 +2305,7 @@ export default function App() {
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
               <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen/>
               {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:18,maxWidth:'78%',gap:6}}>
-                {videoInlineComments.slice(-2).map(comment => <View key={comment.id} style={{backgroundColor:'#05070bcc',paddingHorizontal:10,paddingVertical:7,borderRadius:12}}>
-                  <Text numberOfLines={2} style={{color:COLORS.white,fontSize:11}}><Text style={{fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'} </Text>{comment.body}</Text>
-                </View>)}
+                {videoInlineComments.slice(-3).map(comment => <FloatingVideoComment key={comment.id} comment={comment}/>)}
               </View> : null}
               <FloatingVideoHeart trigger={videoHeartBurst}/>
 
