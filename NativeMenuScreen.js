@@ -4,7 +4,7 @@ import {
   Home, Video, Star, Newspaper, Compass, Users, Building2, Calendar, BookOpen,
   FolderKanban, Trophy, Lightbulb, LayoutDashboard, CreditCard, BadgeCheck,
   Settings, HelpCircle, Shield, LogOut, ChevronRight, Lock,
-  MessageCircle, Sparkles, Search, User,
+  MessageCircle, Sparkles, Search, User, ChevronLeft,
 } from 'lucide-react-native';
 import { MENU } from './src/navigation/menu';
 import { fonts, theme } from './src/theme/theme';
@@ -35,7 +35,7 @@ export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, on
           <Text style={styles.title}>Menu</Text>
           <Text style={styles.subtitle}>Todas as áreas da KONECTA.</Text>
         </View>
-        <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Voltar"><Text style={styles.backText}>‹</Text></Pressable>
+        <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={21} color={colors.text}/></Pressable>
       </View>
       {MENU.map(group => (
         <View key={group.title} style={styles.group}>
