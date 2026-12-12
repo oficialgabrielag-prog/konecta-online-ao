@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView,
-  Pressable, RefreshControl, SafeAreaView, StatusBar, StyleSheet, Modal,
-  Text, TextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
+  Pressable, RefreshControl, StatusBar, StyleSheet, Modal,
+  Text as NativeText, TextInput as NativeTextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
 import { supabase } from './nativeSupabase';
 import * as ImagePicker from 'expo-image-picker';
@@ -12,6 +12,14 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import NativeCallManager from './NativeCallManager';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
+import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
+import { fonts, theme } from './src/theme/theme';
+import NativeHeader from './NativeHeader';
+import NativeBottomNav from './NativeBottomNav';
+import NativeMenuScreen from './NativeMenuScreen';
+import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/deepLinks';
 import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen } from './NativeExtraScreens';
 
 
@@ -20,7 +28,24 @@ Notifications.setNotificationHandler({
 });
 
 
-const COLORS = { navy: '#2196F3', gold: '#E5B94B', bg: '#F5F8FC', ink: '#172B4D', muted: '#66758B', white: '#FFFFFF', line: '#E6ECF5' };
+const COLORS = { ...theme.colors, navy: theme.colors.primaryDark, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
+
+function fontFamilyFor(style) {
+  const flat = StyleSheet.flatten(style) || {};
+  if (flat.fontFamily) return flat.fontFamily;
+  const weight = String(flat.fontWeight || '400');
+  if (weight === 'bold' || Number(weight) >= 800) return fonts.extrabold;
+  if (Number(weight) >= 700) return fonts.bold;
+  if (Number(weight) >= 600) return fonts.semibold;
+  if (Number(weight) >= 500) return fonts.medium;
+  return fonts.regular;
+}
+function Text({ style, ...props }) {
+  return <NativeText {...props} style={[{ fontFamily: fontFamilyFor(style), color: theme.colors.text }, style]} />;
+}
+function TextInput({ style, ...props }) {
+  return <NativeTextInput {...props} style={[{ fontFamily: fonts.regular, color: theme.colors.text }, style]} />;
+}
 
 // Cloudinary: entrega variantes comprimidas dimensionadas para ecrãs móveis.
 function optimizedImageUri(uri, style) {
@@ -41,14 +66,14 @@ function Image(props) {
 
 function NativeVideoPlayerActive({ uri }) {
   const player = useVideoPlayer(uri, instance => { instance.loop = false; });
-  return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor:'#071D49'}} nativeControls contentFit="contain"/>;
+  return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor:COLORS.navy}} nativeControls contentFit="contain"/>;
 }
 function NativeVideoPlayer({ uri }) {
   const [started, setStarted] = useState(false);
   if (started) return <NativeVideoPlayerActive uri={uri}/>;
   return <Pressable onPress={() => setStarted(true)} style={styles.inlineVideo} accessibilityRole="button" accessibilityLabel="Reproduzir vídeo">
     <Text style={styles.inlineVideoText}>▶  Tocar para reproduzir vídeo</Text>
-    <Text style={{color:'#DCE8F8',fontSize:11,marginTop:5}}>O vídeo só usa dados quando o abres.</Text>
+    <Text style={{color:COLORS.primarySoft,fontSize:11,marginTop:5}}>O vídeo só usa dados quando o abres.</Text>
   </Pressable>;
 }
 
@@ -70,15 +95,15 @@ function NativeVideoDetailPlayer({ uri }) {
     player.muted = next;
     setMuted(next);
   };
-  return <View style={{backgroundColor:'#000000'}}>
-    <Pressable onPress={togglePlayback} style={{width:'100%',aspectRatio:16/9,backgroundColor:'#000000'}}>
+  return <View style={{backgroundColor:COLORS.black}}>
+    <Pressable onPress={togglePlayback} style={{width:'100%',aspectRatio:16/9,backgroundColor:COLORS.black}}>
       <VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls={false}/>
-      {!playing ? <View style={{position:'absolute',alignSelf:'center',top:'38%',width:62,height:62,borderRadius:31,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:'#2196F3'}}>▶</Text></View> : null}
+      {!playing ? <View style={{position:'absolute',alignSelf:'center',top:'38%',width:62,height:62,borderRadius:31,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:COLORS.primary}}>▶</Text></View> : null}
     </Pressable>
     <View style={{height:44,flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:18}}>
-      <Pressable onPress={togglePlayback}><Text style={{fontSize:20,color:'#FFFFFF'}}>{playing ? 'Ⅱ' : '▶'}</Text></Pressable>
+      <Pressable onPress={togglePlayback}><Text style={{fontSize:20,color:COLORS.white}}>{playing ? 'Ⅱ' : '▶'}</Text></Pressable>
       <View style={{flex:1}}/>
-      <Pressable onPress={toggleMuted}><Text style={{fontSize:20,color:'#FFFFFF'}}>{muted ? '◖×' : '◖))'}</Text></Pressable>
+      <Pressable onPress={toggleMuted}><Text style={{fontSize:20,color:COLORS.white}}>{muted ? '◖×' : '◖))'}</Text></Pressable>
     </View>
   </View>;
 }
@@ -97,6 +122,11 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
 }
 
 export default function App() {
+  const [fontsLoaded, fontsError] = useFonts({
+    PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
+    Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold,
+  });
   const [session, setSession] = useState(null);
   const [booting, setBooting] = useState(true);
   const [tab, setTab] = useState('Início');
@@ -221,6 +251,24 @@ export default function App() {
   const [organizationSearch, setOrganizationSearch] = useState('');
   const [organizationMineOnly, setOrganizationMineOnly] = useState(false);
   const [organizationVerifiedOnly, setOrganizationVerifiedOnly] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const openNativeLink = (url) => {
+      const route = resolveKonectaDeepLink(url);
+      if (!route) return;
+      const target = NATIVE_TAB_BY_ROUTE[route.type];
+      if (!target) return;
+      setTab(target);
+      if (target === 'Mensagens') {
+        setActiveConversation(null);
+        setConversationMenuOpen(false);
+      }
+    };
+    Linking.getInitialURL().then(url => { if (active && url) openNativeLink(url); }).catch(() => {});
+    const subscription = Linking.addEventListener('url', ({ url }) => openNativeLink(url));
+    return () => { active = false; subscription.remove(); };
+  }, []);
 
   useEffect(() => { setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {}); }, []);
 
@@ -1343,11 +1391,20 @@ export default function App() {
     } finally { setPublishing(false); setUploadProgress(0); }
   };
 
-  if (booting) return <View style={{flex:1,backgroundColor:'#0836A8',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:132,fontWeight:'900',color:'#FFFFFF'}}>K</Text><Text style={{fontSize:40,fontWeight:'900',letterSpacing:3,color:'#FFFFFF',marginTop:8}}>KONECTA</Text><Text style={{fontSize:16,color:'#FFFFFF',marginTop:20}}>Conecte-se. Compartilhe. Faça parte desta rede.</Text><ActivityIndicator color="#FFFFFF" size="large" style={{marginTop:50}}/></View>;
+  if (!fontsLoaded && !fontsError) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
+        <NativeText style={{ fontFamily: fonts.extrabold, fontSize: 26, color: theme.colors.primary }}>KONECTA</NativeText>
+        <ActivityIndicator color={theme.colors.primary} size="large" style={{ marginTop: 18 }} />
+      </View>
+    );
+  }
+
+  if (booting) return <View style={{flex:1,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:132,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:40,fontWeight:'900',letterSpacing:3,color:COLORS.white,marginTop:8}}>KONECTA</Text><Text style={{fontSize:16,color:COLORS.white,marginTop:20}}>Conecte-se. Compartilhe. Faça parte desta rede.</Text><ActivityIndicator color=COLORS.white size="large" style={{marginTop:50}}/></View>;
 
   if (!session) return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF"/>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar barStyle="light-content"/>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.authScreen}>
         <View style={styles.authHeader}>
           <View style={styles.authBrandMark}><Text style={styles.authBrandMarkText}>K</Text></View>
@@ -1365,9 +1422,9 @@ export default function App() {
           </View>
           <View style={styles.authForm}>
             <Text style={styles.fieldLabel}>E-mail</Text>
-            <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor="#8793A6" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
+            <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor=COLORS.primary autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
             <Text style={styles.fieldLabel}>Palavra-passe</Text>
-            <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor="#8793A6" secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
+            <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor=COLORS.primary secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
             <Action title={authMode === 'login' ? 'Entrar na KONECTA →' : 'Criar conta gratuita'} onPress={signIn}/>
             <Pressable onPress={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}><Text style={styles.switchText}>{authMode === 'login' ? 'Ainda não tens conta? Criar conta gratuita' : 'Já tens conta? Entrar'}</Text></Pressable>
           </View>
@@ -1378,19 +1435,32 @@ export default function App() {
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF"/>
-      {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && <View style={styles.topbar}>
-        <View style={styles.headerBrand}><View style={styles.headerMark}><Text style={styles.headerMarkText}>K</Text></View><Text style={styles.topLogo}>KONECTA</Text></View>
-        <Pressable style={styles.menuButton} onPress={() => setTab('Mais')} accessibilityLabel="Abrir menu"><Text style={styles.menuGlyph}>☰</Text></Pressable>
-      </View>}
-      {tab === 'Início' && <View style={styles.homeIconRow}>
-        <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Explorar')} accessibilityLabel="Pesquisar"><Text style={styles.homeIconGlyph}>⌕</Text></Pressable>
-        <Pressable style={styles.homeRoundIcon} onPress={() => { setTab('Histórico de chamadas'); loadCallHistory(); }} accessibilityLabel="Histórico de chamadas"><Text style={styles.homeIconGlyph}>▣</Text></Pressable>
-        <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={styles.homeIconGlyph}>♧</Text>{notifications.filter(item => !item.is_read).length > 0 ? <View style={styles.homeBadge}><Text style={styles.homeBadgeText}>{notifications.filter(item => !item.is_read).length > 9 ? '9+' : notifications.filter(item => !item.is_read).length}</Text></View> : null}</Pressable>
-        <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Mensagens')} accessibilityLabel="Mensagens"><Text style={styles.homeIconGlyph}>☷</Text></Pressable>
-        <Pressable style={styles.homeStarButton} onPress={() => setTab('Destaques')} accessibilityLabel="Destaques"><Text style={styles.homeStarGlyph}>★</Text></Pressable>
-      </View>}
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar barStyle="light-content"/>
+      {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && (
+        <NativeHeader
+          menuActive={tab === 'Mais'}
+          unreadNotifications={notifications.filter(item => !item.read_at).length}
+          unreadMessages={0}
+          onHome={() => setTab('Início')}
+          onHighlights={() => setTab('Destaques')}
+          onVideos={() => setTab('Vídeos')}
+          onMessages={() => { setTab('Mensagens'); setActiveConversation(null); setConversationMenuOpen(false); }}
+          onNotifications={() => setTab('Notificações')}
+          onSearch={() => setTab('Explorar')}
+          onMenu={() => setTab(tab === 'Mais' ? 'Início' : 'Mais')}
+        />
+      )}
+      {tab === 'Início' && (
+        <Pressable
+          onPress={() => { setTab('Histórico de chamadas'); loadCallHistory(); }}
+          accessibilityRole="button"
+          accessibilityLabel="Histórico de chamadas"
+          style={{ alignSelf: 'flex-end', paddingHorizontal: 17, paddingTop: 8, paddingBottom: 3 }}
+        >
+          <Text style={{ color: COLORS.primary, fontSize: 11, fontWeight: '700' }}>Histórico de chamadas ›</Text>
+        </Pressable>
+      )}
       {tab === 'Início' && <ScrollView
         style={styles.page}
         contentContainerStyle={styles.homePageContent}
@@ -1434,7 +1504,7 @@ export default function App() {
               <View style={styles.postHead}>
                 {profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
                 <View style={{flex:1}}>
-                  <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'} <Text style={{color:'#2196F3'}}>●</Text></Text>
+                  <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'} <Text style={{color:COLORS.primary}}>●</Text></Text>
                   <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · ◉</Text>
                 </View>
                 <Text style={styles.postMore}>•••</Text>
@@ -1513,7 +1583,7 @@ export default function App() {
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
         <Text style={styles.createTitle}>Criar publicação</Text>
         <View style={styles.createComposerBox}>
-          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor="#8A94A5"/>
+          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor=COLORS.primary/>
           {pickedMedia ? <View style={styles.createSelected}><Text style={styles.author}>{pickedMedia.kind === 'video' ? 'Vídeo selecionado' : 'Imagem selecionada'}</Text><Text style={styles.date} numberOfLines={1}>{pickedMedia.fileName || pickedMedia.uri}</Text><Pressable onPress={() => setPickedMedia(null)}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable></View> : null}
           {pickedMusicTrack ? <View style={styles.createSelected}><Text style={styles.author}>♫ {pickedMusicTrack.title}</Text><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
           <View style={styles.createChips}>
@@ -1525,7 +1595,7 @@ export default function App() {
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
       </ScrollView>}
       {tab === 'Processando' && <View style={styles.processingPage}>
-        <View style={styles.processingCircle}><ActivityIndicator size="large" color="#2196F3"/><Text style={styles.processingPercent}>{uploadProgress>0?uploadProgress+'%':'…'}</Text></View>
+        <View style={styles.processingCircle}><ActivityIndicator size="large" color=COLORS.primary/><Text style={styles.processingPercent}>{uploadProgress>0?uploadProgress+'%':'…'}</Text></View>
         <Text style={styles.processingTitle}>A processar...</Text>
         <Text style={styles.processingCopy}>A preparar e enviar a tua publicação para a comunidade.</Text>
         <View style={styles.processingNotice}><Text style={styles.processingShield}>⬡</Text><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
@@ -1544,7 +1614,7 @@ export default function App() {
       </View>}
       {tab === 'Mensagens' && <View style={styles.page}>
         {activeConversation ? <>
-          <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:12,borderBottomWidth:1,borderBottomColor:'#EEF0F4'}}>
+          <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}}>
             <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><Text style={styles.chatHeaderGlyph}>‹</Text></Pressable>
             <View style={styles.chatAvatar}>{activeConversation.person?.avatar_url ? <Image source={{uri:activeConversation.person.avatar_url}} style={styles.chatAvatarImage}/> : <Text style={styles.chatAvatarInitial}>{(activeConversation.person?.display_name || activeConversation.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
             <View style={{flex:1}}><Text style={styles.chatName}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Membro KONECTA'}</Text><Text style={styles.chatHandle}>@{activeConversation.person?.username || 'konecta'}</Text></View>
@@ -1555,15 +1625,15 @@ export default function App() {
           {conversationMenuOpen ? <View style={styles.chatMenu}>
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Text style={styles.chatMenuText}>◷  Histórico de chamadas</Text></Pressable>
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Perfil', 'Abre o perfil deste membro através da secção Explorar.'); }}><Text style={styles.chatMenuText}>♙  Ver perfil</Text></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><Text style={[styles.chatMenuText,{color:'#D94343'}]}>⌫  Limpar conversa</Text></Pressable>
+            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>⌫  Limpar conversa</Text></Pressable>
           </View> : null}
           <View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>
-          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:'#fff'}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>{item.attachment_url && item.message_type === 'image' ? <Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/> : null}{item.attachment_url && item.message_type === 'video' ? <Pressable onPress={() => Linking.openURL(item.attachment_url).catch(() => Alert.alert('Anexo','Não foi possível abrir o vídeo.'))}><Text style={styles.refresh}>▶ Abrir vídeo</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:'#D8E1F0'}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
+          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>{item.attachment_url && item.message_type === 'image' ? <Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/> : null}{item.attachment_url && item.message_type === 'video' ? <Pressable onPress={() => Linking.openURL(item.attachment_url).catch(() => Alert.alert('Anexo','Não foi possível abrir o vídeo.'))}><Text style={styles.refresh}>▶ Abrir vídeo</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
           <View style={styles.chatComposer}>
             {messageMedia ? <Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Anexo seleccionado · Remover ×</Text></Pressable> : null}
             <View style={styles.chatInputBox}>
               <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>▧</Text></Pressable>
-              <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor="#888888"/>
+              <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor=COLORS.muted/>
               <Pressable onPress={() => Alert.alert('Áudio', 'A gravação de áudio ainda não está ligada nesta versão.')} style={styles.chatTool}><Text style={styles.chatToolGlyph}>♩</Text></Pressable>
             </View>
             <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending} onPress={sendNativeMessage}><Text style={styles.chatSendGlyph}>➤</Text></Pressable>
@@ -1574,22 +1644,22 @@ export default function App() {
             <Pressable style={styles.chatCircle} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Text style={styles.chatHeaderGlyph}>▷</Text></Pressable>
             <Pressable style={styles.chatCircle} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={styles.chatHeaderGlyph}>♧</Text></Pressable>
             <Pressable style={styles.chatCircle} onPress={() => { setActiveConversation(null); loadConversations(); }} accessibilityLabel="Mensagens"><Text style={styles.chatHeaderGlyph}>☷</Text></Pressable>
-            <Pressable style={[styles.chatCircle,{marginLeft:'auto',backgroundColor:'#FFF0B8'}]} onPress={() => setTab('KONECTA AI')} accessibilityLabel="KONECTA AI"><Text style={[styles.chatHeaderGlyph,{color:'#E8A317'}]}>★</Text></Pressable>
+            <Pressable style={[styles.chatCircle,{marginLeft:'auto',backgroundColor:COLORS.warningSoft}]} onPress={() => setTab('KONECTA AI')} accessibilityLabel="KONECTA AI"><Text style={[styles.chatHeaderGlyph,{color:COLORS.warning}]}>★</Text></Pressable>
           </View>
           <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Mensagens</Text><Pressable onPress={loadConversations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-          <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:'#F2F2F2',borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:'#17243B'}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor="#888888"/>
-          <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#F0F0F0'}}>
-            <View style={{width:52,height:52,borderRadius:26,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:'#FFFFFF'}}>K</Text><Text style={{fontSize:11,color:'#FFD54F',marginTop:-5}}>★</Text></View>
-            <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:'#17243B'}}>KONECTA AI <Text style={{fontSize:11,color:'#2196F3'}}>AI</Text></Text><Text style={{fontSize:13,color:'#777777',marginTop:3}}>Pergunta-me qualquer coisa</Text></View><Text style={{fontSize:12,color:'#888888'}}>Abrir</Text>
+          <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:COLORS.surfaceSoft,borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:COLORS.navy}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor=COLORS.muted/>
+          <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}}>
+            <View style={{width:52,height:52,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:11,color:COLORS.warning,marginTop:-5}}>★</Text></View>
+            <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:COLORS.navy}}>KONECTA AI <Text style={{fontSize:11,color:COLORS.primary}}>AI</Text></Text><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}}>Pergunta-me qualquer coisa</Text></View><Text style={{fontSize:12,color:COLORS.muted}}>Abrir</Text>
           </Pressable>
-          <FlatList data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={[styles.personRow,{paddingVertical:15,borderBottomWidth:1,borderBottomColor:'#F0F0F0'}]}><View style={{width:54,height:54,borderRadius:27,backgroundColor:'#E7F0FF',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:54,height:54,borderRadius:27}}/> : <Text style={{fontSize:20,fontWeight:'800',color:'#2196F3'}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'700',color:'#17243B'}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text><Text style={{fontSize:13,color:'#777777',marginTop:3}} numberOfLines={1}>{item.lastText}</Text></View><Text style={{fontSize:11,color:'#888888'}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
+          <FlatList data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={[styles.personRow,{paddingVertical:15,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}]}><View style={{width:54,height:54,borderRadius:27,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:54,height:54,borderRadius:27}}/> : <Text style={{fontSize:20,fontWeight:'800',color:COLORS.primary}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'700',color:COLORS.navy}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}} numberOfLines={1}>{item.lastText}</Text></View><Text style={{fontSize:11,color:COLORS.muted}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
         </>}
       </View>}
       {tab === 'Histórico de chamadas' && <View style={styles.page}>
         <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}}><Text style={styles.refresh}>‹ Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><Text style={styles.refresh}>↻</Text></Pressable></View>
-        <TextInput style={{backgroundColor:'#F0F2F5',borderRadius:24,paddingHorizontal:17,paddingVertical:12,color:'#17243B',marginBottom:14}} placeholder="Pesquisar chamada" placeholderTextColor="#888" onChangeText={setConversationSearch} value={conversationSearch}/>
+        <TextInput style={{backgroundColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:17,paddingVertical:12,color:COLORS.navy,marginBottom:14}} placeholder="Pesquisar chamada" placeholderTextColor=COLORS.muted onChangeText={setConversationSearch} value={conversationSearch}/>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:14}}>
-          {['Todas','Perdidas','Recebidas','Feitas'].map(filter => <Pressable key={filter} onPress={() => setCallHistoryFilter(filter)} style={[styles.chatFilter,callHistoryFilter===filter&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,callHistoryFilter===filter&&{color:'#FFFFFF'}]}>{filter}</Text></Pressable>)}
+          {['Todas','Perdidas','Recebidas','Feitas'].map(filter => <Pressable key={filter} onPress={() => setCallHistoryFilter(filter)} style={[styles.chatFilter,callHistoryFilter===filter&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,callHistoryFilter===filter&&{color:COLORS.white}]}>{filter}</Text></Pressable>)}
         </ScrollView>
         {callHistoryLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList data={callHistory.filter(call => {
           const missed = ['missed','rejected'].includes(call.status);
@@ -1606,7 +1676,7 @@ export default function App() {
           const when=item.created_at ? new Date(item.created_at).toLocaleString() : '';
           return <View style={styles.callHistoryRow}>
             <View style={styles.chatAvatar}>{peer.avatar_url?<Image source={{uri:peer.avatar_url}} style={styles.chatAvatarImage}/>:<Text style={styles.chatAvatarInitial}>{label.slice(0,1).toUpperCase()}</Text>}</View>
-            <View style={{flex:1}}><Text style={[styles.chatName,missed&&{color:'#E53935'}]}>{label}</Text><Text style={styles.chatHandle}>{type==='video'?'Videochamada':'Chamada de voz'} · {missed?'Perdida':incoming?'Recebida':'Feita'} · {when}</Text></View>
+            <View style={{flex:1}}><Text style={[styles.chatName,missed&&{color:COLORS.danger}]}>{label}</Text><Text style={styles.chatHandle}>{type==='video'?'Videochamada':'Chamada de voz'} · {missed?'Perdida':incoming?'Recebida':'Feita'} · {when}</Text></View>
             <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit(type==='video'?'konecta:start-video-call':'konecta:start-voice-call',{targetUserId:item.peerId,targetUser:peer})}><Text style={styles.chatHeaderGlyph}>{type==='video'?'▣':'☎'}</Text></Pressable>
           </View>;
         }}/>}
@@ -1616,7 +1686,7 @@ export default function App() {
         <Text style={styles.date}>Agenda da comunidade KONECTA</Text>
         <TextInput style={styles.input} value={eventSearch} onChangeText={setEventSearch} placeholder="Pesquisar título, local ou tema" placeholderTextColor={COLORS.muted}/>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
-          {['Todos','Futuros','Os meus'].map(scope => <Pressable key={scope} onPress={() => setEventScope(scope)} style={[styles.chatFilter,eventScope===scope&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,eventScope===scope&&{color:'#FFFFFF'}]}>{scope}</Text></Pressable>)}
+          {['Todos','Futuros','Os meus'].map(scope => <Pressable key={scope} onPress={() => setEventScope(scope)} style={[styles.chatFilter,eventScope===scope&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,eventScope===scope&&{color:COLORS.white}]}>{scope}</Text></Pressable>)}
         </ScrollView>
         <Text style={styles.commentsTitle}>Criar evento</Text>
         <TextInput style={styles.input} value={eventTitle} onChangeText={setEventTitle} placeholder="Título do evento" placeholderTextColor={COLORS.muted}/>
@@ -1625,7 +1695,7 @@ export default function App() {
         <TextInput style={styles.input} value={eventVenue} onChangeText={setEventVenue} placeholder="Local do evento" placeholderTextColor={COLORS.muted}/>
         <Action title={eventBusy ? 'A criar…' : '＋ Criar evento'} onPress={createEvent} disabled={eventBusy}/>
         {eventsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
-          {events.filter(event => { const q=eventSearch.trim().toLowerCase(); const matches=!q || [event.title,event.venue,event.description,event.category].some(v=>String(v||'').toLowerCase().includes(q)); const future=event.starts_at && new Date(event.starts_at).getTime()>=Date.now() && event.status!=='cancelled'; const mine=event.organizer_id===session?.user?.id; return matches && (eventScope==='Todos' || (eventScope==='Futuros' && future) || (eventScope==='Os meus' && mine)); }).map(event => <View key={event.id} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+          {events.filter(event => { const q=eventSearch.trim().toLowerCase(); const matches=!q || [event.title,event.venue,event.description,event.category].some(v=>String(v||'').toLowerCase().includes(q)); const future=event.starts_at && new Date(event.starts_at).getTime()>=Date.now() && event.status!=='cancelled'; const mine=event.organizer_id===session?.user?.id; return matches && (eventScope==='Todos' || (eventScope==='Futuros' && future) || (eventScope==='Os meus' && mine)); }).map(event => <View key={event.id} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{event.title}</Text>
             <Text style={styles.date}>{event.starts_at ? new Date(event.starts_at).toLocaleString() : 'Data por definir'} · {event.venue || 'Angola'}</Text>
             <Text style={styles.postBody}>{event.description || 'Evento da comunidade KONECTA.'}</Text>
@@ -1643,7 +1713,7 @@ export default function App() {
         <Action title={projectBusy ? 'A criar…' : '＋ Criar projeto'} onPress={createProject} disabled={projectBusy}/>
         <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
         {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
-          {projects.map(project => <Pressable key={project.id} onPress={() => { setSelectedEntity({kind:'project',id:project.id,returnTab:'Projetos'}); setTab('Detalhes'); }} style={{backgroundColor:'#fff',borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+          {projects.map(project => <Pressable key={project.id} onPress={() => { setSelectedEntity({kind:'project',id:project.id,returnTab:'Projetos'}); setTab('Detalhes'); }} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{project.title}</Text>
             <Text style={styles.date}>{project.category || 'Geral'} · {project.members_count || 0} membros · {project.tasks_count || 0} tarefas</Text>
             <Text style={styles.postBody}>{project.description || project.summary || 'Projeto da comunidade KONECTA.'}</Text>
@@ -1654,29 +1724,29 @@ export default function App() {
         </ScrollView>}
       </View>}
       {tab === 'Organizações' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28}}>
-        <Text style={{fontSize:11,fontWeight:'900',letterSpacing:1.2,color:'#2196F3'}}>ECOSSISTEMA INSTITUCIONAL</Text>
+        <Text style={{fontSize:11,fontWeight:'900',letterSpacing:1.2,color:COLORS.primary}}>ECOSSISTEMA INSTITUCIONAL</Text>
         <Text style={[styles.sectionTitle,{fontSize:25,marginTop:5,marginBottom:7}]}>Organizações & Autores</Text>
         <Text style={{fontSize:13,lineHeight:20,color:COLORS.muted,marginBottom:12}}>Igrejas, partidos, movimentos, escritores, associações, ONGs, escolas e universidades no KONECTA Angola.</Text>
         <Pressable onPress={()=>setTab('Biblioteca')} style={{flexDirection:'row',alignItems:'center',paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.line,marginBottom:12}}>
-          <Text style={{fontSize:23,color:'#2196F3',marginRight:12}}>▤</Text><View style={{flex:1}}><Text style={styles.author}>Biblioteca Digital & Autores</Text><Text style={styles.date}>Livros, escritores e poetas</Text></View><Text style={styles.refresh}>›</Text>
+          <Text style={{fontSize:23,color:COLORS.primary,marginRight:12}}>▤</Text><View style={{flex:1}}><Text style={styles.author}>Biblioteca Digital & Autores</Text><Text style={styles.date}>Livros, escritores e poetas</Text></View><Text style={styles.refresh}>›</Text>
         </Pressable>
         <Action title="＋ Criar Organização" onPress={()=>setTab('Criar Organização')}/>
         <View style={{flexDirection:'row',gap:8,marginTop:14,marginBottom:10}}>
-          <Pressable onPress={()=>setOrganizationMineOnly(false)} style={[styles.chatFilter,!organizationMineOnly&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,!organizationMineOnly&&{color:'#FFFFFF'}]}>Todas</Text></Pressable>
-          <Pressable onPress={()=>setOrganizationMineOnly(true)} style={[styles.chatFilter,organizationMineOnly&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationMineOnly&&{color:'#FFFFFF'}]}>Minhas Organizações</Text></Pressable>
+          <Pressable onPress={()=>setOrganizationMineOnly(false)} style={[styles.chatFilter,!organizationMineOnly&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,!organizationMineOnly&&{color:COLORS.white}]}>Todas</Text></Pressable>
+          <Pressable onPress={()=>setOrganizationMineOnly(true)} style={[styles.chatFilter,organizationMineOnly&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationMineOnly&&{color:COLORS.white}]}>Minhas Organizações</Text></Pressable>
         </View>
         <Pressable onPress={()=>setOrganizationVerifiedOnly(v=>!v)} style={{flexDirection:'row',alignItems:'center',paddingVertical:8}}>
-          <Text style={{fontSize:18,color:organizationVerifiedOnly?'#2196F3':'#98A2B3',marginRight:9}}>{organizationVerifiedOnly?'☑':'□'}</Text><Text style={{fontSize:13,color:COLORS.ink}}>Apenas verificadas</Text>
+          <Text style={{fontSize:18,color:organizationVerifiedOnly?COLORS.primary:COLORS.primary,marginRight:9}}>{organizationVerifiedOnly?'☑':'□'}</Text><Text style={{fontSize:13,color:COLORS.ink}}>Apenas verificadas</Text>
         </Pressable>
         <Text style={styles.fieldLabel}>Província</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:7,paddingBottom:12}}>
-          {['Todas as Províncias','Luanda','Bengo','Benguela','Bié','Cabinda','Cuando','Cubango','Cuanza Norte','Cuanza Sul','Cunene','Huambo','Huíla','Icolo e Bengo','Lunda Norte','Lunda Sul','Malanje','Moxico','Moxico Leste','Namibe','Uíge','Zaire'].map(p=><Pressable key={p} onPress={()=>setOrganizationProvinceFilter(p)} style={[styles.chatFilter,organizationProvinceFilter===p&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationProvinceFilter===p&&{color:'#FFFFFF'}]}>{p}</Text></Pressable>)}
+          {['Todas as Províncias','Luanda','Bengo','Benguela','Bié','Cabinda','Cuando','Cubango','Cuanza Norte','Cuanza Sul','Cunene','Huambo','Huíla','Icolo e Bengo','Lunda Norte','Lunda Sul','Malanje','Moxico','Moxico Leste','Namibe','Uíge','Zaire'].map(p=><Pressable key={p} onPress={()=>setOrganizationProvinceFilter(p)} style={[styles.chatFilter,organizationProvinceFilter===p&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationProvinceFilter===p&&{color:COLORS.white}]}>{p}</Text></Pressable>)}
         </ScrollView>
         <Text style={styles.fieldLabel}>Categorias</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
           {[
             ['Todas','Todas'],['Igrejas','church'],['Partidos Políticos','political_party'],['Movimentos Cívicos','civic_movement'],['Escritores e Poetas','author'],['Associações','association'],['ONGs','ngo'],['Escolas e Universidades','school'],['Outras Instituições','other']
-          ].map(([label,value])=><Pressable key={value} onPress={()=>setOrganizationCategoryFilter(label)} style={[styles.chatFilter,organizationCategoryFilter===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationCategoryFilter===label&&{color:'#FFFFFF'}]}>{label}</Text></Pressable>)}
+          ].map(([label,value])=><Pressable key={value} onPress={()=>setOrganizationCategoryFilter(label)} style={[styles.chatFilter,organizationCategoryFilter===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationCategoryFilter===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
         </View>
         <TextInput style={styles.input} value={organizationSearch} onChangeText={setOrganizationSearch} placeholder="Pesquisar igrejas, partidos, escritores, ONGs…" placeholderTextColor={COLORS.muted}/>
         {organizationsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:22}}/> : (() => {
@@ -1692,14 +1762,14 @@ export default function App() {
           });
           return filteredOrganizations.length ? filteredOrganizations.map(org=><View key={org.id} style={{paddingVertical:15,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
             <Pressable onPress={()=>{setSelectedEntity({kind:'organization',id:org.id,returnTab:'Organizações'});setTab('Detalhes');}} style={{flexDirection:'row',alignItems:'center',gap:12}}>
-              {org.logo_url?<Image source={{uri:org.logo_url}} style={{width:58,height:58,borderRadius:12,backgroundColor:'#EAF2FF'}}/>:<View style={{width:58,height:58,borderRadius:12,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,fontWeight:'900',color:'#2196F3'}}>{(org.name||'K').slice(0,1).toUpperCase()}</Text></View>}
-              <View style={{flex:1}}><Text style={styles.author}>{org.name}</Text><Text style={styles.date}>{org.category||'Organização'} · {org.followers_count||0} seguidores · {org.province||'Angola'}</Text>{org.verification_status==='verified'?<Text style={{fontSize:11,color:'#2196F3',fontWeight:'800',marginTop:4}}>✓ Verificada</Text>:null}</View>
+              {org.logo_url?<Image source={{uri:org.logo_url}} style={{width:58,height:58,borderRadius:12,backgroundColor:COLORS.primarySoft}}/>:<View style={{width:58,height:58,borderRadius:12,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,fontWeight:'900',color:COLORS.primary}}>{(org.name||'K').slice(0,1).toUpperCase()}</Text></View>}
+              <View style={{flex:1}}><Text style={styles.author}>{org.name}</Text><Text style={styles.date}>{org.category||'Organização'} · {org.followers_count||0} seguidores · {org.province||'Angola'}</Text>{org.verification_status==='verified'?<Text style={{fontSize:11,color:COLORS.primary,fontWeight:'800',marginTop:4}}>✓ Verificada</Text>:null}</View>
               <Text style={styles.refresh}>›</Text>
             </Pressable>
             {org.description?<Text style={[styles.postBody,{marginTop:9}]} numberOfLines={3}>{org.description}</Text>:null}
             <View style={{flexDirection:'row',gap:10,marginTop:10}}>
-              <Pressable onPress={()=>toggleOrganizationFollow(org)} style={{paddingVertical:7,paddingHorizontal:13,borderRadius:20,backgroundColor:org.followed?'#EAF2FF':'#2196F3'}}><Text style={{fontSize:12,fontWeight:'800',color:org.followed?'#2196F3':'#FFFFFF'}}>{org.followed?'A seguir ✓':'Seguir'}</Text></Pressable>
-              <Pressable onPress={()=>{setSelectedEntity({kind:'organization',id:org.id,returnTab:'Organizações'});setTab('Detalhes');}} style={{paddingVertical:7,paddingHorizontal:13}}><Text style={{fontSize:12,fontWeight:'800',color:'#2196F3'}}>Ver perfil</Text></Pressable>
+              <Pressable onPress={()=>toggleOrganizationFollow(org)} style={{paddingVertical:7,paddingHorizontal:13,borderRadius:20,backgroundColor:org.followed?COLORS.primarySoft:COLORS.primary}}><Text style={{fontSize:12,fontWeight:'800',color:org.followed?COLORS.primary:COLORS.white}}>{org.followed?'A seguir ✓':'Seguir'}</Text></Pressable>
+              <Pressable onPress={()=>{setSelectedEntity({kind:'organization',id:org.id,returnTab:'Organizações'});setTab('Detalhes');}} style={{paddingVertical:7,paddingHorizontal:13}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.primary}}>Ver perfil</Text></Pressable>
             </View>
           </View>) : <Text style={styles.empty}>Nenhuma organização encontrada com estes filtros.</Text>;
         })()}
@@ -1714,11 +1784,11 @@ export default function App() {
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
           {[
             ['Igrejas','church'],['Partidos Políticos','political_party'],['Movimentos Cívicos','civic_movement'],['Escritores e Poetas','author'],['Associações','association'],['ONGs','ngo'],['Escolas e Universidades','school'],['Outras Instituições','other']
-          ].map(([label,value])=><Pressable key={value} onPress={()=>setOrganizationCategory(value)} style={[styles.chatFilter,organizationCategory===value&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationCategory===value&&{color:'#FFFFFF'}]}>{label}</Text></Pressable>)}
+          ].map(([label,value])=><Pressable key={value} onPress={()=>setOrganizationCategory(value)} style={[styles.chatFilter,organizationCategory===value&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationCategory===value&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
         </View>
         <Text style={styles.fieldLabel}>Província</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
-          {['Luanda','Bengo','Benguela','Bié','Cabinda','Cuando','Cubango','Cuanza Norte','Cuanza Sul','Cunene','Huambo','Huíla','Icolo e Bengo','Lunda Norte','Lunda Sul','Malanje','Moxico','Moxico Leste','Namibe','Uíge','Zaire'].map(p=><Pressable key={p} onPress={()=>setOrganizationProvince(p)} style={[styles.chatFilter,organizationProvince===p&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationProvince===p&&{color:'#FFFFFF'}]}>{p}</Text></Pressable>)}
+          {['Luanda','Bengo','Benguela','Bié','Cabinda','Cuando','Cubango','Cuanza Norte','Cuanza Sul','Cunene','Huambo','Huíla','Icolo e Bengo','Lunda Norte','Lunda Sul','Malanje','Moxico','Moxico Leste','Namibe','Uíge','Zaire'].map(p=><Pressable key={p} onPress={()=>setOrganizationProvince(p)} style={[styles.chatFilter,organizationProvince===p&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationProvince===p&&{color:COLORS.white}]}>{p}</Text></Pressable>)}
         </View>
         <Text style={styles.fieldLabel}>Descrição / Missão</Text>
         <TextInput style={[styles.input,{minHeight:110,textAlignVertical:'top'}]} value={organizationDescription} onChangeText={setOrganizationDescription} multiline placeholder="Apresenta a missão e os objetivos da organização…" placeholderTextColor={COLORS.muted}/>
@@ -1762,25 +1832,25 @@ export default function App() {
             <Text style={styles.aiLearnText}>Quero saber mais sobre a KONECTA</Text>
           </Pressable>
           {aiConversations.map(c => <Pressable key={c.id} style={styles.personRow} onPress={() => openAIConversation(c.id)}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.refresh}>Abrir ›</Text></Pressable>)}
-        </ScrollView> : <FlatList style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:10}} renderItem={({item}) => <View style={[styles.aiBubble,item.role === 'user' ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.role === 'user' && {color:'#fff'}]}>{item.content || (aiBusy ? 'A pensar…' : '')}</Text></View>}/>}
+        </ScrollView> : <FlatList style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:10}} renderItem={({item}) => <View style={[styles.aiBubble,item.role === 'user' ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.role === 'user' && {color:COLORS.white}]}>{item.content || (aiBusy ? 'A pensar…' : '')}</Text></View>}/>}
         {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
         <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Text style={styles.attachButtonText}>⌁</Text></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}><Text style={styles.sendButtonText}>{aiBusy ? '…' : '➤'}</Text></Pressable></View>
       </View>}
       {tab === 'Vídeos' && <View style={styles.videoPage}>
         <View style={styles.feedHeader}><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Vídeos da comunidade KONECTA</Text></View><Pressable onPress={loadVideos}><Text style={styles.refresh}>↻ Atualizar</Text></Pressable></View>
         {selectedVideo ? <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
-          <View style={{height:54,backgroundColor:'#000000',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16}}>
-            <Pressable onPress={() => setSelectedVideo(null)} style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={{fontSize:24,color:'#FFFFFF'}}>‹</Text><Text style={{fontSize:14,color:'#FFFFFF',fontWeight:'700'}}>Voltar</Text></Pressable>
-            <Text style={{fontSize:17,color:'#FFFFFF',fontWeight:'800'}}>Vídeos</Text><Text style={{fontSize:20,color:'#FFFFFF'}}>⋮</Text>
+          <View style={{height:54,backgroundColor:COLORS.black,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16}}>
+            <Pressable onPress={() => setSelectedVideo(null)} style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={{fontSize:24,color:COLORS.white}}>‹</Text><Text style={{fontSize:14,color:COLORS.white,fontWeight:'700'}}>Voltar</Text></Pressable>
+            <Text style={{fontSize:17,color:COLORS.white,fontWeight:'800'}}>Vídeos</Text><Text style={{fontSize:20,color:COLORS.white}}>⋮</Text>
           </View>
           <NativeVideoDetailPlayer uri={selectedVideo.video_url}/>
           <View style={{padding:16}}>
-            <Text style={{fontSize:19,fontWeight:'800',color:'#17243B'}}>{selectedVideo.caption || 'Vídeo KONECTA'}</Text>
-            <Text style={{fontSize:12,color:'#777777',marginTop:6}}>{selectedVideo.created_at ? new Date(selectedVideo.created_at).toLocaleString() : 'Vídeo publicado na KONECTA'}</Text>
+            <Text style={{fontSize:19,fontWeight:'800',color:COLORS.navy}}>{selectedVideo.caption || 'Vídeo KONECTA'}</Text>
+            <Text style={{fontSize:12,color:COLORS.muted,marginTop:6}}>{selectedVideo.created_at ? new Date(selectedVideo.created_at).toLocaleString() : 'Vídeo publicado na KONECTA'}</Text>
             <View style={styles.videoDetailAuthor}>
               {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={{flex:1}}><Text style={styles.author}>{selectedVideo.author?.display_name || selectedVideo.author?.username || 'Membro KONECTA'}</Text><Text style={styles.date}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
-              {selectedVideo.author_id !== session?.user?.id ? <Pressable onPress={() => toggleFollow(selectedVideo.author_id)} style={{backgroundColor:'#2196F3',paddingHorizontal:18,paddingVertical:9,borderRadius:20}}><Text style={{color:'#FFFFFF',fontWeight:'700'}}>{followingIds.includes(selectedVideo.author_id) ? 'A seguir' : 'Seguir'}</Text></Pressable> : null}
+              {selectedVideo.author_id !== session?.user?.id ? <Pressable onPress={() => toggleFollow(selectedVideo.author_id)} style={{backgroundColor:COLORS.primary,paddingHorizontal:18,paddingVertical:9,borderRadius:20}}><Text style={{color:COLORS.white,fontWeight:'700'}}>{followingIds.includes(selectedVideo.author_id) ? 'A seguir' : 'Seguir'}</Text></Pressable> : null}
             </View>
             <View style={styles.videoActions}>
               <Pressable onPress={()=>selectedVideo.post_id&&togglePostLike(selectedVideo.post_id)} style={styles.videoAction}><Text style={[styles.videoActionIcon,videoMetrics[selectedVideo.post_id]?.liked&&styles.videoLiked]}>{videoMetrics[selectedVideo.post_id]?.liked?'♥':'♡'}</Text><Text style={styles.videoActionText}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
@@ -1799,7 +1869,7 @@ export default function App() {
               else if(label==='Seguindo') { setVideoFilter('Seguindo'); loadPeople(''); }
             }} style={[styles.videoFilter,videoFilter===label&&styles.videoFilterActive]}><Text style={[styles.videoFilterText,videoFilter===label&&styles.videoFilterTextActive]}>{label}</Text></Pressable>)}
           </ScrollView>
-          {videosLoading ? <ActivityIndicator color="#2196F3" style={{marginTop:24}}/> : <FlatList
+          {videosLoading ? <ActivityIndicator color=COLORS.primary style={{marginTop:24}}/> : <FlatList
             data={videos.filter(v => videoFilter!=='Seguindo' || followingIds.includes(v.author_id))}
             keyExtractor={v=>v.id}
             contentContainerStyle={{paddingBottom:28}}
@@ -1826,12 +1896,12 @@ export default function App() {
       </View>}
       {tab === 'Música' && <View style={styles.musicPage}>
         <View style={styles.musicHeader}><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor="#8994A5"/>
+        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor=COLORS.primary/>
         <View style={styles.musicTabs}>{['Para ti','Tendências','Favoritos'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:42,marginBottom:8}}><Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip,selectedMusicCategory==='all'&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory==='all'&&styles.categoryChipTextActive]}>Todas</Text></Pressable>{musicCategories.map(category=><Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip,selectedMusicCategory===category.id&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory===category.id&&styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}</ScrollView>
         {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><Text style={styles.musicPlayText}>{musicStatus.playing?'Ⅱ Pausar':'▶ Ouvir'}</Text></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
-        {musicLoading ? <ActivityIndicator color="#2196F3" style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory)&&(musicLibraryTab!=='Favoritos'||musicFavorites.includes(track.id));}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
-          {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Text style={{fontSize:23,color:'#2196F3'}}>♫</Text></View>}
+        {musicLoading ? <ActivityIndicator color=COLORS.primary style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory)&&(musicLibraryTab!=='Favoritos'||musicFavorites.includes(track.id));}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
+          {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Text style={{fontSize:23,color:COLORS.primary}}>♫</Text></View>}
           <View style={{flex:1,minWidth:0}}><Text style={styles.author} numberOfLines={1}>{item.title}</Text><Text style={styles.date} numberOfLines={1}>{item.artist||'Artista KONECTA'} · {_formatMusicTime(item.duration_ms || (item.duration||0)*1000)}</Text></View>
           <Pressable onPress={() => toggleMusicFavorite(item.id)} style={styles.musicFavoriteButton}><Text style={styles.musicFavoriteText}>{musicFavorites.includes(item.id)?'♥':'♡'}</Text></Pressable>
           <Pressable onPress={() => openMusicTrack(item)} style={styles.musicSmallButton}><Text style={styles.musicSmallButtonText}>▶</Text></Pressable>
@@ -1874,7 +1944,7 @@ export default function App() {
             <View style={styles.profileAvatarEdit}><Text style={styles.profileAvatarEditText}>＋</Text></View>
           </Pressable>
           <View style={styles.profileIdentityText}>
-            <Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'} <Text style={{color:'#2196F3'}}>✓</Text></Text>
+            <Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'} <Text style={{color:COLORS.primary}}>✓</Text></Text>
             <Text style={styles.profileUsername}>{myProfile?.username ? '@'+myProfile.username : session.user.email}</Text>
             <Text style={styles.profileBio}>A tua presença na comunidade KONECTA.</Text>
             {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
@@ -1895,7 +1965,7 @@ export default function App() {
           <TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/>
           <Action title={profileSaving?'A guardar…':'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/>
           <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable>
-          <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:'#B42318',fontWeight:'700'}}>Terminar sessão</Text></Pressable>
+          <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
         </View> : <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profileTabs}>
             {['Posts','Videos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
@@ -1919,578 +1989,582 @@ export default function App() {
       {tab === 'Verificação' && <NativeVerificationScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Destaques' && <NativeHighlightsScreen supabase={supabase} onBack={() => setTab('Mais')} />}
       {tab === 'Ajuda e suporte' && <NativeSupportScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
-      {tab === 'Mais' && <ScrollView style={styles.page} contentContainerStyle={styles.morePage}>
-        <Text style={styles.sectionTitle}>Explora a KONECTA</Text>
-        <Text style={styles.moreIntro}>Todas as ferramentas e espaços da comunidade num só lugar.</Text>
-        {[
-          {title:'Comunidade',items:[['▣','Eventos','Eventos'],['◇','Projetos','Projetos'],['▤','Organizações','Organizações'],['◎','Comunidades','Comunidades']]},
-          {title:'Conteúdos',items:[['▶','Vídeos','Vídeos'],['♫','Música','Música'],['▤','Biblioteca de livros','Biblioteca'],['◉','Stories','Histórias']]},
-          {title:'Comunicação e conta',items:[['✦','KONECTA AI','KONECTA AI'],['♧','Notificações','Notificações'],['◉','O meu perfil','Perfil'],['✧','Destaques','Destaques'],['◇','Desafios','Desafios'],['✓','Verificação','Verificação'],['⚙','Definições','Definições'],['?','Ajuda e suporte','Ajuda e suporte'],['§','Centro de políticas','Centro de políticas'],...(isAdmin ? [['⚙','Painel de administração','Admin']] : [])]}
-        ].map(group => <View key={group.title} style={styles.moreGroup}>
-          <Text style={styles.moreGroupTitle}>{group.title}</Text>
-          {group.items.map(([icon,label,target]) => <Pressable key={target} style={styles.moreRow} onPress={() => setTab(target)}>
-            <View style={styles.moreIcon}><Text style={styles.moreIconText}>{icon}</Text></View>
-            <Text style={styles.moreLabel}>{label}</Text><Text style={styles.moreArrow}>›</Text>
-          </Pressable>)}
-        </View>)}
-        <Pressable style={styles.moreSignOut} onPress={() => supabase.auth.signOut()}><Text style={styles.moreSignOutText}>Terminar sessão</Text></Pressable>
-      </ScrollView>}
+      {tab === 'Mais' && (
+        <NativeMenuScreen
+          user={session?.user}
+          isAdmin={isAdmin}
+          onBack={() => setTab('Início')}
+          onOpenAuth={() => Alert.alert('Sessão necessária', 'Inicia sessão para continuares.')}
+          onNavigate={(target) => {
+            setTab(target);
+            if (target === 'Mensagens') {
+              setActiveConversation(null);
+              setConversationMenuOpen(false);
+            }
+          }}
+          onSignOut={() => supabase.auth.signOut()}
+        />
+      )}
       <Modal visible={!!selectedPostImage} transparent animationType="fade" onRequestClose={() => setSelectedPostImage(null)}>
-        <Pressable style={{flex:1,backgroundColor:'#000000',justifyContent:'center',alignItems:'center'}} onPress={() => setSelectedPostImage(null)}>
+        <Pressable style={{flex:1,backgroundColor:COLORS.black,justifyContent:'center',alignItems:'center'}} onPress={() => setSelectedPostImage(null)}>
           <Pressable onPress={() => {}} style={{width:'100%',height:'82%',justifyContent:'center'}}>
             {selectedPostImage ? <Image source={{uri:selectedPostImage}} resizeMode="contain" style={{width:'100%',height:'100%'}} /> : null}
           </Pressable>
-          <Pressable onPress={() => setSelectedPostImage(null)} style={{position:'absolute',top:48,right:20,width:42,height:42,borderRadius:21,backgroundColor:'#333333',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:25}}>×</Text></Pressable>
-          <Text style={{position:'absolute',bottom:30,color:'#FFFFFF',fontSize:12}}>Toca fora da imagem para fechar</Text>
+          <Pressable onPress={() => setSelectedPostImage(null)} style={{position:'absolute',top:48,right:20,width:42,height:42,borderRadius:21,backgroundColor:COLORS.text,alignItems:'center',justifyContent:'center'}}><Text style={{color:COLORS.white,fontSize:25}}>×</Text></Pressable>
+          <Text style={{position:'absolute',bottom:30,color:COLORS.white,fontSize:12}}>Toca fora da imagem para fechar</Text>
         </Pressable>
       </Modal>
       <NativeCallManager userId={session?.user?.id} />
-      <View style={styles.bottom}>
-        {[
-          ['home-outline','Início','Início'],['chat-outline','Mensagens','Mensagens'],['newspaper-outline','Feed','Feed'],['layers-outline','Vídeos','Vídeos'],['add','Criar','Criar'],['compass-outline','Explorar','Explorar'],['person-outline','Perfil','Perfil']
-        ].map(([icon,label,target]) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => { setTab(target); if (target === 'Mensagens') { setActiveConversation(null); setConversationMenuOpen(false); } }} style={styles.navItem}>
-          <Text style={[styles.navIconGlyph,tab===target&&styles.navIconGlyphActive]}>{icon==='home-outline'?'⌂':icon==='chat-outline'?'✉':icon==='newspaper-outline'?'▤':icon==='layers-outline'?'▱':icon==='add'?'＋':icon==='compass-outline'?'◎':'♙'}</Text>
-          {icon==='add' ? <View style={styles.navCreateCircle}><Text style={styles.navCreatePlus}>＋</Text></View> : null}
-          {!['Criar','Processando'].includes(tab) ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.navLabel,tab===target&&styles.navActive]}>{label}</Text> : null}
-        </Pressable>)}
-      </View>
+      {!(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation)) && (
+        <NativeBottomNav
+          current={tab === 'Início' ? 'home' : tab === 'Feed' ? 'community' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
+          user={session?.user}
+          unread={notifications.filter(item => !item.read_at).length}
+          onSelect={(id) => {
+            const target = { home: 'Início', community: 'Feed', explore: 'Explorar', profile: 'Perfil' }[id];
+            if (target) setTab(target);
+          }}
+          onOpenAuth={() => Alert.alert('Sessão necessária', 'Inicia sessão para acederes ao teu perfil.')}
+          onOpenCreateMenu={() => setTab('Criar')}
+        />
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:'#EEF4FD',alignItems:'center',justifyContent:'center'},
-  chatHeaderGlyph:{fontSize:21,color:'#555555',fontWeight:'700'},
-  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:'#E7F0FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  chatHeaderGlyph:{fontSize:21,color:COLORS.text,fontWeight:'700'},
+  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
   chatAvatarImage:{width:46,height:46,borderRadius:23},
-  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:'#2196F3'},
-  chatName:{fontSize:15,fontWeight:'800',color:'#17243B'},
-  chatHandle:{fontSize:12,color:'#777777',marginTop:3},
-  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E8E8E8',borderRadius:14,padding:7},
+  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:COLORS.primary},
+  chatName:{fontSize:15,fontWeight:'800',color:COLORS.navy},
+  chatHandle:{fontSize:12,color:COLORS.muted,marginTop:3},
+  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.surfaceSoft,borderRadius:14,padding:7},
   chatMenuItem:{paddingVertical:13,paddingHorizontal:12},
-  chatMenuText:{fontSize:13,fontWeight:'700',color:'#333333'},
-  chatToday:{alignSelf:'center',backgroundColor:'#EEF4FD',paddingHorizontal:14,paddingVertical:5,borderRadius:14,marginVertical:12},
-  chatTodayText:{color:'#666666',fontSize:12,fontWeight:'700'},
+  chatMenuText:{fontSize:13,fontWeight:'700',color:COLORS.text},
+  chatToday:{alignSelf:'center',backgroundColor:COLORS.primarySoft,paddingHorizontal:14,paddingVertical:5,borderRadius:14,marginVertical:12},
+  chatTodayText:{color:COLORS.text,fontSize:12,fontWeight:'700'},
   chatComposer:{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:10},
-  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#E5E7EB',borderRadius:28,paddingHorizontal:9,paddingVertical:4,backgroundColor:'#FFFFFF'},
+  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:28,paddingHorizontal:9,paddingVertical:4,backgroundColor:COLORS.white},
   chatTool:{width:32,height:38,alignItems:'center',justifyContent:'center'},
-  chatToolGlyph:{fontSize:22,color:'#666666'},
-  chatTextInput:{flex:1,fontSize:15,paddingVertical:9,color:'#17243B'},
-  chatSendButton:{width:46,height:46,borderRadius:23,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
-  chatSendGlyph:{fontSize:20,color:'#FFFFFF',fontWeight:'900'},
-  chatFilter:{backgroundColor:'#EDEDED',paddingHorizontal:15,paddingVertical:9,borderRadius:20},
-  chatFilterActive:{backgroundColor:'#2196F3'},
-  chatFilterText:{fontSize:12,fontWeight:'700',color:'#333333'},
-  callHistoryRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:14,borderBottomWidth:1,borderBottomColor:'#EEF0F4'},
-  safe:{flex:1,backgroundColor:COLORS.bg}, aiAttachmentBar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,paddingVertical:7,backgroundColor:'#F0F4FC',borderRadius:8,marginBottom:8},attachButton:{width:42,height:42,borderRadius:21,backgroundColor:'#E9EEF7',alignItems:'center',justifyContent:'center'},attachButtonText:{fontSize:26,fontWeight:'700',color:COLORS.navy}, musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line},musicCover:{width:54,height:54,borderRadius:8,backgroundColor:'#E9EEF7'},musicCoverPlaceholder:{width:54,height:54,borderRadius:8,backgroundColor:'#E9EEF7',alignItems:'center',justifyContent:'center'},musicDuration:{fontSize:11,color:COLORS.muted,marginTop:3},categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:'#F0F3F8',marginRight:8},categoryChipActive:{backgroundColor:'#2196F3'},categoryChipText:{fontSize:12,fontWeight:'700',color:COLORS.muted},categoryChipTextActive:{color:'#FFFFFF'}, callHeaderActions:{flexDirection:'row',alignItems:'center',gap:12},callHeaderIcon:{fontSize:20,color:COLORS.navy,fontWeight:'900'}, center:{flex:1,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:COLORS.bg}, muted:{color:COLORS.muted,marginTop:8},
-  authScreen:{flex:1,backgroundColor:'#FFFFFF'},authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:'#EEF0F4',gap:12},authBrandMark:{width:43,height:43,borderRadius:22,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},authBrandMarkText:{fontSize:27,fontWeight:'900',color:'#FFFFFF'},authBrandTitle:{fontSize:22,fontWeight:'900',color:'#2196F3',letterSpacing:-.5},authBrandSub:{fontSize:11,color:'#737D8C',marginTop:2},backButton:{padding:9},backButtonText:{fontSize:13,color:'#7A8493',fontWeight:'600'},authContent:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:500,alignSelf:'center',paddingHorizontal:24,paddingVertical:34},authIntro:{marginBottom:26},authEyebrow:{fontSize:13,fontWeight:'700',color:'#2196F3',marginBottom:8},authTitle:{fontSize:30,fontWeight:'800',color:'#17243B',letterSpacing:-.5},authDescription:{fontSize:15,color:'#737D8C',lineHeight:22,marginTop:8},authForm:{backgroundColor:'#FFFFFF'},fieldLabel:{fontSize:13,fontWeight:'700',color:'#17243B',marginBottom:7,marginTop:8},authInput:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDE2EA',borderRadius:10,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:'#17243B',marginBottom:12},sectionTitle:{fontSize:19,fontWeight:'900',color:'#17243B',marginBottom:13,letterSpacing:-.35},input:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DCE4EF',borderRadius:11,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:'#17243B',marginBottom:12},action:{backgroundColor:'#2196F3',padding:16,borderRadius:10,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:'#E9EEF7'},actionText:{color:'#fff',fontWeight:'800',fontSize:15},actionTextSecondary:{color:'#2196F3'},switchText:{textAlign:'center',color:'#2196F3',fontWeight:'700',marginTop:22},footer:{textAlign:'center',color:'#8793A6',marginTop:'auto',marginBottom:18,fontSize:12},
-  topbar:{height:58,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:10,borderBottomWidth:1,borderBottomColor:'#E8EDF5'},topLogo:{fontSize:22,fontWeight:'900',color:'#2196F3',letterSpacing:-.6},topTag:{fontSize:9,color:'#8491A5',letterSpacing:2,flex:1,fontWeight:'800'},logout:{color:'#2196F3',fontWeight:'800',fontSize:12,paddingHorizontal:9,paddingVertical:8},
-  page:{flex:1,paddingHorizontal:16,paddingTop:12,backgroundColor:'#F4F7FB'},homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:'#FFFFFF',paddingVertical:13,paddingHorizontal:7,borderRadius:15,marginBottom:14,borderWidth:1,borderColor:'#E9EEF5'},homeShortcut:{alignItems:'center',justifyContent:'center',flex:1,gap:4},homeShortcutIcon:{width:43,height:43,borderRadius:22,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},homeShortcutGlyph:{fontSize:22,color:'#1265D8',fontWeight:'900'},homeShortcutLabel:{fontSize:10,color:'#566171',fontWeight:'600'},composerAvatar:{width:34,height:34,borderRadius:18,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center',marginRight:9},composerAvatarText:{fontSize:20,color:'#fff',fontWeight:'900'},createQuickActions:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:-8,marginBottom:16,paddingHorizontal:3},quickAction:{alignItems:'center',gap:3},quickActionIcon:{fontSize:23,color:'#2196F3'},quickActionLabel:{fontSize:10,color:'#667085'},quickPublish:{backgroundColor:'#2196F3',borderRadius:9,paddingHorizontal:15,paddingVertical:9},quickPublishText:{color:'#fff',fontWeight:'800',fontSize:12},storyStripHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9},homePageContent:{paddingBottom:34},homeStories:{gap:14,paddingBottom:14},homeStoryCompact:{width:66,alignItems:'center',gap:6},homeStoryAvatarWrap:{width:58,height:58,borderRadius:30,padding:3,borderWidth:2,borderColor:'#2196F3',backgroundColor:'#FFFFFF'},homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:'#E8EEF8'},homeStoryAvatarCreate:{width:58,height:58,borderRadius:30,backgroundColor:'#EAF2FF',borderWidth:1,borderColor:'#BBD3F7',alignItems:'center',justifyContent:'center'},homeStoryPlus:{fontSize:30,color:'#2196F3',fontWeight:'400'},homeStoryCompactName:{fontSize:10,color:'#475467',fontWeight:'600',textAlign:'center'},homeFeedHeader:{marginTop:5,marginBottom:2},welcome:{marginBottom:16},welcomeTitle:{fontSize:23,fontWeight:'900',color:'#17243B',letterSpacing:-.5},welcomeSub:{color:'#738096',marginTop:5,fontSize:13},composer:{backgroundColor:'#F1F4F8',borderRadius:30,paddingHorizontal:13,paddingVertical:9,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E8EDF4',marginBottom:17,minHeight:58},composerText:{color:COLORS.muted,flex:1},plus:{fontSize:24,color:COLORS.navy,fontWeight:'700'},feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},refresh:{color:COLORS.navy,fontWeight:'700'},post:{backgroundColor:'transparent',paddingVertical:17,paddingHorizontal:0,marginBottom:4,borderBottomWidth:1,borderBottomColor:'#E5EAF2'},postHead:{flexDirection:'row',alignItems:'center',gap:11,marginBottom:11},avatar:{width:40,height:40,borderRadius:20,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},avatarText:{fontWeight:'900',color:COLORS.navy},author:{fontWeight:'800',color:COLORS.ink,fontSize:14},date:{fontSize:11,color:COLORS.muted,marginTop:3},postBody:{fontSize:15,lineHeight:23,color:'#263449',letterSpacing:.05},mediaNote:{color:COLORS.muted,fontSize:12,marginTop:10},empty:{color:COLORS.muted,textAlign:'center',lineHeight:22,marginTop:30,paddingHorizontal:18},draft:{minHeight:180,textAlignVertical:'top',paddingTop:14},bottom:{height:72,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E6ECF5',flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:3,elevation:14},navScroll:{alignItems:'center',paddingHorizontal:4,gap:2},navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},navIcon:{fontSize:20,color:'#66758B'},navLabel:{fontSize:9,color:'#66758B',fontWeight:'700',letterSpacing:-0.2},pushPanel:{backgroundColor:'#fff',borderRadius:12,padding:12,marginBottom:12,borderWidth:1,borderColor:COLORS.line},notification:{backgroundColor:'#FFFFFF',borderRadius:12,padding:14,marginBottom:9,borderWidth:1,borderColor:'#E8EDF4',flexDirection:'row',alignItems:'flex-start',gap:10},notificationUnread:{borderColor:'#D9B85B',backgroundColor:'#FFFCF3'},notificationDot:{width:28,height:28,borderRadius:14,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center'},notificationDotText:{fontSize:18,color:COLORS.navy,fontWeight:'900'},notificationTitle:{fontSize:14,fontWeight:'800',color:COLORS.ink},notificationBody:{fontSize:13,color:COLORS.ink,marginTop:4,lineHeight:19},unreadLabel:{fontSize:9,color:'#9A7419',fontWeight:'900'},navActive:{color:'#1265D8',fontWeight:'900'},aiBubble:{maxWidth:'90%',padding:12,borderRadius:14,marginBottom:9},aiNotice:{backgroundColor:'#FFF6DB',color:'#785A12',padding:10,borderRadius:10,marginBottom:10},aiError:{color:'#B42318',fontSize:12,marginBottom:8},personActions:{alignItems:'flex-end',gap:8},feedImage:{width:'100%',aspectRatio:1.25,borderRadius:14,marginVertical:10,backgroundColor:'#EAF0F8'},inlineVideo:{height:130,backgroundColor:COLORS.navy,borderRadius:12,alignItems:'center',justifyContent:'center',marginVertical:9},inlineVideoText:{color:'#fff',fontWeight:'800',marginTop:5},videoCard:{backgroundColor:'transparent',borderRadius:0,padding:0,marginBottom:18,borderBottomWidth:1,borderBottomColor:'#E5EAF2',paddingBottom:16},messageImage:{width:190,height:150,borderRadius:10,marginTop:7},messageTools:{flexDirection:'row',gap:16,marginBottom:6},adminCard:{backgroundColor:'#fff',borderRadius:14,padding:14,marginBottom:12,borderWidth:1,borderColor:COLORS.line},storyViewer:{flex:1,backgroundColor:COLORS.navy,borderRadius:16,padding:12,alignItems:'center',justifyContent:'center'},storyClose:{alignSelf:'flex-start',padding:10},storyCloseText:{color:'#fff',fontWeight:'800'},storyImage:{width:'100%',height:420},storyCaption:{color:'#fff',fontSize:16,fontWeight:'700',marginTop:10,textAlign:'center'},storyPicker:{padding:12,backgroundColor:COLORS.bg,borderRadius:10,marginVertical:8,alignItems:'center'},storyRow:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:12,padding:10,marginBottom:9},storyThumb:{width:58,height:70,borderRadius:9,backgroundColor:COLORS.bg},communityCard:{backgroundColor:'#fff',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.line},createCommunityBox:{backgroundColor:'#fff',borderRadius:14,padding:14,marginVertical:12,borderWidth:1,borderColor:COLORS.line},communityDescription:{minHeight:70,textAlignVertical:'top'},pickedMedia:{backgroundColor:'#fff',borderRadius:12,padding:12,marginBottom:10,borderWidth:1,borderColor:COLORS.line},removeMedia:{color:'#B42318',fontWeight:'700',marginTop:8},mediaActions:{flexDirection:'row',gap:10,marginBottom:10},videoPreview:{height:170,backgroundColor:COLORS.navy,borderRadius:12,alignItems:'center',justifyContent:'center',marginBottom:12},videoPlay:{fontSize:38,color:COLORS.gold},videoPreviewLabel:{fontSize:10,fontWeight:'900',letterSpacing:2,color:'#fff',marginTop:5},videoOpen:{backgroundColor:COLORS.navy,borderRadius:10,padding:12,alignItems:'center',marginTop:10,marginBottom:7},chapterText:{fontSize:16,color:COLORS.ink,lineHeight:28,paddingBottom:30},bookCard:{backgroundColor:'#FFFFFF',borderRadius:13,padding:14,marginBottom:10,borderWidth:1,borderColor:'#E7ECF3'},bookTitle:{fontSize:16,fontWeight:'900',color:COLORS.ink},bookSubtitle:{fontSize:13,color:COLORS.muted,marginTop:4},bookSynopsis:{fontSize:13,color:COLORS.ink,lineHeight:20,marginVertical:9},postActions:{flexDirection:'row',gap:25,borderTopWidth:1,borderColor:'#E8EDF4',marginTop:13,paddingTop:12},postActionText:{fontSize:12,fontWeight:'700',color:'#748197'},likedText:{color:'#C43B55'},commentsBox:{marginTop:12,backgroundColor:'#F3F6FA',borderRadius:10,padding:11},commentsTitle:{fontSize:13,fontWeight:'900',color:COLORS.ink,marginBottom:8},commentItem:{paddingVertical:7,borderBottomWidth:1,borderColor:COLORS.line},commentText:{fontSize:13,color:COLORS.ink},commentComposer:{flexDirection:'row',gap:7,alignItems:'center',marginTop:10},commentInput:{flex:1,marginBottom:0,paddingVertical:10},bubble:{maxWidth:'82%',padding:12,borderRadius:15,marginBottom:9},myBubble:{alignSelf:'flex-end',backgroundColor:COLORS.navy,borderBottomRightRadius:4},theirBubble:{alignSelf:'flex-start',backgroundColor:'#fff',borderWidth:1,borderColor:COLORS.line,borderBottomLeftRadius:4},bubbleText:{fontSize:14,color:COLORS.ink,lineHeight:20},bubbleTime:{fontSize:9,color:COLORS.muted,marginTop:5,textAlign:'right'},messageComposer:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:9,paddingBottom:4},messageInput:{flex:1,marginBottom:0},sendButton:{backgroundColor:'#1265D8',paddingHorizontal:16,paddingVertical:13,borderRadius:11},sendButtonText:{color:'#fff',fontWeight:'800'},searchRow:{flexDirection:'row',gap:8,alignItems:'center'},searchInput:{flex:1,marginBottom:12},searchButton:{backgroundColor:COLORS.navy,borderRadius:12,paddingHorizontal:14,paddingVertical:14,marginBottom:12},searchButtonText:{color:'#fff',fontWeight:'800',fontSize:12},personRow:{backgroundColor:'#fff',padding:13,borderRadius:14,marginBottom:9,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12},profileCard:{backgroundColor:'#FFFFFF',padding:22,borderRadius:15,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:'#E7ECF3'},avatarLarge:{width:70,height:70,borderRadius:35,backgroundColor:'#E8EEF8',alignItems:'center',justifyContent:'center',marginBottom:12},avatarLargeText:{fontSize:28,fontWeight:'900',color:COLORS.navy},
-  safe:{flex:1,backgroundColor:'#F5F7FB'},topbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:18,gap:10,borderBottomWidth:1,borderBottomColor:'#EDF1F6'},topLogo:{fontSize:23,fontWeight:'900',color:'#1265D8',letterSpacing:-.8},topTag:{fontSize:9,color:'#98A2B3',letterSpacing:2,flex:1,fontWeight:'900'},logout:{color:'#1265D8',fontWeight:'800',fontSize:12,paddingHorizontal:10,paddingVertical:9,backgroundColor:'#F0F5FF',borderRadius:10,overflow:'hidden'},
-  page:{flex:1,paddingHorizontal:18,paddingTop:20,backgroundColor:'#F5F7FB'},sectionTitle:{fontSize:22,fontWeight:'900',color:'#14233B',marginBottom:14,letterSpacing:-.6},input:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E4EAF2',borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:'#17243B',marginBottom:12},action:{backgroundColor:'#1265D8',padding:15,borderRadius:13,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:'#EAF1FC'},actionText:{color:'#FFFFFF',fontWeight:'800',fontSize:14},actionTextSecondary:{color:'#1265D8'},
-  composer:{backgroundColor:'#FFFFFF',borderRadius:15,padding:14,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E8EDF4',marginBottom:16,minHeight:62},homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:'#FFFFFF',paddingVertical:14,paddingHorizontal:8,borderRadius:16,marginBottom:15,borderWidth:1,borderColor:'#E8EDF4'},homeShortcutIcon:{width:42,height:42,borderRadius:15,backgroundColor:'#EEF4FF',alignItems:'center',justifyContent:'center'},homeShortcutGlyph:{fontSize:21,color:'#1265D8',fontWeight:'900'},homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:'#1265D8',backgroundColor:'#FFFFFF'},homeStoryAvatar:{width:'100%',height:'100%',borderRadius:25,backgroundColor:'#E8EEF8'},homeStoryAvatarCreate:{width:58,height:58,borderRadius:29,backgroundColor:'#EEF4FF',borderWidth:1,borderColor:'#C8D9F5',alignItems:'center',justifyContent:'center'},
-  post:{backgroundColor:'transparent',paddingVertical:18,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:'#E6EBF2'},feedImage:{width:'100%',aspectRatio:1.18,borderRadius:12,marginVertical:12,backgroundColor:'#EDF1F6'},postActions:{flexDirection:'row',gap:26,borderTopWidth:1,borderColor:'#EDF1F6',marginTop:14,paddingTop:13},personRow:{backgroundColor:'#FFFFFF',padding:14,borderRadius:15,marginBottom:10,borderWidth:1,borderColor:'#E9EEF5',flexDirection:'row',alignItems:'center',gap:12},notification:{backgroundColor:'#FFFFFF',borderRadius:15,padding:15,marginBottom:10,borderWidth:1,borderColor:'#E9EEF5',flexDirection:'row',alignItems:'flex-start',gap:11},pushPanel:{backgroundColor:'#FFFFFF',borderRadius:15,padding:15,marginBottom:14,borderWidth:1,borderColor:'#E9EEF5'},profileCard:{backgroundColor:'#FFFFFF',padding:22,borderRadius:18,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:'#E9EEF5'},bookCard:{backgroundColor:'#FFFFFF',borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:'#E9EEF5'},communityCard:{backgroundColor:'#FFFFFF',borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:'#E9EEF5'},createCommunityBox:{backgroundColor:'#FFFFFF',borderRadius:16,padding:16,marginVertical:12,borderWidth:1,borderColor:'#E9EEF5'},adminCard:{backgroundColor:'#FFFFFF',borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:'#E9EEF5'},
-  bottom:{height:72,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E8EDF4',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:8,elevation:14},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:4,paddingVertical:7},navIcon:{fontSize:21,color:'#98A2B3'},navLabel:{fontSize:10,color:'#8793A6',fontWeight:'700'},navActive:{color:'#1265D8',fontWeight:'900'},
-  morePage:{paddingBottom:30},moreIntro:{fontSize:13,color:'#778397',marginTop:-7,marginBottom:18,lineHeight:19},moreGroup:{backgroundColor:'#FFFFFF',borderRadius:17,paddingHorizontal:14,paddingTop:15,paddingBottom:5,marginBottom:14,borderWidth:1,borderColor:'#E9EEF5'},moreGroupTitle:{fontSize:12,fontWeight:'900',color:'#8793A6',letterSpacing:1,marginBottom:7},moreRow:{minHeight:56,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#F0F2F6',gap:12},moreIcon:{width:36,height:36,borderRadius:12,backgroundColor:'#EEF4FF',alignItems:'center',justifyContent:'center'},moreIconText:{fontSize:19,color:'#1265D8',fontWeight:'800'},moreLabel:{flex:1,fontSize:14,fontWeight:'700',color:'#263449'},moreArrow:{fontSize:25,color:'#A0AABA'},moreSignOut:{padding:15,alignItems:'center',marginTop:4},moreSignOutText:{fontSize:13,fontWeight:'800',color:'#B42318'},
-  headerBrand:{flexDirection:'row',alignItems:'center',gap:9,flex:1},headerMark:{width:39,height:39,borderRadius:22,backgroundColor:'#0866E8',alignItems:'center',justifyContent:'center'},headerMarkText:{fontSize:26,fontWeight:'900',color:'#FFFFFF'},headerActions:{flexDirection:'row',alignItems:'center',gap:7},headerIconButton:{width:39,height:39,borderRadius:22,backgroundColor:'#F0F4FA',alignItems:'center',justifyContent:'center'},headerIcon:{fontSize:21,color:'#102A56',fontWeight:'700'},
-  feedFilters:{gap:8,paddingVertical:10,paddingBottom:14},feedFilter:{paddingHorizontal:17,paddingVertical:9,borderRadius:22,backgroundColor:'#F0F3F8'},feedFilterActive:{backgroundColor:'#0866E8'},feedFilterText:{fontSize:12,fontWeight:'700',color:'#263B5D'},feedFilterTextActive:{color:'#FFFFFF'},
-  safe:{flex:1,backgroundColor:'#FFFFFF'},
-  topbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:'#E7EDF6'},
-  page:{flex:1,paddingHorizontal:14,paddingTop:10,backgroundColor:'#FFFFFF'},
+  chatToolGlyph:{fontSize:22,color:COLORS.text},
+  chatTextInput:{flex:1,fontSize:15,paddingVertical:9,color:COLORS.navy},
+  chatSendButton:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
+  chatSendGlyph:{fontSize:20,color:COLORS.white,fontWeight:'900'},
+  chatFilter:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:15,paddingVertical:9,borderRadius:20},
+  chatFilterActive:{backgroundColor:COLORS.primary},
+  chatFilterText:{fontSize:12,fontWeight:'700',color:COLORS.text},
+  callHistoryRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:14,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
+  safe:{flex:1,backgroundColor:COLORS.bg}, aiAttachmentBar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,paddingVertical:7,backgroundColor:COLORS.primarySoft,borderRadius:8,marginBottom:8},attachButton:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},attachButtonText:{fontSize:26,fontWeight:'700',color:COLORS.navy}, musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line},musicCover:{width:54,height:54,borderRadius:8,backgroundColor:COLORS.primarySoft},musicCoverPlaceholder:{width:54,height:54,borderRadius:8,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},musicDuration:{fontSize:11,color:COLORS.muted,marginTop:3},categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:COLORS.primarySoft,marginRight:8},categoryChipActive:{backgroundColor:COLORS.primary},categoryChipText:{fontSize:12,fontWeight:'700',color:COLORS.muted},categoryChipTextActive:{color:COLORS.white}, callHeaderActions:{flexDirection:'row',alignItems:'center',gap:12},callHeaderIcon:{fontSize:20,color:COLORS.navy,fontWeight:'900'}, center:{flex:1,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:COLORS.bg}, muted:{color:COLORS.muted,marginTop:8},
+  authScreen:{flex:1,backgroundColor:COLORS.white},authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:12},authBrandMark:{width:43,height:43,borderRadius:22,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},authBrandMarkText:{fontSize:27,fontWeight:'900',color:COLORS.white},authBrandTitle:{fontSize:22,fontWeight:'900',color:COLORS.primary,letterSpacing:-.5},authBrandSub:{fontSize:11,color:COLORS.muted,marginTop:2},backButton:{padding:9},backButtonText:{fontSize:13,color:COLORS.muted,fontWeight:'600'},authContent:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:500,alignSelf:'center',paddingHorizontal:24,paddingVertical:34},authIntro:{marginBottom:26},authEyebrow:{fontSize:13,fontWeight:'700',color:COLORS.primary,marginBottom:8},authTitle:{fontSize:30,fontWeight:'800',color:COLORS.navy,letterSpacing:-.5},authDescription:{fontSize:15,color:COLORS.muted,lineHeight:22,marginTop:8},authForm:{backgroundColor:COLORS.white},fieldLabel:{fontSize:13,fontWeight:'700',color:COLORS.navy,marginBottom:7,marginTop:8},authInput:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:10,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:COLORS.navy,marginBottom:12},sectionTitle:{fontSize:19,fontWeight:'900',color:COLORS.navy,marginBottom:13,letterSpacing:-.35},input:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:11,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:COLORS.navy,marginBottom:12},action:{backgroundColor:COLORS.primary,padding:16,borderRadius:10,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:COLORS.primarySoft},actionText:{color:COLORS.white,fontWeight:'800',fontSize:15},actionTextSecondary:{color:COLORS.primary},switchText:{textAlign:'center',color:COLORS.primary,fontWeight:'700',marginTop:22},footer:{textAlign:'center',color:COLORS.primary,marginTop:'auto',marginBottom:18,fontSize:12},
+  topbar:{height:58,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},topLogo:{fontSize:22,fontWeight:'900',color:COLORS.primary,letterSpacing:-.6},topTag:{fontSize:9,color:COLORS.primary,letterSpacing:2,flex:1,fontWeight:'800'},logout:{color:COLORS.primary,fontWeight:'800',fontSize:12,paddingHorizontal:9,paddingVertical:8},
+  page:{flex:1,paddingHorizontal:16,paddingTop:12,backgroundColor:COLORS.primarySoft},homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:COLORS.white,paddingVertical:13,paddingHorizontal:7,borderRadius:15,marginBottom:14,borderWidth:1,borderColor:COLORS.primarySoft},homeShortcut:{alignItems:'center',justifyContent:'center',flex:1,gap:4},homeShortcutIcon:{width:43,height:43,borderRadius:22,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},homeShortcutGlyph:{fontSize:22,color:COLORS.primaryDark,fontWeight:'900'},homeShortcutLabel:{fontSize:10,color:COLORS.primaryDark,fontWeight:'600'},composerAvatar:{width:34,height:34,borderRadius:18,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center',marginRight:9},composerAvatarText:{fontSize:20,color:COLORS.white,fontWeight:'900'},createQuickActions:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:-8,marginBottom:16,paddingHorizontal:3},quickAction:{alignItems:'center',gap:3},quickActionIcon:{fontSize:23,color:COLORS.primary},quickActionLabel:{fontSize:10,color:COLORS.primaryDark},quickPublish:{backgroundColor:COLORS.primary,borderRadius:9,paddingHorizontal:15,paddingVertical:9},quickPublishText:{color:COLORS.white,fontWeight:'800',fontSize:12},storyStripHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9},homePageContent:{paddingBottom:34},homeStories:{gap:14,paddingBottom:14},homeStoryCompact:{width:66,alignItems:'center',gap:6},homeStoryAvatarWrap:{width:58,height:58,borderRadius:30,padding:3,borderWidth:2,borderColor:COLORS.primary,backgroundColor:COLORS.white},homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:COLORS.primarySoft},homeStoryAvatarCreate:{width:58,height:58,borderRadius:30,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},homeStoryPlus:{fontSize:30,color:COLORS.primary,fontWeight:'400'},homeStoryCompactName:{fontSize:10,color:COLORS.primaryDark,fontWeight:'600',textAlign:'center'},homeFeedHeader:{marginTop:5,marginBottom:2},welcome:{marginBottom:16},welcomeTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy,letterSpacing:-.5},welcomeSub:{color:COLORS.primary,marginTop:5,fontSize:13},composer:{backgroundColor:COLORS.primarySoft,borderRadius:30,paddingHorizontal:13,paddingVertical:9,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:17,minHeight:58},composerText:{color:COLORS.muted,flex:1},plus:{fontSize:24,color:COLORS.navy,fontWeight:'700'},feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},refresh:{color:COLORS.navy,fontWeight:'700'},post:{backgroundColor:'transparent',paddingVertical:17,paddingHorizontal:0,marginBottom:4,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},postHead:{flexDirection:'row',alignItems:'center',gap:11,marginBottom:11},avatar:{width:40,height:40,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},avatarText:{fontWeight:'900',color:COLORS.navy},author:{fontWeight:'800',color:COLORS.ink,fontSize:14},date:{fontSize:11,color:COLORS.muted,marginTop:3},postBody:{fontSize:15,lineHeight:23,color:COLORS.navy,letterSpacing:.05},mediaNote:{color:COLORS.muted,fontSize:12,marginTop:10},empty:{color:COLORS.muted,textAlign:'center',lineHeight:22,marginTop:30,paddingHorizontal:18},draft:{minHeight:180,textAlignVertical:'top',paddingTop:14},bottom:{height:72,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:3,elevation:14},navScroll:{alignItems:'center',paddingHorizontal:4,gap:2},navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},navIcon:{fontSize:20,color:COLORS.primaryDark},navLabel:{fontSize:9,color:COLORS.primaryDark,fontWeight:'700',letterSpacing:-0.2},pushPanel:{backgroundColor:COLORS.white,borderRadius:12,padding:12,marginBottom:12,borderWidth:1,borderColor:COLORS.line},notification:{backgroundColor:COLORS.white,borderRadius:12,padding:14,marginBottom:9,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'flex-start',gap:10},notificationUnread:{borderColor:COLORS.warning,backgroundColor:COLORS.warningSoft},notificationDot:{width:28,height:28,borderRadius:14,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},notificationDotText:{fontSize:18,color:COLORS.navy,fontWeight:'900'},notificationTitle:{fontSize:14,fontWeight:'800',color:COLORS.ink},notificationBody:{fontSize:13,color:COLORS.ink,marginTop:4,lineHeight:19},unreadLabel:{fontSize:9,color:COLORS.warning,fontWeight:'900'},navActive:{color:COLORS.primaryDark,fontWeight:'900'},aiBubble:{maxWidth:'90%',padding:12,borderRadius:14,marginBottom:9},aiNotice:{backgroundColor:COLORS.warningSoft,color:COLORS.warning,padding:10,borderRadius:10,marginBottom:10},aiError:{color:COLORS.danger,fontSize:12,marginBottom:8},personActions:{alignItems:'flex-end',gap:8},feedImage:{width:'100%',aspectRatio:1.25,borderRadius:14,marginVertical:10,backgroundColor:COLORS.primarySoft},inlineVideo:{height:130,backgroundColor:COLORS.navy,borderRadius:12,alignItems:'center',justifyContent:'center',marginVertical:9},inlineVideoText:{color:COLORS.white,fontWeight:'800',marginTop:5},videoCard:{backgroundColor:'transparent',borderRadius:0,padding:0,marginBottom:18,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,paddingBottom:16},messageImage:{width:190,height:150,borderRadius:10,marginTop:7},messageTools:{flexDirection:'row',gap:16,marginBottom:6},adminCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:12,borderWidth:1,borderColor:COLORS.line},storyViewer:{flex:1,backgroundColor:COLORS.navy,borderRadius:16,padding:12,alignItems:'center',justifyContent:'center'},storyClose:{alignSelf:'flex-start',padding:10},storyCloseText:{color:COLORS.white,fontWeight:'800'},storyImage:{width:'100%',height:420},storyCaption:{color:COLORS.white,fontSize:16,fontWeight:'700',marginTop:10,textAlign:'center'},storyPicker:{padding:12,backgroundColor:COLORS.bg,borderRadius:10,marginVertical:8,alignItems:'center'},storyRow:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:COLORS.white,borderRadius:12,padding:10,marginBottom:9},storyThumb:{width:58,height:70,borderRadius:9,backgroundColor:COLORS.bg},communityCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.line},createCommunityBox:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginVertical:12,borderWidth:1,borderColor:COLORS.line},communityDescription:{minHeight:70,textAlignVertical:'top'},pickedMedia:{backgroundColor:COLORS.white,borderRadius:12,padding:12,marginBottom:10,borderWidth:1,borderColor:COLORS.line},removeMedia:{color:COLORS.danger,fontWeight:'700',marginTop:8},mediaActions:{flexDirection:'row',gap:10,marginBottom:10},videoPreview:{height:170,backgroundColor:COLORS.navy,borderRadius:12,alignItems:'center',justifyContent:'center',marginBottom:12},videoPlay:{fontSize:38,color:COLORS.gold},videoPreviewLabel:{fontSize:10,fontWeight:'900',letterSpacing:2,color:COLORS.white,marginTop:5},videoOpen:{backgroundColor:COLORS.navy,borderRadius:10,padding:12,alignItems:'center',marginTop:10,marginBottom:7},chapterText:{fontSize:16,color:COLORS.ink,lineHeight:28,paddingBottom:30},bookCard:{backgroundColor:COLORS.white,borderRadius:13,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},bookTitle:{fontSize:16,fontWeight:'900',color:COLORS.ink},bookSubtitle:{fontSize:13,color:COLORS.muted,marginTop:4},bookSynopsis:{fontSize:13,color:COLORS.ink,lineHeight:20,marginVertical:9},postActions:{flexDirection:'row',gap:25,borderTopWidth:1,borderColor:COLORS.primarySoft,marginTop:13,paddingTop:12},postActionText:{fontSize:12,fontWeight:'700',color:COLORS.primary},likedText:{color:COLORS.danger},commentsBox:{marginTop:12,backgroundColor:COLORS.primarySoft,borderRadius:10,padding:11},commentsTitle:{fontSize:13,fontWeight:'900',color:COLORS.ink,marginBottom:8},commentItem:{paddingVertical:7,borderBottomWidth:1,borderColor:COLORS.line},commentText:{fontSize:13,color:COLORS.ink},commentComposer:{flexDirection:'row',gap:7,alignItems:'center',marginTop:10},commentInput:{flex:1,marginBottom:0,paddingVertical:10},bubble:{maxWidth:'82%',padding:12,borderRadius:15,marginBottom:9},myBubble:{alignSelf:'flex-end',backgroundColor:COLORS.navy,borderBottomRightRadius:4},theirBubble:{alignSelf:'flex-start',backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.line,borderBottomLeftRadius:4},bubbleText:{fontSize:14,color:COLORS.ink,lineHeight:20},bubbleTime:{fontSize:9,color:COLORS.muted,marginTop:5,textAlign:'right'},messageComposer:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:9,paddingBottom:4},messageInput:{flex:1,marginBottom:0},sendButton:{backgroundColor:COLORS.primaryDark,paddingHorizontal:16,paddingVertical:13,borderRadius:11},sendButtonText:{color:COLORS.white,fontWeight:'800'},searchRow:{flexDirection:'row',gap:8,alignItems:'center'},searchInput:{flex:1,marginBottom:12},searchButton:{backgroundColor:COLORS.navy,borderRadius:12,paddingHorizontal:14,paddingVertical:14,marginBottom:12},searchButtonText:{color:COLORS.white,fontWeight:'800',fontSize:12},personRow:{backgroundColor:COLORS.white,padding:13,borderRadius:14,marginBottom:9,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12},profileCard:{backgroundColor:COLORS.white,padding:22,borderRadius:15,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.primarySoft},avatarLarge:{width:70,height:70,borderRadius:35,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginBottom:12},avatarLargeText:{fontSize:28,fontWeight:'900',color:COLORS.navy},
+  safe:{flex:1,backgroundColor:COLORS.primarySoft},topbar:{height:62,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:18,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},topLogo:{fontSize:23,fontWeight:'900',color:COLORS.primaryDark,letterSpacing:-.8},topTag:{fontSize:9,color:COLORS.primary,letterSpacing:2,flex:1,fontWeight:'900'},logout:{color:COLORS.primaryDark,fontWeight:'800',fontSize:12,paddingHorizontal:10,paddingVertical:9,backgroundColor:COLORS.primarySoft,borderRadius:10,overflow:'hidden'},
+  page:{flex:1,paddingHorizontal:18,paddingTop:20,backgroundColor:COLORS.primarySoft},sectionTitle:{fontSize:22,fontWeight:'900',color:COLORS.navy,marginBottom:14,letterSpacing:-.6},input:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:COLORS.navy,marginBottom:12},action:{backgroundColor:COLORS.primaryDark,padding:15,borderRadius:13,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:COLORS.primarySoft},actionText:{color:COLORS.white,fontWeight:'800',fontSize:14},actionTextSecondary:{color:COLORS.primaryDark},
+  composer:{backgroundColor:COLORS.white,borderRadius:15,padding:14,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:16,minHeight:62},homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:COLORS.white,paddingVertical:14,paddingHorizontal:8,borderRadius:16,marginBottom:15,borderWidth:1,borderColor:COLORS.primarySoft},homeShortcutIcon:{width:42,height:42,borderRadius:15,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},homeShortcutGlyph:{fontSize:21,color:COLORS.primaryDark,fontWeight:'900'},homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:COLORS.primaryDark,backgroundColor:COLORS.white},homeStoryAvatar:{width:'100%',height:'100%',borderRadius:25,backgroundColor:COLORS.primarySoft},homeStoryAvatarCreate:{width:58,height:58,borderRadius:29,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  post:{backgroundColor:'transparent',paddingVertical:18,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},feedImage:{width:'100%',aspectRatio:1.18,borderRadius:12,marginVertical:12,backgroundColor:COLORS.primarySoft},postActions:{flexDirection:'row',gap:26,borderTopWidth:1,borderColor:COLORS.primarySoft,marginTop:14,paddingTop:13},personRow:{backgroundColor:COLORS.white,padding:14,borderRadius:15,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'center',gap:12},notification:{backgroundColor:COLORS.white,borderRadius:15,padding:15,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'flex-start',gap:11},pushPanel:{backgroundColor:COLORS.white,borderRadius:15,padding:15,marginBottom:14,borderWidth:1,borderColor:COLORS.primarySoft},profileCard:{backgroundColor:COLORS.white,padding:22,borderRadius:18,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.primarySoft},bookCard:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},communityCard:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},createCommunityBox:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginVertical:12,borderWidth:1,borderColor:COLORS.primarySoft},adminCard:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},
+  bottom:{height:72,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:8,elevation:14},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:4,paddingVertical:7},navIcon:{fontSize:21,color:COLORS.primary},navLabel:{fontSize:10,color:COLORS.primary,fontWeight:'700'},navActive:{color:COLORS.primaryDark,fontWeight:'900'},
+  morePage:{paddingBottom:30},moreIntro:{fontSize:13,color:COLORS.primary,marginTop:-7,marginBottom:18,lineHeight:19},moreGroup:{backgroundColor:COLORS.white,borderRadius:17,paddingHorizontal:14,paddingTop:15,paddingBottom:5,marginBottom:14,borderWidth:1,borderColor:COLORS.primarySoft},moreGroupTitle:{fontSize:12,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:7},moreRow:{minHeight:56,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:12},moreIcon:{width:36,height:36,borderRadius:12,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},moreIconText:{fontSize:19,color:COLORS.primaryDark,fontWeight:'800'},moreLabel:{flex:1,fontSize:14,fontWeight:'700',color:COLORS.navy},moreArrow:{fontSize:25,color:COLORS.primary},moreSignOut:{padding:15,alignItems:'center',marginTop:4},moreSignOutText:{fontSize:13,fontWeight:'800',color:COLORS.danger},
+  headerBrand:{flexDirection:'row',alignItems:'center',gap:9,flex:1},headerMark:{width:39,height:39,borderRadius:22,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center'},headerMarkText:{fontSize:26,fontWeight:'900',color:COLORS.white},headerActions:{flexDirection:'row',alignItems:'center',gap:7},headerIconButton:{width:39,height:39,borderRadius:22,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},headerIcon:{fontSize:21,color:COLORS.navy,fontWeight:'700'},
+  feedFilters:{gap:8,paddingVertical:10,paddingBottom:14},feedFilter:{paddingHorizontal:17,paddingVertical:9,borderRadius:22,backgroundColor:COLORS.primarySoft},feedFilterActive:{backgroundColor:COLORS.primaryDark},feedFilterText:{fontSize:12,fontWeight:'700',color:COLORS.navy},feedFilterTextActive:{color:COLORS.white},
+  safe:{flex:1,backgroundColor:COLORS.white},
+  topbar:{height:62,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
+  page:{flex:1,paddingHorizontal:14,paddingTop:10,backgroundColor:COLORS.white},
   homePageContent:{paddingBottom:24},
   homeStories:{gap:12,paddingBottom:12},
   homeStoryCompact:{width:62,alignItems:'center',gap:5},
-  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:'#0866E8',backgroundColor:'#FFFFFF'},
-  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:'#E8EEF8'},
-  homeStoryAvatarCreate:{width:58,height:58,borderRadius:29,backgroundColor:'#0866E8',borderWidth:1,borderColor:'#BBD3F7',alignItems:'center',justifyContent:'center'},
-  homeStoryPlus:{fontSize:30,color:'#FFFFFF',fontWeight:'400'},
-  homeStoryCompactName:{fontSize:10,color:'#142B50',fontWeight:'600',textAlign:'center'},
+  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:COLORS.primaryDark,backgroundColor:COLORS.white},
+  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:COLORS.primarySoft},
+  homeStoryAvatarCreate:{width:58,height:58,borderRadius:29,backgroundColor:COLORS.primaryDark,borderWidth:1,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  homeStoryPlus:{fontSize:30,color:COLORS.white,fontWeight:'400'},
+  homeStoryCompactName:{fontSize:10,color:COLORS.navy,fontWeight:'600',textAlign:'center'},
   feedFilters:{gap:7,paddingVertical:9,paddingBottom:12},
-  feedFilter:{paddingHorizontal:15,paddingVertical:8,borderRadius:22,backgroundColor:'#EEF1F7'},
-  feedFilterActive:{backgroundColor:'#0866E8'},
-  feedFilterText:{fontSize:12,fontWeight:'700',color:'#263B5D'},
-  feedFilterTextActive:{color:'#FFFFFF'},
-  composer:{backgroundColor:'#F1F4FA',borderRadius:26,padding:10,flexDirection:'row',alignItems:'center',borderWidth:0,marginBottom:13,minHeight:52},
-  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:'#0866E8',alignItems:'center',justifyContent:'center',marginRight:9},
-  composerAvatarText:{fontSize:21,color:'#FFFFFF',fontWeight:'900'},
-  composerText:{color:'#66758B',flex:1,fontSize:14},
-  plus:{fontSize:22,color:'#0866E8',fontWeight:'700',paddingHorizontal:5},
-  post:{backgroundColor:'transparent',paddingVertical:15,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:'#E8EDF4'},
+  feedFilter:{paddingHorizontal:15,paddingVertical:8,borderRadius:22,backgroundColor:COLORS.primarySoft},
+  feedFilterActive:{backgroundColor:COLORS.primaryDark},
+  feedFilterText:{fontSize:12,fontWeight:'700',color:COLORS.navy},
+  feedFilterTextActive:{color:COLORS.white},
+  composer:{backgroundColor:COLORS.primarySoft,borderRadius:26,padding:10,flexDirection:'row',alignItems:'center',borderWidth:0,marginBottom:13,minHeight:52},
+  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center',marginRight:9},
+  composerAvatarText:{fontSize:21,color:COLORS.white,fontWeight:'900'},
+  composerText:{color:COLORS.primaryDark,flex:1,fontSize:14},
+  plus:{fontSize:22,color:COLORS.primaryDark,fontWeight:'700',paddingHorizontal:5},
+  post:{backgroundColor:'transparent',paddingVertical:15,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
   postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
-  avatar:{width:40,height:40,borderRadius:20,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},
-  feedImage:{width:'100%',aspectRatio:1.18,borderRadius:7,marginVertical:10,backgroundColor:'#EDF2F8'},
-  postActions:{flexDirection:'row',justifyContent:'space-between',gap:12,borderTopWidth:1,borderColor:'#E8EDF4',marginTop:12,paddingTop:11},
-  postActionText:{fontSize:12,fontWeight:'700',color:'#52627A'},
-  postMore:{fontSize:18,color:'#66758B',paddingHorizontal:4},
-  sectionTitle:{fontSize:19,fontWeight:'900',color:'#142B50',marginBottom:10,letterSpacing:-.4},
-  bottom:{height:68,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E6ECF5',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:6,elevation:12},
+  avatar:{width:40,height:40,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  feedImage:{width:'100%',aspectRatio:1.18,borderRadius:7,marginVertical:10,backgroundColor:COLORS.primarySoft},
+  postActions:{flexDirection:'row',justifyContent:'space-between',gap:12,borderTopWidth:1,borderColor:COLORS.primarySoft,marginTop:12,paddingTop:11},
+  postActionText:{fontSize:12,fontWeight:'700',color:COLORS.primaryDark},
+  postMore:{fontSize:18,color:COLORS.primaryDark,paddingHorizontal:4},
+  sectionTitle:{fontSize:19,fontWeight:'900',color:COLORS.navy,marginBottom:10,letterSpacing:-.4},
+  bottom:{height:68,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:6,elevation:12},
   navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
-  navIcon:{fontSize:22,color:'#66758B'},
-  navLabel:{fontSize:10,color:'#66758B',fontWeight:'700'},
-  navActive:{color:'#0866E8',fontWeight:'900'},
-  videoGridRow:{justifyContent:'space-between',gap:10},videoTile:{width:'48.5%',marginBottom:16},videoTileMedia:{height:220,borderRadius:12,overflow:'hidden',backgroundColor:'#DCE8F8',justifyContent:'center',alignItems:'center'},videoTileImage:{width:'100%',height:'100%',position:'absolute'},videoTilePlaceholder:{width:'100%',height:'100%',backgroundColor:'#DCE8F8'},videoTilePlay:{width:48,height:48,borderRadius:24,backgroundColor:'rgba(0,35,85,0.72)',alignItems:'center',justifyContent:'center'},videoTilePlayText:{fontSize:20,color:'#FFFFFF',marginLeft:3},videoTileAuthor:{fontSize:12,fontWeight:'800',color:'#152B4D',marginTop:8},videoTileCaption:{fontSize:11,color:'#56657B',marginTop:3,lineHeight:15},selectedVideoView:{flex:1,gap:12},
-  topbar:{height:66,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:'#E7EDF6'},topLogo:{fontSize:24,fontWeight:'900',color:'#0866E8',letterSpacing:-.7},page:{flex:1,paddingHorizontal:15,paddingTop:13,backgroundColor:'#FFFFFF'},bottom:{height:72,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E6ECF5',flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:3,elevation:14},navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},navIcon:{fontSize:21,color:'#66758B'},navLabel:{fontSize:9,color:'#66758B',fontWeight:'700',letterSpacing:-0.2},navActive:{color:'#0866E8',fontWeight:'900'},post:{backgroundColor:'transparent',paddingVertical:16,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:'#E8EDF4'},feedImage:{width:'100%',aspectRatio:1.18,borderRadius:8,marginVertical:11,backgroundColor:'#EDF2F8'},composer:{backgroundColor:'#F7F9FC',borderRadius:28,padding:11,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E5EAF2',marginBottom:13,minHeight:54},homeShortcuts:{backgroundColor:'transparent',borderWidth:0,paddingHorizontal:0,paddingVertical:5},homeStoryAvatarWrap:{width:60,height:60,borderRadius:30,padding:3,borderWidth:2,borderColor:'#0866E8',backgroundColor:'#FFFFFF'},homeStoryAvatarCreate:{width:60,height:60,borderRadius:30,backgroundColor:'#EEF4FF',borderWidth:1,borderColor:'#BBD3F7',alignItems:'center',justifyContent:'center'},sectionTitle:{fontSize:20,fontWeight:'900',color:'#142B50',marginBottom:12,letterSpacing:-.45},action:{backgroundColor:'#0866E8',padding:14,borderRadius:24,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:'#EDF4FF'},actionTextSecondary:{color:'#0866E8'},input:{backgroundColor:'#F8FAFD',borderWidth:1,borderColor:'#E0E8F3',borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:'#17243B',marginBottom:12}
-  ,menuButton:{width:44,height:44,borderRadius:12,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'}
-  ,menuGlyph:{fontSize:23,color:'#777777'}
-  ,homeIconRow:{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:13,backgroundColor:'#FFFFFF'}
-  ,homeRoundIcon:{width:46,height:46,borderRadius:23,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center',position:'relative'}
-  ,homeIconGlyph:{fontSize:24,color:'#666666',fontWeight:'600'}
-  ,homeBadge:{position:'absolute',top:-2,right:-3,backgroundColor:'#E53935',borderRadius:10,paddingHorizontal:5,paddingVertical:1}
-  ,homeBadgeText:{fontSize:10,color:'#FFFFFF',fontWeight:'800'}
-  ,homeStarButton:{width:46,height:46,borderRadius:23,backgroundColor:'#FFF3D6',alignItems:'center',justifyContent:'center',marginLeft:'auto'}
-  ,homeStarGlyph:{fontSize:25,color:'#E8A317'}
+  navIcon:{fontSize:22,color:COLORS.primaryDark},
+  navLabel:{fontSize:10,color:COLORS.primaryDark,fontWeight:'700'},
+  navActive:{color:COLORS.primaryDark,fontWeight:'900'},
+  videoGridRow:{justifyContent:'space-between',gap:10},videoTile:{width:'48.5%',marginBottom:16},videoTileMedia:{height:220,borderRadius:12,overflow:'hidden',backgroundColor:COLORS.primarySoft,justifyContent:'center',alignItems:'center'},videoTileImage:{width:'100%',height:'100%',position:'absolute'},videoTilePlaceholder:{width:'100%',height:'100%',backgroundColor:COLORS.primarySoft},videoTilePlay:{width:48,height:48,borderRadius:24,backgroundColor:'rgba(0,35,85,0.72)',alignItems:'center',justifyContent:'center'},videoTilePlayText:{fontSize:20,color:COLORS.white,marginLeft:3},videoTileAuthor:{fontSize:12,fontWeight:'800',color:COLORS.navy,marginTop:8},videoTileCaption:{fontSize:11,color:COLORS.primaryDark,marginTop:3,lineHeight:15},selectedVideoView:{flex:1,gap:12},
+  topbar:{height:66,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},topLogo:{fontSize:24,fontWeight:'900',color:COLORS.primaryDark,letterSpacing:-.7},page:{flex:1,paddingHorizontal:15,paddingTop:13,backgroundColor:COLORS.white},bottom:{height:72,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:3,elevation:14},navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},navIcon:{fontSize:21,color:COLORS.primaryDark},navLabel:{fontSize:9,color:COLORS.primaryDark,fontWeight:'700',letterSpacing:-0.2},navActive:{color:COLORS.primaryDark,fontWeight:'900'},post:{backgroundColor:'transparent',paddingVertical:16,paddingHorizontal:0,marginBottom:2,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},feedImage:{width:'100%',aspectRatio:1.18,borderRadius:8,marginVertical:11,backgroundColor:COLORS.primarySoft},composer:{backgroundColor:COLORS.primarySoft,borderRadius:28,padding:11,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:13,minHeight:54},homeShortcuts:{backgroundColor:'transparent',borderWidth:0,paddingHorizontal:0,paddingVertical:5},homeStoryAvatarWrap:{width:60,height:60,borderRadius:30,padding:3,borderWidth:2,borderColor:COLORS.primaryDark,backgroundColor:COLORS.white},homeStoryAvatarCreate:{width:60,height:60,borderRadius:30,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},sectionTitle:{fontSize:20,fontWeight:'900',color:COLORS.navy,marginBottom:12,letterSpacing:-.45},action:{backgroundColor:COLORS.primaryDark,padding:14,borderRadius:24,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:COLORS.primarySoft},actionTextSecondary:{color:COLORS.primaryDark},input:{backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:COLORS.navy,marginBottom:12}
+  ,menuButton:{width:44,height:44,borderRadius:12,backgroundColor:COLORS.surfaceSoft,alignItems:'center',justifyContent:'center'}
+  ,menuGlyph:{fontSize:23,color:COLORS.muted}
+  ,homeIconRow:{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:13,backgroundColor:COLORS.white}
+  ,homeRoundIcon:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.surfaceSoft,alignItems:'center',justifyContent:'center',position:'relative'}
+  ,homeIconGlyph:{fontSize:24,color:COLORS.text,fontWeight:'600'}
+  ,homeBadge:{position:'absolute',top:-2,right:-3,backgroundColor:COLORS.danger,borderRadius:10,paddingHorizontal:5,paddingVertical:1}
+  ,homeBadgeText:{fontSize:10,color:COLORS.white,fontWeight:'800'}
+  ,homeStarButton:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.warningSoft,alignItems:'center',justifyContent:'center',marginLeft:'auto'}
+  ,homeStarGlyph:{fontSize:25,color:COLORS.warning}
   ,createStoryRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:6,marginBottom:8,paddingHorizontal:2}
   ,createStoryAvatarWrap:{width:52,height:52,position:'relative'}
   ,createStoryAvatar:{width:48,height:48,borderRadius:24}
-  ,createStoryAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'}
-  ,createStoryInitial:{fontSize:21,fontWeight:'900',color:'#2196F3'}
-  ,createStoryPlusBadge:{position:'absolute',right:0,bottom:0,width:21,height:21,borderRadius:11,backgroundColor:'#2196F3',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}
-  ,createStoryPlusGlyph:{fontSize:14,color:'#FFFFFF',fontWeight:'900',lineHeight:17}
+  ,createStoryAvatarFallback:{width:48,height:48,borderRadius:24,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
+  ,createStoryInitial:{fontSize:21,fontWeight:'900',color:COLORS.primary}
+  ,createStoryPlusBadge:{position:'absolute',right:0,bottom:0,width:21,height:21,borderRadius:11,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'}
+  ,createStoryPlusGlyph:{fontSize:14,color:COLORS.white,fontWeight:'900',lineHeight:17}
   ,createStoryCopy:{gap:3}
-  ,createStoryTitle:{fontSize:15,fontWeight:'800',color:'#202B3B'}
-  ,createStorySubtitle:{fontSize:12,color:'#777777'}
+  ,createStoryTitle:{fontSize:15,fontWeight:'800',color:COLORS.navy}
+  ,createStorySubtitle:{fontSize:12,color:COLORS.muted}
 
-  ,aiTopbar:{flexDirection:'row',alignItems:'center',gap:11,paddingVertical:10,borderBottomWidth:1,borderBottomColor:'#E9EEF5'}
-  ,aiBack:{width:38,height:38,borderRadius:19,backgroundColor:'#EDEDED',alignItems:'center',justifyContent:'center'}
-  ,aiBackText:{fontSize:29,color:'#555555',lineHeight:32}
-  ,aiLogo:{width:46,height:46,borderRadius:23,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'}
-  ,aiLogoText:{fontSize:24,fontWeight:'900',color:'#FFFFFF'}
-  ,aiTitle:{fontSize:17,fontWeight:'900',color:'#0B3D91'}
-  ,aiSubtitle:{fontSize:11,color:'#2E9D63',marginTop:2}
-  ,aiFeeBox:{marginTop:10,borderWidth:1,borderColor:'#D6E9FF',backgroundColor:'#F5FAFF',borderRadius:14,padding:12}
-  ,aiFeeTitle:{fontSize:14,fontWeight:'900',color:'#2196F3'}
-  ,aiFeeText:{fontSize:12,color:'#555555',marginTop:4}
-  ,aiWelcomeLogo:{width:76,height:76,borderRadius:38,backgroundColor:'#EAF2FF',borderWidth:2,borderColor:'#CDE6FF',alignItems:'center',justifyContent:'center'}
-  ,aiWelcomeK:{fontSize:38,fontWeight:'900',color:'#2196F3'}
-  ,aiWelcomeTitle:{fontSize:22,fontWeight:'900',color:'#142B50',marginTop:15,textAlign:'center'}
-  ,aiWelcomeText:{fontSize:15,color:'#777777',marginTop:5,textAlign:'center'}
-  ,aiLearnButton:{backgroundColor:'#2196F3',borderRadius:24,paddingHorizontal:20,paddingVertical:13,marginTop:17,marginBottom:18}
-  ,aiLearnText:{fontSize:13,fontWeight:'800',color:'#FFFFFF'}
-  ,createPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:20,paddingTop:26}
-  ,createTitle:{fontSize:27,fontWeight:'900',color:'#0A1F44',marginBottom:20}
-  ,createComposerBox:{height:240,padding:16,backgroundColor:'#F6F9FF',borderRadius:20,borderWidth:1,borderColor:'#DCE8FF'}
-  ,createDraft:{flex:1,fontSize:15,color:'#17243B',textAlignVertical:'top'}
-  ,createSelected:{paddingVertical:8,borderTopWidth:1,borderTopColor:'#DCE8FF'}
+  ,aiTopbar:{flexDirection:'row',alignItems:'center',gap:11,paddingVertical:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}
+  ,aiBack:{width:38,height:38,borderRadius:19,backgroundColor:COLORS.surfaceSoft,alignItems:'center',justifyContent:'center'}
+  ,aiBackText:{fontSize:29,color:COLORS.text,lineHeight:32}
+  ,aiLogo:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}
+  ,aiLogoText:{fontSize:24,fontWeight:'900',color:COLORS.white}
+  ,aiTitle:{fontSize:17,fontWeight:'900',color:COLORS.primaryDark}
+  ,aiSubtitle:{fontSize:11,color:COLORS.success,marginTop:2}
+  ,aiFeeBox:{marginTop:10,borderWidth:1,borderColor:COLORS.primarySoft,backgroundColor:COLORS.primarySoft,borderRadius:14,padding:12}
+  ,aiFeeTitle:{fontSize:14,fontWeight:'900',color:COLORS.primary}
+  ,aiFeeText:{fontSize:12,color:COLORS.text,marginTop:4}
+  ,aiWelcomeLogo:{width:76,height:76,borderRadius:38,backgroundColor:COLORS.primarySoft,borderWidth:2,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
+  ,aiWelcomeK:{fontSize:38,fontWeight:'900',color:COLORS.primary}
+  ,aiWelcomeTitle:{fontSize:22,fontWeight:'900',color:COLORS.navy,marginTop:15,textAlign:'center'}
+  ,aiWelcomeText:{fontSize:15,color:COLORS.muted,marginTop:5,textAlign:'center'}
+  ,aiLearnButton:{backgroundColor:COLORS.primary,borderRadius:24,paddingHorizontal:20,paddingVertical:13,marginTop:17,marginBottom:18}
+  ,aiLearnText:{fontSize:13,fontWeight:'800',color:COLORS.white}
+  ,createPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:20,paddingTop:26}
+  ,createTitle:{fontSize:27,fontWeight:'900',color:COLORS.navy,marginBottom:20}
+  ,createComposerBox:{height:240,padding:16,backgroundColor:COLORS.primarySoft,borderRadius:20,borderWidth:1,borderColor:COLORS.primarySoft}
+  ,createDraft:{flex:1,fontSize:15,color:COLORS.navy,textAlignVertical:'top'}
+  ,createSelected:{paddingVertical:8,borderTopWidth:1,borderTopColor:COLORS.primarySoft}
   ,createChips:{flexDirection:'row',alignItems:'center',gap:8}
-  ,createChip:{backgroundColor:'#EAF2FF',borderRadius:25,paddingHorizontal:11,paddingVertical:9}
-  ,createChipText:{fontSize:12,fontWeight:'700',color:'#2196F3'}
-  ,createPublishButton:{height:52,backgroundColor:'#2196F3',borderRadius:28,alignItems:'center',justifyContent:'center',marginTop:20}
-  ,createPublishText:{fontSize:16,fontWeight:'900',color:'#FFFFFF'}
-  ,processingPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:24,paddingTop:38,alignItems:'center'}
-  ,processingCircle:{width:190,height:190,borderRadius:95,borderWidth:9,borderColor:'#E3EDFF',alignItems:'center',justifyContent:'center'}
-  ,processingPercent:{fontSize:26,fontWeight:'900',color:'#0A1F44',marginTop:12}
-  ,processingTitle:{fontSize:25,fontWeight:'900',color:'#0A1F44',marginTop:24}
-  ,processingCopy:{fontSize:14,color:'#7A8494',textAlign:'center',lineHeight:21,marginTop:8}
-  ,processingNotice:{flexDirection:'row',gap:12,alignItems:'flex-start',backgroundColor:'#EEF4FF',borderRadius:17,padding:16,marginTop:28,width:'100%'}
-  ,processingShield:{fontSize:28,color:'#2196F3'}
-  ,processingNoticeTitle:{fontSize:15,fontWeight:'900',color:'#0A1F44',marginBottom:5}
-  ,musicPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:17,paddingTop:18}
+  ,createChip:{backgroundColor:COLORS.primarySoft,borderRadius:25,paddingHorizontal:11,paddingVertical:9}
+  ,createChipText:{fontSize:12,fontWeight:'700',color:COLORS.primary}
+  ,createPublishButton:{height:52,backgroundColor:COLORS.primary,borderRadius:28,alignItems:'center',justifyContent:'center',marginTop:20}
+  ,createPublishText:{fontSize:16,fontWeight:'900',color:COLORS.white}
+  ,processingPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:24,paddingTop:38,alignItems:'center'}
+  ,processingCircle:{width:190,height:190,borderRadius:95,borderWidth:9,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
+  ,processingPercent:{fontSize:26,fontWeight:'900',color:COLORS.navy,marginTop:12}
+  ,processingTitle:{fontSize:25,fontWeight:'900',color:COLORS.navy,marginTop:24}
+  ,processingCopy:{fontSize:14,color:COLORS.muted,textAlign:'center',lineHeight:21,marginTop:8}
+  ,processingNotice:{flexDirection:'row',gap:12,alignItems:'flex-start',backgroundColor:COLORS.primarySoft,borderRadius:17,padding:16,marginTop:28,width:'100%'}
+  ,processingShield:{fontSize:28,color:COLORS.primary}
+  ,processingNoticeTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy,marginBottom:5}
+  ,musicPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:17,paddingTop:18}
   ,musicHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}
-  ,musicTitle:{fontSize:23,fontWeight:'900',color:'#0A1F44'}
-  ,musicSearch:{backgroundColor:'#F1F4F9',borderRadius:28,paddingHorizontal:17,paddingVertical:12,fontSize:14,color:'#17243B',marginTop:13,marginBottom:10}
+  ,musicTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy}
+  ,musicSearch:{backgroundColor:COLORS.primarySoft,borderRadius:28,paddingHorizontal:17,paddingVertical:12,fontSize:14,color:COLORS.navy,marginTop:13,marginBottom:10}
   ,musicTabs:{flexDirection:'row',gap:25,marginBottom:12}
   ,musicTab:{alignItems:'center',paddingVertical:7}
-  ,musicTabText:{fontSize:14,fontWeight:'700',color:'#888888'}
-  ,musicTabTextActive:{color:'#0A1F44'}
-  ,musicTabUnderline:{height:3,width:30,backgroundColor:'#2196F3',borderRadius:2,marginTop:6}
-  ,musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E6ECF5',marginBottom:8}
-  ,musicNowLabel:{fontSize:10,fontWeight:'900',color:'#2196F3',letterSpacing:1,marginBottom:5}
+  ,musicTabText:{fontSize:14,fontWeight:'700',color:COLORS.muted}
+  ,musicTabTextActive:{color:COLORS.navy}
+  ,musicTabUnderline:{height:3,width:30,backgroundColor:COLORS.primary,borderRadius:2,marginTop:6}
+  ,musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,marginBottom:8}
+  ,musicNowLabel:{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:5}
   ,musicPlaybackRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8}
-  ,musicPlayButton:{backgroundColor:'#2196F3',paddingHorizontal:16,paddingVertical:9,borderRadius:22}
-  ,musicPlayText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'}
-  ,musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center',marginLeft:6}
-  ,musicSmallButtonText:{fontSize:17,color:'#2196F3'}
-  ,musicUseButton:{backgroundColor:'#2196F3',borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6}
-  ,musicUseText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'}
-  ,musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:'#DCE8FF',backgroundColor:'#F6F9FF',marginBottom:14}
+  ,musicPlayButton:{backgroundColor:COLORS.primary,paddingHorizontal:16,paddingVertical:9,borderRadius:22}
+  ,musicPlayText:{fontSize:12,fontWeight:'900',color:COLORS.white}
+  ,musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginLeft:6}
+  ,musicSmallButtonText:{fontSize:17,color:COLORS.primary}
+  ,musicUseButton:{backgroundColor:COLORS.primary,borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6}
+  ,musicUseText:{fontSize:12,fontWeight:'900',color:COLORS.white}
+  ,musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:COLORS.primarySoft,backgroundColor:COLORS.primarySoft,marginBottom:14}
   ,musicAdjustRow:{flexDirection:'row',alignItems:'center',gap:9,marginTop:10}
-  ,musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:'#243B5D'}
-  ,musicAdjustButton:{backgroundColor:'#EAF2FF',paddingHorizontal:13,paddingVertical:8,borderRadius:18}
-  ,postMusic:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#F5F8FE',padding:10,borderRadius:10,marginTop:10}
-  ,postMusicIcon:{fontSize:20,color:'#2196F3'}
-  ,postMusicTitle:{fontSize:13,fontWeight:'800',color:'#142B50'}
+  ,musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:COLORS.navy}
+  ,musicAdjustButton:{backgroundColor:COLORS.primarySoft,paddingHorizontal:13,paddingVertical:8,borderRadius:18}
+  ,postMusic:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:COLORS.primarySoft,padding:10,borderRadius:10,marginTop:10}
+  ,postMusicIcon:{fontSize:20,color:COLORS.primary}
+  ,postMusicTitle:{fontSize:13,fontWeight:'800',color:COLORS.navy}
 
-  ,musicPreviewButton:{borderWidth:1,borderColor:'#2196F3',borderRadius:24,alignItems:'center',justifyContent:'center',paddingVertical:12,marginTop:15}
-  ,musicPreviewText:{fontSize:13,fontWeight:'800',color:'#2196F3'}
+  ,musicPreviewButton:{borderWidth:1,borderColor:COLORS.primary,borderRadius:24,alignItems:'center',justifyContent:'center',paddingVertical:12,marginTop:15}
+  ,musicPreviewText:{fontSize:13,fontWeight:'800',color:COLORS.primary}
 
   ,musicFavoriteButton:{width:32,height:36,alignItems:'center',justifyContent:'center'}
-  ,musicFavoriteText:{fontSize:21,color:'#E14B69'}
+  ,musicFavoriteText:{fontSize:21,color:COLORS.danger}
 
   // Design de perfil, navegação e vídeos recuperado dos estilos enviados anteriormente.
-  ,profilePage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:16}
+  ,profilePage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:16}
   ,profileIdentity:{flexDirection:'row',alignItems:'center',gap:16,marginTop:20,marginBottom:18}
   ,profileAvatarWrap:{width:88,height:88,position:'relative'}
   ,profileAvatar:{width:84,height:84,borderRadius:42}
-  ,profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'}
-  ,profileAvatarInitial:{fontSize:32,fontWeight:'900',color:'#2196F3'}
-  ,profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:'#2196F3',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}
-  ,profileAvatarEditText:{color:'#FFFFFF',fontSize:17,fontWeight:'800',lineHeight:20}
+  ,profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
+  ,profileAvatarInitial:{fontSize:32,fontWeight:'900',color:COLORS.primary}
+  ,profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'}
+  ,profileAvatarEditText:{color:COLORS.white,fontSize:17,fontWeight:'800',lineHeight:20}
   ,profileIdentityText:{flex:1}
-  ,profileName:{fontSize:18,fontWeight:'800',color:'#17243B'}
-  ,profileUsername:{fontSize:13,color:'#777777',marginTop:3}
-  ,profileBio:{fontSize:13,color:'#333333',marginTop:5}
-  ,profileHint:{fontSize:11,color:'#2196F3',marginTop:4}
+  ,profileName:{fontSize:18,fontWeight:'800',color:COLORS.navy}
+  ,profileUsername:{fontSize:13,color:COLORS.muted,marginTop:3}
+  ,profileBio:{fontSize:13,color:COLORS.text,marginTop:5}
+  ,profileHint:{fontSize:11,color:COLORS.primary,marginTop:4}
   ,profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:4,marginBottom:17}
   ,profileStat:{alignItems:'center',minWidth:82}
-  ,profileStatNumber:{fontSize:17,fontWeight:'800',color:'#17243B'}
-  ,profileStatLabel:{fontSize:12,color:'#777777',marginTop:2}
+  ,profileStatNumber:{fontSize:17,fontWeight:'800',color:COLORS.navy}
+  ,profileStatLabel:{fontSize:12,color:COLORS.muted,marginTop:2}
   ,profileButtons:{flexDirection:'row',gap:12,marginBottom:18}
-  ,profileEditButton:{flex:1,backgroundColor:'#2196F3',borderRadius:24,paddingVertical:12,alignItems:'center'}
-  ,profileEditText:{color:'#FFFFFF',fontWeight:'700'}
-  ,profileMessageButton:{flex:1,borderWidth:1,borderColor:'#DDDDDD',borderRadius:24,paddingVertical:12,alignItems:'center'}
-  ,profileMessageText:{color:'#17243B',fontWeight:'700'}
+  ,profileEditButton:{flex:1,backgroundColor:COLORS.primary,borderRadius:24,paddingVertical:12,alignItems:'center'}
+  ,profileEditText:{color:COLORS.white,fontWeight:'700'}
+  ,profileMessageButton:{flex:1,borderWidth:1,borderColor:COLORS.surfaceSoft,borderRadius:24,paddingVertical:12,alignItems:'center'}
+  ,profileMessageText:{color:COLORS.navy,fontWeight:'700'}
   ,profileTabs:{gap:8,paddingBottom:12}
-  ,profileTab:{backgroundColor:'#EDEDED',paddingHorizontal:14,paddingVertical:9,borderRadius:20}
-  ,profileTabActive:{backgroundColor:'#2196F3'}
-  ,profileTabText:{fontWeight:'600',color:'#333333',fontSize:12}
-  ,profileTabTextActive:{color:'#FFFFFF'}
+  ,profileTab:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:14,paddingVertical:9,borderRadius:20}
+  ,profileTabActive:{backgroundColor:COLORS.primary}
+  ,profileTabText:{fontWeight:'600',color:COLORS.text,fontSize:12}
+  ,profileTabTextActive:{color:COLORS.white}
   ,profileGrid:{flexDirection:'row',flexWrap:'wrap',gap:4}
-  ,profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:'#F0F3F8'}
+  ,profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:COLORS.primarySoft}
   ,profileGridImage:{width:'100%',height:'100%'}
   ,profileGridText:{flex:1,padding:7,justifyContent:'center'}
-  ,profileGridTextBody:{fontSize:10,color:'#344054',lineHeight:14}
-  ,profileGridVideo:{fontSize:10,color:'#2196F3',fontWeight:'800',marginTop:5}
+  ,profileGridTextBody:{fontSize:10,color:COLORS.navy,lineHeight:14}
+  ,profileGridVideo:{fontSize:10,color:COLORS.primary,fontWeight:'800',marginTop:5}
   ,profileList:{paddingTop:8}
-  ,profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#E8EDF4'}
+  ,profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}
   ,profileEditForm:{paddingTop:8}
-  ,profileFormTitle:{fontSize:16,fontWeight:'800',color:'#17243B',marginBottom:12}
-  ,profileFooter:{textAlign:'center',color:'#999999',marginVertical:20,fontSize:11}
-  ,navIconGlyph:{fontSize:22,color:'#666666',fontWeight:'600'}
-  ,navIconGlyphActive:{color:'#2196F3'}
-  ,navCreateCircle:{position:'absolute',top:0,width:52,height:52,borderRadius:26,borderWidth:2,borderColor:'#2196F3',backgroundColor:'#FFFFFF',justifyContent:'center',alignItems:'center'}
-  ,navCreatePlus:{fontSize:27,color:'#2196F3',lineHeight:31}
-  ,videoPage:{flex:1,backgroundColor:'#FFFFFF',paddingHorizontal:15,paddingTop:12}
-  ,videoSubheading:{fontSize:12,color:'#7B8798',marginTop:-6,marginBottom:10}
+  ,profileFormTitle:{fontSize:16,fontWeight:'800',color:COLORS.navy,marginBottom:12}
+  ,profileFooter:{textAlign:'center',color:COLORS.muted,marginVertical:20,fontSize:11}
+  ,navIconGlyph:{fontSize:22,color:COLORS.text,fontWeight:'600'}
+  ,navIconGlyphActive:{color:COLORS.primary}
+  ,navCreateCircle:{position:'absolute',top:0,width:52,height:52,borderRadius:26,borderWidth:2,borderColor:COLORS.primary,backgroundColor:COLORS.white,justifyContent:'center',alignItems:'center'}
+  ,navCreatePlus:{fontSize:27,color:COLORS.primary,lineHeight:31}
+  ,videoPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:15,paddingTop:12}
+  ,videoSubheading:{fontSize:12,color:COLORS.primary,marginTop:-6,marginBottom:10}
   ,videoFilters:{gap:8,paddingVertical:10,paddingBottom:14}
-  ,videoFilter:{backgroundColor:'#EDEDED',paddingHorizontal:14,paddingVertical:9,borderRadius:20}
-  ,videoFilterActive:{backgroundColor:'#2196F3'}
-  ,videoFilterText:{fontSize:12,fontWeight:'700',color:'#444444'}
-  ,videoFilterTextActive:{color:'#FFFFFF'}
-  ,videoFeedItem:{paddingBottom:16,marginBottom:15,borderBottomWidth:1,borderBottomColor:'#E8EDF4'}
+  ,videoFilter:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:14,paddingVertical:9,borderRadius:20}
+  ,videoFilterActive:{backgroundColor:COLORS.primary}
+  ,videoFilterText:{fontSize:12,fontWeight:'700',color:COLORS.text}
+  ,videoFilterTextActive:{color:COLORS.white}
+  ,videoFeedItem:{paddingBottom:16,marginBottom:15,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}
   ,videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:11}
-  ,videoAuthorName:{fontSize:14,fontWeight:'800',color:'#17243B'}
-  ,videoAuthorHandle:{fontSize:11,color:'#777777',marginTop:3}
-  ,videoMore:{fontSize:19,color:'#666666',paddingHorizontal:7}
-  ,videoThumbWrap:{width:'100%',height:205,position:'relative',backgroundColor:'#EAF0F8',overflow:'hidden'}
+  ,videoAuthorName:{fontSize:14,fontWeight:'800',color:COLORS.navy}
+  ,videoAuthorHandle:{fontSize:11,color:COLORS.muted,marginTop:3}
+  ,videoMore:{fontSize:19,color:COLORS.text,paddingHorizontal:7}
+  ,videoThumbWrap:{width:'100%',height:205,position:'relative',backgroundColor:COLORS.primarySoft,overflow:'hidden'}
   ,videoThumb:{width:'100%',height:'100%'}
-  ,videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#EAF2FF'}
-  ,videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:'#2196F3',letterSpacing:1}
-  ,videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}
-  ,videoPlayGlyph:{fontSize:25,color:'#2196F3',marginLeft:3}
-  ,videoTitle:{fontSize:16,fontWeight:'800',color:'#17243B',marginTop:11,lineHeight:21}
-  ,videoViews:{fontSize:12,color:'#777777',marginTop:4}
+  ,videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.primarySoft}
+  ,videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:COLORS.primary,letterSpacing:1}
+  ,videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}
+  ,videoPlayGlyph:{fontSize:25,color:COLORS.primary,marginLeft:3}
+  ,videoTitle:{fontSize:16,fontWeight:'800',color:COLORS.navy,marginTop:11,lineHeight:21}
+  ,videoViews:{fontSize:12,color:COLORS.muted,marginTop:4}
   ,videoActions:{flexDirection:'row',alignItems:'center',gap:25,marginTop:12}
   ,videoAction:{flexDirection:'row',alignItems:'center',gap:6}
-  ,videoActionIcon:{fontSize:20,color:'#333333'}
-  ,videoActionText:{fontSize:12,fontWeight:'700',color:'#444444'}
-  ,videoLiked:{color:'#D83B59'}
+  ,videoActionIcon:{fontSize:20,color:COLORS.text}
+  ,videoActionText:{fontSize:12,fontWeight:'700',color:COLORS.text}
+  ,videoLiked:{color:COLORS.danger}
   ,videoBack:{paddingVertical:10}
   ,videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13}
-  ,videoDetailCaption:{fontSize:15,color:'#263449',lineHeight:22,marginTop:13},
+  ,videoDetailCaption:{fontSize:15,color:COLORS.navy,lineHeight:22,marginTop:13},
 
 
   // KONECTA Premium Blue — camada visual aplicada sobre os componentes nativos existentes.
-  safe:{flex:1,backgroundColor:'#F5F8FC'},
-  topbar:{minHeight:58,backgroundColor:'#FFFFFF',paddingHorizontal:17,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:'#EDF2F8'},
+  safe:{flex:1,backgroundColor:COLORS.primarySoft},
+  topbar:{minHeight:58,backgroundColor:COLORS.white,paddingHorizontal:17,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
   headerBrand:{flexDirection:'row',alignItems:'center',gap:9},
-  headerMark:{width:34,height:34,borderRadius:12,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
-  headerMarkText:{fontSize:20,fontWeight:'900',color:'#FFFFFF'},
-  topLogo:{fontSize:21,fontWeight:'900',letterSpacing:-.7,color:'#071D49'},
-  menuButton:{width:40,height:40,borderRadius:20,backgroundColor:'#F1F6FD',alignItems:'center',justifyContent:'center'},
-  menuGlyph:{fontSize:21,color:'#172B4D'},
-  page:{flex:1,paddingHorizontal:16,paddingTop:12,backgroundColor:'#F5F8FC'},
-  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:15,paddingVertical:9,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EDF2F8'},
-  homeRoundIcon:{width:39,height:39,borderRadius:20,backgroundColor:'#F1F6FD',alignItems:'center',justifyContent:'center'},
-  homeIconGlyph:{fontSize:20,color:'#1E5FAE',fontWeight:'700'},
-  homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:'#FFFFFF',paddingVertical:12,paddingHorizontal:8,borderRadius:18,marginBottom:13,borderWidth:1,borderColor:'#EAF0F7'},
-  composer:{backgroundColor:'#FFFFFF',borderRadius:18,padding:13,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E7EEF7',marginBottom:15,minHeight:60},
-  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'},
-  composerAvatarText:{fontSize:16,fontWeight:'900',color:'#1976D2'},
-  composerText:{flex:1,fontSize:14,color:'#78879A',marginLeft:10},
-  feedFilter:{backgroundColor:'#EEF3F9',paddingHorizontal:15,paddingVertical:9,borderRadius:22,marginRight:7},
-  feedFilterActive:{backgroundColor:'#2196F3'},
-  feedFilterText:{fontSize:12,fontWeight:'700',color:'#62738A'},
-  feedFilterTextActive:{color:'#FFFFFF'},
+  headerMark:{width:34,height:34,borderRadius:12,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
+  headerMarkText:{fontSize:20,fontWeight:'900',color:COLORS.white},
+  topLogo:{fontSize:21,fontWeight:'900',letterSpacing:-.7,color:COLORS.navy},
+  menuButton:{width:40,height:40,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  menuGlyph:{fontSize:21,color:COLORS.navy},
+  page:{flex:1,paddingHorizontal:16,paddingTop:12,backgroundColor:COLORS.primarySoft},
+  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:15,paddingVertical:9,backgroundColor:COLORS.white,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
+  homeRoundIcon:{width:39,height:39,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  homeIconGlyph:{fontSize:20,color:COLORS.primaryDark,fontWeight:'700'},
+  homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:COLORS.white,paddingVertical:12,paddingHorizontal:8,borderRadius:18,marginBottom:13,borderWidth:1,borderColor:COLORS.primarySoft},
+  composer:{backgroundColor:COLORS.white,borderRadius:18,padding:13,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:15,minHeight:60},
+  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  composerAvatarText:{fontSize:16,fontWeight:'900',color:COLORS.primaryDark},
+  composerText:{flex:1,fontSize:14,color:COLORS.primary,marginLeft:10},
+  feedFilter:{backgroundColor:COLORS.primarySoft,paddingHorizontal:15,paddingVertical:9,borderRadius:22,marginRight:7},
+  feedFilterActive:{backgroundColor:COLORS.primary},
+  feedFilterText:{fontSize:12,fontWeight:'700',color:COLORS.primaryDark},
+  feedFilterTextActive:{color:COLORS.white},
   feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,marginBottom:4},
-  sectionTitle:{fontSize:20,fontWeight:'900',color:'#172B4D',marginBottom:10,letterSpacing:-.45},
-  post:{backgroundColor:'transparent',paddingVertical:17,paddingHorizontal:0,marginBottom:1,borderBottomWidth:1,borderBottomColor:'#E6EDF5'},
+  sectionTitle:{fontSize:20,fontWeight:'900',color:COLORS.navy,marginBottom:10,letterSpacing:-.45},
+  post:{backgroundColor:'transparent',paddingVertical:17,paddingHorizontal:0,marginBottom:1,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
   postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
-  avatar:{width:42,height:42,borderRadius:21,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  avatarText:{fontSize:17,fontWeight:'900',color:'#1976D2'},
-  postBody:{fontSize:15,color:'#24364F',lineHeight:23,marginTop:2},
+  avatar:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  avatarText:{fontSize:17,fontWeight:'900',color:COLORS.primaryDark},
+  postBody:{fontSize:15,color:COLORS.navy,lineHeight:23,marginTop:2},
   postActions:{flexDirection:'row',gap:25,borderTopWidth:0,borderColor:'transparent',marginTop:13,paddingTop:4},
-  bottom:{height:70,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E7EDF5',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:12},
+  bottom:{height:70,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:12},
   navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
-  navIconGlyph:{fontSize:21,color:'#8190A4',fontWeight:'600'},
-  navIconGlyphActive:{color:'#2196F3'},
-  navLabel:{fontSize:9,color:'#8190A4',fontWeight:'700',letterSpacing:-.2},
-  navActive:{color:'#1479D0',fontWeight:'900'},
-  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:'#2196F3',justifyContent:'center',alignItems:'center',elevation:4},
-  navCreatePlus:{fontSize:25,color:'#FFFFFF',lineHeight:30},
-  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:'#EEF5FD',alignItems:'center',justifyContent:'center'},
-  chatHeaderGlyph:{fontSize:21,color:'#1D65B3',fontWeight:'800'},
-  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:'#1976D2'},
-  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#E3EBF5',borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#FFFFFF'},
-  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
-  musicPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:17,paddingTop:18},
-  musicTitle:{fontSize:23,fontWeight:'900',color:'#172B4D'},
-  profilePage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:16},
-  videoPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:16,paddingTop:13},
+  navIconGlyph:{fontSize:21,color:COLORS.primary,fontWeight:'600'},
+  navIconGlyphActive:{color:COLORS.primary},
+  navLabel:{fontSize:9,color:COLORS.primary,fontWeight:'700',letterSpacing:-.2},
+  navActive:{color:COLORS.primaryDark,fontWeight:'900'},
+  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:COLORS.primary,justifyContent:'center',alignItems:'center',elevation:4},
+  navCreatePlus:{fontSize:25,color:COLORS.white,lineHeight:30},
+  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  chatHeaderGlyph:{fontSize:21,color:COLORS.primaryDark,fontWeight:'800'},
+  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:COLORS.primaryDark},
+  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:COLORS.white},
+  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
+  musicPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:17,paddingTop:18},
+  musicTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy},
+  profilePage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:16},
+  videoPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:16,paddingTop:13},
 
   // KONECTA native UI — final overrides. Feed posts deliberately remain cardless.
-  safe:{flex:1,backgroundColor:'#F5F8FC'},
-  topbar:{height:62,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,borderBottomWidth:1,borderBottomColor:'#E8EEF6'},
+  safe:{flex:1,backgroundColor:COLORS.primarySoft},
+  topbar:{height:62,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
   headerBrand:{flexDirection:'row',alignItems:'center',gap:10,flex:1},
-  headerMark:{width:38,height:38,borderRadius:12,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
-  headerMarkText:{fontSize:24,fontWeight:'900',color:'#FFFFFF'},
-  topLogo:{fontSize:23,fontWeight:'900',letterSpacing:-0.6,color:'#071D49'},
-  menuButton:{width:42,height:42,borderRadius:13,backgroundColor:'#EFF5FC',alignItems:'center',justifyContent:'center'},
-  menuGlyph:{fontSize:23,color:'#17365D'},
-  page:{flex:1,paddingHorizontal:17,paddingTop:14,backgroundColor:'#F5F8FC'},
-  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:9,paddingHorizontal:17,paddingVertical:11,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EAF0F7'},
-  homeRoundIcon:{width:42,height:42,borderRadius:21,backgroundColor:'#F0F5FC',alignItems:'center',justifyContent:'center'},
-  homeIconGlyph:{fontSize:22,color:'#1C5EAA',fontWeight:'700'},
-  homeBadge:{position:'absolute',top:-3,right:-4,backgroundColor:'#E23D46',borderRadius:11,minWidth:19,height:19,paddingHorizontal:4,alignItems:'center',justifyContent:'center'},
-  homeBadgeText:{fontSize:10,color:'#FFFFFF',fontWeight:'900'},
-  homeStarButton:{width:42,height:42,borderRadius:21,backgroundColor:'#FFF5D9',alignItems:'center',justifyContent:'center'},
-  homeStarGlyph:{fontSize:23,color:'#D99A00'},
+  headerMark:{width:38,height:38,borderRadius:12,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
+  headerMarkText:{fontSize:24,fontWeight:'900',color:COLORS.white},
+  topLogo:{fontSize:23,fontWeight:'900',letterSpacing:-0.6,color:COLORS.navy},
+  menuButton:{width:42,height:42,borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  menuGlyph:{fontSize:23,color:COLORS.navy},
+  page:{flex:1,paddingHorizontal:17,paddingTop:14,backgroundColor:COLORS.primarySoft},
+  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:9,paddingHorizontal:17,paddingVertical:11,backgroundColor:COLORS.white,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
+  homeRoundIcon:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  homeIconGlyph:{fontSize:22,color:COLORS.primaryDark,fontWeight:'700'},
+  homeBadge:{position:'absolute',top:-3,right:-4,backgroundColor:COLORS.danger,borderRadius:11,minWidth:19,height:19,paddingHorizontal:4,alignItems:'center',justifyContent:'center'},
+  homeBadgeText:{fontSize:10,color:COLORS.white,fontWeight:'900'},
+  homeStarButton:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.warningSoft,alignItems:'center',justifyContent:'center'},
+  homeStarGlyph:{fontSize:23,color:COLORS.warning},
   homePageContent:{paddingBottom:28},
   createStoryRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8,marginBottom:5,paddingHorizontal:2},
   createStoryAvatarWrap:{width:54,height:54,position:'relative'},
   createStoryAvatar:{width:50,height:50,borderRadius:25},
-  createStoryAvatarFallback:{width:50,height:50,borderRadius:25,backgroundColor:'#E7F1FF',alignItems:'center',justifyContent:'center'},
-  createStoryInitial:{fontSize:21,fontWeight:'900',color:'#1976D2'},
-  createStoryPlusBadge:{position:'absolute',right:0,bottom:0,width:20,height:20,borderRadius:10,backgroundColor:'#2196F3',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},
-  createStoryPlusGlyph:{fontSize:13,color:'#FFFFFF',fontWeight:'900'},
+  createStoryAvatarFallback:{width:50,height:50,borderRadius:25,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  createStoryInitial:{fontSize:21,fontWeight:'900',color:COLORS.primaryDark},
+  createStoryPlusBadge:{position:'absolute',right:0,bottom:0,width:20,height:20,borderRadius:10,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'},
+  createStoryPlusGlyph:{fontSize:13,color:COLORS.white,fontWeight:'900'},
   createStoryCopy:{gap:3},
-  createStoryTitle:{fontSize:16,fontWeight:'800',color:'#172B4D'},
-  createStorySubtitle:{fontSize:12,color:'#73839A'},
+  createStoryTitle:{fontSize:16,fontWeight:'800',color:COLORS.navy},
+  createStorySubtitle:{fontSize:12,color:COLORS.primary},
   homeStories:{gap:13,paddingBottom:12},
   homeStoryCompact:{width:66,alignItems:'center',gap:6},
-  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:'#2196F3',backgroundColor:'#FFFFFF'},
-  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:'#E7EEF8'},
-  homeStoryCompactName:{fontSize:10,color:'#4D6078',fontWeight:'700',textAlign:'center'},
+  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:COLORS.primary,backgroundColor:COLORS.white},
+  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:COLORS.primarySoft},
+  homeStoryCompactName:{fontSize:10,color:COLORS.primaryDark,fontWeight:'700',textAlign:'center'},
   feedFilters:{gap:8,paddingVertical:10,paddingBottom:14},
-  feedFilter:{paddingHorizontal:16,paddingVertical:9,borderRadius:24,backgroundColor:'#EAF0F7',marginRight:0},
-  feedFilterActive:{backgroundColor:'#2196F3'},
-  feedFilterText:{fontSize:12,fontWeight:'800',color:'#66788F'},
-  feedFilterTextActive:{color:'#FFFFFF'},
+  feedFilter:{paddingHorizontal:16,paddingVertical:9,borderRadius:24,backgroundColor:COLORS.primarySoft,marginRight:0},
+  feedFilterActive:{backgroundColor:COLORS.primary},
+  feedFilterText:{fontSize:12,fontWeight:'800',color:COLORS.primary},
+  feedFilterTextActive:{color:COLORS.white},
   feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,marginBottom:5},
-  sectionTitle:{fontSize:21,fontWeight:'900',color:'#172B4D',marginBottom:11,letterSpacing:-0.4},
-  composer:{backgroundColor:'#FFFFFF',borderRadius:17,padding:12,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:'#E2EAF4',marginBottom:14,minHeight:58},
-  composerAvatar:{width:37,height:37,borderRadius:19,backgroundColor:'#E6F1FF',alignItems:'center',justifyContent:'center',marginRight:10},
-  composerAvatarText:{fontSize:18,fontWeight:'900',color:'#1976D2'},
-  composerText:{flex:1,fontSize:14,color:'#7A8AA0',marginLeft:0},
-  plus:{fontSize:22,color:'#2196F3',fontWeight:'800',paddingHorizontal:5},
-  post:{backgroundColor:'transparent',paddingVertical:16,paddingHorizontal:0,marginBottom:1,borderBottomWidth:1,borderBottomColor:'#E2EAF3',borderRadius:0},
+  sectionTitle:{fontSize:21,fontWeight:'900',color:COLORS.navy,marginBottom:11,letterSpacing:-0.4},
+  composer:{backgroundColor:COLORS.white,borderRadius:17,padding:12,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:14,minHeight:58},
+  composerAvatar:{width:37,height:37,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginRight:10},
+  composerAvatarText:{fontSize:18,fontWeight:'900',color:COLORS.primaryDark},
+  composerText:{flex:1,fontSize:14,color:COLORS.primary,marginLeft:0},
+  plus:{fontSize:22,color:COLORS.primary,fontWeight:'800',paddingHorizontal:5},
+  post:{backgroundColor:'transparent',paddingVertical:16,paddingHorizontal:0,marginBottom:1,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,borderRadius:0},
   postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:9},
-  avatar:{width:42,height:42,borderRadius:21,backgroundColor:'#E5F0FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  avatarText:{fontSize:16,fontWeight:'900',color:'#1769BD'},
-  author:{fontSize:14,fontWeight:'800',color:'#172B4D'},
-  date:{fontSize:11,color:'#8391A5',marginTop:3},
-  postBody:{fontSize:15,color:'#263B55',lineHeight:23,marginTop:2},
-  feedImage:{width:'100%',aspectRatio:1.2,borderRadius:13,marginVertical:11,backgroundColor:'#E8EEF5'},
+  avatar:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  avatarText:{fontSize:16,fontWeight:'900',color:COLORS.primaryDark},
+  author:{fontSize:14,fontWeight:'800',color:COLORS.navy},
+  date:{fontSize:11,color:COLORS.primary,marginTop:3},
+  postBody:{fontSize:15,color:COLORS.navy,lineHeight:23,marginTop:2},
+  feedImage:{width:'100%',aspectRatio:1.2,borderRadius:13,marginVertical:11,backgroundColor:COLORS.primarySoft},
   postActions:{flexDirection:'row',justifyContent:'space-between',gap:14,borderTopWidth:0,borderColor:'transparent',marginTop:12,paddingTop:5},
-  postActionText:{fontSize:12,fontWeight:'800',color:'#61738A'},
-  likedText:{color:'#E23D58'},
-  inlineVideo:{height:150,backgroundColor:'#0D2D55',borderRadius:14,alignItems:'center',justifyContent:'center',marginVertical:10,padding:14},
-  inlineVideoText:{fontSize:14,fontWeight:'900',color:'#FFFFFF'},
-  empty:{fontSize:14,color:'#718198',textAlign:'center',lineHeight:22,marginTop:32,paddingHorizontal:20},
-  refresh:{fontSize:12,fontWeight:'800',color:'#1976D2'},
-  bottom:{height:70,backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:'#E4EBF4',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:10},
+  postActionText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
+  likedText:{color:COLORS.danger},
+  inlineVideo:{height:150,backgroundColor:COLORS.navy,borderRadius:14,alignItems:'center',justifyContent:'center',marginVertical:10,padding:14},
+  inlineVideoText:{fontSize:14,fontWeight:'900',color:COLORS.white},
+  empty:{fontSize:14,color:COLORS.primary,textAlign:'center',lineHeight:22,marginTop:32,paddingHorizontal:20},
+  refresh:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
+  bottom:{height:70,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:10},
   navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
-  navIconGlyph:{fontSize:21,color:'#8190A4',fontWeight:'700'},
-  navIconGlyphActive:{color:'#2196F3'},
-  navLabel:{fontSize:9,color:'#8190A4',fontWeight:'700',letterSpacing:-0.2},
-  navActive:{color:'#1479D0',fontWeight:'900'},
-  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:'#2196F3',justifyContent:'center',alignItems:'center',elevation:4},
-  navCreatePlus:{fontSize:25,color:'#FFFFFF',lineHeight:30},
-  input:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DCE5F0',borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:14,color:'#172B4D',marginBottom:12},
-  action:{backgroundColor:'#2196F3',padding:15,borderRadius:24,alignItems:'center',justifyContent:'center',marginTop:12},
-  actionText:{color:'#FFFFFF',fontWeight:'900',fontSize:14},
-  actionSecondary:{backgroundColor:'#EAF2FC'},
-  actionTextSecondary:{color:'#1976D2'},
-  authScreen:{flex:1,backgroundColor:'#FFFFFF'},
-  authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:'#EAF0F6',gap:12},
-  authBrandMark:{width:44,height:44,borderRadius:14,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
-  authBrandMarkText:{fontSize:27,fontWeight:'900',color:'#FFFFFF'},
-  authBrandTitle:{fontSize:22,fontWeight:'900',color:'#2196F3'},
-  authBrandSub:{fontSize:11,color:'#73839A',marginTop:3},
+  navIconGlyph:{fontSize:21,color:COLORS.primary,fontWeight:'700'},
+  navIconGlyphActive:{color:COLORS.primary},
+  navLabel:{fontSize:9,color:COLORS.primary,fontWeight:'700',letterSpacing:-0.2},
+  navActive:{color:COLORS.primaryDark,fontWeight:'900'},
+  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:COLORS.primary,justifyContent:'center',alignItems:'center',elevation:4},
+  navCreatePlus:{fontSize:25,color:COLORS.white,lineHeight:30},
+  input:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:14,color:COLORS.navy,marginBottom:12},
+  action:{backgroundColor:COLORS.primary,padding:15,borderRadius:24,alignItems:'center',justifyContent:'center',marginTop:12},
+  actionText:{color:COLORS.white,fontWeight:'900',fontSize:14},
+  actionSecondary:{backgroundColor:COLORS.primarySoft},
+  actionTextSecondary:{color:COLORS.primaryDark},
+  authScreen:{flex:1,backgroundColor:COLORS.white},
+  authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:12},
+  authBrandMark:{width:44,height:44,borderRadius:14,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
+  authBrandMarkText:{fontSize:27,fontWeight:'900',color:COLORS.white},
+  authBrandTitle:{fontSize:22,fontWeight:'900',color:COLORS.primary},
+  authBrandSub:{fontSize:11,color:COLORS.primary,marginTop:3},
   authContent:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:500,alignSelf:'center',paddingHorizontal:24,paddingVertical:32},
   authIntro:{marginBottom:25},
-  authEyebrow:{fontSize:12,fontWeight:'900',color:'#2196F3',marginBottom:8},
-  authTitle:{fontSize:29,fontWeight:'900',color:'#172B4D'},
-  authDescription:{fontSize:14,color:'#718198',lineHeight:22,marginTop:8},
-  authInput:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DCE5F0',borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:'#172B4D',marginBottom:12},
-  fieldLabel:{fontSize:12,fontWeight:'800',color:'#314761',marginBottom:7,marginTop:8},
-  switchText:{textAlign:'center',color:'#1976D2',fontWeight:'800',marginTop:20},
-  footer:{textAlign:'center',color:'#8795A8',marginTop:'auto',marginBottom:18,fontSize:11},
-  personRow:{backgroundColor:'#FFFFFF',padding:13,borderRadius:15,marginBottom:9,borderWidth:1,borderColor:'#E7EDF5',flexDirection:'row',alignItems:'center',gap:11},
+  authEyebrow:{fontSize:12,fontWeight:'900',color:COLORS.primary,marginBottom:8},
+  authTitle:{fontSize:29,fontWeight:'900',color:COLORS.navy},
+  authDescription:{fontSize:14,color:COLORS.primary,lineHeight:22,marginTop:8},
+  authInput:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:COLORS.navy,marginBottom:12},
+  fieldLabel:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark,marginBottom:7,marginTop:8},
+  switchText:{textAlign:'center',color:COLORS.primaryDark,fontWeight:'800',marginTop:20},
+  footer:{textAlign:'center',color:COLORS.primary,marginTop:'auto',marginBottom:18,fontSize:11},
+  personRow:{backgroundColor:COLORS.white,padding:13,borderRadius:15,marginBottom:9,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'center',gap:11},
   personActions:{alignItems:'flex-end',gap:8},
   searchRow:{flexDirection:'row',gap:8,alignItems:'center'},
   searchInput:{flex:1,marginBottom:12},
-  searchButton:{backgroundColor:'#2196F3',borderRadius:13,paddingHorizontal:14,paddingVertical:13,marginBottom:12},
-  searchButtonText:{color:'#FFFFFF',fontWeight:'900',fontSize:12},
-  notification:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:9,borderWidth:1,borderColor:'#E5ECF4',flexDirection:'row',alignItems:'flex-start',gap:10},
-  notificationUnread:{borderColor:'#C5DDF8',backgroundColor:'#F4F9FF'},
-  notificationTitle:{fontSize:14,fontWeight:'900',color:'#172B4D'},
-  notificationBody:{fontSize:13,color:'#3D526D',marginTop:4,lineHeight:19},
-  pushPanel:{backgroundColor:'#FFFFFF',borderRadius:15,padding:14,marginBottom:12,borderWidth:1,borderColor:'#E5ECF4'},
-  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:'#EFF5FC',alignItems:'center',justifyContent:'center'},
-  chatHeaderGlyph:{fontSize:21,color:'#1D65B3',fontWeight:'900'},
-  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+  searchButton:{backgroundColor:COLORS.primary,borderRadius:13,paddingHorizontal:14,paddingVertical:13,marginBottom:12},
+  searchButtonText:{color:COLORS.white,fontWeight:'900',fontSize:12},
+  notification:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:9,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'flex-start',gap:10},
+  notificationUnread:{borderColor:COLORS.primarySoft,backgroundColor:COLORS.primarySoft},
+  notificationTitle:{fontSize:14,fontWeight:'900',color:COLORS.navy},
+  notificationBody:{fontSize:13,color:COLORS.primaryDark,marginTop:4,lineHeight:19},
+  pushPanel:{backgroundColor:COLORS.white,borderRadius:15,padding:14,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},
+  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  chatHeaderGlyph:{fontSize:21,color:COLORS.primaryDark,fontWeight:'900'},
+  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
   chatAvatarImage:{width:46,height:46,borderRadius:23},
-  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:'#1976D2'},
-  chatName:{fontSize:15,fontWeight:'900',color:'#172B4D'},
-  chatHandle:{fontSize:11,color:'#8190A4',marginTop:3},
-  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF4',borderRadius:14,padding:7},
+  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:COLORS.primaryDark},
+  chatName:{fontSize:15,fontWeight:'900',color:COLORS.navy},
+  chatHandle:{fontSize:11,color:COLORS.primary,marginTop:3},
+  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:14,padding:7},
   chatMenuItem:{paddingVertical:12,paddingHorizontal:12},
-  chatMenuText:{fontSize:13,fontWeight:'800',color:'#314761'},
+  chatMenuText:{fontSize:13,fontWeight:'800',color:COLORS.primaryDark},
   chatComposer:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:10},
-  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:'#E2EAF4',borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:'#FFFFFF'},
-  chatTextInput:{flex:1,fontSize:14,paddingVertical:9,color:'#172B4D'},
-  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:'#2196F3',alignItems:'center',justifyContent:'center'},
-  chatSendGlyph:{fontSize:20,color:'#FFFFFF',fontWeight:'900'},
-  chatFilter:{backgroundColor:'#EAF0F7',paddingHorizontal:15,paddingVertical:9,borderRadius:20},
-  chatFilterActive:{backgroundColor:'#2196F3'},
-  chatFilterText:{fontSize:12,fontWeight:'800',color:'#536780'},
+  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:COLORS.white},
+  chatTextInput:{flex:1,fontSize:14,paddingVertical:9,color:COLORS.navy},
+  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
+  chatSendGlyph:{fontSize:20,color:COLORS.white,fontWeight:'900'},
+  chatFilter:{backgroundColor:COLORS.primarySoft,paddingHorizontal:15,paddingVertical:9,borderRadius:20},
+  chatFilterActive:{backgroundColor:COLORS.primary},
+  chatFilterText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
   bubble:{maxWidth:'82%',padding:12,borderRadius:16,marginBottom:9},
-  myBubble:{alignSelf:'flex-end',backgroundColor:'#2196F3',borderBottomRightRadius:4},
-  theirBubble:{alignSelf:'flex-start',backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF4',borderBottomLeftRadius:4},
-  bubbleText:{fontSize:14,color:'#172B4D',lineHeight:20},
-  bubbleTime:{fontSize:9,color:'#8391A5',marginTop:5,textAlign:'right'},
-  createPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:18,paddingTop:22},
-  createTitle:{fontSize:26,fontWeight:'900',color:'#172B4D',marginBottom:17},
-  createComposerBox:{minHeight:210,padding:15,backgroundColor:'#FFFFFF',borderRadius:18,borderWidth:1,borderColor:'#E3EAF3'},
-  createDraft:{flex:1,fontSize:15,color:'#172B4D',textAlignVertical:'top',minHeight:100},
-  createSelected:{paddingVertical:9,borderTopWidth:1,borderTopColor:'#E5ECF4'},
+  myBubble:{alignSelf:'flex-end',backgroundColor:COLORS.primary,borderBottomRightRadius:4},
+  theirBubble:{alignSelf:'flex-start',backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderBottomLeftRadius:4},
+  bubbleText:{fontSize:14,color:COLORS.navy,lineHeight:20},
+  bubbleTime:{fontSize:9,color:COLORS.primary,marginTop:5,textAlign:'right'},
+  createPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:18,paddingTop:22},
+  createTitle:{fontSize:26,fontWeight:'900',color:COLORS.navy,marginBottom:17},
+  createComposerBox:{minHeight:210,padding:15,backgroundColor:COLORS.white,borderRadius:18,borderWidth:1,borderColor:COLORS.primarySoft},
+  createDraft:{flex:1,fontSize:15,color:COLORS.navy,textAlignVertical:'top',minHeight:100},
+  createSelected:{paddingVertical:9,borderTopWidth:1,borderTopColor:COLORS.primarySoft},
   createChips:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},
-  createChip:{backgroundColor:'#EAF2FC',borderRadius:24,paddingHorizontal:13,paddingVertical:10},
-  createChipText:{fontSize:12,fontWeight:'900',color:'#1976D2'},
-  createPublishButton:{height:52,backgroundColor:'#2196F3',borderRadius:25,alignItems:'center',justifyContent:'center',marginTop:18},
-  createPublishText:{fontSize:15,fontWeight:'900',color:'#FFFFFF'},
-  processingPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:22,paddingTop:32,alignItems:'center'},
-  processingCircle:{width:170,height:170,borderRadius:85,borderWidth:8,borderColor:'#DCEBFA',alignItems:'center',justifyContent:'center'},
-  processingPercent:{fontSize:25,fontWeight:'900',color:'#172B4D',marginTop:12},
-  processingTitle:{fontSize:23,fontWeight:'900',color:'#172B4D',marginTop:22},
-  processingCopy:{fontSize:13,color:'#718198',textAlign:'center',lineHeight:21,marginTop:8},
-  processingNotice:{flexDirection:'row',gap:11,alignItems:'flex-start',backgroundColor:'#EAF3FD',borderRadius:16,padding:14,marginTop:24,width:'100%'},
-  processingShield:{fontSize:26,color:'#2196F3'},
-  processingNoticeTitle:{fontSize:14,fontWeight:'900',color:'#172B4D',marginBottom:5},
-  musicPage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:17,paddingTop:18},
-  musicTitle:{fontSize:22,fontWeight:'900',color:'#172B4D'},
-  musicSearch:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E2EAF4',borderRadius:24,paddingHorizontal:15,paddingVertical:11,fontSize:14,color:'#172B4D',marginTop:13,marginBottom:10},
+  createChip:{backgroundColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:13,paddingVertical:10},
+  createChipText:{fontSize:12,fontWeight:'900',color:COLORS.primaryDark},
+  createPublishButton:{height:52,backgroundColor:COLORS.primary,borderRadius:25,alignItems:'center',justifyContent:'center',marginTop:18},
+  createPublishText:{fontSize:15,fontWeight:'900',color:COLORS.white},
+  processingPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:22,paddingTop:32,alignItems:'center'},
+  processingCircle:{width:170,height:170,borderRadius:85,borderWidth:8,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  processingPercent:{fontSize:25,fontWeight:'900',color:COLORS.navy,marginTop:12},
+  processingTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy,marginTop:22},
+  processingCopy:{fontSize:13,color:COLORS.primary,textAlign:'center',lineHeight:21,marginTop:8},
+  processingNotice:{flexDirection:'row',gap:11,alignItems:'flex-start',backgroundColor:COLORS.primarySoft,borderRadius:16,padding:14,marginTop:24,width:'100%'},
+  processingShield:{fontSize:26,color:COLORS.primary},
+  processingNoticeTitle:{fontSize:14,fontWeight:'900',color:COLORS.navy,marginBottom:5},
+  musicPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:17,paddingTop:18},
+  musicTitle:{fontSize:22,fontWeight:'900',color:COLORS.navy},
+  musicSearch:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:15,paddingVertical:11,fontSize:14,color:COLORS.navy,marginTop:13,marginBottom:10},
   musicTabs:{flexDirection:'row',gap:22,marginBottom:12},
   musicTab:{alignItems:'center',paddingVertical:8},
-  musicTabText:{fontSize:13,fontWeight:'800',color:'#8190A4'},
-  musicTabTextActive:{color:'#172B4D'},
-  musicTabUnderline:{height:3,width:30,backgroundColor:'#2196F3',borderRadius:2,marginTop:5},
-  musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E4EBF4',marginBottom:8},
-  musicNowLabel:{fontSize:10,fontWeight:'900',color:'#2196F3',letterSpacing:1,marginBottom:5},
+  musicTabText:{fontSize:13,fontWeight:'800',color:COLORS.primary},
+  musicTabTextActive:{color:COLORS.navy},
+  musicTabUnderline:{height:3,width:30,backgroundColor:COLORS.primary,borderRadius:2,marginTop:5},
+  musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,marginBottom:8},
+  musicNowLabel:{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:5},
   musicPlaybackRow:{flexDirection:'row',alignItems:'center',gap:10,marginTop:8},
-  musicPlayButton:{backgroundColor:'#2196F3',paddingHorizontal:16,paddingVertical:10,borderRadius:22},
-  musicPlayText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'},
-  musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:'#E8F2FD',alignItems:'center',justifyContent:'center',marginLeft:5},
-  musicSmallButtonText:{fontSize:17,color:'#1976D2'},
-  musicUseButton:{backgroundColor:'#2196F3',borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6},
-  musicUseText:{fontSize:12,fontWeight:'900',color:'#FFFFFF'},
-  musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:'#DCE8F5',backgroundColor:'#FFFFFF',marginBottom:14},
+  musicPlayButton:{backgroundColor:COLORS.primary,paddingHorizontal:16,paddingVertical:10,borderRadius:22},
+  musicPlayText:{fontSize:12,fontWeight:'900',color:COLORS.white},
+  musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginLeft:5},
+  musicSmallButtonText:{fontSize:17,color:COLORS.primaryDark},
+  musicUseButton:{backgroundColor:COLORS.primary,borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6},
+  musicUseText:{fontSize:12,fontWeight:'900',color:COLORS.white},
+  musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:COLORS.primarySoft,backgroundColor:COLORS.white,marginBottom:14},
   musicAdjustRow:{flexDirection:'row',alignItems:'center',gap:9,marginTop:10},
-  musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:'#304863'},
-  musicAdjustButton:{backgroundColor:'#EAF2FC',paddingHorizontal:13,paddingVertical:8,borderRadius:18},
-  musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E5ECF4'},
-  musicCover:{width:54,height:54,borderRadius:10,backgroundColor:'#E8EEF5'},
-  musicCoverPlaceholder:{width:54,height:54,borderRadius:10,backgroundColor:'#E8EEF5',alignItems:'center',justifyContent:'center'},
-  musicDuration:{fontSize:11,color:'#8190A4',marginTop:3},
-  categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:'#EAF0F7',marginRight:8},
-  categoryChipActive:{backgroundColor:'#2196F3'},
-  categoryChipText:{fontSize:12,fontWeight:'800',color:'#66788F'},
-  categoryChipTextActive:{color:'#FFFFFF'},
-  profilePage:{flex:1,backgroundColor:'#F5F8FC',paddingHorizontal:17},
+  musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:COLORS.primaryDark},
+  musicAdjustButton:{backgroundColor:COLORS.primarySoft,paddingHorizontal:13,paddingVertical:8,borderRadius:18},
+  musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
+  musicCover:{width:54,height:54,borderRadius:10,backgroundColor:COLORS.primarySoft},
+  musicCoverPlaceholder:{width:54,height:54,borderRadius:10,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  musicDuration:{fontSize:11,color:COLORS.primary,marginTop:3},
+  categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:COLORS.primarySoft,marginRight:8},
+  categoryChipActive:{backgroundColor:COLORS.primary},
+  categoryChipText:{fontSize:12,fontWeight:'800',color:COLORS.primary},
+  categoryChipTextActive:{color:COLORS.white},
+  profilePage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:17},
   profileIdentity:{flexDirection:'row',alignItems:'center',gap:13,marginTop:18,marginBottom:16},
   profileAvatarWrap:{width:88,height:88,position:'relative'},
   profileAvatar:{width:84,height:84,borderRadius:42},
-  profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:'#E6F0FF',alignItems:'center',justifyContent:'center'},
-  profileAvatarInitial:{fontSize:31,fontWeight:'900',color:'#1976D2'},
-  profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:'#2196F3',borderWidth:2,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},
-  profileAvatarEditText:{color:'#FFFFFF',fontSize:16,fontWeight:'900'},
+  profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  profileAvatarInitial:{fontSize:31,fontWeight:'900',color:COLORS.primaryDark},
+  profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'},
+  profileAvatarEditText:{color:COLORS.white,fontSize:16,fontWeight:'900'},
   profileIdentityText:{flex:1},
-  profileName:{fontSize:18,fontWeight:'900',color:'#172B4D'},
-  profileUsername:{fontSize:12,color:'#718198',marginTop:4},
-  profileBio:{fontSize:13,color:'#40536B',marginTop:6,lineHeight:19},
-  profileHint:{fontSize:11,color:'#1976D2',marginTop:4},
+  profileName:{fontSize:18,fontWeight:'900',color:COLORS.navy},
+  profileUsername:{fontSize:12,color:COLORS.primary,marginTop:4},
+  profileBio:{fontSize:13,color:COLORS.primaryDark,marginTop:6,lineHeight:19},
+  profileHint:{fontSize:11,color:COLORS.primaryDark,marginTop:4},
   profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:6,marginBottom:17},
   profileStat:{alignItems:'center',minWidth:78},
-  profileStatNumber:{fontSize:18,fontWeight:'900',color:'#172B4D'},
-  profileStatLabel:{fontSize:11,color:'#718198',marginTop:3},
+  profileStatNumber:{fontSize:18,fontWeight:'900',color:COLORS.navy},
+  profileStatLabel:{fontSize:11,color:COLORS.primary,marginTop:3},
   profileButtons:{flexDirection:'row',gap:10,marginBottom:17},
-  profileEditButton:{flex:1,backgroundColor:'#2196F3',borderRadius:23,paddingVertical:12,alignItems:'center'},
-  profileEditText:{color:'#FFFFFF',fontWeight:'900'},
-  profileMessageButton:{flex:1,borderWidth:1,borderColor:'#D7E1ED',borderRadius:23,paddingVertical:12,alignItems:'center',backgroundColor:'#FFFFFF'},
-  profileMessageText:{color:'#253A55',fontWeight:'800'},
+  profileEditButton:{flex:1,backgroundColor:COLORS.primary,borderRadius:23,paddingVertical:12,alignItems:'center'},
+  profileEditText:{color:COLORS.white,fontWeight:'900'},
+  profileMessageButton:{flex:1,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:23,paddingVertical:12,alignItems:'center',backgroundColor:COLORS.white},
+  profileMessageText:{color:COLORS.navy,fontWeight:'800'},
   profileTabs:{gap:8,paddingBottom:12},
-  profileTab:{backgroundColor:'#EAF0F7',paddingHorizontal:14,paddingVertical:9,borderRadius:20},
-  profileTabActive:{backgroundColor:'#2196F3'},
-  profileTabText:{fontWeight:'800',color:'#63758D',fontSize:12},
-  profileTabTextActive:{color:'#FFFFFF'},
+  profileTab:{backgroundColor:COLORS.primarySoft,paddingHorizontal:14,paddingVertical:9,borderRadius:20},
+  profileTabActive:{backgroundColor:COLORS.primary},
+  profileTabText:{fontWeight:'800',color:COLORS.primaryDark,fontSize:12},
+  profileTabTextActive:{color:COLORS.white},
   profileGrid:{flexDirection:'row',flexWrap:'wrap',gap:4},
-  profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:'#E9EFF6'},
+  profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:COLORS.primarySoft},
   profileGridImage:{width:'100%',height:'100%'},
   profileGridText:{flex:1,padding:7,justifyContent:'center'},
-  profileGridTextBody:{fontSize:10,color:'#344B66',lineHeight:14},
-  profileGridVideo:{fontSize:10,color:'#2196F3',fontWeight:'900',marginTop:5},
+  profileGridTextBody:{fontSize:10,color:COLORS.primaryDark,lineHeight:14},
+  profileGridVideo:{fontSize:10,color:COLORS.primary,fontWeight:'900',marginTop:5},
   profileList:{paddingTop:8},
-  profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:'#E5ECF4'},
+  profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
   profileEditForm:{paddingTop:8},
-  profileFormTitle:{fontSize:15,fontWeight:'900',color:'#172B4D',marginBottom:11},
-  profileFooter:{textAlign:'center',color:'#8794A7',marginVertical:18,fontSize:11},
-  videoSubheading:{fontSize:12,color:'#8190A4',marginTop:-5,marginBottom:11},
+  profileFormTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy,marginBottom:11},
+  profileFooter:{textAlign:'center',color:COLORS.primary,marginVertical:18,fontSize:11},
+  videoSubheading:{fontSize:12,color:COLORS.primary,marginTop:-5,marginBottom:11},
   videoFilters:{gap:8,paddingVertical:9,paddingBottom:13},
-  videoFilter:{backgroundColor:'#EAF0F7',paddingHorizontal:14,paddingVertical:9,borderRadius:21},
-  videoFilterActive:{backgroundColor:'#2196F3'},
-  videoFilterText:{fontSize:12,fontWeight:'800',color:'#64768D'},
-  videoFilterTextActive:{color:'#FFFFFF'},
-  videoFeedItem:{paddingBottom:16,marginBottom:14,borderBottomWidth:1,borderBottomColor:'#E3EAF3'},
+  videoFilter:{backgroundColor:COLORS.primarySoft,paddingHorizontal:14,paddingVertical:9,borderRadius:21},
+  videoFilterActive:{backgroundColor:COLORS.primary},
+  videoFilterText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
+  videoFilterTextActive:{color:COLORS.white},
+  videoFeedItem:{paddingBottom:16,marginBottom:14,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
   videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
-  videoAuthorName:{fontSize:14,fontWeight:'900',color:'#172B4D'},
-  videoAuthorHandle:{fontSize:11,color:'#8190A4',marginTop:3},
-  videoThumbWrap:{width:'100%',height:190,position:'relative',backgroundColor:'#EAF0F7',overflow:'hidden',borderRadius:13},
+  videoAuthorName:{fontSize:14,fontWeight:'900',color:COLORS.navy},
+  videoAuthorHandle:{fontSize:11,color:COLORS.primary,marginTop:3},
+  videoThumbWrap:{width:'100%',height:190,position:'relative',backgroundColor:COLORS.primarySoft,overflow:'hidden',borderRadius:13},
   videoThumb:{width:'100%',height:'100%'},
-  videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#EAF0F7'},
-  videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:'#2196F3',letterSpacing:1},
-  videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},
-  videoPlayGlyph:{fontSize:25,color:'#2196F3',marginLeft:3},
-  videoTitle:{fontSize:15,fontWeight:'900',color:'#172B4D',marginTop:10,lineHeight:21},
-  videoViews:{fontSize:11,color:'#8190A4',marginTop:4},
+  videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.primarySoft},
+  videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:COLORS.primary,letterSpacing:1},
+  videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'},
+  videoPlayGlyph:{fontSize:25,color:COLORS.primary,marginLeft:3},
+  videoTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy,marginTop:10,lineHeight:21},
+  videoViews:{fontSize:11,color:COLORS.primary,marginTop:4},
   videoActions:{flexDirection:'row',alignItems:'center',gap:23,marginTop:12},
   videoAction:{flexDirection:'row',alignItems:'center',gap:6},
-  videoActionIcon:{fontSize:19,color:'#526780'},
-  videoActionText:{fontSize:12,fontWeight:'800',color:'#536780'},
-  videoLiked:{color:'#D83D58'},
+  videoActionIcon:{fontSize:19,color:COLORS.primaryDark},
+  videoActionText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
+  videoLiked:{color:COLORS.danger},
   videoBack:{paddingVertical:10},
   videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13},
-  videoDetailCaption:{fontSize:15,color:'#263B55',lineHeight:22,marginTop:13},
-  videoOpen:{backgroundColor:'#2196F3',borderRadius:22,padding:12,alignItems:'center',justifyContent:'center',marginTop:10,marginBottom:7},
-  videoOpenText:{fontSize:13,fontWeight:'900',color:'#FFFFFF'},
+  videoDetailCaption:{fontSize:15,color:COLORS.navy,lineHeight:22,marginTop:13},
+  videoOpen:{backgroundColor:COLORS.primary,borderRadius:22,padding:12,alignItems:'center',justifyContent:'center',marginTop:10,marginBottom:7},
+  videoOpenText:{fontSize:13,fontWeight:'900',color:COLORS.white},
   brand:{flexDirection:'row',alignItems:'center',gap:8},
-  brandText:{fontSize:20,fontWeight:'900',color:'#2196F3'},
-  brandSub:{fontSize:11,color:'#8190A4'},
-  adminCard:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:'#E5ECF4'},
-  bookCard:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:'#E5ECF4'},
-  bookTitle:{fontSize:15,fontWeight:'900',color:'#172B4D'},
-  bookSubtitle:{fontSize:12,color:'#718198',marginTop:4},
-  bookSynopsis:{fontSize:13,color:'#425771',lineHeight:19,marginVertical:8},
-  communityCard:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:'#E5ECF4'},
-  createCommunityBox:{backgroundColor:'#FFFFFF',borderRadius:14,padding:14,marginVertical:10,borderWidth:1,borderColor:'#E5ECF4'},
-  moreGroup:{backgroundColor:'#FFFFFF',borderRadius:16,paddingHorizontal:14,paddingTop:14,paddingBottom:5,marginBottom:12,borderWidth:1,borderColor:'#E7EDF5'},
-  moreGroupTitle:{fontSize:11,fontWeight:'900',color:'#8492A5',letterSpacing:1,marginBottom:7},
-  moreRow:{minHeight:54,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#EEF2F6',gap:11},
-  moreIcon:{width:36,height:36,borderRadius:11,backgroundColor:'#EAF2FC',alignItems:'center',justifyContent:'center'},
-  moreIconText:{fontSize:18,color:'#1976D2',fontWeight:'900'},
-  moreLabel:{flex:1,fontSize:14,fontWeight:'800',color:'#2F4662'},
-  moreArrow:{fontSize:24,color:'#9AA8BA'},
-  moreIntro:{fontSize:13,color:'#718198',marginTop:-6,marginBottom:17,lineHeight:19},
+  brandText:{fontSize:20,fontWeight:'900',color:COLORS.primary},
+  brandSub:{fontSize:11,color:COLORS.primary},
+  adminCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},
+  bookCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},
+  bookTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy},
+  bookSubtitle:{fontSize:12,color:COLORS.primary,marginTop:4},
+  bookSynopsis:{fontSize:13,color:COLORS.primaryDark,lineHeight:19,marginVertical:8},
+  communityCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},
+  createCommunityBox:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginVertical:10,borderWidth:1,borderColor:COLORS.primarySoft},
+  moreGroup:{backgroundColor:COLORS.white,borderRadius:16,paddingHorizontal:14,paddingTop:14,paddingBottom:5,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},
+  moreGroupTitle:{fontSize:11,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:7},
+  moreRow:{minHeight:54,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:11},
+  moreIcon:{width:36,height:36,borderRadius:11,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
+  moreIconText:{fontSize:18,color:COLORS.primaryDark,fontWeight:'900'},
+  moreLabel:{flex:1,fontSize:14,fontWeight:'800',color:COLORS.primaryDark},
+  moreArrow:{fontSize:24,color:COLORS.primary},
+  moreIntro:{fontSize:13,color:COLORS.primary,marginTop:-6,marginBottom:17,lineHeight:19},
   moreSignOut:{padding:14,alignItems:'center',marginTop:4},
-  moreSignOutText:{fontSize:13,fontWeight:'900',color:'#C43F49'},
+  moreSignOutText:{fontSize:13,fontWeight:'900',color:COLORS.danger},
 });
