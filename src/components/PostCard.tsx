@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Post } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Globe, MessageCircle, Pencil, Share2, Trash2, Heart } from 'lucide-react';
+import { Globe, MessageCircle, Pencil, Share2, Trash2, Heart, MoreHorizontal, Pin } from 'lucide-react';
 import { RealBookmarkIcon } from './RealisticIcons';
 import { UserBadge } from './UserBadges';
 import { cldAvatar, cldImage } from '../lib/cloudinary';
@@ -15,6 +15,7 @@ import { StoryRingAvatar } from './StoryRingAvatar';
 import { PostMusicSoundOverlay } from './PostMusicSoundOverlay';
 import { supabase } from '../lib/supabaseClient';
 import { PromotePostButton } from './PromotePostButton';
+import { refreshPinnedItems } from '../lib/pinnedContent';
 import { LinkifiedText, DetectedLinkCards } from './LinkifiedText';
 
 interface PostCardProps {
@@ -60,10 +61,41 @@ export const PostCard: React.FC<PostCardProps> = ({
   const [localLikesCount, setLocalLikesCount] = useState(post.likes_count || 0);
   const [localBookmarked, setLocalBookmarked] = useState(false);
   const [sharesCount, setSharesCount] = useState(post.shares_count || 0);
+  const [isKonectaAdmin, setIsKonectaAdmin] = useState(false);
+  const [pinMenuOpen, setPinMenuOpen] = useState(false);
+  const [pinningDuration, setPinningDuration] = useState<number | null>(null);
 
   useEffect(() => {
     setSharesCount(post.shares_count || 0);
   }, [post.id, post.shares_count]);
+
+  useEffect(() => {
+    let active = true;
+    if (!currentUserId) { setIsKonectaAdmin(false); return; }
+    d1Client.isAdmin().then((allowed: boolean) => { if (active) setIsKonectaAdmin(Boolean(allowed)); })
+      .catch(() => { if (active) setIsKonectaAdmin(false); });
+    return () => { active = false; };
+  }, [currentUserId]);
+
+  const handlePinPost = async (durationHours: number) => {
+    if (!currentUserId || !isKonectaAdmin || pinningDuration !== null) return;
+    setPinningDuration(durationHours);
+    try {
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + durationHours * 60 * 60 * 1000).toISOString();
+      const title = String(post.content || 'Publicação em destaque').trim().slice(0, 120) || 'Publicação em destaque';
+      const pinPayload = { content_type: 'post', content_id: post.id, title, summary: String(post.content || '').trim().slice(0, 500), tag: 'Destaque', route: `/p/${post.id}`, link_url: `/p/${post.id}`, pinned_by: currentUserId, is_active: true, priority: 100, starts_at: now.toISOString(), expires_at: expiresAt, updated_at: now.toISOString() };
+      const { data: existing, error: lookupError } = await supabase.from('platform_pins').select('id').eq('content_type', 'post').eq('content_id', post.id).maybeSingle();
+      if (lookupError) throw lookupError;
+      const result = existing?.id ? await supabase.from('platform_pins').update(pinPayload).eq('id', existing.id) : await supabase.from('platform_pins').insert(pinPayload);
+      if (result.error) throw result.error;
+      await refreshPinnedItems(true);
+      setPinMenuOpen(false);
+      window.dispatchEvent(new CustomEvent('konecta-news-updated'));
+      window.alert(`Publicação fixada na página Destaque por ${durationHours / 24} ${durationHours === 24 ? 'dia' : 'dias'}.`);
+    } catch (error: any) { window.alert(error?.message || 'Não foi possível fixar a publicação.'); }
+    finally { setPinningDuration(null); }
+  };
 
   useEffect(() => {
     return subscribeShareRecorded(({ targetId, delta }) => {
@@ -178,6 +210,15 @@ export const PostCard: React.FC<PostCardProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {isKonectaAdmin && (
+            <div className="relative">
+              <button type="button" onClick={(event) => { event.stopPropagation(); setPinMenuOpen((open) => !open); }} className="w-9 h-9 flex items-center justify-center text-[#65676B] hover:text-[#1C1E21] hover:bg-[#F0F2F5] rounded-full transition-colors" aria-label="Mais opções da publicação" title="Mais opções"><MoreHorizontal size={19} /></button>
+              {pinMenuOpen && <div className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-[#E4E6EB] bg-white p-2 shadow-xl" onClick={(event) => event.stopPropagation()}>
+                <p className="px-2 py-1.5 text-xs font-bold uppercase tracking-wide text-[#65676B]">Fixar na página Destaque</p>
+                {[{hours:24,label:"24 horas"},{hours:72,label:"3 dias"},{hours:168,label:"7 dias"},{hours:720,label:"30 dias"}].map((option) => <button key={option.hours} type="button" disabled={pinningDuration !== null} onClick={() => void handlePinPost(option.hours)} className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-semibold text-[#17243B] hover:bg-[#F0F5FF] disabled:opacity-50"><Pin size={15} className="text-[#1877F2]" /><span>{option.label}</span>{pinningDuration === option.hours && <span className="ml-auto text-xs text-[#1877F2]">A fixar…</span>}</button>)}
+              </div>}
+            </div>
+          )}
           {onToggleFollow &&
             authorId &&
             currentUserId !== authorId &&
