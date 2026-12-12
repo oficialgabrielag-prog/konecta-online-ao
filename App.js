@@ -1371,7 +1371,7 @@ export default function App() {
     } finally { setPublishing(false); setUploadProgress(0); }
   };
 
-  if (booting) return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.gold}/><Text style={styles.muted}>A preparar a KONECTA…</Text></View>;
+  if (booting) return <View style={{flex:1,backgroundColor:'#0836A8',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:132,fontWeight:'900',color:'#FFFFFF'}}>K</Text><Text style={{fontSize:40,fontWeight:'900',letterSpacing:3,color:'#FFFFFF',marginTop:8}}>KONECTA</Text><Text style={{fontSize:16,color:'#FFFFFF',marginTop:20}}>Conecte-se. Compartilhe. Faça parte desta rede.</Text><ActivityIndicator color="#FFFFFF" size="large" style={{marginTop:50}}/></View>;
 
   if (!session) return (
     <SafeAreaView style={styles.safe}>
