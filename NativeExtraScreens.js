@@ -496,7 +496,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
         </View>
         <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):isMember?'A seguir':'Seguir organização'}</Text></Pressable>
+          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):kind==='community'?(isMember?'Já participas · Sair':'Participar na comunidade'):(isMember?'A seguir':'Seguir organização')}</Text></Pressable>
           {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
         </View>
         {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website ›</Text></Pressable>:null}
