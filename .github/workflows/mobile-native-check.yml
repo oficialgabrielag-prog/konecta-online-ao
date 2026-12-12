@@ -64,9 +64,19 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm install --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
-      - name: Shrink Android release code and resources
+      - name: Shrink Android release code, resources and ABIs
         run: |
           printf '\nandroid.enableProguardInReleaseBuilds=true\nandroid.enableShrinkResourcesInReleaseBuilds=true\n' >> android/gradle.properties
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          s, count = re.subn(r'(defaultConfig\s*\{)', r'\1\n        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }', s, count=1)
+          if count != 1:
+              raise SystemExit('Não foi possível aplicar os filtros de arquitetura ao APK')
+          p.write_text(s)
+          PY
       - name: Use the preinstalled Java toolchain in CI
         run: |
           GRADLE_SETTINGS="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
