@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 
@@ -237,14 +237,305 @@ const s=StyleSheet.create({
 
 
 // Native detail views for entities already exposed by the KONECTA web app.
-export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack}) {
-  const [entity,setEntity]=useState(null),[members,setMembers]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
-  const config={community:{table:'communities',member:'community_members',fk:'community_id',action:'Participar'},organization:{table:'organizations',member:'organization_followers',fk:'organization_id',action:'Seguir'},project:{table:'projects',member:'project_members',fk:'project_id',action:'Aderir'}}[kind];
-  const load=async()=>{setLoading(true);try{const {data,error}=await supabase.from(config.table).select('*').eq('id',entityId).maybeSingle();if(error)throw error;setEntity(data);const m=await supabase.from(config.member).select('user_id').eq(config.fk,entityId);setMembers(m.data||[]);}catch(e){Alert.alert('Detalhes',e.message||'Não foi possível carregar.');}finally{setLoading(false);}};
+// These views use the same public tables and field contracts used by src/lib/d1Client.ts.
+export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,onOpenProfile}) {
+  const [entity,setEntity]=useState(null);
+  const [members,setMembers]=useState([]);
+  const [followers,setFollowers]=useState([]);
+  const [projectFollowers,setProjectFollowers]=useState([]);
+  const [posts,setPosts]=useState([]);
+  const [documents,setDocuments]=useState([]);
+  const [tasks,setTasks]=useState([]);
+  const [milestones,setMilestones]=useState([]);
+  const [updates,setUpdates]=useState([]);
+  const [discussions,setDiscussions]=useState([]);
+  const [attachments,setAttachments]=useState([]);
+  const [applications,setApplications]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [activeSection,setActiveSection]=useState('Visão geral');
+  const [taskTitle,setTaskTitle]=useState('');
+  const [milestoneTitle,setMilestoneTitle]=useState('');
+  const [updateTitle,setUpdateTitle]=useState('');
+  const [updateBody,setUpdateBody]=useState('');
+  const [discussionBody,setDiscussionBody]=useState('');
+  const [applicationMessage,setApplicationMessage]=useState('');
+
+  const config={
+    community:{table:'communities',member:'community_members',fk:'community_id',action:'Participar'},
+    organization:{table:'organizations',member:'organization_followers',fk:'organization_id',action:'Seguir organização'},
+    project:{table:'projects',member:'project_members',fk:'project_id',action:'Participar no projeto'}
+  }[kind] || {table:'communities',member:'community_members',fk:'community_id',action:'Participar'};
+
+  const readRows=async(query,label)=>{
+    const {data,error}=await query;
+    if(error)console.warn('KONECTA '+label+':',error.message);
+    return data||[];
+  };
+  const load=async()=>{
+    setLoading(true);
+    try {
+      const {data,error}=await supabase.from(config.table).select('*').eq('id',entityId).maybeSingle();
+      if(error)throw error;
+      setEntity(data||null);
+      if(!data){setLoading(false);return;}
+
+      if(kind==='organization'){
+        const [postRows,docRows,teamRows,followerRows]=await Promise.all([
+          readRows(supabase.from('organization_posts').select('*').eq('organization_id',entityId).order('created_at',{ascending:false}).limit(60),'publicações da organização'),
+          readRows(supabase.from('organization_documents').select('*').eq('organization_id',entityId).order('created_at',{ascending:false}).limit(60),'documentos da organização'),
+          readRows(supabase.from('organization_members').select('*').eq('organization_id',entityId),'equipa da organização'),
+          readRows(supabase.from('organization_followers').select('user_id').eq('organization_id',entityId),'seguidores da organização')
+        ]);
+        setPosts(postRows.filter(row=>row.status!=='removed'&&(row.status==='published'||(data.owner_id===userId&&row.author_id===userId))));
+        setDocuments(docRows);
+        setFollowers(followerRows);
+        const ids=[...new Set([...teamRows.map(row=>row.user_id),...postRows.map(row=>row.author_id)].filter(Boolean))];
+        const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da organização'):[];
+        const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
+        setMembers(teamRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
+        setPosts(current=>current.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+      } else if(kind==='project'){
+        const [memberRows,taskRows,milestoneRows,updateRows,discussionRows,attachmentRows,applicationRows,projectFollowerRows]=await Promise.all([
+          readRows(supabase.from('project_members').select('*').eq('project_id',entityId),'membros do projeto'),
+          readRows(supabase.from('project_tasks').select('*').eq('project_id',entityId).order('created_at',{ascending:true}),'tarefas do projeto'),
+          readRows(supabase.from('project_milestones').select('*').eq('project_id',entityId).order('created_at',{ascending:true}),'marcos do projeto'),
+          readRows(supabase.from('project_updates').select('*').eq('project_id',entityId).order('created_at',{ascending:false}),'atualizações do projeto'),
+          readRows(supabase.from('project_comments').select('*').eq('project_id',entityId).order('created_at',{ascending:true}),'discussões do projeto'),
+          readRows(supabase.from('project_attachments').select('*').eq('project_id',entityId).order('created_at',{ascending:false}),'anexos do projeto'),
+          readRows(supabase.from('project_applications').select('*').eq('project_id',entityId).order('created_at',{ascending:false}),'candidaturas do projeto'),
+          readRows(supabase.from('project_followers').select('user_id').eq('project_id',entityId),'seguidores do projeto')
+        ]);
+        setTasks(taskRows);setMilestones(milestoneRows);setAttachments(attachmentRows);setProjectFollowers(projectFollowerRows);
+        const ids=[...new Set([data.owner_id,...memberRows.map(row=>row.user_id),...updateRows.map(row=>row.author_id),...discussionRows.map(row=>row.author_id),...applicationRows.map(row=>row.applicant_id)].filter(Boolean))];
+        const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis do projeto'):[];
+        const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
+        setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
+        setUpdates(updateRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setDiscussions(discussionRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setApplications(applicationRows.map(row=>({...row,profile:profileMap[row.applicant_id]||null})));
+        setEntity({...data,ownerProfile:profileMap[data.owner_id]||null});
+      } else {
+        const memberRows=await readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros');
+        setMembers(memberRows);
+      }
+    } catch(error) {
+      Alert.alert('Detalhes',error?.message||'Não foi possível carregar este conteúdo.');
+      setEntity(null);
+    } finally {setLoading(false);}
+  };
+
   useEffect(()=>{if(entityId)load();},[entityId,kind]);
-  const isMember=members.some(m=>m.user_id===userId);
-  const toggle=async()=>{setBusy(true);try{const result=isMember?await supabase.from(config.member).delete().match({[config.fk]:entityId,user_id:userId}):await supabase.from(config.member).insert({[config.fk]:entityId,user_id:userId,...(kind==='community'?{joined_at:new Date().toISOString()}:{})});if(result.error&&result.error.code!=='23505')throw result.error;await load();}catch(e){Alert.alert('Ação não concluída',e.message||'Verifica as permissões.');}finally{setBusy(false);}};
-  return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title={kind==='community'?'Comunidade':kind==='organization'?'Organização':'Projeto'} subtitle="KONECTA" onBack={onBack}/>{loading?<ActivityIndicator color={C.blue}/>:!entity?<Text style={s.note}>Este registo não está disponível.</Text>:<><Section title={entity.name||entity.title||'Detalhes'}><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{entity.category||entity.status||'KONECTA'}{entity.province?' · '+entity.province:''}</Text><Text style={s.status}>{members.length} membros/seguidores</Text><Pressable style={s.button} disabled={busy} onPress={toggle}><Text style={s.buttonText}>{busy?'A processar…':isMember?'Deixar de '+config.action.toLowerCase():config.action}</Text></Pressable></Section><Section title="Informações"><Text style={s.note}>Criado em: {entity.created_at?new Date(entity.created_at).toLocaleDateString('pt-PT'):'—'}</Text><Text style={s.note}>Visibilidade: {entity.visibility||'Pública'}</Text><Text style={s.note}>Identificador: {entity.slug||entity.id}</Text></Section></>}</ScrollView>;
+
+  const isLeader=entity?.owner_id===userId||entity?.leader_id===userId;
+  const isMember=kind==='organization'
+    ? followers.some(row=>row.user_id===userId)
+    : members.some(row=>row.user_id===userId);
+  const isProjectFollowing=projectFollowers.some(row=>row.user_id===userId);
+  const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-PT');};
+  const profileName=profile=>profile?.display_name||profile?.username||'Membro KONECTA';
+  const tabs=kind==='organization'
+    ? ['Visão geral','Publicações','Documentos','Equipa']
+    : kind==='project'
+      ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Equipa','Candidaturas','Anexos']
+      : ['Visão geral','Membros'];
+
+  const togglePrimary=async()=>{
+    if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para continuar.');
+    if(busy)return;
+    setBusy(true);
+    try{
+      let result;
+      if(kind==='organization'){
+        result=isMember
+          ? await supabase.from('organization_followers').delete().match({organization_id:entityId,user_id:userId})
+          : await supabase.from('organization_followers').insert({organization_id:entityId,user_id:userId,created_at:new Date().toISOString()});
+      }else{
+        result=isMember
+          ? await supabase.from(config.member).delete().match({[config.fk]:entityId,user_id:userId})
+          : await supabase.from(config.member).insert({[config.fk]:entityId,user_id:userId,joined_at:new Date().toISOString()});
+      }
+      if(result.error&&result.error.code!=='23505')throw result.error;
+      await load();
+    }catch(error){Alert.alert('Ação não concluída',error?.message||'Verifica as permissões da tua conta.');}
+    finally{setBusy(false);}
+  };
+
+  const toggleProjectFollow=async()=>{
+    if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para continuar.');
+    setBusy(true);
+    try{
+      const result=isProjectFollowing
+        ? await supabase.from('project_followers').delete().match({project_id:entityId,user_id:userId})
+        : await supabase.from('project_followers').insert({project_id:entityId,user_id:userId,created_at:new Date().toISOString()});
+      if(result.error&&result.error.code!=='23505')throw result.error;
+      await load();
+    }catch(error){Alert.alert('Seguimento',error?.message||'Não foi possível atualizar.');}
+    finally{setBusy(false);}
+  };
+
+  const createTask=async()=>{
+    if(!taskTitle.trim())return Alert.alert('Tarefa','Indica o título da tarefa.');
+    setBusy(true);
+    const now=new Date().toISOString();
+    const {error}=await supabase.from('project_tasks').insert({project_id:entityId,title:taskTitle.trim(),description:null,status:'todo',created_at:now,updated_at:now});
+    setBusy(false);
+    if(error)return Alert.alert('Tarefa',error.message);
+    setTaskTitle('');load();
+  };
+  const toggleTask=async(task)=>{
+    const next=task.status==='done'?'todo':'done';
+    const {error}=await supabase.from('project_tasks').update({status:next,updated_at:new Date().toISOString()}).eq('id',task.id);
+    if(error)Alert.alert('Tarefa',error.message);else setTasks(rows=>rows.map(row=>row.id===task.id?{...row,status:next}:row));
+  };
+  const createMilestone=async()=>{
+    if(!isLeader)return Alert.alert('Marcos','Só o responsável pelo projeto pode criar marcos.');
+    if(!milestoneTitle.trim())return Alert.alert('Marco','Indica o título do marco.');
+    setBusy(true);const now=new Date().toISOString();
+    const {error}=await supabase.from('project_milestones').insert({project_id:entityId,title:milestoneTitle.trim(),description:null,due_date:null,status:'pending',created_at:now,updated_at:now});
+    setBusy(false);if(error)return Alert.alert('Marco',error.message);setMilestoneTitle('');load();
+  };
+  const toggleMilestone=async(item)=>{
+    if(!isLeader)return;
+    const next=item.status==='completed'?'pending':'completed';
+    const {error}=await supabase.from('project_milestones').update({status:next,updated_at:new Date().toISOString()}).eq('id',item.id);
+    if(error)Alert.alert('Marco',error.message);else setMilestones(rows=>rows.map(row=>row.id===item.id?{...row,status:next}:row));
+  };
+  const publishUpdate=async()=>{
+    if(!updateTitle.trim()||!updateBody.trim())return Alert.alert('Atualização','Preenche o título e o texto.');
+    setBusy(true);const now=new Date().toISOString();
+    const {error}=await supabase.from('project_updates').insert({project_id:entityId,author_id:userId,title:updateTitle.trim(),body:updateBody.trim(),created_at:now,updated_at:now});
+    setBusy(false);if(error)return Alert.alert('Atualização',error.message);setUpdateTitle('');setUpdateBody('');load();
+  };
+  const addDiscussion=async()=>{
+    if(!discussionBody.trim())return Alert.alert('Discussão','Escreve uma mensagem.');
+    setBusy(true);
+    const {error}=await supabase.from('project_comments').insert({project_id:entityId,author_id:userId,body:discussionBody.trim(),created_at:new Date().toISOString()});
+    setBusy(false);if(error)return Alert.alert('Discussão',error.message);setDiscussionBody('');load();
+  };
+  const applyToProject=async()=>{
+    if(applicationMessage.trim().length<8)return Alert.alert('Candidatura','Escreve uma apresentação com pelo menos 8 caracteres.');
+    setBusy(true);const now=new Date().toISOString();
+    const {error}=await supabase.from('project_applications').insert({project_id:entityId,applicant_id:userId,message:applicationMessage.trim(),skills:[],status:'pending',created_at:now,updated_at:now});
+    setBusy(false);
+    if(error)return Alert.alert('Candidatura',error.code==='23505'?'Já existe uma candidatura tua para este projeto.':error.message);
+    setApplicationMessage('');Alert.alert('Candidatura enviada','O responsável pelo projeto poderá analisar o teu pedido.');load();
+  };
+  const reviewApplication=async(application,status)=>{
+    if(!isLeader)return;
+    const now=new Date().toISOString();
+    const {error}=await supabase.from('project_applications').update({status,reviewed_by:userId,reviewed_at:now,updated_at:now}).eq('id',application.id);
+    if(error)Alert.alert('Candidatura',error.message);else load();
+  };
+  const openExternal=async(url)=>{
+    if(!url)return;
+    try{await Linking.openURL(url);}catch(error){Alert.alert('Ligação','Não foi possível abrir esta ligação.');}
+  };
+
+  const renderProfileRow=(profile,id,role)=>{
+    if(!profile)return null;
+    return <Pressable key={id} onPress={()=>onOpenProfile?.(id)} style={{flexDirection:'row',alignItems:'center',paddingVertical:11,borderBottomWidth:1,borderBottomColor:C.line,gap:10}}>
+      {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:40,height:40,borderRadius:20,backgroundColor:C.soft}}/>:<View style={{width:40,height:40,borderRadius:20,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'900',color:C.blue}}>{profileName(profile).slice(0,1).toUpperCase()}</Text></View>}
+      <View style={{flex:1,minWidth:0}}><Text style={s.lineTitle}>{profileName(profile)}</Text><Text style={s.lineDescription}>@{profile.username||'membro'}{role?' · '+role:''}</Text></View>
+      <Text style={s.backText}>Ver ›</Text>
+    </Pressable>;
+  };
+
+  return <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <Header title={kind==='community'?'Comunidade':kind==='organization'?'Organização':'Projeto'} subtitle="KONECTA" onBack={onBack}/>
+    {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!entity?<Text style={s.note}>Este registo não está disponível ou não tens permissão para o consultar.</Text>:<>
+      {(entity.cover_url||entity.banner_url)?<Image source={{uri:entity.cover_url||entity.banner_url}} resizeMode="cover" style={{width:'100%',height:150,borderRadius:13,backgroundColor:C.soft,marginBottom:12}}/>:null}
+      <Section title={entity.name||entity.title||'Detalhes'}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:9}}>
+          {kind==='organization'&&entity.logo_url?<Image source={{uri:entity.logo_url}} style={{width:58,height:58,borderRadius:13,backgroundColor:C.soft}}/>:null}
+          <View style={{flex:1}}>
+            <Text style={s.lineTitle}>{entity.name||entity.title}</Text>
+            <Text style={s.lineDescription}>{[entity.category,entity.subcategory,entity.province,entity.municipality].filter(Boolean).join(' · ')||entity.status||'KONECTA'}</Text>
+          </View>
+        </View>
+        <Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text>
+        {entity.mission?<Text style={s.note}>Missão: {entity.mission}</Text>:null}
+        {kind==='project'&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil ›</Text></Pressable>:null}
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingVertical:12}}>
+          <View><Text style={s.lineTitle}>{kind==='organization'?followers.length:members.length}</Text><Text style={s.lineDescription}>{kind==='organization'?'Seguidores':'Membros'}</Text></View>
+          {kind==='organization'?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Equipa</Text></View>:null}
+          {kind==='project'?<><View><Text style={s.lineTitle}>{tasks.length}</Text><Text style={s.lineDescription}>Tarefas</Text></View><View><Text style={s.lineTitle}>{milestones.length}</Text><Text style={s.lineDescription}>Marcos</Text></View><View><Text style={s.lineTitle}>{updates.length}</Text><Text style={s.lineDescription}>Atualizações</Text></View></>:null}
+          <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
+        </View>
+        <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
+          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':isMember?(kind==='organization'?'A seguir':'Participas · Sair'):config.action}</Text></Pressable>
+          {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
+        </View>
+        {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website ›</Text></Pressable>:null}
+      </Section>
+
+      {kind!=='community'?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:12}} contentContainerStyle={{gap:8}}>
+        {tabs.map(tab=><Pressable key={tab} onPress={()=>setActiveSection(tab)} style={[s.category,activeSection===tab&&s.categoryActive]}><Text style={[s.categoryText,activeSection===tab&&{color:C.white}]}>{tab}</Text></Pressable>)}
+      </ScrollView>:null}
+
+      {kind==='organization'&&activeSection==='Visão geral'?<>
+        <Section title="Sobre a organização"><Text style={s.note}>Categoria: {entity.category||'—'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Localização: {[entity.municipality,entity.province,entity.address].filter(Boolean).join(' · ')||'Não indicada'}</Text><Text style={s.note}>Verificação: {entity.verification_status==='verified'?'Verificada':'Ainda não verificada'}</Text><Text style={s.note}>Contactos: {[entity.contact_email,entity.contact_phone].filter(Boolean).join(' · ')||'Não indicados'}</Text></Section>
+        <Section title="Atividade"><Text style={s.note}>{posts.length} publicações visíveis · {documents.length} documentos · {members.length} membros na equipa.</Text></Section>
+      </>:null}
+      {kind==='organization'&&activeSection==='Publicações'?<Section title="Publicações da organização">
+        {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+          <Text style={s.lineTitle}>{post.title||'Publicação'}</Text><Text style={[s.note,{marginTop:5}]}>{post.content||post.body||''}</Text>
+          {!!post.media?.[0]?.url?<Pressable onPress={()=>openExternal(post.media[0].url)}><Text style={s.backText}>Abrir conteúdo multimédia ›</Text></Pressable>:null}
+          <Text style={s.status}>{profileName(post.profile)} · {dateLabel(post.created_at)}</Text>
+        </View>)}
+      </Section>:null}
+      {kind==='organization'&&activeSection==='Documentos'?<Section title="Biblioteca de documentos">
+        {!documents.length?<Text style={s.note}>Ainda não existem documentos disponibilizados.</Text>:documents.map(doc=><Pressable key={doc.id} onPress={()=>openExternal(doc.file_url)} style={s.listRow}><Text style={s.lineTitle}>{doc.title||'Documento'}</Text><Text style={s.lineDescription}>{doc.document_category||doc.category||'Documento'} · {dateLabel(doc.created_at)}</Text><Text style={s.backText}>Abrir ficheiro ›</Text></Pressable>)}
+      </Section>:null}
+      {kind==='organization'&&activeSection==='Equipa'?<Section title="Membros da organização">
+        {!members.length?<Text style={s.note}>A equipa ainda não foi apresentada.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
+      </Section>:null}
+
+      {kind==='project'&&activeSection==='Visão geral'?<>
+        <Section title="Resumo do projeto"><Text style={s.note}>Categoria: {entity.category||'Geral'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Estado: {entity.status||'Ativo'}</Text><Text style={s.note}>Visibilidade: {entity.visibility||'Pública'}</Text><Text style={s.note}>Candidaturas: {applications.length}</Text></Section>
+        {!isLeader&&!isMember?<Section title="Candidatar-me">
+          <Field label="Apresentação" value={applicationMessage} onChangeText={setApplicationMessage} placeholder="Conta ao responsável porque queres participar… " multiline/>
+          <Button title={busy?'A enviar…':'Enviar candidatura'} onPress={applyToProject} disabled={busy}/>
+        </Section>:null}
+        {isLeader?<Section title="Gestão do projeto"><Text style={s.note}>És responsável por este projeto. Podes organizar tarefas, definir marcos, publicar atualizações e analisar candidaturas.</Text></Section>:null}
+      </>:null}
+      {kind==='project'&&activeSection==='Tarefas'?<Section title="Quadro de tarefas">
+        <Field label="Nova tarefa" value={taskTitle} onChangeText={setTaskTitle} placeholder="Ex.: Preparar plano de execução"/>
+        <Button title={busy?'A guardar…':'Adicionar tarefa'} onPress={createTask} disabled={busy||!taskTitle.trim()}/>
+        {!tasks.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem tarefas.</Text>:tasks.map(task=><Pressable key={task.id} onPress={()=>toggleTask(task)} style={s.listRow}><Text style={s.lineTitle}>{task.status==='done'?'✓ ':'○ '}{task.title}</Text><Text style={s.lineDescription}>{task.status==='done'?'Concluída':'Por concluir'}{task.description?' · '+task.description:''}</Text></Pressable>)}
+      </Section>:null}
+      {kind==='project'&&activeSection==='Marcos'?<Section title="Marcos e etapas">
+        {isLeader?<><Field label="Novo marco" value={milestoneTitle} onChangeText={setMilestoneTitle} placeholder="Ex.: Concluir primeira etapa"/><Button title={busy?'A guardar…':'Criar marco'} onPress={createMilestone} disabled={busy||!milestoneTitle.trim()}/></>:<Text style={s.note}>Os marcos são geridos pelo responsável do projeto.</Text>}
+        {!milestones.length?<Text style={[s.note,{marginTop:12}]}>Ainda não foram definidos marcos.</Text>:milestones.map(item=><Pressable key={item.id} disabled={!isLeader} onPress={()=>toggleMilestone(item)} style={s.listRow}><Text style={s.lineTitle}>{item.status==='completed'?'✓ ':'○ '}{item.title}</Text><Text style={s.lineDescription}>{item.status==='completed'?'Concluído':'Pendente'}{item.due_date?' · Prazo: '+dateLabel(item.due_date):''}</Text></Pressable>)}
+      </Section>:null}
+      {kind==='project'&&activeSection==='Atualizações'?<Section title="Diário do projeto">
+        <Field label="Título" value={updateTitle} onChangeText={setUpdateTitle} placeholder="Título da atualização"/>
+        <Field label="Descrição" value={updateBody} onChangeText={setUpdateBody} placeholder="Partilha o progresso do projeto…" multiline/>
+        <Button title={busy?'A publicar…':'Publicar atualização'} onPress={publishUpdate} disabled={busy||!updateTitle.trim()||!updateBody.trim()}/>
+        {!updates.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem atualizações.</Text>:updates.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{item.title}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{profileName(item.profile)} · {dateLabel(item.created_at)}</Text></View>)}
+      </Section>:null}
+      {kind==='project'&&activeSection==='Discussão'?<Section title="Discussão da equipa">
+        <Field label="Nova mensagem" value={discussionBody} onChangeText={setDiscussionBody} placeholder="Escreve uma mensagem para a equipa…" multiline/>
+        <Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||!discussionBody.trim()}/>
+        {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
+      </Section>:null}
+      {kind==='project'&&activeSection==='Equipa'?<Section title="Membros do projeto">
+        {!members.length?<Text style={s.note}>Ainda não existem membros.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
+      </Section>:null}
+      {kind==='project'&&activeSection==='Candidaturas'?<Section title="Candidaturas">
+        {!isLeader?<Text style={s.note}>A lista de candidaturas é visível ao responsável do projeto.</Text>:!applications.length?<Text style={s.note}>Ainda não existem candidaturas.</Text>:applications.map(item=><View key={item.id} style={s.listRow}>
+          {renderProfileRow(item.profile,item.applicant_id,'Candidato')}
+          <Text style={s.note}>{item.message}</Text><Text style={s.lineDescription}>Estado: {item.status}</Text>
+          {item.status==='pending'?<View style={{flexDirection:'row',gap:10,marginTop:8}}><Pressable onPress={()=>reviewApplication(item,'accepted')}><Text style={s.backText}>Aceitar</Text></Pressable><Pressable onPress={()=>reviewApplication(item,'rejected')}><Text style={{color:C.danger,fontWeight:'800'}}>Rejeitar</Text></Pressable></View>:null}
+        </View>)}
+      </Section>:null}
+      {kind==='project'&&activeSection==='Anexos'?<Section title="Ficheiros do projeto">
+        {!attachments.length?<Text style={s.note}>Ainda não existem anexos.</Text>:attachments.map(item=><Pressable key={item.id} style={s.listRow} onPress={()=>openExternal(item.file_url)}><Text style={s.lineTitle}>Ficheiro do projeto</Text><Text style={s.lineDescription}>{dateLabel(item.created_at)}</Text><Text style={s.backText}>Abrir anexo ›</Text></Pressable>)}
+      </Section>:null}
+
+      {kind==='community'&&<Section title="Informações"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros</Text>{members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}</Section>}
+    </>}
+  </ScrollView>;
 }
 
 
