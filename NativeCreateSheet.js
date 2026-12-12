@@ -1,15 +1,15 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BookOpen, Camera, ChevronRight, Lightbulb, PenSquare, X } from 'lucide-react-native';
+import KonectaIcon from './NativeIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, theme } from './src/theme/theme';
 
 const { colors } = theme;
 const ACTIONS = [
-  { id: 'post', title: 'Publicação', description: 'Partilha uma reflexão, notícia ou fotografia no Feed', Icon: PenSquare, enabled: true },
-  { id: 'story', title: 'Publicar Story', description: 'Partilha um momento efémero com fotografia, texto ou música', Icon: Camera, enabled: true },
-  { id: 'idea', title: 'Publicar Ideia', description: 'Submete uma solução, projeto ou proposta de inovação', Icon: Lightbulb, enabled: false },
-  { id: 'book', title: 'Publicar Livro ou Conteúdo', description: 'Partilha uma obra literária ou material educativo na Biblioteca', Icon: BookOpen, enabled: false },
+  { id: 'post', title: 'Publicação', description: 'Partilha uma reflexão, notícia ou fotografia no Feed', icon: 'feed', enabled: true },
+  { id: 'story', title: 'Publicar Story', description: 'Partilha um momento efémero com fotografia, texto ou música', icon: 'camera', enabled: true },
+  { id: 'idea', title: 'Publicar Ideia', description: 'Submete uma solução, projeto ou proposta de inovação', icon: 'help', enabled: false },
+  { id: 'book', title: 'Publicar Livro ou Conteúdo', description: 'Partilha uma obra literária ou material educativo na Biblioteca', icon: 'book', enabled: false },
 ];
 
 export default function NativeCreateSheet({ visible, onClose, onSelectAction }) {
@@ -23,11 +23,11 @@ export default function NativeCreateSheet({ visible, onClose, onSelectAction }) 
           <View style={styles.heading}>
             <Text style={styles.title}>Criar na KONECTA</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fechar" style={styles.close}>
-              <X size={19} color={colors.muted} />
+              <KonectaIcon name="back" size={19} color={colors.muted} />
             </Pressable>
           </View>
           <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-            {ACTIONS.map(({ id, title, description, Icon, enabled }) => (
+            {ACTIONS.map(({ id, title, description, icon, enabled }) => (
               <Pressable
                 key={id}
                 onPress={() => enabled && onSelectAction?.(id)}
@@ -37,14 +37,14 @@ export default function NativeCreateSheet({ visible, onClose, onSelectAction }) 
                 style={[styles.action, !enabled && styles.actionDisabled]}
               >
                 <View style={styles.icon}>
-                  <Icon size={21} color={colors.primary} />
+                  <KonectaIcon name={icon} size={22} color={colors.primary} />
                 </View>
                 <View style={styles.copy}>
                   <Text style={styles.actionTitle}>{title}</Text>
                   <Text style={styles.description}>{description}</Text>
                   {!enabled ? <Text style={styles.pending}>Disponível numa próxima fase</Text> : null}
                 </View>
-                <ChevronRight size={18} color={colors.muted} />
+                <KonectaIcon name="back" size={18} color={colors.muted} />
               </Pressable>
             ))}
           </ScrollView>
