@@ -2662,7 +2662,7 @@ export default function App() {
           {profileTab==='Posts' || profileTab==='Videos' || profileTab==='Ideias' || profileTab==='Mais' ?
             <View style={styles.profileGrid}>
               {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Videos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
-                <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{setTab('Início');}}>
+                <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{const snapshot={...p,author_id:session.user.id,video_url:p.video?.video_url||null};void loadPostComments(p.id,{post:snapshot});}}>
                   {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
                 </Pressable>)}
               {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
