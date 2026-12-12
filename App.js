@@ -984,19 +984,33 @@ export default function App() {
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
-      const authorIds = [...new Set(rows.map(v => v.author_id).filter(Boolean))];
       const postIds = [...new Set(rows.map(v => v.post_id).filter(Boolean))];
-      const [authorsResult, postsResult] = await Promise.all([
-        authorIds.length ? supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds) : Promise.resolve({data:[]}),
-        postIds.length ? supabase.from('posts').select('id, body, music_track_id').in('id', postIds) : Promise.resolve({data:[]})
+      const [postsResult, followsResult] = await Promise.all([
+        postIds.length ? supabase.from('posts').select('id, body, music_track_id, visibility, status').in('id', postIds) : Promise.resolve({data:[]}),
+        supabase.from('follows').select('following_id').eq('follower_id', session.user.id)
       ]);
+      const postMap = {}; (postsResult.data || []).forEach(p => { postMap[p.id] = p; });
+      const followedIds = (followsResult.data || []).map(f => f.following_id).filter(Boolean);
+      setFollowingIds(followedIds);
+      const visibleRows = rows.filter(v => {
+        if (v.author_id === session.user.id) return true;
+        const post = postMap[v.post_id];
+        if (post?.status && !['published', 'approved'].includes(String(post.status).toLowerCase())) return false;
+        const visibility = post?.visibility || 'public';
+        if (visibility === 'private') return false;
+        if (visibility === 'followers' || visibility === 'friends') return followedIds.includes(v.author_id);
+        return true;
+      });
+      const authorIds = [...new Set(visibleRows.map(v => v.author_id).filter(Boolean))];
+      const authorsResult = authorIds.length
+        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds)
+        : {data:[]};
       const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
       const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
-      const trackIds=[...new Set([...rows.map(v=>v.music_track_id),(postsResult.data||[]).map(p=>p.music_track_id)].flat().filter(Boolean))];
+      const trackIds=[...new Set([...visibleRows.map(v=>v.music_track_id),(postsResult.data||[]).map(p=>p.music_track_id)].flat().filter(Boolean))];
       const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
       const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
-      const postMap={};(postsResult.data||[]).forEach(p=>postMap[p.id]=p);
-      const mapped = rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||null }));
+      const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||null }));
       setVideos(mapped);
       const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
       if (ids.length) {
