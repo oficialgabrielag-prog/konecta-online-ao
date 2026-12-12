@@ -328,11 +328,12 @@ export default function App() {
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [pdfReaderBook, setPdfReaderBook] = useState(null);
   const [pdfReaderPage, setPdfReaderPage] = useState(1);
-  const headerHidden = useRef(false);
-  const lastMainScrollY = useRef(0);
-  const headerTranslateY = useRef(new Animated.Value(0)).current;
-  const handleMainScroll = (event) => { const y=Math.max(0,event.nativeEvent.contentOffset.y||0); const delta=y-lastMainScrollY.current; if(Math.abs(delta)>7){const hide=delta>0&&y>65;if(hide!==headerHidden.current){headerHidden.current=hide;Animated.timing(headerTranslateY,{toValue:hide?-112:0,duration:180,useNativeDriver:true}).start();}lastMainScrollY.current=y;} };
-  useEffect(()=>{headerHidden.current=false;lastMainScrollY.current=0;Animated.timing(headerTranslateY,{toValue:0,duration:160,useNativeDriver:true}).start();},[tab]);
+  const [headerScrolled, setHeaderScrolled] = useState(false);
+  const handleMainScroll = (event) => {
+    const y = Math.max(0, event.nativeEvent.contentOffset.y || 0);
+    setHeaderScrolled(y > 10);
+  };
+  useEffect(() => setHeaderScrolled(false), [tab]);
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [videosLoading, setVideosLoading] = useState(false);
@@ -1903,8 +1904,9 @@ export default function App() {
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && !(tab === 'Histórias' && selectedStory) && (
-        <Animated.View style={{transform:[{translateY:headerTranslateY}],zIndex:30}}>
+        <Animated.View style={[styles.nativeHeaderOverlay, { backgroundColor: headerScrolled ? 'rgba(255,255,255,0.88)' : 'transparent' }]}>
         <NativeHeader
+          scrolled={headerScrolled}
           menuActive={tab === 'Mais'}
           unreadNotifications={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
@@ -1920,7 +1922,7 @@ export default function App() {
       )}
       {tab === 'Início' && <ScrollView
         style={styles.page}
-        contentContainerStyle={styles.homePageContent}
+        contentContainerStyle={[styles.homePageContent, styles.homePageWithOverlayHeader]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={handleMainScroll} scrollEventThrottle={16} onScrollBeginDrag={() => { if (musicStatus.playing && activeMusicTrack) musicPlayer.pause(); }}
