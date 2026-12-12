@@ -64,6 +64,12 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm install --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
+      - name: Use the preinstalled Java toolchain in CI
+        run: |
+          GRADLE_SETTINGS="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
+          if [ -f "$GRADLE_SETTINGS" ]; then
+            sed -i '/foojay-resolver-convention/d' "$GRADLE_SETTINGS"
+          fi
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
