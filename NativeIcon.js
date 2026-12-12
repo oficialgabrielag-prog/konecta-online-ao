@@ -28,7 +28,12 @@ const P = {
   book: ['M3 4a3 3 0 0 1 3-3h15v21H6a3 3 0 0 1-3-3z','M3 18a3 3 0 0 1 3-3h15'],
   help: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20','M9 9a3 3 0 1 1 5 2c-1.5 1-2 1.5-2 3','M12 17h.01'],
   shield: ['M12 1 22 5v6c0 6-4 10-10 12C6 21 2 17 2 11V5z','M7 12l3 3 7-7'],
-  searchMore: ['M5 12a1 1 0 1 0 0 .01M12 12a1 1 0 1 0 0 .01M19 12a1 1 0 1 0 0 .01'],\n  back: ['M15 3 6 12l9 9'],\n  logout: ['M10 17l5-5-5-5','M15 12H3','M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7'],\n  close: ['M5 5l14 14','M19 5 5 19'],\n  refresh: ['M20 7v5h-5','M20 12a8 8 0 1 0 2 5'],\n  heart: ['M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z'],
+  searchMore: ['M5 12a1 1 0 1 0 0 .01M12 12a1 1 0 1 0 0 .01M19 12a1 1 0 1 0 0 .01'],
+  back: ['M15 3 6 12l9 9'],
+  logout: ['M10 17l5-5-5-5','M15 12H3','M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7'],
+  close: ['M5 5l14 14','M19 5 5 19'],
+  refresh: ['M20 7v5h-5','M20 12a8 8 0 1 0 2 5'],
+  heart: ['M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z'],
 };
 const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'verified', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'search', ChevronLeft:'back', ChevronRight:'back', X:'close', RefreshCw:'refresh', Heart:'heart', PhoneMissed:'phone', PhoneIncoming:'phone', PhoneOutgoing:'phone', Video:'videos', Image:'image', MoreHorizontal:'searchMore', Play:'videos', Pause:'videos', Volume2:'music', VolumeX:'music', Trash2:'close', Bell:'notifications', Send:'share', Plus:'create', Check:'verified', ShieldCheck:'shield', LogOut:'logout', Building2:'groups', FolderKanban:'feed', Trophy:'verified', Lightbulb:'help', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', Sparkles:'verified' };
 export default function KonectaIcon({ name, size=22, color=theme.colors.primary, style }) {
