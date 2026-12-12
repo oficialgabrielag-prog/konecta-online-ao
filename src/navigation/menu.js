@@ -13,7 +13,7 @@ export const MENU = [
     { id: 'library', label: 'Livros & Cursos', nativeTarget: 'Biblioteca' },
     { id: 'projects', label: 'Projetos & Startups', nativeTarget: 'Projetos' },
     { id: 'challenges', label: 'Desafios Konecta', nativeTarget: 'Desafios' },
-    { id: 'create', label: 'Publicar Ideia', requiresAuth: true, nativeTarget: 'Criar' },
+    { id: 'create', label: 'Publicar Ideia', requiresAuth: true, nativeTarget: null },
   ]},
   { title: 'Conta & Serviços', items: [
     { id: 'dashboard', label: 'Painel do Utilizador', requiresAuth: true, nativeTarget: null },
