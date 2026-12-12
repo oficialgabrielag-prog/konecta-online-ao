@@ -2608,16 +2608,16 @@ function AppContent() {
             contentContainerStyle={{paddingBottom:28}}
             ListEmptyComponent={<Text style={styles.empty}>{videoFilter==='Seguindo'?'Ainda não há vídeos de pessoas que segues.':'Ainda não há vídeos publicados.'}</Text>}
             renderItem={({item})=><View style={styles.videoFeedItem}>
-              <View style={styles.videoFeedAuthor}>
-                {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(item.author?.display_name||item.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-                <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
-                <Pressable onPress={()=>Alert.alert('Opções do vídeo','As opções de denúncia e moderação estão disponíveis no menu da publicação.')}><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
-              </View>
               <Pressable onPress={()=>setSelectedVideo(item)} style={styles.videoThumbWrap}>
                 {item.thumbnail_url?<Image source={{uri:item.thumbnail_url}} style={styles.videoThumb} resizeMode="cover"/>:<View style={styles.videoThumbPlaceholder}><Text style={styles.videoThumbPlaceholderText}>KONECTA · VÍDEO</Text></View>}
                 <View style={styles.videoPlayCircle}><Play size={22} color={COLORS.white} fill={COLORS.white}/></View>
               </Pressable>
               {item.caption?<Text style={styles.videoTitle}>{item.caption}</Text>:null}
+              <View style={styles.videoFeedAuthor}>
+                {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(item.author?.display_name||item.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+                <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
+                <Pressable onPress={()=>Alert.alert('Opções do vídeo','As opções de denúncia e moderação estão disponíveis no menu da publicação.')}><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
+              </View>
               <Text style={styles.videoViews}>{videoMetrics[item.post_id]?.views||''}</Text>
               <View style={styles.videoActions}>
                 <Pressable onPress={()=>item.post_id&&togglePostLike(item.post_id)} style={styles.videoAction}><Heart size={19} color={videoMetrics[item.post_id]?.liked?COLORS.danger:COLORS.muted} fill={videoMetrics[item.post_id]?.liked?COLORS.danger:'none'}/><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.likes||0}</Text></Pressable>
