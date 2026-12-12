@@ -135,21 +135,34 @@ function FloatingVideoComment({ comment }) {
 function NativeVideoDetailPlayer({ uri, fullscreen=false }) {
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
+  const [playback, setPlayback] = useState({ currentTime: 0, duration: 0 });
   const player = useVideoPlayer(uri, instance => {
     instance.loop = false;
     instance.muted = false;
+    instance.timeUpdateEventInterval = 0.25;
     instance.play();
   });
+  useEffect(() => {
+    const timeSub = player.addListener('timeUpdate', event => {
+      setPlayback({ currentTime: event.currentTime || 0, duration: player.duration || 0 });
+    });
+    const playingSub = player.addListener('playingChange', event => setPlaying(Boolean(event.isPlaying)));
+    return () => { timeSub.remove(); playingSub.remove(); };
+  }, [player]);
   const togglePlayback = () => { if (playing) player.pause(); else player.play(); setPlaying(value => !value); };
   const toggleMuted = () => { const next=!muted; player.muted=next; setMuted(next); };
+  const progress = playback.duration > 0 ? Math.max(0, Math.min(100, playback.currentTime / playback.duration * 100)) : 0;
   return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
     <Pressable onPress={togglePlayback} style={fullscreen?{width:'100%',height:'100%',backgroundColor:COLORS.black}:{width:'100%',aspectRatio:16/9,backgroundColor:COLORS.black}}>
       <VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls={false} surfaceType="textureView"/>
       {!playing?<View style={{position:'absolute',alignSelf:'center',top:'45%',width:62,height:62,borderRadius:31,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}><Play size={30} color={COLORS.primary} fill={COLORS.primary}/></View>:null}
-      {fullscreen?<View style={{position:'absolute',right:16,bottom:18,gap:20}}>
+      {fullscreen?<View style={{position:'absolute',right:16,bottom:24,gap:20}}>
         <Pressable onPress={togglePlayback}>{playing?<Pause size={22} color={COLORS.white}/>:<Play size={22} color={COLORS.white}/>}</Pressable>
         <Pressable onPress={toggleMuted}>{muted?<VolumeX size={22} color={COLORS.white}/>:<Volume2 size={22} color={COLORS.white}/>}</Pressable>
       </View>:null}
+      <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:3,backgroundColor:'rgba(255,255,255,0.35)'}}>
+        <View style={{height:3,width:progress+'%',backgroundColor:COLORS.primary}}/>
+      </View>
     </Pressable>
     {!fullscreen?<View style={{height:44,flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:18}}>
       <Pressable onPress={togglePlayback}>{playing?<Pause size={20} color={COLORS.white}/>:<Play size={20} color={COLORS.white}/>}</Pressable><View style={{flex:1}}/><Pressable onPress={toggleMuted}>{muted?<VolumeX size={20} color={COLORS.white}/>:<Volume2 size={20} color={COLORS.white}/>}</Pressable>
