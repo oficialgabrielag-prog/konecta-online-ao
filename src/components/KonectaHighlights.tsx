@@ -3,7 +3,6 @@ import { Heart, MessageCircle, Share2, Star, Play } from "lucide-react";
 import { globalPlayback } from "../lib/globalPlaybackManager";
 import { PostAudioPlayer } from "./PostAudioPlayer";
 import { ImageViewerModal } from "./ImageViewerModal";
-import { LinkifiedText } from "./LinkifiedText";
 import "./KonectaHighlights.css";
 
 export interface HighlightPost {
@@ -270,15 +269,12 @@ export default function KonectaHighlights({
                 )}
 
                 {post.text && (
-                  <>
-                    <p
-                      className="kh-post-content"
-                      onClick={() => onOpenPost?.(post)}
-                    >
-                      {post.text}
-                    </p>
-
-                  </>
+                  <p
+                    className="kh-post-content"
+                    onClick={() => onOpenPost?.(post)}
+                  >
+                    {post.text}
+                  </p>
                 )}
 
                 {(post.music_track || post.audio_url) && !post.video_url && (
