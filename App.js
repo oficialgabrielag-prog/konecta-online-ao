@@ -575,7 +575,7 @@ export default function App() {
         if (result.error) throw result.error;
         rows = (result.data || []).filter(x => ['approved','published','open','active'].includes(String(x.status||'').toLowerCase())).map(x=>({...x,kind:'Ideia',title:x.title,subtitle:x.category||'Ideia da comunidade'}));
       } else if (category === 'Vídeos') {
-        const result = await supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').eq('status','published').order('created_at',{ascending:false}).limit(40);
+        const result = await supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('status','published').order('created_at',{ascending:false}).limit(40);
         if (result.error) throw result.error;
         rows = result.data || [];
         const ids=[...new Set(rows.map(x=>x.author_id).filter(Boolean))];
@@ -584,7 +584,10 @@ export default function App() {
         const postsIds=[...new Set(rows.map(x=>x.post_id).filter(Boolean))];
         const postRes=postsIds.length?await supabase.from('posts').select('id,body').in('id',postsIds):{data:[]};
         const captions={};(postRes.data||[]).forEach(x=>captions[x.id]=x.body||'');
-        rows=rows.map(x=>({...x,author:map[x.author_id]||{},kind:'Vídeo',title:captions[x.post_id]||'Vídeo KONECTA',subtitle:map[x.author_id]?.display_name||'Membro KONECTA'}));
+        const trackIds=[...new Set(rows.map(x=>x.music_track_id).filter(Boolean))];
+        const tracks=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
+        const trackMap={};(tracks.data||[]).forEach(t=>trackMap[t.id]=t);
+        rows=rows.map(x=>({...x,author:map[x.author_id]||{},music_track:trackMap[x.music_track_id]||null,kind:'Vídeo',title:captions[x.post_id]||'Vídeo KONECTA',subtitle:map[x.author_id]?.display_name||'Membro KONECTA'}));
       } else if (category === 'Comunidades') {
         const result=await supabase.from('communities').select('id,name,description,slug,avatar_url,cover_url,created_at').order('created_at',{ascending:false}).limit(40);
         if(result.error)throw result.error;
@@ -906,11 +909,11 @@ export default function App() {
       ]);
       const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
       const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
-      const trackIds=[...new Set((postsResult.data||[]).map(p=>p.music_track_id).filter(Boolean))];
+      const trackIds=[...new Set([...rows.map(v=>v.music_track_id),(postsResult.data||[]).map(p=>p.music_track_id)].flat().filter(Boolean))];
       const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
       const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
       const postMap={};(postsResult.data||[]).forEach(p=>postMap[p.id]=p);
-      const mapped = rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_track:trackMap[postMap[v.post_id]?.music_track_id]||null }));
+      const mapped = rows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||null }));
       setVideos(mapped);
       const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
       if (ids.length) {
