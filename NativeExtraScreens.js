@@ -661,7 +661,7 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
 
 
 // Perfil público nativo, sincronizado com profiles/posts/follows do Supabase.
-export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile }) {
+export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile, onOpenVideo }) {
   const [profile,setProfile]=useState(null);
   const [posts,setPosts]=useState([]);
   const [videos,setVideos]=useState([]);
@@ -702,12 +702,19 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
 
       if(canView){
         const [postRes,videoRes,projectRes]=await Promise.all([
-          supabase.from('posts').select('id,body,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
+          supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
           supabase.from('videos').select('id,post_id,video_url,thumbnail_url,caption,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
           supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30)
         ]);
         if(postRes.error)throw postRes.error;
-        setPosts(postRes.data||[]);
+        const postIds=(postRes.data||[]).map(row=>row.id);
+        const [mediaRes,postVideoRes]=await Promise.all([
+          postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
+          postIds.length?supabase.from('videos').select('id,post_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]})
+        ]);
+        const mediaByPost={};(mediaRes.data||[]).forEach(media=>{if(!mediaByPost[media.post_id])mediaByPost[media.post_id]=[];mediaByPost[media.post_id].push(media);});
+        const videoByPost={};(postVideoRes.data||[]).forEach(video=>videoByPost[video.post_id]=video);
+        setPosts((postRes.data||[]).map(post=>({...post,media:mediaByPost[post.id]||[],video:videoByPost[post.id]||null})));
         setVideos(videoRes.error?[]:videoRes.data||[]);
         setProjects(projectRes.error?[]:projectRes.data||[]);
         setStats(s=>({...s,posts:postRes.data?.length||0,videos:videoRes.data?.length||0,projects:projectRes.data?.length||0}));
@@ -774,8 +781,13 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
             {['Publicações','Vídeos','Projetos'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={[s.category,profileSection===label&&s.categoryActive]}><Text style={[s.categoryText,profileSection===label&&{color:C.white}]}>{label}</Text></Pressable>)}
           </ScrollView>
-          {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={{fontSize:14,color:C.ink,lineHeight:21}}>{post.body||''}</Text><Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text></View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
-          {profileSection==='Vídeos'?(videos.length?videos.map(video=><Pressable key={video.id} onPress={()=>Alert.alert('Vídeo KONECTA','Abre este vídeo no separador Vídeos para reprodução.') } style={s.listRow}><Text style={s.lineTitle}>▶ {video.caption||'Vídeo'}</Text><Text style={s.lineDescription}>{video.created_at?new Date(video.created_at).toLocaleDateString('pt-PT'):''}</Text></Pressable>):<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
+          {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+            {!!post.body&&<Text style={{fontSize:14,color:C.ink,lineHeight:21,marginBottom:8}}>{post.body}</Text>}
+            {post.media?.map((media,index)=>media.media_type==='image'?<Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:230,borderRadius:10,marginBottom:7,backgroundColor:C.soft}}/>:null)}
+            {post.video?.video_url?<Pressable onPress={()=>onOpenVideo?.({...post.video,author_id:profileUserId,caption:post.body})} style={{height:190,borderRadius:10,backgroundColor:'#071d49',alignItems:'center',justifyContent:'center',marginBottom:7}}>{post.video.thumbnail_url?<Image source={{uri:post.video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%',borderRadius:10}}/>:null}<Text style={{fontSize:34,color:C.white}}>▶</Text></Pressable>:null}
+            <Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
+          </View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
+          {profileSection==='Vídeos'?(videos.length?videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={s.listRow}>{video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} style={{width:'100%',height:170,borderRadius:10,marginBottom:8,backgroundColor:C.soft}}/>:null}<Text style={s.lineTitle}>▶ {video.caption||'Vídeo'}</Text><Text style={s.lineDescription}>{video.created_at?new Date(video.created_at).toLocaleDateString('pt-PT'):''}</Text></Pressable>):<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
           {profileSection==='Projetos'?(projects.length?projects.map(project=><View key={project.id} style={s.listRow}>{project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:110,borderRadius:10,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{project.title}</Text><Text style={s.lineDescription}>{project.category||'Projeto'} · {project.status||'Ativo'}</Text>{project.description?<Text style={s.note}>{project.description}</Text>:null}</View>):<Text style={s.note}>Ainda não existem projetos.</Text>):null}
         </>}
       </Section>}
