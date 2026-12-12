@@ -867,7 +867,13 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
               </Pressable>
             </View>
           </View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
-          {profileSection==='Vídeos'?(videos.length?videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={s.listRow}>{video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} style={{width:'100%',height:170,borderRadius:10,marginBottom:8,backgroundColor:C.soft}}/>:null}<View style={{flexDirection:'row',alignItems:'center',gap:5}}><Play size={15} color={C.blue}/><Text style={s.lineTitle}>{video.caption||'Vídeo'}</Text></View><Text style={s.lineDescription}>{video.created_at?new Date(video.created_at).toLocaleDateString('pt-PT'):''}</Text></Pressable>):<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
+          {profileSection==='Vídeos'?(videos.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:7,paddingTop:8}}>
+            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'31.8%',aspectRatio:0.72,borderRadius:10,overflow:'hidden',backgroundColor:C.navy,alignItems:'center',justifyContent:'center'}}>
+              {video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
+              <View style={{width:34,height:34,borderRadius:17,backgroundColor:'rgba(0,0,0,0.45)',alignItems:'center',justifyContent:'center'}}><Play size={17} color={C.white} fill={C.white}/></View>
+              <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:6,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
+            </Pressable>)}
+          </View>:<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
           {profileSection==='Projetos'?(projects.length?projects.map(project=><View key={project.id} style={s.listRow}>{project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:110,borderRadius:10,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{project.title}</Text><Text style={s.lineDescription}>{project.category||'Projeto'} · {project.status||'Ativo'}</Text>{project.description?<Text style={s.note}>{project.description}</Text>:null}</View>):<Text style={s.note}>Ainda não existem projetos.</Text>):null}
         </>}
       </Section>}
