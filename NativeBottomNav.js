@@ -2,7 +2,6 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Home, Newspaper, Plus, Compass, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { fonts, theme } from './src/theme/theme';
 
 const { colors } = theme;
@@ -18,7 +17,6 @@ const right = [
 export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu }) {
   const insets = useSafeAreaInsets();
   const pressTab = (tab) => {
-    Haptics.selectionAsync().catch(() => {});
     if (tab.requiresAuth && !user) return onOpenAuth?.();
     onSelect?.(tab.id);
   };
@@ -44,7 +42,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
       <View style={styles.row}>
         {left.map(renderTab)}
         <View style={styles.center}>
-          <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onOpenCreateMenu?.(); }}
+          <Pressable onPress={onOpenCreateMenu}
             style={styles.createButton} accessibilityRole="button" accessibilityLabel="Criar" hitSlop={3}>
             <Plus size={22} color={colors.white} strokeWidth={2.6} />
           </Pressable>
