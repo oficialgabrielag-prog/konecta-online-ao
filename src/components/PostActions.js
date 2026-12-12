@@ -1,6 +1,9 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Heart, MessageCircle, Share2 } from 'lucide-react-native';
+import KonectaIcon from '../../NativeIcon';
+const Heart = props => <KonectaIcon name="heart" {...props} />;
+const MessageCircle = props => <KonectaIcon name="messages" {...props} />;
+const Share2 = props => <KonectaIcon name="share" {...props} />;
 import { colors, fonts } from '../theme/theme';
 
 export function PostActions({ liked, likes = 0, comments = 0, onLike, onComment, onShare }) {
