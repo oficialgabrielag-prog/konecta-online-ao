@@ -26,39 +26,115 @@ function Button({ title, onPress, disabled }) {
   return <Pressable onPress={onPress} disabled={disabled} style={[s.button,disabled && {opacity:.5}]}><Text style={s.buttonText}>{title}</Text></Pressable>;
 }
 
-export function NativeSettingsScreen({ supabase, userId, onBack }) {
+export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOut }) {
   const [settings,setSettings] = useState({language:'pt',timezone:'Africa/Luanda',email_notifications:true,push_notifications:true});
   const [visibility,setVisibility] = useState('public');
+  const [profile,setProfile] = useState({display_name:'',username:''});
+  const [password,setPassword] = useState('');
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
+  const [passwordBusy,setPasswordBusy] = useState(false);
   useEffect(() => { let alive=true; (async()=>{
-    const [a,b] = await Promise.all([
+    const [a,b,p] = await Promise.all([
       supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications').eq('user_id',userId).maybeSingle(),
-      supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle()
+      supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle(),
+      supabase.from('profiles').select('display_name,username').eq('user_id',userId).maybeSingle()
     ]);
     if(!alive)return;
     if(a.data)setSettings(v=>({...v,...a.data}));
     if(b.data?.visibility)setVisibility(b.data.visibility);
+    if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||''});
     setLoading(false);
   })(); return ()=>{alive=false;}; },[supabase,userId]);
-  const save = async (patch) => {
+  const saveSettings = async (patch) => {
     const next={...settings,...patch}; setSettings(next); setSaving(true);
     const {error}=await supabase.from('user_settings').upsert({user_id:userId,...next,updated_at:new Date().toISOString()},{onConflict:'user_id'});
     setSaving(false); if(error)Alert.alert('Não foi possível guardar',error.message);
   };
   const saveVisibility = async (value) => {
-    setVisibility(value);
+    const previous=visibility; setVisibility(value);
     const {error}=await supabase.from('profiles').update({visibility:value,updated_at:new Date().toISOString()}).eq('user_id',userId);
-    if(error)Alert.alert('Não foi possível atualizar a privacidade',error.message);
+    if(error){setVisibility(previous);Alert.alert('Privacidade',error.message);}
+  };
+  const saveProfile = async () => {
+    const display_name=profile.display_name.trim();
+    const username=profile.username.trim().replace(/^@/,'').toLowerCase();
+    if(!display_name)return Alert.alert('Perfil','Indica o teu nome.');
+    if(username&&!/^[a-z0-9._]{3,30}$/.test(username))return Alert.alert('Perfil','O nome de utilizador deve ter 3 a 30 caracteres: letras, números, ponto ou underscore.');
+    setSaving(true);
+    const {error}=await supabase.from('profiles').update({display_name,username:username||null}).eq('user_id',userId);
+    setSaving(false);
+    if(error)return Alert.alert('Perfil',error.message);
+    setProfile({display_name,username});Alert.alert('Perfil','As informações do perfil foram atualizadas.');
+  };
+  const changePassword = async () => {
+    if(password.length<8)return Alert.alert('Segurança','A nova palavra-passe deve ter pelo menos 8 caracteres.');
+    setPasswordBusy(true);
+    const {error}=await supabase.auth.updateUser({password});
+    setPasswordBusy(false);
+    if(error)return Alert.alert('Segurança',error.message);
+    setPassword('');Alert.alert('Segurança','Palavra-passe atualizada com sucesso.');
   };
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <Header title="Definições" subtitle="Controla a tua conta e as tuas preferências." onBack={onBack}/>
-    {loading ? <ActivityIndicator color={C.blue}/> : <>
-      <Section title="Notificações"><Line label="Notificações push" description="Recebe alertas no telemóvel." value={settings.push_notifications} onValueChange={v=>save({push_notifications:v})}/><Line label="Notificações por e-mail" description="Recebe comunicados importantes por e-mail." value={settings.email_notifications} onValueChange={v=>save({email_notifications:v})}/></Section>
-      <Section title="Privacidade"><Line label="Perfil público" description="Quando desligado, o perfil fica privado." value={visibility==='public'} onValueChange={v=>saveVisibility(v?'public':'private')}/></Section>
-      <Section title="Idioma e região"><Text style={s.note}>Idioma: Português</Text><Text style={s.note}>Fuso horário: África/Luanda</Text></Section>
-      <Text style={s.status}>{saving?'A guardar alterações…':'As alterações são guardadas na tua conta.'}</Text>
+    <Header title="Configurações" subtitle="Controla a tua conta e as tuas preferências." onBack={onBack}/>
+    {loading?<ActivityIndicator color={C.blue}/>:<>
+      <Section title="O teu perfil">
+        <Field label="Nome" value={profile.display_name} onChangeText={v=>setProfile(p=>({...p,display_name:v}))} placeholder="O teu nome"/>
+        <Field label="Nome de utilizador" value={profile.username} onChangeText={v=>setProfile(p=>({...p,username:v}))} placeholder="nome.utilizador"/>
+        <Text style={s.note}>A fotografia de perfil pode ser alterada na página Perfil.</Text>
+        <Button title={saving?'A guardar…':'Guardar perfil'} onPress={saveProfile} disabled={saving}/>
+      </Section>
+      <Section title="Conta">
+        <Text style={s.lineTitle}>Email de acesso</Text><Text style={s.note}>{email||'Email não disponível'}</Text>
+        <Text style={[s.note,{marginTop:8}]}>O endereço de email é gerido pela autenticação segura da tua conta.</Text>
+      </Section>
+      <Section title="Privacidade">
+        <Line label="Perfil público" description="Quando desligado, o perfil fica privado." value={visibility==='public'} onValueChange={v=>saveVisibility(v?'public':'private')}/>
+      </Section>
+      <Section title="Notificações">
+        <Line label="Notificações push" description="Recebe alertas neste telemóvel." value={settings.push_notifications} onValueChange={v=>saveSettings({push_notifications:v})}/>
+        <Line label="Notificações por e-mail" description="Recebe comunicados importantes por e-mail." value={settings.email_notifications} onValueChange={v=>saveSettings({email_notifications:v})}/>
+      </Section>
+      <Section title="Segurança">
+        <Field label="Nova palavra-passe" value={password} onChangeText={setPassword} placeholder="Mínimo de 8 caracteres"/>
+        <Button title={passwordBusy?'A atualizar…':'Atualizar palavra-passe'} onPress={changePassword} disabled={passwordBusy||!password}/>
+        <Text style={[s.note,{marginTop:10}]}>As sessões são protegidas pela autenticação da KONECTA. A autenticação de dois fatores só deve ser apresentada quando estiver efetivamente configurada na conta.</Text>
+      </Section>
+      <Section title="Idioma e região">
+        <Text style={s.note}>Idioma: Português</Text><Text style={s.note}>Fuso horário: África/Luanda</Text>
+      </Section>
+      <Section title="Ajuda e sessão">
+        <Text style={s.note}>Precisas de ajuda? Abre Ajuda e suporte no menu Mais.</Text>
+        <Pressable onPress={onSignOut} style={[s.button,{backgroundColor:'#FFF1F0',marginTop:12}]}><Text style={[s.buttonText,{color:'#B42318'}]}>Terminar sessão</Text></Pressable>
+      </Section>
+      <Text style={s.status}>{saving?'A guardar alterações…':'As alterações compatíveis são guardadas na tua conta.'}</Text>
     </>}
+  </ScrollView>;
+}
+
+export function NativeNotificationsScreen({ notifications=[], loading=false, onRefresh, onRead, onMarkAllRead, onBack }) {
+  const [filter,setFilter]=useState('Todas');
+  const unread=notifications.filter(n=>!n.read_at).length;
+  const visible=notifications.filter(n=>filter==='Todas'||!n.read_at);
+  const dateLabel=value=>{if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('pt-PT',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});};
+  return <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <Header title="Notificações" subtitle={unread?unread+' por ler':'Estás em dia com as tuas notificações.'} onBack={onBack}/>
+    <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
+      {['Todas','Não lidas'].map(item=><Pressable key={item} onPress={()=>setFilter(item)} style={{paddingHorizontal:15,paddingVertical:9,borderRadius:22,backgroundColor:filter===item?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'800',color:filter===item?C.white:C.ink}}>{item}</Text></Pressable>)}
+      <View style={{flex:1}}/>
+      <Pressable onPress={onRefresh}><Text style={{color:C.blue,fontWeight:'800',padding:8}}>Atualizar</Text></Pressable>
+    </View>
+    {!!unread&&<Pressable onPress={onMarkAllRead} style={{alignSelf:'flex-end',paddingVertical:8}}><Text style={{color:C.blue,fontWeight:'700'}}>Marcar todas como lidas</Text></Pressable>}
+    {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=><Pressable key={String(item.id)} onPress={()=>onRead?.(item)} style={{paddingVertical:15,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:'row',gap:11,alignItems:'flex-start'}}>
+      <View style={{width:40,height:40,borderRadius:20,backgroundColor:item.read_at?C.soft:'#EAF2FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,color:C.blue}}>{String(item.notification_type||'').toLowerCase().includes('like')?'♡':String(item.notification_type||'').toLowerCase().includes('comment')?'▤':'♧'}</Text></View>
+      <View style={{flex:1}}>
+        <Text style={{fontSize:14,fontWeight:item.read_at?'600':'800',color:C.ink}}>{item.title||'Notificação KONECTA'}</Text>
+        {!!item.body&&<Text style={{fontSize:13,color:C.muted,lineHeight:19,marginTop:3}}>{item.body}</Text>}
+        <Text style={{fontSize:11,color:C.muted,marginTop:5}}>{dateLabel(item.created_at)} · {item.notification_type||'KONECTA'}</Text>
+      </View>
+      {!item.read_at&&<View style={{width:8,height:8,borderRadius:4,backgroundColor:C.blue,marginTop:6}}/>}
+      <Text style={{color:C.muted,fontSize:22}}>›</Text>
+    </Pressable>):<View style={{alignItems:'center',paddingVertical:45}}><Text style={{fontSize:34,color:C.muted}}>♧</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:10}}>Sem notificações</Text><Text style={{color:C.muted,fontSize:12,marginTop:4}}>Quando houver novidades, aparecerão aqui.</Text></View>}
   </ScrollView>;
 }
 

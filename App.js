@@ -12,7 +12,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import NativeCallManager from './NativeCallManager';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
-import { NativeSettingsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen } from './NativeExtraScreens';
+import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen } from './NativeExtraScreens';
 
 
 Notifications.setNotificationHandler({
@@ -1198,6 +1198,25 @@ export default function App() {
     if (error) Alert.alert('Notificação', error.message);
     else setNotifications(current => current.map(n => n.id === item.id ? { ...n, read_at: now } : n));
   };
+  
+  const markAllNotificationsRead = async () => {
+    const now = new Date().toISOString();
+    const [normal, admin] = await Promise.all([
+      supabase.from('notifications').update({read_at:now}).eq('user_id',session.user.id).is('read_at',null),
+      supabase.from('admin_message_recipients').update({read_at:now}).eq('recipient_id',session.user.id).is('read_at',null)
+    ]);
+    if(normal.error||admin.error)return Alert.alert('Notificações',normal.error?.message||admin.error?.message||'Não foi possível atualizar.');
+    setNotifications(current=>current.map(n=>({...n,read_at:n.read_at||now})));
+  };
+  const openNotification = async (item) => {
+    await markNotificationRead(item);
+    const url=item.action_url;
+    if(typeof url==='string'&&/^https?:\\/\\//i.test(url)){try{await Linking.openURL(url);}catch(e){Alert.alert('Notificação','Não foi possível abrir o destino.');}return;}
+    const target=String(item.target_type||'').toLowerCase();
+    if(target.includes('message')||String(url||'').toLowerCase().includes('messages'))setTab('Mensagens');
+    else if(target.includes('post')||target.includes('video'))setTab('Início');
+  };
+
 
   useEffect(() => { if (session && tab === 'Notificações') loadNotifications(); }, [session, tab]);
 
@@ -1918,7 +1937,8 @@ export default function App() {
         </>}
       </ScrollView>}
       {tab === 'Centro de políticas' && <NativePolicyCenterScreen onBack={() => setTab('Mais')} />}\n      {tab === 'Desafios' && <NativeChallengesScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
-      {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
+      {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} email={session.user.email} onBack={() => setTab('Mais')} onSignOut={() => Alert.alert('Terminar sessão?','Vais sair da tua conta KONECTA.',[{text:'Cancelar',style:'cancel'},{text:'Sair',style:'destructive',onPress:()=>supabase.auth.signOut()}])} />}
+      {tab === 'Notificações' && <NativeNotificationsScreen notifications={notifications} loading={notificationsLoading} onRefresh={loadNotifications} onRead={openNotification} onMarkAllRead={markAllNotificationsRead} onBack={() => setTab('Mais')} />}
       {tab === 'Verificação' && <NativeVerificationScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Destaques' && <NativeHighlightsScreen supabase={supabase} onBack={() => setTab('Mais')} />}
       {tab === 'Ajuda e suporte' && <NativeSupportScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
