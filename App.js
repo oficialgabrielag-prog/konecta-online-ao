@@ -2354,7 +2354,7 @@ function AppContent() {
           {!events.length ? <Text style={styles.empty}>Ainda não existem eventos publicados.</Text> : null}
         </ScrollView>}
       </View>}
-      {tab === 'Projetos' && <View style={styles.page}>
+      {tab === 'Projetos' && <ScrollView style={styles.page} contentContainerStyle={{paddingBottom:28}}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Projetos</Text><Pressable onPress={loadProjects}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.input} value={projectTitle} onChangeText={setProjectTitle} placeholder="Nome do projeto" placeholderTextColor={COLORS.muted}/>
         <TextInput style={styles.input} value={projectDescription} onChangeText={setProjectDescription} placeholder="Objetivo e descrição" placeholderTextColor={COLORS.muted}/>
@@ -2366,7 +2366,7 @@ function AppContent() {
         <TextInput style={styles.input} value={projectSubcategory} onChangeText={setProjectSubcategory} placeholder="Ex.: programação, agricultura, saúde materna…" placeholderTextColor={COLORS.muted}/>
         <Action title={projectBusy ? 'A criar…' : 'Criar projeto'} onPress={createProject} disabled={projectBusy}/>
         <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
-        {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
+        {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <View>
           {projects.map(project => <Pressable key={project.id} onPress={() => { setSelectedEntity({kind:'project',id:project.id,returnTab:'Projetos'}); setTab('Detalhes'); }} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{project.title}</Text>
             <Text style={styles.date}>{project.category || 'Geral'} · {project.members_count || 0} membros · {project.tasks_count || 0} tarefas</Text>
@@ -2375,8 +2375,8 @@ function AppContent() {
             {project.owner_id !== session.user.id ? <Action title="Enviar candidatura" secondary onPress={() => applyToProject(project.id)} disabled={projectBusy}/> : <Text style={styles.date}>És o responsável por este projeto.</Text>}
           </Pressable>)}
           {!projects.length ? <Text style={styles.empty}>Ainda não existem projetos publicados.</Text> : null}
-        </ScrollView>}
-      </View>}
+        </View>}
+      </ScrollView>}
       {tab === 'Organizações' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28}}>
         <Text style={{fontSize:11,fontWeight:'900',letterSpacing:1.2,color:COLORS.primary}}>ECOSSISTEMA INSTITUCIONAL</Text>
         <Text style={[styles.sectionTitle,{fontSize:25,marginTop:5,marginBottom:7}]}>Organizações & Autores</Text>
