@@ -595,7 +595,7 @@ export default function App() {
   const chooseMusicForPost = (track) => {
     if (!track?.id || !track?.audio_url) return Alert.alert('Música', 'Esta faixa ainda não está disponível para utilização.');
     const duration = Math.max(1000, Number(track.duration_ms || (track.duration ? track.duration * 1000 : 180000)));
-    setPickedMusicTrack(track); setMusicTrimStartMs(0); setMusicTrimEndMs(duration); setMusicVolume(0.8); setTab('Criar');
+    setPickedMusicTrack(track); setMusicTrimStartMs(0); setMusicTrimEndMs(duration); setMusicVolume(0.8);
   };
   const adjustMusicTrim = (edge, delta) => {
     const duration = Math.max(1000, Number(pickedMusicTrack?.duration_ms || (pickedMusicTrack?.duration ? pickedMusicTrack.duration * 1000 : 180000)));
@@ -1769,6 +1769,7 @@ export default function App() {
         <View style={styles.musicHeader}><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor="#8994A5"/>
         <View style={styles.musicTabs}>{['Para ti','Tendências'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:42,marginBottom:8}}><Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip,selectedMusicCategory==='all'&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory==='all'&&styles.categoryChipTextActive]}>Todas</Text></Pressable>{musicCategories.map(category=><Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip,selectedMusicCategory===category.id&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory===category.id&&styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}</ScrollView>
         {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><Text style={styles.musicPlayText}>{musicStatus.playing?'Ⅱ Pausar':'▶ Ouvir'}</Text></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
         {musicLoading ? <ActivityIndicator color="#0B5FFF" style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory);}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
           {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Text style={{fontSize:23,color:'#0B5FFF'}}>♫</Text></View>}
@@ -1782,6 +1783,7 @@ export default function App() {
           <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Início</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',5000)}><Text>+ 5s</Text></Pressable></View>
           <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Fim</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',5000)}><Text>+ 5s</Text></Pressable></View>
           <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Volume {Math.round(musicVolume*100)}%</Text><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(-0.1)}><Text>−</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(0.1)}><Text>+</Text></Pressable></View>
+          <Pressable style={styles.musicPreviewButton} onPress={() => openMusicTrack(pickedMusicTrack,{startMs:musicTrimStartMs,endMs:musicTrimEndMs,volume:musicVolume})}><Text style={styles.musicPreviewText}>▶ Ouvir trecho selecionado</Text></Pressable>
           <Pressable style={styles.createPublishButton} onPress={() => {setTab('Criar');}}><Text style={styles.createPublishText}>Usar esta música na publicação</Text></Pressable>
         </View> : null}
       </View>}
@@ -1879,7 +1881,7 @@ export default function App() {
         ].map(([icon,label,target]) => <Pressable key={label} onPress={() => setTab(target)} style={styles.navItem}>
           <Text style={[styles.navIconGlyph,tab===target&&styles.navIconGlyphActive]}>{icon==='home-outline'?'⌂':icon==='newspaper-outline'?'▤':icon==='layers-outline'?'▱':icon==='add'?'＋':icon==='compass-outline'?'◎':'♙'}</Text>
           {icon==='add' ? <View style={styles.navCreateCircle}><Text style={styles.navCreatePlus}>＋</Text></View> : null}
-          <Text style={[styles.navLabel,tab===target&&styles.navActive]}>{label}</Text>
+          {!['Criar','Processando'].includes(tab) ? <Text style={[styles.navLabel,tab===target&&styles.navActive]}>{label}</Text> : null}
         </Pressable>)}
       </View>
     </SafeAreaView>
@@ -2037,5 +2039,8 @@ const styles = StyleSheet.create({
   ,postMusic:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#F5F8FE',padding:10,borderRadius:10,marginTop:10}
   ,postMusicIcon:{fontSize:20,color:'#0B5FFF'}
   ,postMusicTitle:{fontSize:13,fontWeight:'800',color:'#142B50'}
+
+  ,musicPreviewButton:{borderWidth:1,borderColor:'#0B5FFF',borderRadius:24,alignItems:'center',justifyContent:'center',paddingVertical:12,marginTop:15}
+  ,musicPreviewText:{fontSize:13,fontWeight:'800',color:'#0B5FFF'}
 
 });
