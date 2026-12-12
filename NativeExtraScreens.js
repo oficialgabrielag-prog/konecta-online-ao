@@ -664,7 +664,10 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
 export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile }) {
   const [profile,setProfile]=useState(null);
   const [posts,setPosts]=useState([]);
-  const [stats,setStats]=useState({posts:0,followers:0,following:0});
+  const [videos,setVideos]=useState([]);
+  const [projects,setProjects]=useState([]);
+  const [profileSection,setProfileSection]=useState('Publicações');
+  const [stats,setStats]=useState({posts:0,followers:0,following:0,videos:0,projects:0});
   const [following,setFollowing]=useState(false);
   const [peopleMode,setPeopleMode]=useState(null);
   const [people,setPeople]=useState([]);
@@ -682,7 +685,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       if(pRes.error)throw pRes.error;
       const currentProfile=pRes.data||null;
       setProfile(currentProfile);
-      if(!currentProfile){setPosts([]);setStats({posts:0,followers:0,following:0});return;}
+      if(!currentProfile){setPosts([]);setVideos([]);setProjects([]);setStats({posts:0,followers:0,following:0,videos:0,projects:0});return;}
 
       const [followersRes,followingRes,followRes]=await Promise.all([
         supabase.from('follows').select('follower_id',{count:'exact',head:true}).eq('following_id',profileUserId),
@@ -698,14 +701,18 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       setStats({posts:0,followers:followersRes.count||0,following:followingRes.count||0});
 
       if(canView){
-        const postRes=await supabase.from('posts').select('id,body,created_at,status')
-          .eq('author_id',profileUserId).eq('status','published')
-          .order('created_at',{ascending:false}).limit(30);
+        const [postRes,videoRes,projectRes]=await Promise.all([
+          supabase.from('posts').select('id,body,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
+          supabase.from('videos').select('id,post_id,video_url,thumbnail_url,caption,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
+          supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30)
+        ]);
         if(postRes.error)throw postRes.error;
         setPosts(postRes.data||[]);
-        setStats(s=>({...s,posts:postRes.data?.length||0}));
+        setVideos(videoRes.error?[]:videoRes.data||[]);
+        setProjects(projectRes.error?[]:projectRes.data||[]);
+        setStats(s=>({...s,posts:postRes.data?.length||0,videos:videoRes.data?.length||0,projects:projectRes.data?.length||0}));
       }else{
-        setPosts([]);
+        setPosts([]);setVideos([]);setProjects([]);
       }
     }catch(e){Alert.alert('Perfil',e.message||'Não foi possível carregar este perfil.');}
     finally{setLoading(false);}
@@ -762,10 +769,15 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
           <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View>
           <Text style={s.backText}>Ver ›</Text>
         </Pressable>)}
-      </Section>:<Section title="Publicações">
-        {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres as publicações.</Text>:!posts.length?<Text style={s.note}>Ainda não existem publicações públicas.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
-          <Text style={{fontSize:14,color:C.ink,lineHeight:21}}>{post.body||''}</Text><Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
-        </View>)}
+      </Section>:<Section title="Conteúdos">
+        {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres os conteúdos.</Text>:<>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
+            {['Publicações','Vídeos','Projetos'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={[s.category,profileSection===label&&s.categoryActive]}><Text style={[s.categoryText,profileSection===label&&{color:C.white}]}>{label}</Text></Pressable>)}
+          </ScrollView>
+          {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}><Text style={{fontSize:14,color:C.ink,lineHeight:21}}>{post.body||''}</Text><Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text></View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
+          {profileSection==='Vídeos'?(videos.length?videos.map(video=><Pressable key={video.id} onPress={()=>Alert.alert('Vídeo KONECTA','Abre este vídeo no separador Vídeos para reprodução.') } style={s.listRow}><Text style={s.lineTitle}>▶ {video.caption||'Vídeo'}</Text><Text style={s.lineDescription}>{video.created_at?new Date(video.created_at).toLocaleDateString('pt-PT'):''}</Text></Pressable>):<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
+          {profileSection==='Projetos'?(projects.length?projects.map(project=><View key={project.id} style={s.listRow}>{project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:110,borderRadius:10,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{project.title}</Text><Text style={s.lineDescription}>{project.category||'Projeto'} · {project.status||'Ativo'}</Text>{project.description?<Text style={s.note}>{project.description}</Text>:null}</View>):<Text style={s.note}>Ainda não existem projetos.</Text>):null}
+        </>}
       </Section>}
     </>}
   </ScrollView>;
