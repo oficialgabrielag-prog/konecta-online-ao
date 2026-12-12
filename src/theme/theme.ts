@@ -2,7 +2,7 @@ export const colors = {
   primary: '#1877F2',
   primaryDark: '#0866D1',
   navy: '#123B83',
-  background: '#F0F2F5',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
   text: '#1C1E21',
   muted: '#65676B',
