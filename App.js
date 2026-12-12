@@ -235,7 +235,7 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <Pressable disabled={disabled} onPress={onPress} style={[styles.action, secondary && styles.actionSecondary, disabled && {opacity:.55}]}><Text style={[styles.actionText, secondary && styles.actionTextSecondary]}>{title}</Text></Pressable>;
 }
 
-export default function App() {
+function AppContent() {
   const [fontsLoaded, fontsError] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
@@ -480,9 +480,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({data}) => { setSession(data.session); setBooting(false); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => listener.subscription.unsubscribe();
+    let active = true;
+    supabase.auth.getSession()
+      .then(({data}) => { if (active) setSession(data.session); })
+      .catch(error => { console.warn('KONECTA sessão inicial:', error?.message || error); })
+      .finally(() => { if (active) setBooting(false); });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) setSession(nextSession);
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
 
   const loadFeed = async (force = false) => {
@@ -2855,6 +2861,29 @@ export default function App() {
       )}
     </SafeAreaView>
   );
+}
+
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false }; }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(error) { console.error('KONECTA interface error:', error); }
+  render() {
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <View style={{flex:1,backgroundColor:'#F4F7FC',alignItems:'center',justifyContent:'center',padding:28}}>
+        <NativeText style={{fontSize:25,fontWeight:'900',color:'#1877F2'}}>KONECTA</NativeText>
+        <NativeText style={{fontSize:16,fontWeight:'800',color:'#102D57',marginTop:14,textAlign:'center'}}>Ocorreu um erro nesta página.</NativeText>
+        <NativeText style={{fontSize:13,color:'#667085',marginTop:8,textAlign:'center',lineHeight:20}}>A aplicação continua aberta. Podes tentar carregar novamente esta área.</NativeText>
+        <Pressable onPress={()=>this.setState({hasError:false})} style={{marginTop:20,backgroundColor:'#1877F2',paddingHorizontal:22,paddingVertical:12,borderRadius:12}}>
+          <NativeText style={{color:'#FFFFFF',fontWeight:'800'}}>Tentar novamente</NativeText>
+        </Pressable>
+      </View>
+    );
+  }
+}
+export default function App() {
+  return <AppErrorBoundary><AppContent /></AppErrorBoundary>;
 }
 
 const styles = StyleSheet.create({
