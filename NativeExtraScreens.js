@@ -514,7 +514,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
           <Text style={s.lineTitle}>{post.title||'Publicação'}</Text><Text style={[s.note,{marginTop:5}]}>{post.content||post.body||''}</Text>
           {post.video_url?<EntityInlineVideo uri={post.video_url}/>:null}
-          {(Array.isArray(post.media)?post.media:[]).map((media,index)=>{const uri=media.url||media.media_url||media.secure_url;return uri&&String(media.media_type||media.type||'image').toLowerCase().includes('image')?<Image key={media.id||index} source={{uri}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null;})}
+          {(Array.isArray(post.media)?post.media:Array.isArray(post.media_urls)?post.media_urls:[]).map((media,index)=>{const uri=media.url||media.media_url||media.secure_url;return uri&&String(media.media_type||media.type||'image').toLowerCase().includes('image')?<Image key={media.id||index} source={{uri}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null;})}
           {(post.image_url||post.media_url)&&!post.media?.length?<Image source={{uri:post.image_url||post.media_url}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null}
           <Text style={s.status}>{profileName(post.profile)} · {dateLabel(post.created_at)}</Text>
         </View>)}
