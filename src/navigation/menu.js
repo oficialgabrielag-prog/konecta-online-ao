@@ -17,7 +17,7 @@ export const MENU = [
   ]},
   { title: 'Conta & Serviços', items: [
     { id: 'dashboard', label: 'Painel do Utilizador', requiresAuth: true, nativeTarget: null },
-    { id: 'plans', label: 'Planos Konecta', nativeTarget: null },
+    { id: 'plans', label: 'Planos Konecta', nativeTarget: 'Planos' },
     { id: 'verification', label: 'Selo de Verificação', requiresAuth: true, nativeTarget: 'Verificação' },
     { id: 'settings', label: 'Configurações', requiresAuth: true, nativeTarget: 'Definições' },
     { id: 'help', label: 'Ajuda & Suporte', nativeTarget: 'Ajuda e suporte' },
