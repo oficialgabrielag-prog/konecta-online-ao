@@ -336,7 +336,7 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
 
 
 // Perfil público nativo, sincronizado com profiles/posts/follows do Supabase.
-export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare }) {
+export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile }) {
   const [profile,setProfile]=useState(null);
   const [posts,setPosts]=useState([]);
   const [stats,setStats]=useState({posts:0,followers:0,following:0});
@@ -345,23 +345,43 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
   const [people,setPeople]=useState([]);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
+  const [canViewPrivateContent,setCanViewPrivateContent]=useState(true);
 
   const load=async()=>{
     if(!profileUserId)return;
     setLoading(true);
     try{
-      const [pRes,postRes,followersRes,followingRes,followRes]=await Promise.all([
-        supabase.from('profiles').select('user_id,display_name,username,bio,avatar_url,cover_url,province,municipality,visibility,created_at').eq('user_id',profileUserId).maybeSingle(),
-        supabase.from('posts').select('id,body,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
+      const pRes=await supabase.from('profiles')
+        .select('user_id,display_name,username,bio,avatar_url,cover_url,province,municipality,visibility,created_at')
+        .eq('user_id',profileUserId).maybeSingle();
+      if(pRes.error)throw pRes.error;
+      const currentProfile=pRes.data||null;
+      setProfile(currentProfile);
+      if(!currentProfile){setPosts([]);setStats({posts:0,followers:0,following:0});return;}
+
+      const [followersRes,followingRes,followRes]=await Promise.all([
         supabase.from('follows').select('follower_id',{count:'exact',head:true}).eq('following_id',profileUserId),
         supabase.from('follows').select('following_id',{count:'exact',head:true}).eq('follower_id',profileUserId),
-        userId&&userId!==profileUserId?supabase.from('follows').select('follower_id').eq('follower_id',userId).eq('following_id',profileUserId).maybeSingle():Promise.resolve({data:null,error:null})
+        userId&&userId!==profileUserId
+          ?supabase.from('follows').select('follower_id').eq('follower_id',userId).eq('following_id',profileUserId).maybeSingle()
+          :Promise.resolve({data:null,error:null})
       ]);
-      if(pRes.error)throw pRes.error;
-      setProfile(pRes.data||null);
-      setPosts(postRes.data||[]);
-      setStats({posts:postRes.data?.length||0,followers:followersRes.count||0,following:followingRes.count||0});
-      setFollowing(!!followRes.data);
+      const isFollowing=!!followRes.data;
+      const canView=currentProfile.visibility!=='private'||userId===profileUserId||isFollowing;
+      setFollowing(isFollowing);
+      setCanViewPrivateContent(canView);
+      setStats({posts:0,followers:followersRes.count||0,following:followingRes.count||0});
+
+      if(canView){
+        const postRes=await supabase.from('posts').select('id,body,created_at,status')
+          .eq('author_id',profileUserId).eq('status','published')
+          .order('created_at',{ascending:false}).limit(30);
+        if(postRes.error)throw postRes.error;
+        setPosts(postRes.data||[]);
+        setStats(s=>({...s,posts:postRes.data?.length||0}));
+      }else{
+        setPosts([]);
+      }
     }catch(e){Alert.alert('Perfil',e.message||'Não foi possível carregar este perfil.');}
     finally{setLoading(false);}
   };
@@ -412,12 +432,13 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       </View>:null}
       {peopleMode?<Section title={peopleMode==='followers'?'Seguidores':'A seguir'}>
         <Pressable onPress={()=>setPeopleMode(null)} style={s.back}><Text style={s.backText}>‹ Voltar às publicações</Text></Pressable>
-        {!people.length?<Text style={s.note}>Não há membros para mostrar.</Text>:people.map(person=><View key={person.user_id} style={s.listRow}>
+        {!people.length?<Text style={s.note}>Não há membros para mostrar.</Text>:people.map(person=><Pressable key={person.user_id} style={s.listRow} onPress={()=>{setPeopleMode(null);onOpenProfile?.(person.user_id);}}>
           {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft}}/>:<View style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={s.backText}>K</Text></View>}
           <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View>
-        </View>)}
+          <Text style={s.backText}>Ver ›</Text>
+        </Pressable>)}
       </Section>:<Section title="Publicações">
-        {!posts.length?<Text style={s.note}>Ainda não existem publicações públicas.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+        {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres as publicações.</Text>:!posts.length?<Text style={s.note}>Ainda não existem publicações públicas.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
           <Text style={{fontSize:14,color:C.ink,lineHeight:21}}>{post.body||''}</Text><Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
         </View>)}
       </Section>}
