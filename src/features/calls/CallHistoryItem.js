@@ -29,12 +29,12 @@ export function CallHistoryItem({ call, userId, peerName, peerAvatar, onCall }) 
 
   return (
     <View style={styles.card}>
-      <View style={[styles.iconCircle, { backgroundColor: missed ? '#FFF1F2' : '#EFF6FF' }]}>
-        <Icon size={18} color={missed ? '#E11D48' : colors.navy} />
+      <View style={[styles.iconCircle, { backgroundColor: missed ? colors.dangerSoft : colors.primarySoft }]}>
+        <Icon size={18} color={missed ? colors.danger : colors.navy} />
       </View>
       <View style={styles.copy}>
         <Text numberOfLines={1} style={styles.name}>{name}</Text>
-        <Text numberOfLines={1} style={[styles.label, { color: missed ? '#E11D48' : colors.text }]}>{label}</Text>
+        <Text numberOfLines={1} style={[styles.label, { color: missed ? colors.danger : colors.text }]}>{label}</Text>
         <Text style={styles.meta}>
           {call.call_type === 'video' ? 'Videochamada' : 'Chamada de voz'}
           {date ? ` · ${formatDate(date)} às ${formatTime(date)}` : ''}
@@ -52,14 +52,14 @@ export function CallHistoryItem({ call, userId, peerName, peerAvatar, onCall }) 
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, marginHorizontal: 16, marginBottom: 8, shadowColor: '#0F2346', shadowOpacity: 0.045, shadowRadius: 20, shadowOffset: { width: 0, height: 5 }, elevation: 1 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, marginHorizontal: 16, marginBottom: 8, shadowColor: colors.navy, shadowOpacity: 0.045, shadowRadius: 20, shadowOffset: { width: 0, height: 5 }, elevation: 1 },
   iconCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0 },
   name: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
   label: { fontFamily: fonts.semibold, fontSize: 13, marginTop: 1 },
   meta: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted, marginTop: 2 },
   trailing: { alignItems: 'flex-end', gap: 8 },
-  pill: { backgroundColor: '#F8FAFC', borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4 },
+  pill: { backgroundColor: colors.surfaceSoft, borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4 },
   pillText: { fontFamily: fonts.medium, fontSize: 10, color: colors.muted },
-  callButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' },
+  callButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
 });
