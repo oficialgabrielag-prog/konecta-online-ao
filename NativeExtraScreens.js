@@ -1,8 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { VideoView, useVideoPlayer } from 'expo-video';
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
+
+
+function EntityInlineVideo({uri}) {
+  const player=useVideoPlayer(uri,p=>{p.loop=false;});
+  return <Pressable onPress={()=>player.play()} style={{width:'100%',height:210,backgroundColor:'#111',borderRadius:10,overflow:'hidden',marginTop:9}}><VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls/><Text style={{position:'absolute',right:10,bottom:8,color:'#fff',fontWeight:'800'}}>▶</Text></Pressable>;
+}
 
 function Header({ title, subtitle, onBack }) {
   return <View style={s.header}>
@@ -326,11 +333,18 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros'),
           readRows(supabase.from('posts').select('id,body,author_id,created_at,status').eq('community_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(40),'publicações da comunidade')
         ]);
+        const communityPostIds=communityPostRows.map(row=>row.id).filter(Boolean);
+        const [communityMediaResult,communityVideoResult]=await Promise.all([
+          communityPostIds.length?readRows(supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',communityPostIds).order('position',{ascending:true}),'imagens da comunidade'):[],
+          communityPostIds.length?readRows(supabase.from('videos').select('post_id,video_url,thumbnail_url').in('post_id',communityPostIds).eq('status','published'),'vídeos da comunidade'):[]
+        ]);
+        const communityMediaMap={};communityMediaResult.forEach(media=>{if(!communityMediaMap[media.post_id])communityMediaMap[media.post_id]=[];communityMediaMap[media.post_id].push(media);});
+        const communityVideoMap={};communityVideoResult.forEach(video=>{communityVideoMap[video.post_id]=video;});
         const ids=[...new Set([...memberRows.map(row=>row.user_id),...communityPostRows.map(row=>row.author_id)].filter(Boolean))];
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da comunidade'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
         setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
-        setCommunityPosts(communityPostRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setCommunityPosts(communityPostRows.map(row=>({...row,profile:profileMap[row.author_id]||null,media:communityMediaMap[row.id]||[],video:communityVideoMap[row.id]||null})));
       }
     } catch(error) {
       Alert.alert('Detalhes',error?.message||'Não foi possível carregar este conteúdo.');
@@ -488,9 +502,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website ›</Text></Pressable>:null}
       </Section>
 
-      {kind!=='community'?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:12}} contentContainerStyle={{gap:8}}>
+      {<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:12}} contentContainerStyle={{gap:8}}>
         {tabs.map(tab=><Pressable key={tab} onPress={()=>setActiveSection(tab)} style={[s.category,activeSection===tab&&s.categoryActive]}><Text style={[s.categoryText,activeSection===tab&&{color:C.white}]}>{tab}</Text></Pressable>)}
-      </ScrollView>:null}
+      </ScrollView>}
 
       {kind==='organization'&&activeSection==='Visão geral'?<>
         <Section title="Sobre a organização"><Text style={s.note}>Categoria: {entity.category||'—'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Localização: {[entity.municipality,entity.province,entity.address].filter(Boolean).join(' · ')||'Não indicada'}</Text><Text style={s.note}>Verificação: {entity.verification_status==='verified'?'Verificada':'Ainda não verificada'}</Text><Text style={s.note}>Contactos: {[entity.contact_email,entity.contact_phone].filter(Boolean).join(' · ')||'Não indicados'}</Text></Section>
@@ -499,7 +513,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       {kind==='organization'&&activeSection==='Publicações'?<Section title="Publicações da organização">
         {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
           <Text style={s.lineTitle}>{post.title||'Publicação'}</Text><Text style={[s.note,{marginTop:5}]}>{post.content||post.body||''}</Text>
-          {!!post.media?.[0]?.url?<Pressable onPress={()=>openExternal(post.media[0].url)}><Text style={s.backText}>Abrir conteúdo multimédia ›</Text></Pressable>:null}
+          {post.video_url?<EntityInlineVideo uri={post.video_url}/>:null}
+          {(Array.isArray(post.media)?post.media:[]).map((media,index)=>{const uri=media.url||media.media_url||media.secure_url;return uri&&String(media.media_type||media.type||'image').toLowerCase().includes('image')?<Image key={media.id||index} source={{uri}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null;})}
+          {(post.image_url||post.media_url)&&!post.media?.length?<Image source={{uri:post.image_url||post.media_url}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null}
           <Text style={s.status}>{profileName(post.profile)} · {dateLabel(post.created_at)}</Text>
         </View>)}
       </Section>:null}
@@ -568,6 +584,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
             <View style={{flex:1}}><Text style={s.lineTitle}>{profileName(post.profile)}</Text><Text style={s.lineDescription}>@{post.profile?.username||'membro'} · {dateLabel(post.created_at)}</Text></View>
           </Pressable>
           <Text style={s.note}>{post.body||''}</Text>
+          {(post.media||[]).filter(media=>String(media.media_type||'').toLowerCase()==='image').map((media,index)=><Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>)}
+          {post.video?.video_url?<EntityInlineVideo uri={post.video.video_url}/>:null}
         </View>)}
       </Section>:null}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
