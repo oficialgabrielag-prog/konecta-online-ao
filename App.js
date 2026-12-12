@@ -49,10 +49,15 @@ function TextInput({ style, ...props }) {
 }
 
 function LinkifiedText({ children, style }) {
-  const parts = String(children || '').split(/(https?:\/\/[^\s]+)/gi);
-  return <Text style={style}>{parts.map((part, index) => /^https?:\/\//i.test(part)
-    ? <NativeText key={String(index)} onPress={() => Linking.openURL(part.replace(/[),.!?]+$/, '')).catch(() => Alert.alert('Link', 'Não foi possível abrir este endereço.'))} style={{color:COLORS.primary,textDecorationLine:'underline'}}>{part}</NativeText>
-    : part)}</Text>;
+  const parts = String(children || '').split(/((?:https?:\\/\\/|www\\.)[^\\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/gi);
+  return <Text style={style}>{parts.map((part, index) => {
+    const clean = part.replace(/[),.!?;:]+$/, '');
+    const isWeb = /^(https?:\\/\\/|www\\.)/i.test(clean);
+    const isEmail = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(clean);
+    if (!isWeb && !isEmail) return part;
+    const url = isEmail ? 'mailto:' + clean : (clean.startsWith('www.') ? 'https://' + clean : clean);
+    return <NativeText key={String(index)} onPress={() => Linking.openURL(url).catch(() => Alert.alert('Link', 'Não foi possível abrir este endereço.'))} style={{color:COLORS.primary,textDecorationLine:'underline'}}>{part}</NativeText>;
+  })}</Text>;
 }
 
 
@@ -1843,7 +1848,7 @@ export default function App() {
             <View style={{width:52,height:52,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:11,color:COLORS.warning,marginTop:-5}}>★</Text></View>
             <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:COLORS.navy}}>KONECTA AI <Text style={{fontSize:11,color:COLORS.primary}}>AI</Text></Text><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}}>Pergunta-me qualquer coisa</Text></View><Text style={{fontSize:12,color:COLORS.muted}}>Abrir</Text>
           </Pressable>
-          <FlatList data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={[styles.personRow,{paddingVertical:15,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}]}><View style={{width:54,height:54,borderRadius:27,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:54,height:54,borderRadius:27}}/> : <Text style={{fontSize:20,fontWeight:'800',color:COLORS.primary}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'700',color:COLORS.navy}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}} numberOfLines={1}>{item.lastText}</Text></View><Text style={{fontSize:11,color:COLORS.muted}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
+          <FlatList data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={[styles.personRow,{paddingVertical:15,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}]}><View style={{width:54,height:54,borderRadius:27,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:54,height:54,borderRadius:27}}/> : <Text style={{fontSize:20,fontWeight:'800',color:COLORS.primary}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.person?.user_id||item.person?.id)}><Text style={{fontSize:16,fontWeight:'700',color:COLORS.navy}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text></Pressable><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}} numberOfLines={1}>{item.lastText}</Text></View><Text style={{fontSize:11,color:COLORS.muted}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
         </>}
       </View>}
       {tab === 'Histórico de chamadas' && <View style={styles.page}>
