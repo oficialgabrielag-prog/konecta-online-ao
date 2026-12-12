@@ -19,6 +19,7 @@ import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
 import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
+import NativeCreateSheet from './NativeCreateSheet';
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/deepLinks';
 import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen } from './NativeExtraScreens';
 
@@ -130,6 +131,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [booting, setBooting] = useState(true);
   const [tab, setTab] = useState('Início');
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [feedFilter, setFeedFilter] = useState('Início');
   const [selectedEntity, setSelectedEntity] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -2028,6 +2030,24 @@ export default function App() {
           onSignOut={() => supabase.auth.signOut()}
         />
       )}
+      <NativeCreateSheet
+        visible={createMenuOpen}
+        onClose={() => setCreateMenuOpen(false)}
+        onSelectAction={(action) => {
+          setCreateMenuOpen(false);
+          if (!session?.user?.id) {
+            setTab('login');
+            return;
+          }
+          if (action === 'post') setTab('Criar');
+          else if (action === 'story') setTab('Histórias');
+          else if (action === 'idea') {
+            Alert.alert('Publicar Ideia', 'A criação de ideias será ligada à área de Ideias na Fase 4.');
+          } else if (action === 'book') {
+            setTab('Biblioteca');
+          }
+        }}
+      />
       <Modal visible={!!selectedPostImage} transparent animationType="fade" onRequestClose={() => setSelectedPostImage(null)}>
         <Pressable style={{flex:1,backgroundColor:COLORS.black,justifyContent:'center',alignItems:'center'}} onPress={() => setSelectedPostImage(null)}>
           <Pressable onPress={() => {}} style={{width:'100%',height:'82%',justifyContent:'center'}}>
@@ -2048,7 +2068,7 @@ export default function App() {
             if (target) setTab(target);
           }}
           onOpenAuth={() => Alert.alert('Sessão necessária', 'Inicia sessão para acederes ao teu perfil.')}
-          onOpenCreateMenu={() => setTab('Criar')}
+          onOpenCreateMenu={() => setCreateMenuOpen(true)}
         />
       )}
     </SafeAreaView>
