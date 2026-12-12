@@ -832,6 +832,17 @@ export default function App() {
   useEffect(() => {
     if (musicStatus.playing && activeMusicTrack?._clipEndMs && musicStatus.currentTime * 1000 >= activeMusicTrack._clipEndMs) musicPlayer.pause();
   }, [musicStatus.currentTime, musicStatus.playing, activeMusicTrack?._clipEndMs]);
+  useEffect(() => {
+    const track=selectedVideo?.music_track;
+    if(track?.audio_url){
+      try{
+        setActiveMusicTrack(track);
+        musicPlayer.volume=0.9;
+        musicPlayer.replace({uri:track.audio_url,name:[track.title,track.artist].filter(Boolean).join(' — ')||'KONECTA Music'});
+        musicPlayer.play();
+      }catch(error){console.warn('KONECTA vídeo/áudio:',error?.message||error);}
+    }else if(!selectedVideo){try{musicPlayer.pause();}catch{}}
+  },[selectedVideo?.id,selectedVideo?.music_track?.audio_url]);
 
   const loadBooks = async (term = bookSearch) => {
     setBooksLoading(true);
@@ -2232,7 +2243,7 @@ export default function App() {
           {storiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={stories} keyExtractor={x => x.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há histórias ativas.</Text>} renderItem={({item}) => <Pressable style={styles.storyRow} onPress={() => openStory(item)}><Image source={{uri:item.photo_url}} style={styles.storyThumb}/><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.caption || 'Ver história'}</Text></View><Text style={styles.refresh}>Ver ›</Text></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} onOpenProfile={openPublicProfile} />}
+      {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} onOpenProfile={openPublicProfile} onOpenVideo={video=>{setSelectedVideo(video);setTab('Vídeos');}} />}
       {tab === 'Detalhes' && selectedEntity &&<NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} onOpenProfile={openPublicProfile} />}
       {tab === 'Comunidades' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
