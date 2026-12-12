@@ -2,7 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { ChevronLeft, Play, Heart, MessageCircle, Bell, ChevronRight, Share2, CheckCircle2, Circle } from 'lucide-react-native';
+import KonectaIcon from './NativeIcon';
+
+const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
+const Play = props => <KonectaIcon name="play" {...props} />;
+const Heart = props => <KonectaIcon name="heart" {...props} />;
+const MessageCircle = props => <KonectaIcon name="messages" {...props} />;
+const Bell = props => <KonectaIcon name="notifications" {...props} />;
+const ChevronRight = props => <KonectaIcon name="forward" {...props} />;
+const Share2 = props => <KonectaIcon name="share" {...props} />;
+const CheckCircle2 = props => <KonectaIcon name="verified" {...props} />;
+const Circle = props => <KonectaIcon name="circle" {...props} />;
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 
