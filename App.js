@@ -1525,6 +1525,24 @@ export default function App() {
     }
   };
 
+  const requestAiAgentAccess = async (agent) => {
+    if (!session?.user?.id || !agent?.id) return;
+    if (agent.request_pending) return Alert.alert('Pedido pendente', 'O teu pedido já foi enviado e aguarda aprovação manual do administrador.');
+    try {
+      const { error } = await supabase.from('konecta_ai_agent_access_requests').insert({
+        user_id: session.user.id,
+        agent_id: agent.id,
+        request_note: 'Pedido de ativação manual do agente ' + agent.name,
+        status: 'pending'
+      });
+      if (error) throw error;
+      setAiAgents(current => current.map(item => item.agent_key === agent.agent_key ? { ...item, request_pending: true } : item));
+      Alert.alert('Pedido enviado', 'O pedido de acesso foi registado. A ativação deste agente será feita manualmente pelo administrador.');
+    } catch (error) {
+      Alert.alert('Acesso Premium', error?.message || 'Não foi possível enviar o pedido de acesso.');
+    }
+  };
+
   const openAIConversation = async (id) => {
     const [{data:conversation,error:conversationError},{data,error}] = await Promise.all([
       supabase.from('konecta_ai_chat_conversations').select('metadata').eq('id',id).eq('user_id',session.user.id).maybeSingle(),
@@ -2487,7 +2505,7 @@ export default function App() {
         {aiAgents.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:58,flexGrow:0,marginBottom:10}} contentContainerStyle={{gap:8,alignItems:'center',paddingVertical:5}}>
           {aiAgents.map(agent => <Pressable key={agent.agent_key} onPress={() => {
             if (!agent.has_access) {
-              Alert.alert('Agente Premium', agent.request_pending ? 'O teu pedido de acesso está pendente de aprovação manual.' : 'Este agente requer ativação Premium manual pelo administrador.');
+              void requestAiAgentAccess(agent);
               return;
             }
             if (selectedAiAgent !== agent.agent_key) {
