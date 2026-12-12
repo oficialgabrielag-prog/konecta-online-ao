@@ -21,6 +21,10 @@ import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
 import NativeCreateSheet from './NativeCreateSheet';
 import NativePdfReader from './NativePdfReader';
+import { ChipRow } from './src/components/ChipRow';
+import { PostActions } from './src/components/PostActions';
+import { CallHistoryItem } from './src/features/calls/CallHistoryItem';
+import { ChevronLeft, Image as ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search } from 'lucide-react-native';
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/deepLinks';
 import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeHighlightsScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen, NativePlansScreen, NativePublicProfileScreen } from './NativeExtraScreens';
 
@@ -87,7 +91,7 @@ function NativeVideoPlayer({ uri }) {
   const [started, setStarted] = useState(false);
   if (started) return <NativeVideoPlayerActive uri={uri}/>;
   return <Pressable onPress={() => setStarted(true)} style={styles.inlineVideo} accessibilityRole="button" accessibilityLabel="Reproduzir vídeo">
-    <Text style={styles.inlineVideoText}>▶  Tocar para reproduzir vídeo</Text>
+    <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Play size={18} color={COLORS.white}/><Text style={styles.inlineVideoText}>Tocar para reproduzir vídeo</Text></View>
     <Text style={{color:COLORS.primarySoft,fontSize:11,marginTop:5}}>O vídeo só usa dados quando o abres.</Text>
   </Pressable>;
 }
@@ -110,7 +114,7 @@ function FloatingVideoHeart({ trigger }) {
       ])
     ]).start();
   }, [trigger, opacity, translateY, scale]);
-  return <Animated.Text pointerEvents="none" style={{position:'absolute',right:30,bottom:34,fontSize:54,color:'#ff5578',opacity,transform:[{translateY},{scale}],textShadowColor:'#00000088',textShadowRadius:8}}>♥</Animated.Text>;
+  return <Animated.View pointerEvents="none" style={{position:'absolute',right:30,bottom:34,opacity,transform:[{translateY},{scale}]}}><Heart size={54} color={COLORS.danger} fill={COLORS.danger}/></Animated.View>;
 }
 
 function FloatingVideoComment({ comment }) {
@@ -141,16 +145,27 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false }) {
   return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
     <Pressable onPress={togglePlayback} style={fullscreen?{width:'100%',height:'100%',backgroundColor:COLORS.black}:{width:'100%',aspectRatio:16/9,backgroundColor:COLORS.black}}>
       <VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls={false} surfaceType="textureView"/>
-      {!playing?<View style={{position:'absolute',alignSelf:'center',top:'45%',width:62,height:62,borderRadius:31,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:COLORS.primary}}>▶</Text></View>:null}
+      {!playing?<View style={{position:'absolute',alignSelf:'center',top:'45%',width:62,height:62,borderRadius:31,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}><Play size={30} color={COLORS.primary} fill={COLORS.primary}/></View>:null}
       {fullscreen?<View style={{position:'absolute',right:16,bottom:18,gap:20}}>
-        <Pressable onPress={togglePlayback}><Text style={{fontSize:22,color:COLORS.white}}>{playing?'Ⅱ':'▶'}</Text></Pressable>
-        <Pressable onPress={toggleMuted}><Text style={{fontSize:22,color:COLORS.white}}>{muted?'◖×':'◖))'}</Text></Pressable>
+        <Pressable onPress={togglePlayback}>{playing?<Pause size={22} color={COLORS.white}/>:<Play size={22} color={COLORS.white}/>}</Pressable>
+        <Pressable onPress={toggleMuted}>{muted?<VolumeX size={22} color={COLORS.white}/>:<Volume2 size={22} color={COLORS.white}/>}</Pressable>
       </View>:null}
     </Pressable>
     {!fullscreen?<View style={{height:44,flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:18}}>
-      <Pressable onPress={togglePlayback}><Text style={{fontSize:20,color:COLORS.white}}>{playing?'Ⅱ':'▶'}</Text></Pressable><View style={{flex:1}}/><Pressable onPress={toggleMuted}><Text style={{fontSize:20,color:COLORS.white}}>{muted?'◖×':'◖))'}</Text></Pressable>
+      <Pressable onPress={togglePlayback}>{playing?<Pause size={20} color={COLORS.white}/>:<Play size={20} color={COLORS.white}/>}</Pressable><View style={{flex:1}}/><Pressable onPress={toggleMuted}>{muted?<VolumeX size={20} color={COLORS.white}/>:<Volume2 size={20} color={COLORS.white}/>}</Pressable>
     </View>:null}
   </View>;
+}
+
+function formatRelativeTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'agora';
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (seconds < 60) return 'agora';
+  if (seconds < 3600) return 'há ' + Math.floor(seconds / 60) + ' min';
+  if (seconds < 86400) return 'há ' + Math.floor(seconds / 3600) + ' h';
+  if (seconds < 604800) return 'há ' + Math.floor(seconds / 86400) + ' d';
+  return date.toLocaleDateString('pt-PT');
 }
 
 function _formatMusicTime(milliseconds) {
@@ -239,6 +254,7 @@ export default function App() {
   const [callHistoryLoading, setCallHistoryLoading] = useState(false);
   const [callHistoryFilter, setCallHistoryFilter] = useState('Todas');
   const [postReactions, setPostReactions] = useState({});
+  const [postImageRatios, setPostImageRatios] = useState({});
   const [expandedPostId, setExpandedPostId] = useState(null);
   const [selectedPostImage, setSelectedPostImage] = useState(null);
   const [postComments, setPostComments] = useState([]);
@@ -755,7 +771,7 @@ export default function App() {
       if (memberError) throw memberError;
       const callIds = [...new Set((memberships || []).map(row => row.call_id).filter(Boolean))];
       let query = supabase.from('konecta_calls')
-        .select('id, caller_id, call_type, status, created_at, started_at, ended_at')
+        .select('*')
         .order('created_at', { ascending: false }).limit(40);
       if (callIds.length) query = query.or('caller_id.eq.' + userId + ',id.in.(' + callIds.join(',') + ')');
       else query = query.eq('caller_id', userId);
@@ -1812,7 +1828,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
-      <StatusBar barStyle="dark-content"/>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && !(tab === 'Histórias' && selectedStory) && (
         <Animated.View style={{transform:[{translateY:headerTranslateY}],zIndex:30}}>
         <NativeHeader
@@ -1829,16 +1845,6 @@ export default function App() {
         />
         </Animated.View>
       )}
-      {tab === 'Início' && (
-        <Pressable
-          onPress={() => { setTab('Histórico de chamadas'); loadCallHistory(); }}
-          accessibilityRole="button"
-          accessibilityLabel="Histórico de chamadas"
-          style={{ alignSelf: 'flex-end', paddingHorizontal: 17, paddingTop: 8, paddingBottom: 3 }}
-        >
-          <Text style={{ color: COLORS.primary, fontSize: 11, fontWeight: '700' }}>Histórico de chamadas ›</Text>
-        </Pressable>
-      )}
       {tab === 'Início' && <ScrollView
         style={styles.page}
         contentContainerStyle={styles.homePageContent}
@@ -1846,16 +1852,14 @@ export default function App() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={handleMainScroll} scrollEventThrottle={16} onScrollBeginDrag={() => { if (musicStatus.playing && activeMusicTrack) musicPlayer.pause(); }}
       >
-        <View style={styles.createStoryRow}>
-          <Pressable onPress={() => setTab('Histórias')} style={styles.createStoryAvatarWrap}>
-            {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.createStoryAvatar}/> : <View style={styles.createStoryAvatarFallback}><Text style={styles.createStoryInitial}>{(myProfile?.display_name || 'K').slice(0,1).toUpperCase()}</Text></View>}
-            <View style={styles.createStoryPlusBadge}><Text style={styles.createStoryPlusGlyph}>＋</Text></View>
-          </Pressable>
-          <Pressable onPress={() => setTab('Histórias')} style={styles.createStoryCopy}>
-            <Text style={styles.createStoryTitle}>Criar Story</Text><Text style={styles.createStorySubtitle}>Partilha um momento</Text>
-          </Pressable>
-        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}>
+          <Pressable onPress={() => setTab('Histórias')} style={styles.homeStoryCompact} accessibilityRole="button" accessibilityLabel="Criar Story">
+            <View style={[styles.homeStoryAvatarWrap, styles.createStoryRing]}>
+              {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.homeStoryAvatar}/> : <View style={styles.createStoryAvatarFallback}><Text style={styles.createStoryInitial}>{(myProfile?.display_name || 'K').slice(0,1).toUpperCase()}</Text></View>}
+              <View style={styles.createStoryPlusBadge}><Text style={styles.createStoryPlusGlyph}>+</Text></View>
+            </View>
+            <Text style={styles.homeStoryCompactName} numberOfLines={1}>Criar story</Text>
+          </Pressable>
           {stories.slice(0,12).map(story => <Pressable key={story.id} style={styles.homeStoryCompact} onPress={() => openStory(story)}>
             <View style={styles.homeStoryAvatarWrap}>
               <Image source={{uri:story.photo_url || story.author?.avatar_url}} style={styles.homeStoryAvatar}/>
@@ -1864,12 +1868,12 @@ export default function App() {
           </Pressable>)}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.feedFilters}>
-          {['Início','Explorar','Vídeos','Seguindo','Para você'].map(label => <Pressable key={label} onPress={() => { if(label==='Explorar') setTab('Explorar'); else if(label==='Vídeos') setTab('Vídeos'); else { setTab('Início'); setFeedFilter(label); } }} style={[styles.feedFilter,feedFilter===label && styles.feedFilterActive]}><Text style={[styles.feedFilterText,feedFilter===label && styles.feedFilterTextActive]}>{label==='Vídeos'?'▷  Vídeos':label}</Text></Pressable>)}
+          {['Início','Explorar','Vídeos','Seguindo','Para você'].map(label => <Pressable key={label} onPress={() => { if(label==='Explorar') setTab('Explorar'); else if(label==='Vídeos') setTab('Vídeos'); else { setTab('Início'); setFeedFilter(label); } }} style={[styles.feedFilter,feedFilter===label && styles.feedFilterActive]}><Text style={[styles.feedFilterText,feedFilter===label && styles.feedFilterTextActive]}>{label}</Text></Pressable>)}
         </ScrollView>
         <Pressable style={styles.composer} onPress={() => setTab('Criar')}>
           <View style={styles.composerAvatar}><Text style={styles.composerAvatarText}>K</Text></View>
           <Text style={styles.composerText}>O que está a pensar?</Text>
-          <Text style={styles.plus}>▧</Text>
+          <ImageIcon size={20} color={COLORS.primary}/>
         </Pressable>
         <View style={styles.feedHeader}>
           <Text style={styles.sectionTitle}>Feed</Text>
@@ -1883,19 +1887,18 @@ export default function App() {
               <View style={styles.postHead}>
                 <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
-                  <Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'} <Text style={{color:COLORS.primary}}>●</Text></Text></Pressable>
-                  <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · ◉</Text>
+                  <Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <BadgeCheck size={15} color={COLORS.primary} fill={COLORS.primary}/> : null}</Pressable>
+                  <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.date}>{item.created_at ? formatRelativeTime(item.created_at) : 'agora'}</Text><Text style={styles.date}>·</Text><Globe size={11} color={COLORS.muted}/></View>
                 </View>
-                <Text style={styles.postMore}>•••</Text>
+                <MoreHorizontal size={21} color={COLORS.muted}/>
               </View>
-              {item.body ? <LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText> : null}{item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume})} style={styles.postMusic}><Text style={styles.postMusicIcon}>◖))</Text><View style={{flex:1}}><Text style={styles.postMusicTitle}>{item.music_track.title}</Text><Text style={styles.date}>{item.music_track.artist || 'Artista KONECTA'}</Text></View><Text style={styles.refresh}>Ouvir</Text></Pressable> : null}
-              {item.image_url ? <Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/> : null}
+              {item.body ? <LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText> : null}{item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume})} style={styles.postMusic}><Music2 size={18} color={COLORS.muted}/><View style={{flex:1}}><Text style={styles.postMusicTitle}>{item.music_track.title}</Text><Text style={styles.date}>{item.music_track.artist || 'Artista KONECTA'}</Text></View><Text style={styles.refresh}>Ouvir</Text></Pressable> : null}
+              {item.image_url ? <Image source={{uri:item.image_url}} style={[styles.feedImage,{aspectRatio:postImageRatios[item.id]||1.18,maxHeight:480}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/> : null}
               {item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}
-              <View style={styles.postActions}>
-                <Pressable onPress={() => togglePostLike(item.id)}><Text style={[styles.postActionText, postReactions[item.id]?.liked && styles.likedText]}>{postReactions[item.id]?.liked ? '♥' : '♡'} {postReactions[item.id]?.count || 0}</Text></Pressable>
-                <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>◯</Text></Pressable>
-                <Pressable onPress={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}><Text style={styles.postActionText}>↗</Text></Pressable>
-              </View>
+              <PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count || 0}
+                comments={item.comments_count || 0} onLike={() => togglePostLike(item.id)}
+                onComment={() => loadPostComments(item.id)}
+                onShare={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>
             </View>;
           })}
       </ScrollView>}
@@ -2034,7 +2037,7 @@ export default function App() {
       {tab === 'Mensagens' && <View style={styles.page}>
         {activeConversation ? <>
           <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}}>
-            <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><Text style={styles.chatHeaderGlyph}>‹</Text></Pressable>
+            <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><ChevronLeft size={22} color={COLORS.text}/></Pressable>
             <View style={styles.chatAvatar}>{activeConversation.person?.avatar_url ? <Image source={{uri:activeConversation.person.avatar_url}} style={styles.chatAvatarImage}/> : <Text style={styles.chatAvatarInitial}>{(activeConversation.person?.display_name || activeConversation.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
             <View style={{flex:1}}><Text style={styles.chatName}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Membro KONECTA'}</Text><Text style={styles.chatHandle}>@{activeConversation.person?.username || 'konecta'}</Text></View>
             <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Text style={styles.chatHeaderGlyph}>☎</Text></Pressable>
@@ -2042,7 +2045,7 @@ export default function App() {
             <Pressable style={styles.chatCircle} onPress={() => setConversationMenuOpen(value => !value)}><Text style={styles.chatHeaderGlyph}>⋮</Text></Pressable>
           </View>
           {conversationMenuOpen ? <View style={styles.chatMenu}>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Text style={styles.chatMenuText}>◷  Histórico de chamadas</Text></Pressable>
+            <Pressable style={[styles.chatMenuItem,{flexDirection:'row',alignItems:'center',gap:9}]} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Timer size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Histórico de chamadas</Text></Pressable>
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><Text style={styles.chatMenuText}>♙  Ver perfil</Text></Pressable>
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>⌫  Limpar conversa</Text></Pressable>
           </View> : null}
@@ -2075,29 +2078,22 @@ export default function App() {
         </>}
       </View>}
       {tab === 'Histórico de chamadas' && <View style={styles.page}>
-        <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}}><Text style={styles.refresh}>‹ Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><Text style={styles.refresh}>↻</Text></Pressable></View>
-        <TextInput style={{backgroundColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:17,paddingVertical:12,color:COLORS.navy,marginBottom:14}} placeholder="Pesquisar chamada" placeholderTextColor={COLORS.muted} onChangeText={setConversationSearch} value={conversationSearch}/>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:14}}>
-          {['Todas','Perdidas','Recebidas','Feitas'].map(filter => <Pressable key={filter} onPress={() => setCallHistoryFilter(filter)} style={[styles.chatFilter,callHistoryFilter===filter&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,callHistoryFilter===filter&&{color:COLORS.white}]}>{filter}</Text></Pressable>)}
-        </ScrollView>
+        <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><RefreshCw size={17} color={COLORS.primary}/></Pressable></View>
+        <View style={{height:44,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.border,borderRadius:12,paddingHorizontal:12,marginBottom:10}}>
+          <Search size={17} color={COLORS.muted}/>
+          <TextInput style={{flex:1,paddingVertical:0,color:COLORS.text}} placeholder="Pesquisar chamada" placeholderTextColor={COLORS.muted} onChangeText={setConversationSearch} value={conversationSearch}/>
+        </View>
+        <ChipRow items={['Todas','Perdidas','Recebidas','Feitas']} value={callHistoryFilter} onChange={setCallHistoryFilter}/>
         {callHistoryLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList data={callHistory.filter(call => {
-          const missed = ['missed','rejected'].includes(call.status);
+          const missed = call.status === 'missed';
           const incoming = call.caller_id !== session?.user?.id;
-          const matchesFilter = callHistoryFilter==='Todas' || (callHistoryFilter==='Perdidas'&&missed) || (callHistoryFilter==='Recebidas'&&incoming&&!missed) || (callHistoryFilter==='Feitas'&&!incoming);
+          const matchesFilter = callHistoryFilter==='Todas' || (callHistoryFilter==='Perdidas'&&missed) || (callHistoryFilter==='Recebidas'&&incoming) || (callHistoryFilter==='Feitas'&&!incoming);
           const name = call.peer?.display_name || call.peer?.username || '';
           return matchesFilter && name.toLowerCase().includes(conversationSearch.toLowerCase());
-        })} keyExtractor={item => item.id} ListEmptyComponent={<Text style={styles.empty}>Ainda não existem chamadas neste histórico.</Text>} renderItem={({item}) => {
-          const missed=['missed','rejected'].includes(item.status);
-          const incoming=item.caller_id!==session?.user?.id;
+        })} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:16}} ListEmptyComponent={<Text style={styles.empty}>Ainda não existem chamadas neste histórico.</Text>} renderItem={({item}) => {
           const peer=item.peer || {};
-          const label=peer.display_name || peer.username || 'Membro KONECTA';
-          const type=item.call_type==='video'?'video':'voice';
-          const when=item.created_at ? new Date(item.created_at).toLocaleString() : '';
-          return <View style={styles.callHistoryRow}>
-            <View style={styles.chatAvatar}>{peer.avatar_url?<Image source={{uri:peer.avatar_url}} style={styles.chatAvatarImage}/>:<Text style={styles.chatAvatarInitial}>{label.slice(0,1).toUpperCase()}</Text>}</View>
-            <View style={{flex:1}}><Text style={[styles.chatName,missed&&{color:COLORS.danger}]}>{label}</Text><Text style={styles.chatHandle}>{type==='video'?'Videochamada':'Chamada de voz'} · {missed?'Perdida':incoming?'Recebida':'Feita'} · {when}</Text></View>
-            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit(type==='video'?'konecta:start-video-call':'konecta:start-voice-call',{targetUserId:item.peerId,targetUser:peer})}><Text style={styles.chatHeaderGlyph}>{type==='video'?'▣':'☎'}</Text></Pressable>
-          </View>;
+          return <CallHistoryItem call={item} userId={session?.user?.id} peerName={peer.display_name || peer.username || 'Membro KONECTA'} peerAvatar={peer.avatar_url}
+            onCall={() => DeviceEventEmitter.emit(item.call_type==='video'?'konecta:start-video-call':'konecta:start-voice-call',{targetUserId:item.peerId,targetUser:peer})}/>;
         }}/>}
       </View>}
       {tab === 'Eventos' && <View style={styles.page}>
@@ -2307,14 +2303,14 @@ export default function App() {
         <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Text style={styles.attachButtonText}>⌁</Text></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}><Text style={styles.sendButtonText}>{aiBusy ? '…' : '➤'}</Text></Pressable></View>
       </View>}
       {tab === 'Vídeos' && <View style={styles.videoPage}>
-        <View style={styles.feedHeader}><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Vídeos da comunidade KONECTA</Text></View><Pressable onPress={loadVideos}><Text style={styles.refresh}>↻ Atualizar</Text></Pressable></View>
+        <View style={styles.feedHeader}><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Vídeos da comunidade KONECTA</Text></View><Pressable onPress={loadVideos}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><RefreshCw size={15} color={COLORS.primary}/><Text style={styles.refresh}>Atualizar</Text></View></Pressable></View>
         <Modal visible={!!selectedVideo} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setSelectedVideo(null)}>
           <StatusBar hidden/>
           {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070b'}}>
             <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-              <Pressable onPress={()=>setSelectedVideo(null)}><Text style={{color:COLORS.white,fontSize:27}}>‹</Text></Pressable>
+              <Pressable onPress={()=>setSelectedVideo(null)}><ChevronLeft size={26} color={COLORS.white}/></Pressable>
               <Text style={{color:COLORS.white,fontWeight:'800',fontSize:16}}>KONECTA · Vídeos</Text>
-              <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})}><Text style={{color:COLORS.white,fontSize:22}}>↗</Text></Pressable>
+              <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})}><Share2 size={21} color={COLORS.white}/></Pressable>
             </View>
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
               <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen/>
@@ -2332,17 +2328,15 @@ export default function App() {
               </View>
               {!!selectedVideo.caption&&<Text style={{color:COLORS.white,fontSize:14,lineHeight:20,marginTop:12}}>{selectedVideo.caption}</Text>}
               <View style={{flexDirection:'row',alignItems:'center',gap:26,marginTop:14}}>
-                <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:25,color:videoMetrics[selectedVideo.post_id]?.liked?'#ff5578':COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.liked?'♥':'♡'}</Text><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
-                <Pressable onPress={()=>{const id=selectedVideo.post_id;setSelectedVideo(null);if(id)loadPostComments(id);}} style={{flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:21,color:COLORS.white}}>▢</Text><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.comments||0} comentários</Text></Pressable>
+                <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{flexDirection:'row',alignItems:'center',gap:7}}><Heart size={23} color={videoMetrics[selectedVideo.post_id]?.liked?COLORS.danger:COLORS.white} fill={videoMetrics[selectedVideo.post_id]?.liked?COLORS.danger:'none'}/><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
+                <Pressable onPress={()=>{const id=selectedVideo.post_id;setSelectedVideo(null);if(id)loadPostComments(id);}} style={{flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={20} color={COLORS.white}/><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.comments||0} comentários</Text></Pressable>
                 <Text style={{color:'#9aa5b5',fontSize:11,marginLeft:'auto'}}>{selectedVideo.created_at?new Date(selectedVideo.created_at).toLocaleDateString('pt-PT'):''}</Text>
               </View>
             </View>
           </View>:null}
         </Modal>
           <TextInput style={styles.input} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor={COLORS.muted}/>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.videoFilters}>
-            {['Todos','Seguindo','Mais recentes','Com música'].map(label=><Pressable key={label} onPress={()=>setVideoFilter(label)} style={[styles.videoFilter,videoFilter===label&&styles.videoFilterActive]}><Text style={[styles.videoFilterText,videoFilter===label&&styles.videoFilterTextActive]}>{label}</Text></Pressable>)}
-          </ScrollView>
+          <ChipRow items={['Todos','Seguindo','Mais recentes','Com música']} value={videoFilter} onChange={setVideoFilter}/>
           {videosLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : <FlatList
             data={videos.filter(v => {
               const q=videoSearch.trim().toLowerCase();
@@ -2360,18 +2354,18 @@ export default function App() {
               <View style={styles.videoFeedAuthor}>
                 {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(item.author?.display_name||item.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
                 <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
-                <Pressable onPress={()=>Alert.alert('Opções do vídeo','As opções de denúncia e moderação estão disponíveis no menu da publicação.')}><Text style={styles.videoMore}>•••</Text></Pressable>
+                <Pressable onPress={()=>Alert.alert('Opções do vídeo','As opções de denúncia e moderação estão disponíveis no menu da publicação.')}><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
               </View>
               <Pressable onPress={()=>setSelectedVideo(item)} style={styles.videoThumbWrap}>
                 {item.thumbnail_url?<Image source={{uri:item.thumbnail_url}} style={styles.videoThumb} resizeMode="cover"/>:<View style={styles.videoThumbPlaceholder}><Text style={styles.videoThumbPlaceholderText}>KONECTA · VÍDEO</Text></View>}
-                <View style={styles.videoPlayCircle}><Text style={styles.videoPlayGlyph}>▶</Text></View>
+                <View style={styles.videoPlayCircle}><Play size={22} color={COLORS.white} fill={COLORS.white}/></View>
               </Pressable>
               {item.caption?<Text style={styles.videoTitle}>{item.caption}</Text>:null}
               <Text style={styles.videoViews}>{videoMetrics[item.post_id]?.views||''}</Text>
               <View style={styles.videoActions}>
-                <Pressable onPress={()=>item.post_id&&togglePostLike(item.post_id)} style={styles.videoAction}><Text style={[styles.videoActionIcon,videoMetrics[item.post_id]?.liked&&styles.videoLiked]}>♡</Text><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.likes||0}</Text></Pressable>
-                <Pressable onPress={()=>item.post_id&&loadPostComments(item.post_id)} style={styles.videoAction}><Text style={styles.videoActionIcon}>▢</Text><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.comments||0}</Text></Pressable>
-                <Pressable onPress={()=>openInternalShare({type:'video',id:item.id,title:item.caption||'Vídeo KONECTA'})} style={styles.videoAction}><Text style={styles.videoActionIcon}>↗</Text><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
+                <Pressable onPress={()=>item.post_id&&togglePostLike(item.post_id)} style={styles.videoAction}><Heart size={19} color={videoMetrics[item.post_id]?.liked?COLORS.danger:COLORS.muted} fill={videoMetrics[item.post_id]?.liked?COLORS.danger:'none'}/><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.likes||0}</Text></Pressable>
+                <Pressable onPress={()=>item.post_id&&loadPostComments(item.post_id)} style={styles.videoAction}><MessageCircle size={19} color={COLORS.muted}/><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.comments||0}</Text></Pressable>
+                <Pressable onPress={()=>openInternalShare({type:'video',id:item.id,title:item.caption||'Vídeo KONECTA'})} style={styles.videoAction}><Share2 size={18} color={COLORS.muted}/><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
               </View>
             </View>}
           />}
@@ -2552,15 +2546,15 @@ export default function App() {
       <NativeCallManager userId={session?.user?.id} />
       {!(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
         <NativeBottomNav
-          current={tab === 'Início' ? 'home' : tab === 'Explorar' ? 'explore' : tab === 'Vídeos' ? 'videos' : tab === 'Mais' ? 'more' : ''}
+          current={tab === 'Início' ? 'home' : tab === 'Feed' ? 'community' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
           onSelect={(id) => {
-            const target = { home: 'Início', explore: 'Explorar', videos: 'Vídeos', more: 'Mais' }[id];
+            const target = { home: 'Início', community: 'Feed', explore: 'Explorar', profile: 'Perfil' }[id];
             if (target) setTab(target);
           }}
-          onOpenAuth={() => Alert.alert('Sessão necessária', 'Inicia sessão para acederes ao teu perfil.')}
+          onOpenAuth={() => { setAuthMode('login'); setSession(null); }}
           onOpenCreateMenu={() => setCreateMenuOpen(true)}
         />
       )}
