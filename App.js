@@ -2733,8 +2733,9 @@ function AppContent() {
           ]);
           setSelectedVideo({...data,caption:postRes.data?.body||'',music_track:trackRes.data||null,author:authorRes.data||{}});setTab('Vídeos');return;
         }
-        if(item.post_id){
-          const {data:post,error}=await supabase.from('posts').select('id,body,author_id,music_track_id').eq('id',item.post_id).maybeSingle();
+        const pinnedPostId=item.post_id||item.content_id;
+        if(pinnedPostId){
+          const {data:post,error}=await supabase.from('posts').select('id,body,author_id,music_track_id').eq('id',pinnedPostId).maybeSingle();
           if(error||!post)return Alert.alert('Destaques',error?.message||'Publicação indisponível.');
           const [mediaRes,videoRes,trackRes,authorRes]=await Promise.all([
             supabase.from('post_media').select('post_id,media_url,media_type,position').eq('post_id',post.id).order('position',{ascending:true}),
