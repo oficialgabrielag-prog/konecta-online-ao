@@ -29,7 +29,7 @@ function Button({ title, onPress, disabled }) {
 export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOut }) {
   const [settings,setSettings] = useState({language:'pt',timezone:'Africa/Luanda',email_notifications:true,push_notifications:true});
   const [visibility,setVisibility] = useState('public');
-  const [profile,setProfile] = useState({display_name:'',username:''});
+  const [profile,setProfile] = useState({display_name:'',username:'',bio:''});
   const [password,setPassword] = useState('');
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
@@ -38,12 +38,12 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
     const [a,b,p] = await Promise.all([
       supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications').eq('user_id',userId).maybeSingle(),
       supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle(),
-      supabase.from('profiles').select('display_name,username').eq('user_id',userId).maybeSingle()
+      supabase.from('profiles').select('display_name,username,bio').eq('user_id',userId).maybeSingle()
     ]);
     if(!alive)return;
     if(a.data)setSettings(v=>({...v,...a.data}));
     if(b.data?.visibility)setVisibility(b.data.visibility);
-    if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||''});
+    if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
     setLoading(false);
   })(); return ()=>{alive=false;}; },[supabase,userId]);
   const saveSettings = async (patch) => {
@@ -62,10 +62,10 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
     if(!display_name)return Alert.alert('Perfil','Indica o teu nome.');
     if(username&&!/^[a-z0-9._]{3,30}$/.test(username))return Alert.alert('Perfil','O nome de utilizador deve ter 3 a 30 caracteres: letras, números, ponto ou underscore.');
     setSaving(true);
-    const {error}=await supabase.from('profiles').update({display_name,username:username||null}).eq('user_id',userId);
+    const {error}=await supabase.from('profiles').update({display_name,username:username||null,bio:profile.bio.trim()||null}).eq('user_id',userId);
     setSaving(false);
     if(error)return Alert.alert('Perfil',error.message);
-    setProfile({display_name,username});Alert.alert('Perfil','As informações do perfil foram atualizadas.');
+    setProfile({display_name,username,bio:profile.bio.trim()});Alert.alert('Perfil','As informações do perfil foram atualizadas.');
   };
   const changePassword = async () => {
     if(password.length<8)return Alert.alert('Segurança','A nova palavra-passe deve ter pelo menos 8 caracteres.');
@@ -81,6 +81,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       <Section title="O teu perfil">
         <Field label="Nome" value={profile.display_name} onChangeText={v=>setProfile(p=>({...p,display_name:v}))} placeholder="O teu nome"/>
         <Field label="Nome de utilizador" value={profile.username} onChangeText={v=>setProfile(p=>({...p,username:v}))} placeholder="nome.utilizador"/>
+        <Field label="Bio" value={profile.bio} onChangeText={v=>setProfile(p=>({...p,bio:v}))} placeholder="Conta um pouco sobre ti" multiline/>
         <Text style={s.note}>A fotografia de perfil pode ser alterada na página Perfil.</Text>
         <Button title={saving?'A guardar…':'Guardar perfil'} onPress={saveProfile} disabled={saving}/>
       </Section>
