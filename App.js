@@ -159,6 +159,10 @@ export default function App() {
   const [moderationLoading, setModerationLoading] = useState(false);
   const [moderationBusy, setModerationBusy] = useState(false);
   const [moderationReason, setModerationReason] = useState('');
+  const [adminSection, setAdminSection] = useState('moderation');
+  const [adminSubscriptionRequests, setAdminSubscriptionRequests] = useState([]);
+  const [adminSubscriptionsLoading, setAdminSubscriptionsLoading] = useState(false);
+  const [subscriptionDecisionBusy, setSubscriptionDecisionBusy] = useState(false);
   const [exploreQuery, setExploreQuery] = useState('');
   const [people, setPeople] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
@@ -837,7 +841,50 @@ export default function App() {
   };
 
   useEffect(() => { if (session) loadAdminAccess(); else setIsAdmin(false); }, [session]);
-  useEffect(() => { if (session && isAdmin && tab === 'Admin') loadModerationInbox(); }, [session, isAdmin, tab]);
+  const loadAdminSubscriptionRequests = async () => {
+    setAdminSubscriptionsLoading(true);
+    const { data, error } = await supabase.from('subscription_requests')
+      .select('id, user_id, plan_id, status, payment_method, payment_reference, created_at, profiles(display_name, username), subscription_plans(name, duration_days, price_amount, currency)')
+      .order('created_at', { ascending: false }).limit(100);
+    if (error) Alert.alert('Pedidos de planos', error.message);
+    else setAdminSubscriptionRequests(data || []);
+    setAdminSubscriptionsLoading(false);
+  };
+
+  const reviewAdminSubscription = async (request, decision) => {
+    if (subscriptionDecisionBusy) return;
+    setSubscriptionDecisionBusy(true);
+    const note = decision === 'approved' ? 'Aprovado manualmente pela administração KONECTA.' : 'Pedido rejeitado pela administração KONECTA.';
+    const rpc = await supabase.rpc('admin_review_subscription_request', {
+      p_request_id: request.id, p_decision: decision, p_note: note
+    });
+    if (rpc.error) {
+      const now = new Date();
+      const { error: updateError } = await supabase.from('subscription_requests').update({
+        status: decision, reviewed_at: now.toISOString(), updated_at: now.toISOString()
+      }).eq('id', request.id);
+      if (!updateError && decision === 'approved') {
+        const days = Number(request.subscription_plans?.duration_days) || 30;
+        const { error: activationError } = await supabase.from('user_subscriptions').insert({
+          user_id: request.user_id, plan_id: request.plan_id, status: 'active',
+          started_at: now.toISOString(),
+          current_period_end: new Date(now.getTime() + days * 86400000).toISOString(),
+          created_at: now.toISOString()
+        });
+        if (activationError) Alert.alert('Ativação', activationError.message);
+      } else if (updateError) Alert.alert('Pedidos de planos', updateError.message);
+    }
+    setSubscriptionDecisionBusy(false);
+    await loadAdminSubscriptionRequests();
+    Alert.alert('Pedidos de planos', decision === 'approved' ? 'Pedido aprovado e ativação manual processada.' : 'Pedido rejeitado.');
+  };
+
+  useEffect(() => {
+    if (session && isAdmin && tab === 'Admin') {
+      loadModerationInbox();
+      loadAdminSubscriptionRequests();
+    }
+  }, [session, isAdmin, tab]);
 
   const loadEvents = async () => {
     setEventsLoading(true);
@@ -1825,9 +1872,14 @@ export default function App() {
         <Action title={organizationBusy?'A criar…':'Criar Organização'} onPress={createOrganization} disabled={organizationBusy||organizationName.trim().length<2}/>
       </ScrollView>}
       {tab === 'Admin' && isAdmin && <View style={styles.page}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Administração · Moderação</Text><Pressable onPress={loadModerationInbox}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        <TextInput style={styles.input} value={moderationReason} onChangeText={setModerationReason} placeholder="Motivo da rejeição (mínimo 3 caracteres)" placeholderTextColor={COLORS.muted}/>
-        {moderationLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={moderationItems} keyExtractor={item => item.queue_id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não há conteúdos pendentes de moderação.</Text>} renderItem={({item}) => <View style={styles.adminCard}><View style={styles.feedHeader}><Text style={styles.author}>{String(item.content_type || 'conteúdo').toUpperCase()}</Text><Text style={styles.date}>Prioridade {item.priority || 0}</Text></View><Text style={styles.bookTitle}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text><Text style={styles.bookSynopsis}>{item.body || item.caption || item.content_excerpt || 'Conteúdo multimédia'}</Text>{item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}{Array.isArray(item.media_urls) && item.media_urls[0] && !item.video_url ? <Image source={{uri:item.media_urls[0]}} style={styles.feedImage} resizeMode="cover"/> : null}<Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · {item.status}</Text><View style={styles.mediaActions}><Action title={moderationBusy ? 'A processar…' : 'Aprovar'} onPress={() => decideModeration(item,'approve')} disabled={moderationBusy}/><Action title="Rejeitar" secondary onPress={() => decideModeration(item,'reject')} disabled={moderationBusy}/></View></View>}/>}
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Painel de Administração</Text><Pressable onPress={() => adminSection === 'moderation' ? loadModerationInbox() : loadAdminSubscriptionRequests()}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
+          {[['moderation','Moderação'],['subscriptions','Pedidos de planos']].map(([id,label])=><Pressable key={id} onPress={() => setAdminSection(id)} style={[styles.chatFilter,adminSection===id&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,adminSection===id&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
+        </ScrollView>
+        {adminSection === 'moderation' ? <>
+          <TextInput style={styles.input} value={moderationReason} onChangeText={setModerationReason} placeholder="Motivo da rejeição (mínimo 3 caracteres)" placeholderTextColor={COLORS.muted}/>
+          {moderationLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={moderationItems} keyExtractor={item => item.queue_id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não há conteúdos pendentes de moderação.</Text>} renderItem={({item}) => <View style={styles.adminCard}><View style={styles.feedHeader}><Text style={styles.author}>{String(item.content_type || 'conteúdo').toUpperCase()}</Text><Text style={styles.date}>Prioridade {item.priority || 0}</Text></View><Text style={styles.bookTitle}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text><Text style={styles.bookSynopsis}>{item.body || item.caption || item.content_excerpt || 'Conteúdo multimédia'}</Text>{item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}{Array.isArray(item.media_urls) && item.media_urls[0] && !item.video_url ? <Image source={{uri:item.media_urls[0]}} style={styles.feedImage} resizeMode="cover"/> : null}<Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · {item.status}</Text><View style={styles.mediaActions}><Action title={moderationBusy ? 'A processar…' : 'Aprovar'} onPress={() => decideModeration(item,'approve')} disabled={moderationBusy}/><Action title="Rejeitar" secondary onPress={() => decideModeration(item,'reject')} disabled={moderationBusy}/></View></View>}/>}
+        </> : adminSubscriptionsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={adminSubscriptionRequests} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não existem pedidos de planos.</Text>} renderItem={({item}) => <View style={styles.adminCard}><Text style={styles.author}>{item.profiles?.display_name || item.profiles?.username || 'Utilizador KONECTA'}</Text><Text style={styles.bookTitle}>{item.subscription_plans?.name || 'Plano KONECTA'}</Text><Text style={styles.date}>{item.status} · {Number(item.subscription_plans?.price_amount || 0).toLocaleString('pt-AO')} {item.subscription_plans?.currency || 'Kz'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>{item.status !== 'approved' && item.status !== 'rejected' ? <View style={styles.mediaActions}><Action title={subscriptionDecisionBusy ? 'A processar…' : 'Aprovar e ativar'} onPress={() => reviewAdminSubscription(item,'approved')} disabled={subscriptionDecisionBusy}/><Action title="Rejeitar" secondary onPress={() => reviewAdminSubscription(item,'rejected')} disabled={subscriptionDecisionBusy}/></View> : null}</View>}/>}
       </View>}
       {tab === 'Histórias' && <View style={styles.page}>
         {selectedStory ? <View style={styles.storyViewer}><Pressable style={styles.storyClose} onPress={() => setSelectedStory(null)}><Text style={styles.storyCloseText}>‹ Voltar às histórias</Text></Pressable><Image source={{uri:selectedStory.photo_url}} style={styles.storyImage} resizeMode="contain"/><Text style={styles.storyCaption}>{selectedStory.caption || ''}</Text><Text style={styles.date}>{selectedStory.author?.display_name || selectedStory.author?.username || 'Membro KONECTA'} · expira em 24h</Text></View> : <>
