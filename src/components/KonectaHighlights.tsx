@@ -39,6 +39,7 @@ export interface KonectaHighlightsProps {
   onComment?: (post: HighlightPost) => void;
   onShare?: (post: HighlightPost) => void;
   onOpenPost?: (post: HighlightPost) => void;
+  onOpenAuthor?: (post: HighlightPost) => void;
   onOpenLikes?: (post: HighlightPost) => void;
   currentUserId?: string;
 }
@@ -97,6 +98,7 @@ export default function KonectaHighlights({
   onComment,
   onShare,
   onOpenPost,
+  onOpenAuthor,
   onOpenLikes
 }: KonectaHighlightsProps) {
   const [filter, setFilter] = React.useState("Todos");
@@ -175,7 +177,7 @@ export default function KonectaHighlights({
                 <div className="kh-post-header">
                   <div
                     className="kh-author"
-                    onClick={() => onOpenPost?.(post)}
+                    onClick={() => onOpenAuthor ? onOpenAuthor(post) : onOpenPost?.(post)}
                   >
                     <div className="kh-avatar">
                       {post.author_avatar ? (
