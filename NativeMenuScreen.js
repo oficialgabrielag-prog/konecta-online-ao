@@ -1,11 +1,6 @@
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import {
-  Home, Video, Star, Newspaper, Compass, Users, Building2, Calendar, BookOpen,
-  FolderKanban, Trophy, Lightbulb, LayoutDashboard, CreditCard, BadgeCheck,
-  Settings, HelpCircle, Shield, LogOut, ChevronRight, Lock,
-  MessageCircle, Sparkles, Search, User, ChevronLeft,
-} from 'lucide-react-native';
+import KonectaIcon from './NativeIcon';
 import { MENU } from './src/navigation/menu';
 import { fonts, theme } from './src/theme/theme';
 
@@ -18,25 +13,6 @@ const ICONS = {
   profiles: 'profile', ideas: 'help', dashboard: 'feed', plans: 'book',
   verification: 'verified', settings: 'settings', help: 'help',
   'policy-center': 'shield', admin: 'shield',
-};port React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import {
-  Home, Video, Star, Newspaper, Compass, Users, Building2, Calendar, BookOpen,
-  FolderKanban, Trophy, Lightbulb, LayoutDashboard, CreditCard, BadgeCheck,
-  Settings, HelpCircle, Shield, LogOut, ChevronRight, Lock,
-  MessageCircle, Sparkles, Search, User, ChevronLeft,
-} from 'lucide-react-native';
-import { MENU } from './src/navigation/menu';
-import { fonts, theme } from './src/theme/theme';
-
-const { colors } = theme;
-const ICONS = {
-  home: Home, videos: Video, highlights: Star, community: Newspaper,
-  explore: Compass, communities: Users, organizations: Building2, events: Calendar,
-  library: BookOpen, projects: FolderKanban, challenges: Trophy, create: Lightbulb,
-  messages: MessageCircle, stories: Video, ai: Sparkles, search: Search, profiles: User, ideas: Lightbulb,
-  dashboard: LayoutDashboard, plans: CreditCard, verification: BadgeCheck,
-  settings: Settings, help: HelpCircle, 'policy-center': Shield, admin: Shield,
 };
 
 export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, onOpenAuth, onSignOut }) {
@@ -55,30 +31,32 @@ export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, on
           <Text style={styles.title}>Menu</Text>
           <Text style={styles.subtitle}>Todas as áreas da KONECTA.</Text>
         </View>
-        <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Voltar"><KonectaIcon name="back" size={21} color={colors.text}/></Pressable>
+        <Pressable onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Voltar">
+          <KonectaIcon name="back" size={21} color={colors.text} />
+        </Pressable>
       </View>
       {MENU.map(group => (
         <View key={group.title} style={styles.group}>
           <Text style={styles.groupTitle}>{group.title}</Text>
           {group.items.filter(item => !item.adminOnly || isAdmin).map(item => {
-            const iconName = ICONS[item.id] || 'feed';
             const disabled = !item.nativeTarget;
             return (
               <Pressable key={item.id} onPress={() => handleSelect(item)} disabled={disabled}
                 accessibilityRole="button" accessibilityState={{ disabled }}
                 style={[styles.item, disabled && styles.itemDisabled]}>
                 <View style={[styles.iconWrap, disabled && styles.iconWrapDisabled]}>
-                  <KonectaIcon name={iconName} size={21} color={disabled ? colors.textSubtle : colors.primary} />
+                  <KonectaIcon name={ICONS[item.id] || 'feed'} size={21} color={disabled ? colors.textSubtle : colors.primary} />
                 </View>
                 <Text style={[styles.itemLabel, disabled && styles.itemLabelDisabled]}>{item.label}</Text>
-                {disabled ? <KonectaIcon name="shield" size={15} color={colors.textSubtle} /> : <KonectaIcon name="share" size={18} color={colors.textSubtle} />}
+                <KonectaIcon name={disabled ? 'shield' : 'back'} size={17} color={colors.textSubtle} />
               </Pressable>
             );
           })}
         </View>
       ))}
       {user ? <Pressable onPress={confirmSignOut} style={styles.signOut} accessibilityRole="button">
-        <KonectaIcon name="share" size={18} color={colors.danger} /><Text style={styles.signOutText}>Terminar sessão</Text>
+        <KonectaIcon name="logout" size={18} color={colors.danger} />
+        <Text style={styles.signOutText}>Terminar sessão</Text>
       </Pressable> : null}
     </ScrollView>
   );
@@ -92,7 +70,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.extrabold, fontSize: 25, color: colors.text },
   subtitle: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 4 },
   backButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: colors.surface },
-  backText: { color: colors.primary, fontSize: 28, marginTop: -3 },
   group: { marginBottom: 22 },
   groupTitle: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted, marginBottom: 8, letterSpacing: 0.4 },
   item: { minHeight: 53, flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border },
