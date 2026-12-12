@@ -1,23 +1,29 @@
 export const MENU = [
-  { title: 'Social & Rede', items: [
-    { id: 'home', label: 'Início', nativeTarget: 'Início' },
-    { id: 'videos', label: 'Vídeos', nativeTarget: 'Vídeos' },
+  { title: 'Comunicação', items: [
+    { id: 'messages', label: 'Mensagens', nativeTarget: 'Mensagens' },
+    { id: 'stories', label: 'Stories', nativeTarget: 'Histórias' },
+  ]},
+  { title: 'Inteligência', items: [
+    { id: 'ai', label: 'KONECTA AI', nativeTarget: 'KONECTA AI' },
+  ]},
+  { title: 'Descoberta', items: [
     { id: 'highlights', label: 'Destaques', nativeTarget: 'Destaques' },
-    { id: 'community', label: 'Feed de Publicações', nativeTarget: 'Feed' },
-    { id: 'explore', label: 'Explorar Tendências', nativeTarget: 'Explorar' },
-    { id: 'communities', label: 'Grupos & Comunidades', nativeTarget: 'Comunidades' },
-    { id: 'organizations', label: 'Organizações & Parceiros', nativeTarget: 'Organizações' },
-    { id: 'events', label: 'Eventos & Encontros', nativeTarget: 'Eventos' },
+    { id: 'search', label: 'Pesquisas', nativeTarget: 'Explorar' },
+    { id: 'profiles', label: 'Perfis', nativeTarget: 'Explorar' },
+    { id: 'explore', label: 'Explorar conteúdos', nativeTarget: 'Explorar' },
+    { id: 'ideas', label: 'Ideias', nativeTarget: 'Explorar' },
+    { id: 'videos', label: 'Vídeos', nativeTarget: 'Vídeos' },
   ]},
   { title: 'Conhecimento & Oportunidades', items: [
-    { id: 'library', label: 'Livros & Cursos', nativeTarget: 'Biblioteca' },
-    { id: 'projects', label: 'Projetos & Startups', nativeTarget: 'Projetos' },
-    { id: 'challenges', label: 'Desafios Konecta', nativeTarget: 'Desafios' },
-    { id: 'create', label: 'Publicar Ideia', requiresAuth: true, nativeTarget: null },
+    { id: 'library', label: 'Biblioteca', nativeTarget: 'Biblioteca' },
+    { id: 'projects', label: 'Projectos', nativeTarget: 'Projetos' },
+  ]},
+  { title: 'Rede & Organizações', items: [
+    { id: 'community', label: 'Comunidades', nativeTarget: 'Comunidades' },
+    { id: 'organizations', label: 'Organizações', nativeTarget: 'Organizações' },
   ]},
   { title: 'Conta & Serviços', items: [
-    { id: 'dashboard', label: 'Painel do Utilizador', requiresAuth: true, nativeTarget: null },
-    { id: 'plans', label: 'Planos Konecta', nativeTarget: 'Planos' },
+    { id: 'plans', label: 'Planos KONECTA', nativeTarget: 'Planos' },
     { id: 'verification', label: 'Selo de Verificação', requiresAuth: true, nativeTarget: 'Verificação' },
     { id: 'settings', label: 'Configurações', requiresAuth: true, nativeTarget: 'Definições' },
     { id: 'help', label: 'Ajuda & Suporte', nativeTarget: 'Ajuda e suporte' },
