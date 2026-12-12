@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView,
-  Pressable, RefreshControl, SafeAreaView, StatusBar, StyleSheet,
+  Pressable, RefreshControl, SafeAreaView, StatusBar, StyleSheet, Modal,
   Text, TextInput, View, Linking, Image, DeviceEventEmitter, Share
 } from 'react-native';
 import { supabase } from './nativeSupabase';
@@ -199,6 +199,7 @@ export default function App() {
   const [callHistoryFilter, setCallHistoryFilter] = useState('Todas');
   const [postReactions, setPostReactions] = useState({});
   const [expandedPostId, setExpandedPostId] = useState(null);
+  const [selectedPostImage, setSelectedPostImage] = useState(null);
   const [postComments, setPostComments] = useState([]);
   const [commentDraft, setCommentDraft] = useState('');
   const [musicTracks, setMusicTracks] = useState([]);
@@ -1489,12 +1490,12 @@ export default function App() {
               <View style={{flex:1}}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
             </View>
             {item.body?<Text style={styles.postBody}>{item.body}</Text>:null}
-            {item.image_url?<Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/>:null}
+            {item.image_url?<Pressable onPress={() => setSelectedPostImage(item.image_url)}><Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/></Pressable>:null}
             {item.video_url?<NativeVideoPlayer uri={item.video_url}/>:null}
             <View style={styles.postActions}>
               <Pressable onPress={()=>togglePostLike(item.id)}><Text style={[styles.postActionText,postReactions[item.id]?.liked&&styles.likedText]}>{postReactions[item.id]?.liked?'♥':'♡'} Curtir · {postReactions[item.id]?.count||0}</Text></Pressable>
               <Pressable onPress={()=>loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
-              <Pressable onPress={()=>Alert.alert('Partilhar','A partilha desta publicação estará disponível em breve.')}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
+              <Pressable onPress={() => Share.share({message: (item.body || 'Publicação KONECTA') + (item.image_url ? '\n' + item.image_url : '')})}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
             </View>
           </View>;})}
       </ScrollView>}
@@ -1958,6 +1959,15 @@ export default function App() {
         </View>)}
         <Pressable style={styles.moreSignOut} onPress={() => supabase.auth.signOut()}><Text style={styles.moreSignOutText}>Terminar sessão</Text></Pressable>
       </ScrollView>}
+      <Modal visible={!!selectedPostImage} transparent animationType="fade" onRequestClose={() => setSelectedPostImage(null)}>
+        <Pressable style={{flex:1,backgroundColor:'#000000',justifyContent:'center',alignItems:'center'}} onPress={() => setSelectedPostImage(null)}>
+          <Pressable onPress={() => {}} style={{width:'100%',height:'82%',justifyContent:'center'}}>
+            {selectedPostImage ? <Image source={{uri:selectedPostImage}} resizeMode="contain" style={{width:'100%',height:'100%'}} /> : null}
+          </Pressable>
+          <Pressable onPress={() => setSelectedPostImage(null)} style={{position:'absolute',top:48,right:20,width:42,height:42,borderRadius:21,backgroundColor:'#333333',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#FFFFFF',fontSize:25}}>×</Text></Pressable>
+          <Text style={{position:'absolute',bottom:30,color:'#FFFFFF',fontSize:12}}>Toca fora da imagem para fechar</Text>
+        </Pressable>
+      </Modal>
       <NativeCallManager userId={session?.user?.id} />
       <View style={styles.bottom}>
         {[
