@@ -2,18 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
+import { ChevronLeft, Play, Heart, MessageCircle, Bell, ChevronRight, Share2 } from 'lucide-react-native';
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 
 
 function EntityInlineVideo({uri}) {
   const player=useVideoPlayer(uri,p=>{p.loop=false;});
-  return <Pressable onPress={()=>player.play()} style={{width:'100%',height:210,backgroundColor:'#111',borderRadius:10,overflow:'hidden',marginTop:9}}><VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls/><Text style={{position:'absolute',right:10,bottom:8,color:'#fff',fontWeight:'800'}}>▶</Text></Pressable>;
+  return <Pressable onPress={()=>player.play()} style={{width:'100%',height:210,backgroundColor:'#111',borderRadius:10,overflow:'hidden',marginTop:9}}><VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls/><Play size={20} color="#fff" fill="#fff" style={{position:'absolute',right:10,bottom:8}}/></Pressable>;
 }
 
 function Header({ title, subtitle, onBack }) {
   return <View style={s.header}>
-    <Pressable onPress={onBack} style={s.back}><Text style={s.backText}>‹ Voltar</Text></Pressable>
+    <Pressable onPress={onBack} style={[s.back,{flexDirection:'row',alignItems:'center',gap:3}]}><ChevronLeft size={17} color={C.blue}/><Text style={s.backText}>Voltar</Text></Pressable>
     <Text style={s.title}>{title}</Text>
     {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
   </View>;
@@ -135,15 +136,15 @@ export function NativeNotificationsScreen({ notifications=[], loading=false, onR
     </View>
     {!!unread&&<Pressable onPress={onMarkAllRead} style={{alignSelf:'flex-end',paddingVertical:8}}><Text style={{color:C.blue,fontWeight:'700'}}>Marcar todas como lidas</Text></Pressable>}
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=><Pressable key={String(item.id)} onPress={()=>onRead?.(item)} style={{paddingVertical:15,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:'row',gap:11,alignItems:'flex-start'}}>
-      <View style={{width:40,height:40,borderRadius:20,backgroundColor:item.read_at?C.soft:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,color:C.blue}}>{String(item.notification_type||'').toLowerCase().includes('like')?'♡':String(item.notification_type||'').toLowerCase().includes('comment')?'▤':'♧'}</Text></View>
+      <View style={{width:40,height:40,borderRadius:20,backgroundColor:item.read_at?C.soft:C.primarySoft,alignItems:'center',justifyContent:'center'}}>{String(item.notification_type||'').toLowerCase().includes('like')?<Heart size={18} color={C.blue}/>:String(item.notification_type||'').toLowerCase().includes('comment')?<MessageCircle size={18} color={C.blue}/>:<Bell size={18} color={C.blue}/> }</View>
       <View style={{flex:1}}>
         <Text style={{fontSize:14,fontWeight:item.read_at?'600':'800',color:C.ink}}>{item.title||'Notificação KONECTA'}</Text>
         {!!item.body&&<Text style={{fontSize:13,color:C.muted,lineHeight:19,marginTop:3}}>{item.body}</Text>}
         <Text style={{fontSize:11,color:C.muted,marginTop:5}}>{dateLabel(item.created_at)} · {item.notification_type||'KONECTA'}</Text>
       </View>
       {!item.read_at&&<View style={{width:8,height:8,borderRadius:4,backgroundColor:C.blue,marginTop:6}}/>}
-      <Text style={{color:C.muted,fontSize:22}}>›</Text>
-    </Pressable>):<View style={{alignItems:'center',paddingVertical:45}}><Text style={{fontSize:34,color:C.muted}}>♧</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:10}}>Sem notificações</Text><Text style={{color:C.muted,fontSize:12,marginTop:4}}>Quando houver novidades, aparecerão aqui.</Text></View>}
+      <ChevronRight size={19} color={C.muted}/>
+    </Pressable>):<View style={{alignItems:'center',paddingVertical:45}}><Bell size={34} color={C.muted}/><Text style={{fontWeight:'800',color:C.ink,marginTop:10}}>Sem notificações</Text><Text style={{color:C.muted,fontSize:12,marginTop:4}}>Quando houver novidades, aparecerão aqui.</Text></View>}
   </ScrollView>;
 }
 
@@ -790,10 +791,10 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       {userId!==profileUserId?<View style={{flexDirection:'row',gap:9,marginBottom:14}}>
         <Pressable disabled={busy} onPress={toggleFollow} style={[s.button,{flex:1,marginTop:0}]}><Text style={s.buttonText}>{busy?'A atualizar…':following?'A seguir':'Seguir'}</Text></Pressable>
         <Pressable onPress={onMessage} style={[s.button,{flex:1,marginTop:0,backgroundColor:C.soft}]}><Text style={[s.buttonText,{color:C.ink}]}>Mensagem</Text></Pressable>
-        <Pressable onPress={onShare} style={[s.button,{marginTop:0,paddingHorizontal:14}]}><Text style={s.buttonText}>↗</Text></Pressable>
+        <Pressable onPress={onShare} style={[s.button,{marginTop:0,paddingHorizontal:14}]}><Share2 size={18} color={C.white}/></Pressable>
       </View>:null}
       {peopleMode?<Section title={peopleMode==='followers'?'Seguidores':'A seguir'}>
-        <Pressable onPress={()=>setPeopleMode(null)} style={s.back}><Text style={s.backText}>‹ Voltar às publicações</Text></Pressable>
+        <Pressable onPress={()=>setPeopleMode(null)} style={[s.back,{flexDirection:'row',alignItems:'center',gap:3}]}><ChevronLeft size={17} color={C.blue}/><Text style={s.backText}>Voltar às publicações</Text></Pressable>
         {!people.length?<Text style={s.note}>Não há membros para mostrar.</Text>:people.map(person=><Pressable key={person.user_id} style={s.listRow} onPress={()=>{setPeopleMode(null);onOpenProfile?.(person.user_id);}}>
           {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft}}/>:<View style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={s.backText}>K</Text></View>}
           <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View>
@@ -807,10 +808,10 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
           {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
             {!!post.body&&<Text style={{fontSize:14,color:C.ink,lineHeight:21,marginBottom:8}}>{post.body}</Text>}
             {post.media?.map((media,index)=>media.media_type==='image'?<Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:230,borderRadius:10,marginBottom:7,backgroundColor:C.soft}}/>:null)}
-            {post.video?.video_url?<Pressable onPress={()=>onOpenVideo?.({...post.video,author_id:profileUserId,caption:post.body})} style={{height:190,borderRadius:10,backgroundColor:'#071d49',alignItems:'center',justifyContent:'center',marginBottom:7}}>{post.video.thumbnail_url?<Image source={{uri:post.video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%',borderRadius:10}}/>:null}<Text style={{fontSize:34,color:C.white}}>▶</Text></Pressable>:null}
+            {post.video?.video_url?<Pressable onPress={()=>onOpenVideo?.({...post.video,author_id:profileUserId,caption:post.body})} style={{height:190,borderRadius:10,backgroundColor:'#071d49',alignItems:'center',justifyContent:'center',marginBottom:7}}>{post.video.thumbnail_url?<Image source={{uri:post.video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%',borderRadius:10}}/>:null}<Play size={34} color={C.white} fill={C.white}/></Pressable>:null}
             <Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
           </View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
-          {profileSection==='Vídeos'?(videos.length?videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={s.listRow}>{video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} style={{width:'100%',height:170,borderRadius:10,marginBottom:8,backgroundColor:C.soft}}/>:null}<Text style={s.lineTitle}>▶ {video.caption||'Vídeo'}</Text><Text style={s.lineDescription}>{video.created_at?new Date(video.created_at).toLocaleDateString('pt-PT'):''}</Text></Pressable>):<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
+          {profileSection==='Vídeos'?(videos.length?videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={s.listRow}>{video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} style={{width:'100%',height:170,borderRadius:10,marginBottom:8,backgroundColor:C.soft}}/>:null}<View style={{flexDirection:'row',alignItems:'center',gap:5}}><Play size={15} color={C.blue}/><Text style={s.lineTitle}>{video.caption||'Vídeo'}</Text></View><Text style={s.lineDescription}>{video.created_at?new Date(video.created_at).toLocaleDateString('pt-PT'):''}</Text></Pressable>):<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
           {profileSection==='Projetos'?(projects.length?projects.map(project=><View key={project.id} style={s.listRow}>{project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:110,borderRadius:10,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{project.title}</Text><Text style={s.lineDescription}>{project.category||'Projeto'} · {project.status||'Ativo'}</Text>{project.description?<Text style={s.note}>{project.description}</Text>:null}</View>):<Text style={s.note}>Ainda não existem projetos.</Text>):null}
         </>}
       </Section>}
