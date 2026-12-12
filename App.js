@@ -351,6 +351,8 @@ export default function App() {
   const [videoHeartBurst, setVideoHeartBurst] = useState(0);
   const [videoInlineComments, setVideoInlineComments] = useState([]);
   const [aiConversations, setAiConversations] = useState([]);
+  const [aiAgents, setAiAgents] = useState([]);
+  const [selectedAiAgent, setSelectedAiAgent] = useState('core');
   const [aiConversationId, setAiConversationId] = useState(null);
   const [aiMessages, setAiMessages] = useState([]);
   const [aiDraft, setAiDraft] = useState('');
@@ -1491,8 +1493,18 @@ export default function App() {
   };
 
   const loadAIStatus = async () => {
-    const { data, error } = await supabase.functions.invoke('konecta-ai-chat', { body: { action: 'get_ai_status' } });
-    if (!error && data?.ok) setAiPaused(data.control?.status === 'paused');
+    const [statusResult, agentsResult] = await Promise.all([
+      supabase.functions.invoke('konecta-ai-chat', { body: { action: 'get_ai_status' } }),
+      supabase.functions.invoke('konecta-ai-chat', { body: { action: 'list_agents' } })
+    ]);
+    if (!statusResult.error && statusResult.data?.ok) setAiPaused(statusResult.data.control?.status === 'paused');
+    if (!agentsResult.error && agentsResult.data?.ok && Array.isArray(agentsResult.data.agents)) {
+      const available = agentsResult.data.agents;
+      setAiAgents(available);
+      setSelectedAiAgent(current => available.some(agent => agent.agent_key === current && agent.has_access) ? current : 'core');
+    } else if (agentsResult.error || !agentsResult.data?.ok) {
+      setAiAgents([{ agent_key: 'core', name: 'KONECTA AI', purpose: 'Assistente geral', has_access: true, premium_required: false }]);
+    }
   };
 
   const openAIConversation = async (id) => {
@@ -1537,7 +1549,7 @@ export default function App() {
         body: JSON.stringify({
           message: prompt || 'Analisa a imagem anexada e descreve o que observas.',
           conversation_id: aiConversationId,
-          agent_key: 'core',
+          agent_key: selectedAiAgent || 'core',
           image: null,
           attachment: outgoingImage ? await (async () => {
             const binary = await fetch(outgoingImage.uri).then(r => r.arrayBuffer());
@@ -2446,6 +2458,18 @@ export default function App() {
           <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
         </View>
         <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View>
+        {aiAgents.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:58,flexGrow:0,marginBottom:10}} contentContainerStyle={{gap:8,alignItems:'center',paddingVertical:5}}>
+          {aiAgents.map(agent => <Pressable key={agent.agent_key} onPress={() => {
+            if (!agent.has_access) {
+              Alert.alert('Agente Premium', agent.request_pending ? 'O teu pedido de acesso está pendente de aprovação manual.' : 'Este agente requer ativação Premium manual pelo administrador.');
+              return;
+            }
+            setSelectedAiAgent(agent.agent_key);
+            setAiError('');
+          }} style={{paddingHorizontal:13,paddingVertical:9,borderRadius:18,borderWidth:1,borderColor:selectedAiAgent===agent.agent_key?COLORS.primary:COLORS.line,backgroundColor:selectedAiAgent===agent.agent_key?COLORS.primarySoft:COLORS.white}}>
+            <Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:selectedAiAgent===agent.agent_key?COLORS.primary:COLORS.text}}>{agent.name}{agent.premium_required&&!agent.has_access?' · Premium':''}</Text>
+          </Pressable>)}
+        </ScrollView> : null}
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
         {aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
