@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-const C = { blue:'#0866E8', ink:'#142B50', muted:'#66758B', line:'#E6ECF5', soft:'#F5F8FC', white:'#FFFFFF' };
+const C = { blue:'#2196F3', ink:'#172B4D', muted:'#66758B', line:'#E6ECF5', soft:'#F5F8FC', white:'#FFFFFF' };
 
 function Header({ title, subtitle, onBack }) {
   return <View style={s.header}>
