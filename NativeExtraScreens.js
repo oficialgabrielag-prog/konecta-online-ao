@@ -771,6 +771,7 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
 export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile, onOpenVideo, onOpenPost }) {
   const [profile,setProfile]=useState(null);
   const [posts,setPosts]=useState([]);
+  const [postMetrics,setPostMetrics]=useState({});
   const [videos,setVideos]=useState([]);
   const [projects,setProjects]=useState([]);
   const [profileSection,setProfileSection]=useState('Publicações');
