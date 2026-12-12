@@ -64,6 +64,27 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm install --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
+      - name: Resolve Kotlin Gradle plugin directly from Maven Central
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/settings.gradle')
+          s = p.read_text()
+          marker = 'pluginManagement {'
+          if marker not in s:
+              raise SystemExit('Bloco pluginManagement não encontrado em android/settings.gradle')
+          rule = '''pluginManagement {
+              resolutionStrategy {
+                  eachPlugin {
+                      if (requested.id.id == "org.jetbrains.kotlin.jvm") {
+                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+                      }
+                  }
+              }
+          '''
+          s = s.replace(marker, rule, 1)
+          p.write_text(s)
+          PY
       - name: Shrink Android release code, resources and ABIs
         run: |
           printf '\nandroid.enableProguardInReleaseBuilds=true\nandroid.enableShrinkResourcesInReleaseBuilds=true\n' >> android/gradle.properties
