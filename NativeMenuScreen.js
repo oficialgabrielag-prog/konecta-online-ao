@@ -4,6 +4,7 @@ import {
   Home, Video, Star, Newspaper, Compass, Users, Building2, Calendar, BookOpen,
   FolderKanban, Trophy, Lightbulb, LayoutDashboard, CreditCard, BadgeCheck,
   Settings, HelpCircle, Shield, LogOut, ChevronRight, Lock,
+  MessageCircle, Sparkles, Search, User,
 } from 'lucide-react-native';
 import { MENU } from './src/navigation/menu';
 import { fonts, theme } from './src/theme/theme';
@@ -13,6 +14,7 @@ const ICONS = {
   home: Home, videos: Video, highlights: Star, community: Newspaper,
   explore: Compass, communities: Users, organizations: Building2, events: Calendar,
   library: BookOpen, projects: FolderKanban, challenges: Trophy, create: Lightbulb,
+  messages: MessageCircle, stories: Video, ai: Sparkles, search: Search, profiles: User, ideas: Lightbulb,
   dashboard: LayoutDashboard, plans: CreditCard, verification: BadgeCheck,
   settings: Settings, help: HelpCircle, 'policy-center': Shield, admin: Shield,
 };
