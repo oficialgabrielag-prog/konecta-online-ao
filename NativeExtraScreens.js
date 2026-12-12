@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 
@@ -332,4 +332,95 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
       <Text style={{ color: c.muted, fontSize: 11, lineHeight: 17, marginTop: 12 }}>Os pedidos são encaminhados para análise administrativa. A ativação é manual; esta aplicação não efetua pagamentos automáticos.</Text>
     </ScrollView>
   );
+}
+
+
+// Perfil público nativo, sincronizado com profiles/posts/follows do Supabase.
+export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare }) {
+  const [profile,setProfile]=useState(null);
+  const [posts,setPosts]=useState([]);
+  const [stats,setStats]=useState({posts:0,followers:0,following:0});
+  const [following,setFollowing]=useState(false);
+  const [peopleMode,setPeopleMode]=useState(null);
+  const [people,setPeople]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+
+  const load=async()=>{
+    if(!profileUserId)return;
+    setLoading(true);
+    try{
+      const [pRes,postRes,followersRes,followingRes,followRes]=await Promise.all([
+        supabase.from('profiles').select('user_id,display_name,username,bio,avatar_url,cover_url,province,municipality,visibility,created_at').eq('user_id',profileUserId).maybeSingle(),
+        supabase.from('posts').select('id,body,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
+        supabase.from('follows').select('follower_id',{count:'exact',head:true}).eq('following_id',profileUserId),
+        supabase.from('follows').select('following_id',{count:'exact',head:true}).eq('follower_id',profileUserId),
+        userId&&userId!==profileUserId?supabase.from('follows').select('follower_id').eq('follower_id',userId).eq('following_id',profileUserId).maybeSingle():Promise.resolve({data:null,error:null})
+      ]);
+      if(pRes.error)throw pRes.error;
+      setProfile(pRes.data||null);
+      setPosts(postRes.data||[]);
+      setStats({posts:postRes.data?.length||0,followers:followersRes.count||0,following:followingRes.count||0});
+      setFollowing(!!followRes.data);
+    }catch(e){Alert.alert('Perfil',e.message||'Não foi possível carregar este perfil.');}
+    finally{setLoading(false);}
+  };
+  useEffect(()=>{load();},[profileUserId,userId]);
+
+  const toggleFollow=async()=>{
+    if(!userId)return Alert.alert('Seguir','Inicia sessão para seguir este membro.');
+    if(!profileUserId||userId===profileUserId||busy)return;
+    const previous=following;
+    setFollowing(!previous);setBusy(true);
+    const result=previous
+      ? await supabase.from('follows').delete().match({follower_id:userId,following_id:profileUserId})
+      : await supabase.from('follows').insert({follower_id:userId,following_id:profileUserId});
+    setBusy(false);
+    if(result.error&&result.error.code!=='23505'){setFollowing(previous);Alert.alert('Seguir',result.error.message);}
+    else setStats(s=>({...s,followers:Math.max(0,s.followers+(previous?-1:1))}));
+  };
+
+  const showPeople=async(mode)=>{
+    setPeopleMode(mode);
+    const field=mode==='followers'?'follower_id':'following_id';
+    const {data,error}=await supabase.from('follows').select(field).eq(mode==='followers'?'following_id':'follower_id',profileUserId).limit(100);
+    if(error){Alert.alert('Rede',error.message);setPeople([]);return;}
+    const ids=(data||[]).map(row=>row[field]).filter(Boolean);
+    if(!ids.length){setPeople([]);return;}
+    const result=await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids);
+    setPeople(result.data||[]);
+  };
+
+  return <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <Header title="Perfil" subtitle="KONECTA" onBack={onBack}/>
+    {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!profile?<Text style={s.note}>Este perfil não está disponível.</Text>:<>
+      {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{width:'100%',height:130,borderRadius:14,backgroundColor:C.soft,marginBottom:12}}/>:null}
+      <View style={{flexDirection:'row',alignItems:'center',gap:13,marginBottom:14}}>
+        {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft}}/>:<View style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+        <View style={{flex:1,minWidth:0}}><Text style={s.lineTitle}>{profile.display_name||profile.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
+      </View>
+      {profile.bio?<Text style={s.note}>{profile.bio}</Text>:null}
+      <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10}}>
+        <View style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.posts}</Text><Text style={s.lineDescription}>Publicações</Text></View>
+        <Pressable onPress={()=>showPeople('followers')} style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.followers}</Text><Text style={s.lineDescription}>Seguidores</Text></Pressable>
+        <Pressable onPress={()=>showPeople('following')} style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.following}</Text><Text style={s.lineDescription}>A seguir</Text></Pressable>
+      </View>
+      {userId!==profileUserId?<View style={{flexDirection:'row',gap:9,marginBottom:14}}>
+        <Pressable disabled={busy} onPress={toggleFollow} style={[s.button,{flex:1,marginTop:0}]}><Text style={s.buttonText}>{busy?'A atualizar…':following?'A seguir':'Seguir'}</Text></Pressable>
+        <Pressable onPress={onMessage} style={[s.button,{flex:1,marginTop:0,backgroundColor:C.soft}]}><Text style={[s.buttonText,{color:C.ink}]}>Mensagem</Text></Pressable>
+        <Pressable onPress={onShare} style={[s.button,{marginTop:0,paddingHorizontal:14}]}><Text style={s.buttonText}>↗</Text></Pressable>
+      </View>:null}
+      {peopleMode?<Section title={peopleMode==='followers'?'Seguidores':'A seguir'}>
+        <Pressable onPress={()=>setPeopleMode(null)} style={s.back}><Text style={s.backText}>‹ Voltar às publicações</Text></Pressable>
+        {!people.length?<Text style={s.note}>Não há membros para mostrar.</Text>:people.map(person=><View key={person.user_id} style={s.listRow}>
+          {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft}}/>:<View style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={s.backText}>K</Text></View>}
+          <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View>
+        </View>)}
+      </Section>:<Section title="Publicações">
+        {!posts.length?<Text style={s.note}>Ainda não existem publicações públicas.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+          <Text style={{fontSize:14,color:C.ink,lineHeight:21}}>{post.body||''}</Text><Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
+        </View>)}
+      </Section>}
+    </>}
+  </ScrollView>;
 }
