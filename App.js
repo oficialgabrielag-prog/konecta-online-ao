@@ -2484,6 +2484,10 @@ export default function App() {
               Alert.alert('Agente Premium', agent.request_pending ? 'O teu pedido de acesso está pendente de aprovação manual.' : 'Este agente requer ativação Premium manual pelo administrador.');
               return;
             }
+            if (selectedAiAgent !== agent.agent_key) {
+              setAiConversationId(null);
+              setAiMessages([]);
+            }
             setSelectedAiAgent(agent.agent_key);
             setAiError('');
           }} style={{paddingHorizontal:13,paddingVertical:9,borderRadius:18,borderWidth:1,borderColor:selectedAiAgent===agent.agent_key?COLORS.primary:COLORS.line,backgroundColor:selectedAiAgent===agent.agent_key?COLORS.primarySoft:COLORS.white}}>
