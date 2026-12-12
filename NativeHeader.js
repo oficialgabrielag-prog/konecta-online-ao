@@ -7,7 +7,7 @@ const { colors }=theme;
 export default function NativeHeader({scrolled=false,menuActive=false,unreadNotifications=0,unreadMessages=0,onHome,onHighlights,onVideos,onMessages,onNotifications,onSearch,onMenu,onCreate}) {
  const actions=[
   {id:'home',label:'Início',icon:'home',onPress:onHome},
-  {id:'people',label:'Pessoas',icon:'profile',onPress:onHighlights},
+  {id:'explore',label:'Explorar',icon:'search',onPress:onSearch},
   {id:'messages',label:'Mensagens',icon:'messages',onPress:onMessages,badge:unreadMessages},
   {id:'videos',label:'Vídeos',icon:'videos',onPress:onVideos},
   {id:'notifications',label:'Notificações',icon:'notifications',onPress:onNotifications,badge:unreadNotifications},
