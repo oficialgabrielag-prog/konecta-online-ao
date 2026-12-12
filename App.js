@@ -1342,8 +1342,8 @@ export default function App() {
       </View>}
       {tab === 'Início' && <View style={styles.homeIconRow}>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Explorar')} accessibilityLabel="Pesquisar"><Text style={styles.homeIconGlyph}>⌕</Text></Pressable>
-        <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Vídeos')} accessibilityLabel="Vídeos"><Text style={styles.homeIconGlyph}>▷</Text></Pressable>
-        <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={styles.homeIconGlyph}>♧</Text><View style={styles.homeBadge}><Text style={styles.homeBadgeText}>9+</Text></View></Pressable>
+        <Pressable style={styles.homeRoundIcon} onPress={() => { setTab('Histórico de chamadas'); loadCallHistory(); }} accessibilityLabel="Histórico de chamadas"><Text style={styles.homeIconGlyph}>▣</Text></Pressable>
+        <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Notificações')} accessibilityLabel="Notificações"><Text style={styles.homeIconGlyph}>♧</Text>{notifications.filter(item => !item.is_read).length > 0 ? <View style={styles.homeBadge}><Text style={styles.homeBadgeText}>{notifications.filter(item => !item.is_read).length > 9 ? '9+' : notifications.filter(item => !item.is_read).length}</Text></View> : null}</Pressable>
         <Pressable style={styles.homeRoundIcon} onPress={() => setTab('Mensagens')} accessibilityLabel="Mensagens"><Text style={styles.homeIconGlyph}>☷</Text></Pressable>
         <Pressable style={styles.homeStarButton} onPress={() => setTab('Destaques')} accessibilityLabel="Destaques"><Text style={styles.homeStarGlyph}>★</Text></Pressable>
       </View>}
@@ -1401,7 +1401,7 @@ export default function App() {
               <View style={styles.postActions}>
                 <Pressable onPress={() => togglePostLike(item.id)}><Text style={[styles.postActionText, postReactions[item.id]?.liked && styles.likedText]}>{postReactions[item.id]?.liked ? '♥' : '♡'} Curtir · {postReactions[item.id]?.count || 0}</Text></Pressable>
                 <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>◯ Comentar</Text></Pressable>
-                <Pressable onPress={() => Alert.alert('Partilhar','A partilha desta publicação estará disponível em breve.')}><Text style={styles.postActionText}>↗ Partilhar</Text></Pressable>
+                <Pressable onPress={() => Share.share({message: (item.body || 'Publicação KONECTA') + (item.image_url ? '\n' + item.image_url : '')})}><Text style={styles.postActionText}>↗ Partilhar</Text></Pressable>
               </View>
             </View>;
           })}
