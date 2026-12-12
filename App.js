@@ -260,6 +260,7 @@ function AppContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMode, setAuthMode] = useState('login');
+  const [registerBusy, setRegisterBusy] = useState(false);
   const [videoCommentsVisible, setVideoCommentsVisible] = useState(false);
   const exploreLastY = useRef(0);
   const [exploreTabsVisible, setExploreTabsVisible] = useState(true);
@@ -1793,23 +1794,51 @@ function AppContent() {
     if (registerStep<5) setRegisterStep(value=>value+1);
   };
   const signIn = async () => {
+    if (registerBusy) return;
     if (authMode==='login') {
       if (!email.trim() || !password) return Alert.alert('Preenche os campos','Indica o email e a palavra-passe.');
-      const result=await supabase.auth.signInWithPassword({email:email.trim(),password});
-      if(result.error)Alert.alert('Autenticação',result.error.message);
+      try {
+        const result=await supabase.auth.signInWithPassword({email:email.trim(),password});
+        if(result.error) Alert.alert('Autenticação',result.error.message);
+      } catch (error) {
+        Alert.alert('Autenticação',error?.message||'Não foi possível iniciar sessão. Verifica a ligação e tenta novamente.');
+      }
       return;
     }
     if(registerStep!==5)return nextRegisterStep();
     const d=registerData;
-    const cleanUsername=d.username.trim().replace(/^@/,'').toLowerCase();
-    const {data:existingUsername,error:usernameCheckError}=await supabase.from('profiles').select('user_id').eq('username',cleanUsername).maybeSingle();
-    if(usernameCheckError)return Alert.alert('Nome de utilizador',usernameCheckError.message);
-    if(existingUsername)return Alert.alert('Nome de utilizador','Este nome já está em uso. Escolhe outro.');
-    const result=await supabase.auth.signUp({email:d.email.trim(),password:d.password,options:{data:{username:cleanUsername,display_name:d.fullName.trim(),birth_date:d.birthDate,country:d.country.trim(),province:d.province.trim(),preferred_language:d.language}}});
-    if(result.error)return Alert.alert('Registo',result.error.message);
-    if(result.data?.session)setSession(result.data.session);
-    setRegisterStep(6);
-    if(!result.data?.session)Alert.alert('Confirma o email','Enviámos um link de confirmação. Continua a personalizar a tua experiência enquanto confirmas o endereço.');
+    const cleanUsername=String(d.username||'').trim().replace(/^@/,'').toLowerCase();
+    const normalizedEmail=String(d.email||'').trim().toLowerCase();
+    if(!cleanUsername||!d.fullName?.trim()||!/^\\S+@\\S+\\.\\S+$/.test(normalizedEmail)||!d.password||d.password.length<6||!d.country?.trim()||!d.province?.trim()) {
+      return Alert.alert('Dados incompletos','Revê os dados obrigatórios antes de criar a conta.');
+    }
+    setRegisterBusy(true);
+    try {
+      const {data:existingUsername,error:usernameCheckError}=await supabase.from('profiles').select('user_id').eq('username',cleanUsername).maybeSingle();
+      if(usernameCheckError) throw usernameCheckError;
+      if(existingUsername) return Alert.alert('Nome de utilizador','Este nome já está em uso. Escolhe outro.');
+      const result=await supabase.auth.signUp({
+        email:normalizedEmail,
+        password:d.password,
+        options:{data:{
+          username:cleanUsername,
+          display_name:d.fullName.trim(),
+          birth_date:d.birthDate,
+          country:d.country.trim(),
+          province:d.province.trim(),
+          preferred_language:d.language
+        }}
+      });
+      if(result.error) throw result.error;
+      if(result.data?.session) setSession(result.data.session);
+      setRegisterStep(6);
+      if(!result.data?.session) Alert.alert('Confirma o email','Enviámos um link de confirmação. Continua a personalizar a tua experiência enquanto confirmas o endereço.');
+    } catch(error) {
+      console.warn('KONECTA registration error:',error?.message||error);
+      Alert.alert('Não foi possível criar a conta',error?.message||'Ocorreu um erro inesperado. Tenta novamente.');
+    } finally {
+      setRegisterBusy(false);
+    }
   };
 
   const openInternalShare = (payload) => { setShareItem(payload); if (!conversations.length) loadConversations(); };
@@ -2040,7 +2069,7 @@ function AppContent() {
           </>:registerStep===5?<>
             <Text style={styles.authEyebrow}>Passo 5 de 5</Text><Text style={styles.authTitle}>Concluir cadastro</Text><Text style={styles.authDescription}>Confirma os teus dados antes de criar a conta.</Text>
             <View style={styles.registrationSummary}>{[['Utilizador',registerData.username],['Nome completo',registerData.fullName],['Nascimento',registerData.birthDate],['Email',registerData.email],['País',registerData.country],['Província',registerData.province]].map(([label,value])=><View key={label} style={styles.registrationSummaryRow}><Text style={styles.registrationSummaryLabel}>{label}</Text><Text style={styles.registrationSummaryValue}>{value}</Text></View>)}</View>
-            <Action title="Concluir cadastro" onPress={signIn}/>
+            <Action title={registerBusy?"A criar conta…":"Concluir cadastro"} onPress={signIn} disabled={registerBusy}/>
           </>:registerStep===6?<>
             <Text style={styles.authEyebrow}>Personaliza a tua experiência</Text><Text style={styles.authTitle}>Escolhe o teu idioma</Text><Text style={styles.authDescription}>Podes alterar esta preferência mais tarde.</Text>
             {['pt','en'].map(lang=><Pressable key={lang} onPress={()=>updateRegisterField('language',lang)} style={[styles.languageChoice,registerData.language===lang&&styles.languageChoiceActive]}><Text style={[styles.languageChoiceText,registerData.language===lang&&{color:COLORS.white}]}>{lang==='pt'?'Português':'English'}</Text><Text style={[styles.languageChoiceHint,registerData.language===lang&&{color:COLORS.white}] }>{lang==='pt'?'Português':'English'}</Text></Pressable>)}
