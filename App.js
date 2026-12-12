@@ -1890,10 +1890,8 @@ export default function App() {
         {peopleLoading?<ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/>:<FlatList data={exploreItems} keyExtractor={item=>String(item.id||item.user_id)} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>} renderItem={({item})=><Pressable onPress={()=>{
           if(item.kind==='Pessoa')openPublicProfile(item.user_id);
           else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
-          else if(item.kind==='Comunidade')setSelectedEntity({type:'community',id:item.id});
-          else if(item.kind==='Projeto')setSelectedEntity({type:'project',id:item.id});
-          else if(item.kind==='Organização')setSelectedEntity({type:'organization',id:item.id});
-          else if(item.kind==='Ideia')setSelectedEntity({type:'idea',id:item.id});
+          else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
+          else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
         }} style={styles.personRow}>
           <View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>{item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url?<Image source={{uri:item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{String(item.title||'K').slice(0,1).toUpperCase()}</Text>}</View>
           <View style={{flex:1}}><Text style={styles.author} numberOfLines={1}>{item.title||'Conteúdo KONECTA'}</Text><Text style={styles.date} numberOfLines={2}>{item.subtitle||item.description||item.kind}</Text></View>
@@ -1944,7 +1942,7 @@ export default function App() {
           </View>
           {conversationMenuOpen ? <View style={styles.chatMenu}>
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Text style={styles.chatMenuText}>◷  Histórico de chamadas</Text></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Perfil', 'Abre o perfil deste membro através da secção Explorar.'); }}><Text style={styles.chatMenuText}>♙  Ver perfil</Text></Pressable>
+            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><Text style={styles.chatMenuText}>♙  Ver perfil</Text></Pressable>
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>⌫  Limpar conversa</Text></Pressable>
           </View> : null}
           <View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>
