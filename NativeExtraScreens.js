@@ -193,12 +193,21 @@ export function NativeHighlightsScreen({ supabase, onBack, onOpenPin }) {
   const [items,setItems]=useState([]); const [loading,setLoading]=useState(true);
   useEffect(()=>{let alive=true;(async()=>{
     const now=new Date().toISOString();
-    const {data,error}=await supabase.from('platform_pins').select('*').eq('is_active',true).lte('starts_at',now).or('expires_at.is.null,expires_at.gt.'+now).order('priority',{ascending:false}).limit(40);
-    if(!alive)return;if(error)Alert.alert('Destaques',error.message);setItems(data||[]);setLoading(false);
+    const {data,error}=await supabase.from('platform_pins').select('*').eq('is_active',true).or('starts_at.is.null,starts_at.lte.'+now).or('expires_at.is.null,expires_at.gt.'+now).order('priority',{ascending:false}).limit(40);
+    if(!alive)return;if(error)Alert.alert('Destaques',error.message);
+    const pins=data||[];const postIds=[...new Set(pins.map(item=>item.post_id).filter(Boolean))];
+    const [mediaResult,videoResult]=await Promise.all([
+      postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
+      postIds.length?supabase.from('videos').select('post_id,thumbnail_url,video_url').in('post_id',postIds):Promise.resolve({data:[]})
+    ]);
+    const mediaMap={};(mediaResult.data||[]).forEach(media=>{if(media.media_type==='image'&&!mediaMap[media.post_id])mediaMap[media.post_id]=media.media_url;});
+    const videoMap={};(videoResult.data||[]).forEach(video=>{if(video.thumbnail_url)videoMap[video.post_id]=video.thumbnail_url;});
+    const resolved=pins.map(item=>({...item,display_image_url:item.image_url||item.media_url||item.cover_url||item.thumbnail_url||item.photo_url||item.image||mediaMap[item.post_id]||videoMap[item.post_id]||null}));
+    if(alive)setItems(resolved);setLoading(false);
   })();return()=>{alive=false;};},[supabase]);
   return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Destaques" subtitle="Conteúdos e espaços em evidência na KONECTA." onBack={onBack}/>{loading?<ActivityIndicator color={C.blue}/>:items.length?items.map(item=><Pressable key={item.id} onPress={()=>onOpenPin?.(item)} style={s.highlight}>
     <Text style={s.tag}>{item.tag||'EM DESTAQUE'}</Text>
-    {(item.image_url||item.media_url||item.cover_url||item.thumbnail_url)?<Image source={{uri:item.image_url||item.media_url||item.cover_url||item.thumbnail_url}} style={{width:'100%',height:190,borderRadius:10,marginBottom:10,backgroundColor:C.soft}}/>:null}
+    {item.display_image_url?<Image source={{uri:item.display_image_url}} style={{width:'100%',height:210,borderRadius:10,marginBottom:10,backgroundColor:C.soft}} resizeMode="cover" onError={()=>setItems(current=>current.map(pin=>pin.id===item.id?{...pin,display_image_url:null}:pin))}/>:null}
     <Text style={s.lineTitle}>{item.title}</Text>{!!item.summary&&<Text style={s.note}>{item.summary}</Text>}
     {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.backText}>Abrir conteúdo</Text>}
   </Pressable>):<Text style={s.note}>Ainda não existem destaques ativos.</Text>}</ScrollView>;
