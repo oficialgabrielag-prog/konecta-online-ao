@@ -49,11 +49,11 @@ function TextInput({ style, ...props }) {
 }
 
 function LinkifiedText({ children, style }) {
-  const parts = String(children || '').split(/((?:https?:\\/\\/|www\\.)[^\\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/gi);
+  const parts = String(children || '').split(/((?:https?:\/\/|www\.)[^\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi);
   return <Text style={style}>{parts.map((part, index) => {
     const clean = part.replace(/[),.!?;:]+$/, '');
-    const isWeb = /^(https?:\\/\\/|www\\.)/i.test(clean);
-    const isEmail = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(clean);
+    const isWeb = /^(https?:\/\/|www\.)/i.test(clean);
+    const isEmail = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(clean);
     if (!isWeb && !isEmail) return part;
     const url = isEmail ? 'mailto:' + clean : (clean.startsWith('www.') ? 'https://' + clean : clean);
     return <NativeText key={String(index)} onPress={() => Linking.openURL(url).catch(() => Alert.alert('Link', 'Não foi possível abrir este endereço.'))} style={{color:COLORS.primary,textDecorationLine:'underline'}}>{part}</NativeText>;
