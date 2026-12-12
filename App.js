@@ -11,7 +11,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import NativeCallManager from './NativeCallManager';
-import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
+import { AudioModule, RecordingPresets, useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
@@ -324,6 +324,11 @@ export default function App() {
   const [activeMusicTrack, setActiveMusicTrack] = useState(null);
   const musicPlayer = useAudioPlayer(null, { updateInterval: 500 });
   const musicStatus = useAudioPlayerStatus(musicPlayer);
+  const messageAudioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const messageRecorderState = useAudioRecorderState(messageAudioRecorder, 250);
+  const messageAudioPlayer = useAudioPlayer(null, { updateInterval: 500 });
+  const messageAudioStatus = useAudioPlayerStatus(messageAudioPlayer);
+  const [messageAudioPlayingId, setMessageAudioPlayingId] = useState(null);
   const [books, setBooks] = useState([]);
   const [booksLoading, setBooksLoading] = useState(false);
   const [bookSearch, setBookSearch] = useState('');
@@ -707,8 +712,9 @@ export default function App() {
     (profs || []).forEach(p => { pmap[p.user_id] = p; });
     const mapped = await Promise.all((convs || []).map(async c => {
       const other = (c.conversation_members || []).map(m => m.user_id).find(id => id !== session.user.id);
-      const { data: last } = await supabase.from('messages').select('body, sender_id, created_at').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      return { ...c, otherId: other, person: pmap[other] || {}, lastText: last?.body || 'Conversa iniciada', lastAt: last?.created_at || c.updated_at };
+      const { data: last } = await supabase.from('messages').select('body, sender_id, created_at, message_type, attachment_url').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      const preview = last?.body || (last?.message_type === 'audio' ? 'Mensagem de voz' : last?.attachment_url ? 'Anexo' : 'Conversa iniciada');
+      return { ...c, otherId: other, person: pmap[other] || {}, lastText: preview, lastAt: last?.created_at || c.updated_at };
     }));
     setConversations(mapped);
 
@@ -737,7 +743,7 @@ export default function App() {
   const loadMessages = async (conv) => {
     setActiveConversation(conv);
     setMessagesLoading(true);
-    const { data, error } = await supabase.from('messages').select('id, conversation_id, sender_id, body, attachment_url, message_type, created_at, expires_at')
+    const { data, error } = await supabase.from('messages').select('id, conversation_id, sender_id, body, attachment_url, message_type, media_metadata, created_at, expires_at')
       .eq('conversation_id', conv.id).or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()).order('created_at', { ascending: true }).limit(150);
     if (error) Alert.alert('Mensagens', error.message);
     setMessages(data || []);
@@ -789,6 +795,46 @@ export default function App() {
     } catch (error) { Alert.alert('Anexos', error?.message || 'Não foi possível abrir a galeria.'); }
   };
 
+  const toggleMessageRecording = async () => {
+    try {
+      if (messageRecorderState.isRecording) {
+        await messageAudioRecorder.stop();
+        const uri = messageAudioRecorder.uri;
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false, interruptionMode: 'duckOthers' });
+        if (!uri) throw new Error('Não foi possível guardar a gravação.');
+        setMessageMedia({ uri, kind: 'audio', fileName: 'konecta-audio.m4a', mimeType: 'audio/mp4', durationMillis: messageRecorderState.durationMillis || 0 });
+        return;
+      }
+      if (messageMedia) setMessageMedia(null);
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) throw new Error('Autoriza o acesso ao microfone para gravar mensagens de voz.');
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await messageAudioRecorder.prepareToRecordAsync();
+      messageAudioRecorder.record();
+    } catch (error) {
+      Alert.alert('Mensagem de voz', error?.message || 'Não foi possível gravar áudio.');
+      try { await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false, interruptionMode: 'duckOthers' }); } catch {}
+    }
+  };
+
+  const playMessageAudio = async (message) => {
+    if (!message?.attachment_url) return;
+    try {
+      if (messageAudioPlayingId === message.id && messageAudioStatus.playing) {
+        messageAudioPlayer.pause();
+        setMessageAudioPlayingId(null);
+      } else {
+        setMessageAudioPlayingId(message.id);
+        messageAudioPlayer.replace({ uri: message.attachment_url, name: 'Mensagem de voz KONECTA' });
+        messageAudioPlayer.play();
+      }
+    } catch (error) { Alert.alert('Áudio', error?.message || 'Não foi possível reproduzir a mensagem.'); }
+  };
+
+  useEffect(() => {
+    if (messageAudioPlayingId && !messageAudioStatus.playing && messageAudioStatus.currentTime > 0 && messageAudioStatus.duration > 0 && messageAudioStatus.currentTime >= messageAudioStatus.duration) setMessageAudioPlayingId(null);
+  }, [messageAudioPlayingId, messageAudioStatus.playing, messageAudioStatus.currentTime, messageAudioStatus.duration]);
+
   const sendNativeMessage = async () => {
     const body = messageDraft.trim();
     if ((!body && !messageMedia) || !activeConversation || !session?.user?.id || messageSending) return;
@@ -800,7 +846,7 @@ export default function App() {
       const { data, error } = await supabase.from('messages').insert({
         conversation_id: activeConversation.id, sender_id: session.user.id,
         body, attachment_url: attachmentUrl, message_type: messageType, expires_at: null,
-        media_metadata: uploadedAttachment ? { storage_provider: uploadedAttachment.storageProvider, storage_key: uploadedAttachment.storageKey } : {}
+        media_metadata: uploadedAttachment ? { storage_provider: uploadedAttachment.storageProvider, storage_key: uploadedAttachment.storageKey, duration_ms: messageMedia?.durationMillis || null } : {}
       }).select('id, conversation_id, sender_id, body, attachment_url, message_type, created_at').single();
       if (error) throw error;
       setMessages(current => [...current, data]);
@@ -1768,7 +1814,8 @@ export default function App() {
 
   const uploadToStorage = async (asset, target = 'posts') => {
     const isVideo = asset.kind === 'video';
-    const mimeType = asset.mimeType || (isVideo ? 'video/mp4' : 'image/jpeg');
+    const isAudio = asset.kind === 'audio';
+    const mimeType = asset.mimeType || (isAudio ? 'audio/mp4' : isVideo ? 'video/mp4' : 'image/jpeg');
     setUploadProgress(5);
     try {
       const localFile = await fetch(asset.uri);
@@ -1785,11 +1832,12 @@ export default function App() {
     } catch (r2Error) {
       // Cloudinary permanece como fallback para manter a publicação disponível.
       const form = new FormData();
-      form.append('file', { uri: asset.uri, name: asset.fileName || (isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
-      form.append('upload_preset', isVideo ? 'konecta_videos' : 'konecta_imagens');
+      form.append('file', { uri: asset.uri, name: asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
+      form.append('upload_preset', (isVideo || isAudio) ? 'konecta_videos' : 'konecta_imagens');
       form.append('folder', 'konecta/' + target);
-      form.append('tags', 'konecta,' + target + ',' + (isVideo ? 'video' : 'image') + ',user_' + session.user.id);
-      const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/' + (isVideo ? 'video' : 'image') + '/upload', { method: 'POST', body: form });
+      form.append('tags', 'konecta,' + target + ',' + (isAudio ? 'audio' : isVideo ? 'video' : 'image') + ',user_' + session.user.id);
+      const resourceType = (isVideo || isAudio) ? 'video' : 'image';
+      const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/' + resourceType + '/upload', { method: 'POST', body: form });
       const payload = await response.json();
       if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || r2Error?.message || 'Falha no envio para Cloudflare R2 e Cloudinary.');
       setUploadProgress(100);
@@ -2167,13 +2215,13 @@ export default function App() {
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><UserRound size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Ver perfil</Text></View></Pressable>
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><Trash2 size={17} color={COLORS.danger}/><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>Limpar conversa</Text></View></Pressable>
           </View> : null}
-          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12,flexGrow:1}} ListHeaderComponent={<View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>{item.attachment_url && item.message_type === 'image' ? <Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/> : null}{item.attachment_url && item.message_type === 'video' ? <Pressable onPress={() => Linking.openURL(item.attachment_url).catch(() => Alert.alert('Anexo','Não foi possível abrir o vídeo.'))}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Play size={15} color={COLORS.primary}/><Text style={styles.refresh}>Abrir vídeo</Text></View></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
+          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12,flexGrow:1}} ListHeaderComponent={<View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>{item.attachment_url && item.message_type === 'image' ? <Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/> : null}{item.attachment_url && item.message_type === 'video' ? <Pressable onPress={() => Linking.openURL(item.attachment_url).catch(() => Alert.alert('Anexo','Não foi possível abrir o vídeo.'))}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Play size={15} color={COLORS.primary}/><Text style={styles.refresh}>Abrir vídeo</Text></View></Pressable> : null}{item.attachment_url && item.message_type === 'audio' ? <Pressable onPress={() => playMessageAudio(item)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingVertical:10,paddingHorizontal:12,borderRadius:18,backgroundColor:item.sender_id===session.user.id?'rgba(255,255,255,0.16)':COLORS.primarySoft}}><Play size={17} color={item.sender_id===session.user.id?COLORS.white:COLORS.primary}/><Text style={{fontSize:13,fontWeight:'700',color:item.sender_id===session.user.id?COLORS.white:COLORS.navy}}>{messageAudioPlayingId===item.id&&messageAudioStatus.playing?'A reproduzir áudio':'Ouvir mensagem de voz'}</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
           <View style={styles.chatComposer}>
-            {messageMedia ? <Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Anexo seleccionado · Remover ×</Text></Pressable> : null}
+            {messageRecorderState.isRecording ? <Text style={[styles.removeMedia,{color:COLORS.danger}]}>● A gravar mensagem de voz… toca no microfone para terminar</Text> : null}{messageMedia ? <Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>{messageMedia.kind==='audio'?'Áudio gravado':'Anexo seleccionado'} · Remover ×</Text></Pressable> : null}
             <View style={styles.chatInputBox}>
               <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><ImageIcon size={20} color={COLORS.text}/></Pressable>
               <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
-              <Pressable onPress={() => Alert.alert('Áudio', 'A gravação de áudio ainda não está ligada nesta versão.')} style={styles.chatTool}><Mic size={19} color={COLORS.text}/></Pressable>
+              <Pressable onPress={toggleMessageRecording} style={styles.chatTool} accessibilityRole="button" accessibilityLabel={messageRecorderState.isRecording?'Parar gravação':'Gravar mensagem de voz'}><Mic size={19} color={messageRecorderState.isRecording?COLORS.danger:COLORS.text}/></Pressable>
             </View>
             <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending} onPress={sendNativeMessage}><Send size={19} color={COLORS.white}/></Pressable>
           </View>
