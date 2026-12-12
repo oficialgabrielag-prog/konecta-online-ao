@@ -1,5 +1,5 @@
 import React from "react";
-import { Heart, MessageCircle, Share2, Star, Play } from "lucide-react";
+import { Heart, MessageCircle, Share2, Star } from "lucide-react";
 import { globalPlayback } from "../lib/globalPlaybackManager";
 import { PostAudioPlayer } from "./PostAudioPlayer";
 import { ImageViewerModal } from "./ImageViewerModal";
