@@ -340,7 +340,6 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [projectFollowers,setProjectFollowers]=useState([]);
   const [posts,setPosts]=useState([]);
   const [postMetrics,setPostMetrics]=useState({});
-  const [postMetrics,setPostMetrics]=useState({});
   const [communityPosts,setCommunityPosts]=useState([]);
   const [documents,setDocuments]=useState([]);
   const [tasks,setTasks]=useState([]);
