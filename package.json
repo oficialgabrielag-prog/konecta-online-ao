@@ -10,7 +10,8 @@
     "build:android:preview": "eas build --platform android --profile preview",
     "build:android:production": "eas build --platform android --profile production",
     "build:ios:production": "eas build --platform ios --profile production",
-    "check:expo": "npx expo-doctor"
+    "check:expo": "npx expo-doctor",
+    "postinstall": "node scripts/patch-android-proguard.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "15.0.2",
