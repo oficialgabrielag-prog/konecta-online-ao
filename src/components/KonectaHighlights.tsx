@@ -292,7 +292,7 @@ export default function KonectaHighlights({
                   </div>
                 )}
 
-                {post.image_url && !post.video_url && (
+                {post.image_url && (!post.video_url || post.raw_content_type !== "video") && (
                   <img
                     className="kh-post-image"
                     src={post.image_url}
