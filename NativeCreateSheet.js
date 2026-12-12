@@ -23,7 +23,7 @@ export default function NativeCreateSheet({ visible, onClose, onSelectAction }) 
           <View style={styles.heading}>
             <Text style={styles.title}>Criar na KONECTA</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Fechar" style={styles.close}>
-              <KonectaIcon name="back" size={19} color={colors.muted} />
+              <KonectaIcon name="close" size={19} color={colors.muted} />
             </Pressable>
           </View>
           <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
@@ -44,7 +44,7 @@ export default function NativeCreateSheet({ visible, onClose, onSelectAction }) 
                   <Text style={styles.description}>{description}</Text>
                   {!enabled ? <Text style={styles.pending}>Disponível numa próxima fase</Text> : null}
                 </View>
-                <KonectaIcon name="back" size={18} color={colors.muted} />
+                <KonectaIcon name="forward" size={18} color={colors.muted} />
               </Pressable>
             ))}
           </ScrollView>
