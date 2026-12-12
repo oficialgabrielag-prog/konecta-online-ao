@@ -464,7 +464,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {entity.mission?<Text style={s.note}>Missão: {entity.mission}</Text>:null}
         {kind==='project'&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil ›</Text></Pressable>:null}
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingVertical:12}}>
-          <View><Text style={s.lineTitle}>{kind==='organization'?followers.length:members.length}</Text><Text style={s.lineDescription}>{kind==='organization'?'Seguidores':'Membros'}</Text></View>
+          <View><Text style={s.lineTitle}>{kind==='organization'?(isMember?'Sim':'Não'):(isMember||isLeader?members.length:'—')}</Text><Text style={s.lineDescription}>{kind==='organization'?'Segues esta organização':'Membros ativos'}</Text></View>
           {kind==='organization'?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Equipa</Text></View>:null}
           {kind==='project'?<><View><Text style={s.lineTitle}>{tasks.length}</Text><Text style={s.lineDescription}>Tarefas</Text></View><View><Text style={s.lineTitle}>{milestones.length}</Text><Text style={s.lineDescription}>Marcos</Text></View><View><Text style={s.lineTitle}>{updates.length}</Text><Text style={s.lineDescription}>Atualizações</Text></View></>:null}
           <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
@@ -499,7 +499,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       </Section>:null}
 
       {kind==='project'&&activeSection==='Visão geral'?<>
-        <Section title="Resumo do projeto"><Text style={s.note}>Categoria: {entity.category||'Geral'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Estado: {entity.status||'Ativo'}</Text><Text style={s.note}>Visibilidade: {entity.visibility||'Pública'}</Text><Text style={s.note}>Candidaturas: {applications.length}</Text></Section>
+        <Section title="Resumo do projeto"><Text style={s.note}>Categoria: {entity.category||'Geral'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Estado: {entity.status||'Ativo'}</Text><Text style={s.note}>Visibilidade: {entity.visibility||'Pública'}</Text><Text style={s.note}>Candidaturas: {isLeader?applications.length:myApplication?'Tens uma candidatura':'—'}</Text></Section>
         {!isLeader&&!isMember&&!myApplication?<Section title="Candidatar-me">
           <Field label="Apresentação" value={applicationMessage} onChangeText={setApplicationMessage} placeholder="Conta ao responsável porque queres participar… " multiline/>
           <Button title={busy?'A enviar…':'Enviar candidatura'} onPress={applyToProject} disabled={busy}/>
@@ -514,13 +514,17 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         </>}
       </Section>:null}
       {kind==='project'&&activeSection==='Marcos'?<Section title="Marcos e etapas">
-        {isLeader?<><Field label="Novo marco" value={milestoneTitle} onChangeText={setMilestoneTitle} placeholder="Ex.: Concluir primeira etapa"/><Button title={busy?'A guardar…':'Criar marco'} onPress={createMilestone} disabled={busy||!milestoneTitle.trim()}/></>:<Text style={s.note}>Os marcos são geridos pelo responsável do projeto.</Text>}
-        {!milestones.length?<Text style={[s.note,{marginTop:12}]}>Ainda não foram definidos marcos.</Text>:milestones.map(item=><Pressable key={item.id} disabled={!isLeader} onPress={()=>toggleMilestone(item)} style={s.listRow}><Text style={s.lineTitle}>{item.status==='completed'?'✓ ':'○ '}{item.title}</Text><Text style={s.lineDescription}>{item.status==='completed'?'Concluído':'Pendente'}{item.due_date?' · Prazo: '+dateLabel(item.due_date):''}</Text></Pressable>)}
+        {!isMember&&!isLeader?<Text style={s.note}>Os marcos são internos. Envia uma candidatura e aguarda aprovação para consultar as etapas do projeto.</Text>:<>
+          {isLeader?<><Field label="Novo marco" value={milestoneTitle} onChangeText={setMilestoneTitle} placeholder="Ex.: Concluir primeira etapa"/><Button title={busy?'A guardar…':'Criar marco'} onPress={createMilestone} disabled={busy||!milestoneTitle.trim()}/></>:<Text style={s.note}>Os marcos são geridos pelo responsável do projeto.</Text>}
+          {!milestones.length?<Text style={[s.note,{marginTop:12}]}>Ainda não foram definidos marcos.</Text>:milestones.map(item=><Pressable key={item.id} disabled={!isLeader} onPress={()=>toggleMilestone(item)} style={s.listRow}><Text style={s.lineTitle}>{item.status==='completed'?'✓ ':'○ '}{item.title}</Text><Text style={s.lineDescription}>{item.status==='completed'?'Concluído':'Pendente'}{item.due_date?' · Prazo: '+dateLabel(item.due_date):''}</Text></Pressable>)}
+        </>}
       </Section>:null}
       {kind==='project'&&activeSection==='Atualizações'?<Section title="Diário do projeto">
-        <Field label="Título" value={updateTitle} onChangeText={setUpdateTitle} placeholder="Título da atualização"/>
-        <Field label="Descrição" value={updateBody} onChangeText={setUpdateBody} placeholder="Partilha o progresso do projeto…" multiline/>
-        <Button title={busy?'A publicar…':'Publicar atualização'} onPress={publishUpdate} disabled={busy||!updateTitle.trim()||!updateBody.trim()}/>
+        {isMember||isLeader?<>
+          <Field label="Título" value={updateTitle} onChangeText={setUpdateTitle} placeholder="Título da atualização"/>
+          <Field label="Descrição" value={updateBody} onChangeText={setUpdateBody} placeholder="Partilha o progresso do projeto…" multiline/>
+          <Button title={busy?'A publicar…':'Publicar atualização'} onPress={publishUpdate} disabled={busy||!updateTitle.trim()||!updateBody.trim()}/>
+        </>:<Text style={s.note}>Só os membros aprovados podem publicar atualizações. Podes consultar as atualizações públicas abaixo.</Text>}
         {!updates.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem atualizações.</Text>:updates.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{item.title}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{profileName(item.profile)} · {dateLabel(item.created_at)}</Text></View>)}
       </Section>:null}
       {kind==='project'&&activeSection==='Discussão'?<Section title="Discussão da equipa">
