@@ -1445,9 +1445,9 @@ export default function App() {
           </View>
           <View style={styles.authForm}>
             <Text style={styles.fieldLabel}>E-mail</Text>
-            <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor={COLORS.primary} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
+            <TextInput style={styles.authInput} value={email} onChangeText={setEmail} placeholder="O teu endereço de e-mail" placeholderTextColor={COLORS.muted} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" textContentType="emailAddress"/>
             <Text style={styles.fieldLabel}>Palavra-passe</Text>
-            <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor={COLORS.primary} secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
+            <TextInput style={styles.authInput} value={password} onChangeText={setPassword} placeholder="A tua palavra-passe" placeholderTextColor={COLORS.muted} secureTextEntry textContentType={authMode === 'login' ? 'password' : 'newPassword'}/>
             <Action title={authMode === 'login' ? 'Entrar na KONECTA →' : 'Criar conta gratuita'} onPress={signIn}/>
             <Pressable onPress={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}><Text style={styles.switchText}>{authMode === 'login' ? 'Ainda não tens conta? Criar conta gratuita' : 'Já tens conta? Entrar'}</Text></Pressable>
           </View>
@@ -1606,7 +1606,7 @@ export default function App() {
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
         <Text style={styles.createTitle}>Criar publicação</Text>
         <View style={styles.createComposerBox}>
-          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.primary}/>
+          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
           {pickedMedia ? <View style={styles.createSelected}><Text style={styles.author}>{pickedMedia.kind === 'video' ? 'Vídeo selecionado' : 'Imagem selecionada'}</Text><Text style={styles.date} numberOfLines={1}>{pickedMedia.fileName || pickedMedia.uri}</Text><Pressable onPress={() => setPickedMedia(null)}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable></View> : null}
           {pickedMusicTrack ? <View style={styles.createSelected}><Text style={styles.author}>♫ {pickedMusicTrack.title}</Text><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
           <View style={styles.createChips}>
@@ -1919,7 +1919,7 @@ export default function App() {
       </View>}
       {tab === 'Música' && <View style={styles.musicPage}>
         <View style={styles.musicHeader}><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor={COLORS.primary}/>
+        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor={COLORS.muted}/>
         <View style={styles.musicTabs}>{['Para ti','Tendências','Favoritos'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:42,marginBottom:8}}><Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip,selectedMusicCategory==='all'&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory==='all'&&styles.categoryChipTextActive]}>Todas</Text></Pressable>{musicCategories.map(category=><Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip,selectedMusicCategory===category.id&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory===category.id&&styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}</ScrollView>
         {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><Text style={styles.musicPlayText}>{musicStatus.playing?'Ⅱ Pausar':'▶ Ouvir'}</Text></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}

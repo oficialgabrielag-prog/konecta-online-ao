@@ -21,7 +21,7 @@ function Line({ label, description, value, onValueChange, disabled }) {
   </View>;
 }
 function Field({ label, value, onChangeText, placeholder, multiline=false }) {
-  return <View style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor=C.primary multiline={multiline} style={[s.input,multiline && s.multiline]}/></View>;
+  return <View style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={C.muted} multiline={multiline} style={[s.input,multiline && s.multiline]}/></View>;
 }
 function Button({ title, onPress, disabled }) {
   return <Pressable onPress={onPress} disabled={disabled} style={[s.button,disabled && {opacity:.5}]}><Text style={s.buttonText}>{title}</Text></Pressable>;
