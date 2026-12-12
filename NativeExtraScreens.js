@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { theme } from './src/theme/theme';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-const C = { blue:'#2196F3', ink:'#172B4D', muted:'#66758B', line:'#E6ECF5', soft:'#F5F8FC', white:'#FFFFFF' };
+const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 
 function Header({ title, subtitle, onBack }) {
   return <View style={s.header}>
@@ -16,11 +17,11 @@ function Section({ title, children }) {
 function Line({ label, description, value, onValueChange, disabled }) {
   return <View style={s.line}>
     <View style={s.lineCopy}><Text style={s.lineTitle}>{label}</Text>{!!description && <Text style={s.lineDescription}>{description}</Text>}</View>
-    <Switch value={!!value} onValueChange={onValueChange} disabled={disabled} trackColor={{false:'#D9E1EC',true:'#9BC3FA'}} thumbColor={value ? C.blue : '#FFFFFF'}/>
+    <Switch value={!!value} onValueChange={onValueChange} disabled={disabled} trackColor={{false:C.primarySoft,true:C.primary}} thumbColor={value ? C.blue : C.white}/>
   </View>;
 }
 function Field({ label, value, onChangeText, placeholder, multiline=false }) {
-  return <View style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#91A0B4" multiline={multiline} style={[s.input,multiline && s.multiline]}/></View>;
+  return <View style={s.field}><Text style={s.fieldLabel}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor=C.primary multiline={multiline} style={[s.input,multiline && s.multiline]}/></View>;
 }
 function Button({ title, onPress, disabled }) {
   return <Pressable onPress={onPress} disabled={disabled} style={[s.button,disabled && {opacity:.5}]}><Text style={s.buttonText}>{title}</Text></Pressable>;
@@ -106,7 +107,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       </Section>
       <Section title="Ajuda e sessão">
         <Text style={s.note}>Precisas de ajuda? Abre Ajuda e suporte no menu Mais.</Text>
-        <Pressable onPress={onSignOut} style={[s.button,{backgroundColor:'#FFF1F0',marginTop:12}]}><Text style={[s.buttonText,{color:'#B42318'}]}>Terminar sessão</Text></Pressable>
+        <Pressable onPress={onSignOut} style={[s.button,{backgroundColor:C.dangerSoft,marginTop:12}]}><Text style={[s.buttonText,{color:C.danger}]}>Terminar sessão</Text></Pressable>
       </Section>
       <Text style={s.status}>{saving?'A guardar alterações…':'As alterações compatíveis são guardadas na tua conta.'}</Text>
     </>}
@@ -127,7 +128,7 @@ export function NativeNotificationsScreen({ notifications=[], loading=false, onR
     </View>
     {!!unread&&<Pressable onPress={onMarkAllRead} style={{alignSelf:'flex-end',paddingVertical:8}}><Text style={{color:C.blue,fontWeight:'700'}}>Marcar todas como lidas</Text></Pressable>}
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=><Pressable key={String(item.id)} onPress={()=>onRead?.(item)} style={{paddingVertical:15,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:'row',gap:11,alignItems:'flex-start'}}>
-      <View style={{width:40,height:40,borderRadius:20,backgroundColor:item.read_at?C.soft:'#EAF2FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,color:C.blue}}>{String(item.notification_type||'').toLowerCase().includes('like')?'♡':String(item.notification_type||'').toLowerCase().includes('comment')?'▤':'♧'}</Text></View>
+      <View style={{width:40,height:40,borderRadius:20,backgroundColor:item.read_at?C.soft:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,color:C.blue}}>{String(item.notification_type||'').toLowerCase().includes('like')?'♡':String(item.notification_type||'').toLowerCase().includes('comment')?'▤':'♧'}</Text></View>
       <View style={{flex:1}}>
         <Text style={{fontSize:14,fontWeight:item.read_at?'600':'800',color:C.ink}}>{item.title||'Notificação KONECTA'}</Text>
         {!!item.body&&<Text style={{fontSize:13,color:C.muted,lineHeight:19,marginTop:3}}>{item.body}</Text>}
@@ -185,7 +186,7 @@ export function NativeSupportScreen({ supabase, userId, onBack }) {
   const load=async()=>{const {data,error}=await supabase.from('support_tickets').select('id,subject,category,status,priority,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(20);if(error)Alert.alert('Suporte',error.message);setTickets(data||[]);setLoading(false);};
   useEffect(()=>{load();},[userId]);
   const submit=async()=>{if(!subject.trim()||!message.trim()){Alert.alert('Preenche os campos','Indica o assunto e a mensagem.');return;}setSending(true);const {data,error}=await supabase.from('support_tickets').insert({user_id:userId,subject:subject.trim(),category,status:'open',priority:2}).select('id').single();if(error){setSending(false);Alert.alert('Não foi possível criar o pedido',error.message);return;}const reply=await supabase.from('support_messages').insert({ticket_id:data.id,sender_id:userId,body:message.trim(),is_staff:false});setSending(false);if(reply.error){Alert.alert('Pedido criado, mensagem não enviada',reply.error.message);}else{setSubject('');setMessage('');Alert.alert('Pedido enviado','A equipa de suporte recebeu a tua mensagem.');}setLoading(true);load();};
-  return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Ajuda e suporte" subtitle="Fala com a equipa KONECTA." onBack={onBack}/><Section title="Novo pedido"><Field label="Assunto" value={subject} onChangeText={setSubject} placeholder="Como podemos ajudar?"/><Field label="Mensagem" value={message} onChangeText={setMessage} placeholder="Descreve o que aconteceu…" multiline/><View style={s.categoryRow}>{['geral','conta','tecnico','denuncia'].map(v=><Pressable key={v} onPress={()=>setCategory(v)} style={[s.category,category===v&&s.categoryActive]}><Text style={[s.categoryText,category===v&&{color:'#fff'}]}>{v}</Text></Pressable>)}</View><Button title={sending?'A enviar…':'Enviar pedido'} onPress={submit} disabled={sending}/></Section><Section title="Os meus pedidos">{loading?<ActivityIndicator color={C.blue}/>:tickets.length?tickets.map(t=><View key={t.id} style={s.listRow}><Text style={s.lineTitle}>{t.subject}</Text><Text style={s.note}>{t.category} · {t.status} · {new Date(t.created_at).toLocaleDateString('pt-PT')}</Text></View>):<Text style={s.note}>Ainda não tens pedidos de suporte.</Text>}</Section></ScrollView>;
+  return <ScrollView style={s.page} contentContainerStyle={s.content}><Header title="Ajuda e suporte" subtitle="Fala com a equipa KONECTA." onBack={onBack}/><Section title="Novo pedido"><Field label="Assunto" value={subject} onChangeText={setSubject} placeholder="Como podemos ajudar?"/><Field label="Mensagem" value={message} onChangeText={setMessage} placeholder="Descreve o que aconteceu…" multiline/><View style={s.categoryRow}>{['geral','conta','tecnico','denuncia'].map(v=><Pressable key={v} onPress={()=>setCategory(v)} style={[s.category,category===v&&s.categoryActive]}><Text style={[s.categoryText,category===v&&{color:C.white}]}>{v}</Text></Pressable>)}</View><Button title={sending?'A enviar…':'Enviar pedido'} onPress={submit} disabled={sending}/></Section><Section title="Os meus pedidos">{loading?<ActivityIndicator color={C.blue}/>:tickets.length?tickets.map(t=><View key={t.id} style={s.listRow}><Text style={s.lineTitle}>{t.subject}</Text><Text style={s.note}>{t.category} · {t.status} · {new Date(t.created_at).toLocaleDateString('pt-PT')}</Text></View>):<Text style={s.note}>Ainda não tens pedidos de suporte.</Text>}</Section></ScrollView>;
 }
 
 
@@ -227,8 +228,8 @@ const s=StyleSheet.create({
   section:{paddingVertical:15,borderBottomWidth:1,borderBottomColor:C.line},sectionTitle:{fontSize:16,fontWeight:'900',color:C.ink,marginBottom:12},
   line:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:11,gap:14},
   lineCopy:{flex:1},lineTitle:{fontSize:14,fontWeight:'800',color:C.ink},lineDescription:{fontSize:12,color:C.muted,marginTop:3,lineHeight:17},
-  field:{marginBottom:12},fieldLabel:{fontSize:12,fontWeight:'800',color:C.ink,marginBottom:6},input:{borderWidth:1,borderColor:C.line,borderRadius:10,padding:12,color:C.ink,fontSize:14,backgroundColor:'#fff'},
-  multiline:{minHeight:96,textAlignVertical:'top'},button:{backgroundColor:C.blue,borderRadius:10,padding:14,alignItems:'center',marginTop:4},buttonText:{color:'#fff',fontSize:14,fontWeight:'900'},
+  field:{marginBottom:12},fieldLabel:{fontSize:12,fontWeight:'800',color:C.ink,marginBottom:6},input:{borderWidth:1,borderColor:C.line,borderRadius:10,padding:12,color:C.ink,fontSize:14,backgroundColor:C.white},
+  multiline:{minHeight:96,textAlignVertical:'top'},button:{backgroundColor:C.blue,borderRadius:10,padding:14,alignItems:'center',marginTop:4},buttonText:{color:C.white,fontSize:14,fontWeight:'900'},
   note:{fontSize:13,color:C.muted,lineHeight:20,marginBottom:6},status:{fontSize:12,color:C.muted,paddingTop:14},
   listRow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},highlight:{paddingVertical:16,borderBottomWidth:1,borderBottomColor:C.line},tag:{fontSize:10,fontWeight:'900',color:C.blue,letterSpacing:1,marginBottom:6},
   categoryRow:{flexDirection:'row',gap:7,flexWrap:'wrap',marginBottom:10},category:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:C.soft},categoryActive:{backgroundColor:C.blue},categoryText:{fontSize:11,fontWeight:'800',color:C.muted}

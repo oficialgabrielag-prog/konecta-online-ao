@@ -6,8 +6,9 @@ import {
 import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks } from '@livekit/react-native';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from './nativeSupabase';
+import { theme } from './src/theme/theme';
 
-const COLORS = { navy: '#071D49', gold: '#E5B94B', white: '#FFFFFF', muted: '#B8C5D9', red: '#D94343' };
+const COLORS = { ...theme.colors, navy:theme.colors.navy, gold:theme.colors.primaryDark, white:theme.colors.white, muted:theme.colors.callMuted, red:theme.colors.danger };
 const TERMINAL = ['ended', 'rejected', 'missed', 'cancelled'];
 
 function RoomMedia({ callType }) {
@@ -351,20 +352,20 @@ const styles = StyleSheet.create({
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999, elevation: 30, backgroundColor: 'rgba(2,8,23,0.96)', alignItems: 'center', justifyContent: 'center', padding: 18 },
   callCard: { width: '100%', maxWidth: 520, backgroundColor: COLORS.navy, borderRadius: 24, padding: 22, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   eyebrow: { color: COLORS.gold, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 20 },
-  avatar: { width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: '#24436F', marginBottom: 14 },
+  avatar: { width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primaryDark, marginBottom: 14 },
   avatarText: { color: COLORS.white, fontSize: 34, fontWeight: '900' },
   name: { color: COLORS.white, fontSize: 21, fontWeight: '900', marginTop: 10 },
   muted: { color: COLORS.muted, fontSize: 13, marginTop: 8, textAlign: 'center' },
-  error: { color: '#FFB4B4', marginTop: 10, textAlign: 'center' },
+  error: { color: COLORS.dangerSoft, marginTop: 10, textAlign: 'center' },
   connecting: { minHeight: 170, alignItems: 'center', justifyContent: 'center', gap: 14 },
   videoGrid: { width: '100%', gap: 8, marginBottom: 12 },
-  video: { width: '100%', height: 230, borderRadius: 16, backgroundColor: '#000' },
-  videoPlaceholder: { width: '100%', height: 170, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0A1630', borderRadius: 16 },
+  video: { width: '100%', height: 230, borderRadius: 16, backgroundColor: COLORS.black },
+  videoPlaceholder: { width: '100%', height: 170, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.navy, borderRadius: 16 },
   duration: { color: COLORS.gold, fontSize: 22, fontWeight: '800', marginTop: 10, fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 20 },
-  action: { paddingVertical: 13, paddingHorizontal: 18, borderRadius: 13, minWidth: 100, alignItems: 'center', backgroundColor: '#27446E' },
+  action: { paddingVertical: 13, paddingHorizontal: 18, borderRadius: 13, minWidth: 100, alignItems: 'center', backgroundColor: COLORS.primaryDark },
   actionText: { color: COLORS.white, fontWeight: '800', fontSize: 13 },
   reject: { backgroundColor: COLORS.red },
-  accept: { backgroundColor: '#16834A' },
-  selected: { backgroundColor: '#51617A' },
+  accept: { backgroundColor: COLORS.success },
+  selected: { backgroundColor: COLORS.primaryDark },
 });

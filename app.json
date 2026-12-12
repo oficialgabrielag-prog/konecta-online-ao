@@ -12,6 +12,88 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.BLUETOOTH_CONNECT"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/p"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/r"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/v"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/i"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/c"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/op"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/u"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/organizations"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/organizacoes"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/org"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/l"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/s"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/privacy"
+            },
+            {
+              "scheme": "https",
+              "host": "konectaangola.online",
+              "pathPrefix": "/politica-privacidade"
+            }
+          ]
+        }
       ]
     },
     "ios": {
@@ -36,7 +118,7 @@
         "expo-notifications",
         {
           "defaultChannel": "default",
-          "color": "#E5B94B"
+          "color": "#1877F2"
         }
       ],
       [
@@ -56,6 +138,12 @@
       ],
       "expo-audio",
       "expo-asset"
-    ]
+    ],
+    "scheme": "konecta",
+    "androidStatusBar": {
+      "backgroundColor": "#102D57",
+      "barStyle": "light-content",
+      "translucent": false
+    }
   }
 }
