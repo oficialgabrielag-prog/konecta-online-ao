@@ -124,7 +124,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false }) {
   const toggleMuted = () => { const next=!muted; player.muted=next; setMuted(next); };
   return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
     <Pressable onPress={togglePlayback} style={fullscreen?{width:'100%',height:'100%',backgroundColor:COLORS.black}:{width:'100%',aspectRatio:16/9,backgroundColor:COLORS.black}}>
-      <VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls={false}/>
+      <VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls={false} surfaceType="textureView"/>
       {!playing?<View style={{position:'absolute',alignSelf:'center',top:'45%',width:62,height:62,borderRadius:31,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:30,color:COLORS.primary}}>▶</Text></View>:null}
       {fullscreen?<View style={{position:'absolute',right:16,bottom:18,gap:20}}>
         <Pressable onPress={togglePlayback}><Text style={{fontSize:22,color:COLORS.white}}>{playing?'Ⅱ':'▶'}</Text></Pressable>
@@ -2441,7 +2441,35 @@ export default function App() {
       {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} email={session.user.email} onBack={() => setTab('Mais')} onSignOut={() => Alert.alert('Terminar sessão?','Vais sair da tua conta KONECTA.',[{text:'Cancelar',style:'cancel'},{text:'Sair',style:'destructive',onPress:()=>supabase.auth.signOut()}])} />}
       {tab === 'Notificações' && <NativeNotificationsScreen notifications={notifications} loading={notificationsLoading} onRefresh={loadNotifications} onRead={openNotification} onMarkAllRead={markAllNotificationsRead} onBack={() => setTab('Mais')} />}
       {tab === 'Verificação' && <NativeVerificationScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
-      {tab === 'Destaques' && <NativeHighlightsScreen supabase={supabase} onBack={() => setTab('Mais')} />}
+      {tab === 'Destaques' && <NativeHighlightsScreen supabase={supabase} onBack={() => setTab('Mais')} onOpenPin={async item=>{
+        if(item.video_id){
+          const {data,error}=await supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('id',item.video_id).maybeSingle();
+          if(error||!data)return Alert.alert('Destaques',error?.message||'Vídeo indisponível.');
+          const [postRes,trackRes,authorRes]=await Promise.all([
+            data.post_id?supabase.from('posts').select('id,body,music_track_id').eq('id',data.post_id).maybeSingle():Promise.resolve({data:null}),
+            data.music_track_id?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',data.music_track_id).maybeSingle():Promise.resolve({data:null}),
+            data.author_id?supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',data.author_id).maybeSingle():Promise.resolve({data:null})
+          ]);
+          setSelectedVideo({...data,caption:postRes.data?.body||'',music_track:trackRes.data||null,author:authorRes.data||{}});setTab('Vídeos');return;
+        }
+        if(item.post_id){
+          const {data:post,error}=await supabase.from('posts').select('id,body,author_id,music_track_id').eq('id',item.post_id).maybeSingle();
+          if(error||!post)return Alert.alert('Destaques',error?.message||'Publicação indisponível.');
+          const [mediaRes,videoRes,trackRes,authorRes]=await Promise.all([
+            supabase.from('post_media').select('post_id,media_url,media_type,position').eq('post_id',post.id).order('position',{ascending:true}),
+            supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('post_id',post.id).eq('status','published').maybeSingle(),
+            post.music_track_id?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',post.music_track_id).maybeSingle():Promise.resolve({data:null}),
+            post.author_id?supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',post.author_id).maybeSingle():Promise.resolve({data:null})
+          ]);
+          if(videoRes.data){setSelectedVideo({...videoRes.data,caption:post.body||'',music_track:trackRes.data||null,author:authorRes.data||{}});setTab('Vídeos');return;}
+          const image=mediaRes.data?.find(m=>m.media_type==='image')?.media_url||item.image_url||item.media_url;
+          if(image){setSelectedPostImage(image);return;}
+        }
+        if(item.video_url){setSelectedVideo({...item,author:{}});setTab('Vídeos');return;}
+        if(item.image_url||item.media_url){setSelectedPostImage(item.image_url||item.media_url);return;}
+        if(item.link_url){Linking.openURL(item.link_url).catch(()=>Alert.alert('Destaques','Não foi possível abrir o conteúdo.'));return;}
+        Alert.alert('Destaques','Este destaque ainda não tem uma publicação ou vídeo associado.');
+      }} />}
       {tab === 'Ajuda e suporte' && <NativeSupportScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Mais' && (
         <NativeMenuScreen
