@@ -76,6 +76,62 @@ function matchesHighlightCategory(post: HighlightPost, category: string): boolea
   return false;
 }
 
+const HighlightVideo: React.FC<{ post: HighlightPost }> = ({ post }) => {
+  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const audioUrl = post.music_track?.audio_url || post.audio_url || null;
+
+  const syncAudio = () => {
+    const video = videoRef.current;
+    const audio = audioRef.current;
+    if (!video || !audio || !audioUrl) return;
+    const expectedTime = video.currentTime;
+    if (Math.abs(audio.currentTime - expectedTime) > 0.22) {
+      audio.currentTime = expectedTime;
+    }
+    if (audio.playbackRate !== video.playbackRate) {
+      audio.playbackRate = video.playbackRate;
+    }
+  };
+
+  return (
+    <div className="kh-video-wrap">
+      <video
+        ref={videoRef}
+        className="kh-post-video"
+        src={post.video_url || undefined}
+        poster={post.image_url || undefined}
+        controls
+        playsInline
+        onPlay={(event) => {
+          const video = event.currentTarget;
+          const audio = audioRef.current;
+          if (audio && audioUrl) {
+            audio.currentTime = video.currentTime;
+            audio.volume = typeof post.music_volume === "number" ? post.music_volume : 0.7;
+            audio.play().catch(() => {});
+          }
+          globalPlayback.play({
+            id: `highlight-video-${post.id}`,
+            type: "post_video",
+            element: video,
+            onPause: () => {
+              try { video.pause(); } catch {}
+            },
+          });
+        }}
+        onPause={() => {
+          audioRef.current?.pause();
+          globalPlayback.pause(`highlight-video-${post.id}`);
+        }}
+        onSeeking={syncAudio}
+        onTimeUpdate={syncAudio}
+      />
+      {audioUrl && <audio ref={audioRef} src={audioUrl} preload="metadata" loop />}
+    </div>
+  );
+};
+
 function formatHighlightDate(dateValue?: string): string {
   if (!dateValue) return "Destaque recente";
   try {
@@ -219,13 +275,13 @@ export default function KonectaHighlights({
                       className="kh-post-content"
                       onClick={() => onOpenPost?.(post)}
                     >
-                      <LinkifiedText text={post.text} />
+                      {post.text}
                     </p>
 
                   </>
                 )}
 
-                {(post.music_track || post.audio_url) && (
+                {(post.music_track || post.audio_url) && !post.video_url && (
                   <div className="kh-post-audio">
                     <PostAudioPlayer
                       postId={post.id}
@@ -251,28 +307,7 @@ export default function KonectaHighlights({
                   />
                 )}
 
-                {post.video_url && (
-                  <video
-                    className="kh-post-video"
-                    src={post.video_url}
-                    poster={post.image_url || undefined}
-                    controls
-                    playsInline
-                    onPlay={(e) => {
-                      globalPlayback.play({
-                        id: `highlight-video-${post.id}`,
-                        type: 'post_video',
-                        element: e.currentTarget,
-                        onPause: () => {
-                          try { e.currentTarget.pause(); } catch {}
-                        },
-                      });
-                    }}
-                    onPause={() => {
-                      globalPlayback.pause(`highlight-video-${post.id}`);
-                    }}
-                  />
-                )}
+                {post.video_url && <HighlightVideo post={post} />}
 
                 <div className="kh-stats">
                   <button
