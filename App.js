@@ -205,7 +205,8 @@ export default function App() {
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [videosLoading, setVideosLoading] = useState(false);
-  const [videoFilter, setVideoFilter] = useState('Videos');
+  const [videoFilter, setVideoFilter] = useState('Todos');
+  const [videoSearch, setVideoSearch] = useState('');
   const [videoMetrics, setVideoMetrics] = useState({});
   const [aiConversations, setAiConversations] = useState([]);
   const [aiConversationId, setAiConversationId] = useState(null);
@@ -714,7 +715,7 @@ export default function App() {
   const loadVideos = async () => {
     setVideosLoading(true);
     const { data, error } = await supabase.from('videos')
-      .select('id, post_id, author_id, video_url, thumbnail_url, created_at, status')
+      .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, created_at, status')
       .eq('status', 'published').order('created_at', { ascending: false }).limit(20);
     if (error) Alert.alert('Vídeos', error.message);
     else {
@@ -1893,17 +1894,18 @@ export default function App() {
             {selectedVideo.caption ? <Text style={styles.videoDetailCaption}>{selectedVideo.caption}</Text> : null}
           </View>
         </ScrollView> : null}
+          <TextInput style={styles.input} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor={COLORS.muted}/>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.videoFilters}>
-            {['Início','Explorar','Videos','Seguindo','Para você'].map(label=><Pressable key={label} onPress={()=>{
-              setVideoFilter(label);
-              if(label==='Início') setTab('Início');
-              else if(label==='Explorar') setTab('Explorar');
-              else if(label==='Para você') setVideoFilter('Para você');
-              else if(label==='Seguindo') { setVideoFilter('Seguindo'); loadPeople(''); }
-            }} style={[styles.videoFilter,videoFilter===label&&styles.videoFilterActive]}><Text style={[styles.videoFilterText,videoFilter===label&&styles.videoFilterTextActive]}>{label}</Text></Pressable>)}
+            {['Todos','Seguindo','Mais recentes','Com música'].map(label=><Pressable key={label} onPress={()=>setVideoFilter(label)} style={[styles.videoFilter,videoFilter===label&&styles.videoFilterActive]}><Text style={[styles.videoFilterText,videoFilter===label&&styles.videoFilterTextActive]}>{label}</Text></Pressable>)}
           </ScrollView>
           {videosLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : <FlatList
-            data={videos.filter(v => videoFilter!=='Seguindo' || followingIds.includes(v.author_id))}
+            data={videos.filter(v => {
+              const q=videoSearch.trim().toLowerCase();
+              const matches=!q || String(v.caption||'').toLowerCase().includes(q) || String(v.author?.display_name||'').toLowerCase().includes(q) || String(v.author?.username||'').toLowerCase().includes(q);
+              const followed=videoFilter!=='Seguindo' || followingIds.includes(v.author_id);
+              const music=videoFilter!=='Com música' || !!v.music_track_id;
+              return matches && followed && music;
+            }).sort((a,b)=>videoFilter==='Mais recentes'?new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime():0)}
             keyExtractor={v=>v.id}
             contentContainerStyle={{paddingBottom:28}}
             ListEmptyComponent={<Text style={styles.empty}>{videoFilter==='Seguindo'?'Ainda não há vídeos de pessoas que segues.':'Ainda não há vídeos publicados.'}</Text>}
