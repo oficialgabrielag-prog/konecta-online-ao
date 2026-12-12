@@ -1430,7 +1430,7 @@ export default function App() {
                 </View>
                 <Text style={styles.postMore}>•••</Text>
               </View>
-              {item.body ? <Text style={styles.postBody}>{item.body}</Text> : null}
+              {item.body ? <Text style={styles.postBody}>{item.body}</Text> : null}{item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track)} style={styles.postMusic}><Text style={styles.postMusicIcon}>♫</Text><View style={{flex:1}}><Text style={styles.postMusicTitle}>{item.music_track.title}</Text><Text style={styles.date}>{item.music_track.artist || 'Artista KONECTA'}</Text></View><Text style={styles.refresh}>Ouvir</Text></Pressable> : null}
               {item.image_url ? <Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/> : null}
               {item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}
               <View style={styles.postActions}>
@@ -1501,7 +1501,26 @@ export default function App() {
             renderItem={({item}) => <View style={styles.personRow}><View style={styles.avatar}><Text style={styles.avatarText}>{(item.display_name || item.username || 'K').slice(0,1).toUpperCase()}</Text></View><View style={{flex:1}}><Text style={styles.author}>{item.display_name || 'Membro KONECTA'}</Text><Text style={styles.date}>{item.username ? '@' + item.username : 'Membro da comunidade'}</Text></View><View style={styles.personActions}><Pressable onPress={() => toggleFollow(item.user_id)}><Text style={styles.refresh}>{followingIds.includes(item.user_id) ? 'A seguir' : 'Seguir'}</Text></Pressable><Pressable onPress={() => openConversationWith(item.user_id)}><Text style={styles.refresh}>Mensagem</Text></Pressable></View></View>}
           />}
       </View>}
-      {tab === 'Criar' && <View style={styles.page}><Text style={styles.sectionTitle}>Criar publicação</Text><TextInput style={[styles.input,styles.draft]} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>{pickedMedia ? <View style={styles.pickedMedia}><Text style={styles.author}>{pickedMedia.kind === 'video' ? 'Vídeo selecionado' : 'Imagem selecionada'}</Text><Text style={styles.date} numberOfLines={1}>{pickedMedia.fileName || pickedMedia.uri}</Text><Pressable onPress={() => setPickedMedia(null)}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable></View> : null}<View style={styles.mediaActions}><Action title="＋ Imagem" secondary onPress={() => chooseMedia('image')} disabled={publishing}/><Action title="▶ Vídeo" secondary onPress={() => chooseMedia('video')} disabled={publishing}/></View>{publishing ? <Text style={styles.date}>{pickedMedia ? 'A enviar para Cloudinary… ' + uploadProgress + '%' : 'A publicar…'}</Text> : null}<Action title={publishing ? 'A publicar…' : 'Enviar para moderação'} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia)}/></View>}
+      {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
+        <Text style={styles.createTitle}>Criar publicação</Text>
+        <View style={styles.createComposerBox}>
+          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor="#8A94A5"/>
+          {pickedMedia ? <View style={styles.createSelected}><Text style={styles.author}>{pickedMedia.kind === 'video' ? 'Vídeo selecionado' : 'Imagem selecionada'}</Text><Text style={styles.date} numberOfLines={1}>{pickedMedia.fileName || pickedMedia.uri}</Text><Pressable onPress={() => setPickedMedia(null)}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable></View> : null}
+          {pickedMusicTrack ? <View style={styles.createSelected}><Text style={styles.author}>♫ {pickedMusicTrack.title}</Text><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
+          <View style={styles.createChips}>
+            <Pressable style={styles.createChip} onPress={() => chooseMedia('image')} disabled={publishing}><Text style={styles.createChipText}>▧  Imagem</Text></Pressable>
+            <Pressable style={styles.createChip} onPress={() => chooseMedia('video')} disabled={publishing}><Text style={styles.createChipText}>▷  Vídeo</Text></Pressable>
+            <Pressable style={styles.createChip} onPress={() => { setMusicSearch(''); setTab('Música'); }} disabled={publishing}><Text style={styles.createChipText}>♫  Música</Text></Pressable>
+          </View>
+        </View>
+        <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
+      </ScrollView>}
+      {tab === 'Processando' && <View style={styles.processingPage}>
+        <View style={styles.processingCircle}><ActivityIndicator size="large" color="#0B5FFF"/><Text style={styles.processingPercent}>{uploadProgress>0?uploadProgress+'%':'…'}</Text></View>
+        <Text style={styles.processingTitle}>A processar...</Text>
+        <Text style={styles.processingCopy}>A preparar e enviar a tua publicação para a comunidade.</Text>
+        <View style={styles.processingNotice}><Text style={styles.processingShield}>⬡</Text><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
+      </View>}
       {tab === 'Notificações' && <View style={styles.page}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Notificações</Text><Pressable onPress={loadNotifications}><Text style={styles.refresh}>Atualizar</Text></Pressable></View><View style={styles.pushPanel}><Text style={styles.date}>{pushStatus}</Text><Action title={pushBusy ? 'A ativar…' : 'Ativar push neste dispositivo'} secondary onPress={activateNativePush} disabled={pushBusy}/></View>
         {notificationsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
@@ -1656,16 +1675,27 @@ export default function App() {
         <View style={styles.feedHeader}><Text style={styles.commentsTitle}>Descobrir comunidades</Text><Pressable onPress={loadCommunities}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não existem comunidades.</Text>} renderItem={({item}) => <Pressable onPress={() => { setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'}); setTab('Detalhes'); }} style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Text style={styles.refresh}>{item.joined ? 'Já és membro · Abrir ›' : 'Ver comunidade ›'}</Text></View></Pressable>}/>}
       </View>}
-      {tab === 'KONECTA AI' && <View style={styles.page}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>KONECTA AI</Text><Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova conversa</Text></Pressable></View>
+      {tab === 'KONECTA AI' && <View style={[styles.page,{paddingTop:12}]}>
+        <View style={styles.aiTopbar}>
+          <Pressable onPress={() => setTab('Mais')} style={styles.aiBack}><Text style={styles.aiBackText}>‹</Text></Pressable>
+          <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
+          <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
+          <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
+        </View>
+        <ScrollView style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · 976 848 444 (+244)</Text></ScrollView>
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
-        {aiMessages.length === 0 ? <>
-          <Text style={styles.empty}>O teu assistente inteligente está pronto. Faz uma pergunta para começar.</Text>
+        {aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
+          <View style={styles.aiWelcomeLogo}><Text style={styles.aiWelcomeK}>K</Text></View>
+          <Text style={styles.aiWelcomeTitle}>Olá! Sou a KONECTA AI.</Text>
+          <Text style={styles.aiWelcomeText}>Como posso ajudar-te hoje?</Text>
+          <Pressable style={styles.aiLearnButton} onPress={() => setAiDraft('Quero saber mais sobre a KONECTA.')}>
+            <Text style={styles.aiLearnText}>Quero saber mais sobre a KONECTA</Text>
+          </Pressable>
           {aiConversations.map(c => <Pressable key={c.id} style={styles.personRow} onPress={() => openAIConversation(c.id)}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.refresh}>Abrir ›</Text></Pressable>)}
-        </> : <FlatList style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:10}} renderItem={({item}) => <View style={[styles.aiBubble,item.role === 'user' ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.role === 'user' && {color:'#fff'}]}>{item.content || (aiBusy ? 'A pensar…' : '')}</Text></View>}/>}
+        </ScrollView> : <FlatList style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:10}} renderItem={({item}) => <View style={[styles.aiBubble,item.role === 'user' ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.role === 'user' && {color:'#fff'}]}>{item.content || (aiBusy ? 'A pensar…' : '')}</Text></View>}/>}
         {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
-        <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Text style={styles.attachButtonText}>＋</Text></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Pergunta à KONECTA AI…" placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}><Text style={styles.sendButtonText}>{aiBusy ? '…' : 'Enviar'}</Text></Pressable></View>
+        <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Text style={styles.attachButtonText}>⌁</Text></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}><Text style={styles.sendButtonText}>{aiBusy ? '…' : '➤'}</Text></Pressable></View>
       </View>}
       {tab === 'Vídeos' && <View style={styles.videoPage}>
         <View style={styles.feedHeader}><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Vídeos da comunidade KONECTA</Text></View><Pressable onPress={loadVideos}><Text style={styles.refresh}>↻ Atualizar</Text></Pressable></View>
@@ -1725,46 +1755,25 @@ export default function App() {
             </View>}
           />}
       </View>}
-      {tab === 'Música' && <View style={styles.page}>
-        <View style={styles.feedHeader}><View style={{flex:1}}><Text style={styles.sectionTitle}>Biblioteca musical</Text><Text style={styles.date}>Músicas publicadas na KONECTA</Text></View><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        <TextInput style={styles.input} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música ou artista" placeholderTextColor={COLORS.muted}/>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:48,marginBottom:8}}>
-          <Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip, selectedMusicCategory === 'all' && styles.categoryChipActive]}><Text style={[styles.categoryChipText, selectedMusicCategory === 'all' && styles.categoryChipTextActive]}>Todas</Text></Pressable>
-          {musicCategories.map(category => <Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip, selectedMusicCategory === category.id && styles.categoryChipActive]}><Text style={[styles.categoryChipText, selectedMusicCategory === category.id && styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}
-        </ScrollView>
-        {activeMusicTrack ? <View style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line,marginBottom:8}}>
-          <Text style={{fontSize:10,fontWeight:'900',color:COLORS.navy,letterSpacing:1}}>A TOCAR AGORA</Text>
-          <Text style={{fontSize:15,fontWeight:'900',color:COLORS.ink,marginTop:4}} numberOfLines={1}>{activeMusicTrack.title}</Text>
-          <Text style={styles.date} numberOfLines={1}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text>
-          <View style={{flexDirection:'row',alignItems:'center',gap:14,marginTop:10}}>
-            <Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={{backgroundColor:COLORS.navy,paddingHorizontal:18,paddingVertical:10,borderRadius:20}}>
-              <Text style={{color:'#fff',fontWeight:'900'}}>{musicStatus.playing ? 'Ⅱ Pausar' : '▶ Reproduzir'}</Text>
-            </Pressable>
-            <Text style={styles.date}>{Math.floor(musicStatus.currentTime/60)}:{String(Math.floor(musicStatus.currentTime%60)).padStart(2,'0')} / {Math.floor(musicStatus.duration/60)}:{String(Math.floor(musicStatus.duration%60)).padStart(2,'0')}</Text>
-          </View>
-          <View style={{height:4,backgroundColor:'#E6ECF5',borderRadius:4,marginTop:10,overflow:'hidden'}}>
-            <View style={{height:4,width:(musicStatus.duration>0?Math.min(100,musicStatus.currentTime/musicStatus.duration*100):0)+'%',backgroundColor:COLORS.navy}}/>
-          </View>
+      {tab === 'Música' && <View style={styles.musicPage}>
+        <View style={styles.musicHeader}><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor="#8994A5"/>
+        <View style={styles.musicTabs}>{['Para ti','Tendências'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
+        {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><Text style={styles.musicPlayText}>{musicStatus.playing?'Ⅱ Pausar':'▶ Ouvir'}</Text></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
+        {musicLoading ? <ActivityIndicator color="#0B5FFF" style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory);}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
+          {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Text style={{fontSize:23,color:'#0B5FFF'}}>♫</Text></View>}
+          <View style={{flex:1,minWidth:0}}><Text style={styles.author} numberOfLines={1}>{item.title}</Text><Text style={styles.date} numberOfLines={1}>{item.artist||'Artista KONECTA'} · {_formatMusicTime(item.duration_ms || (item.duration||0)*1000)}</Text></View>
+          <Pressable onPress={() => openMusicTrack(item)} style={styles.musicSmallButton}><Text style={styles.musicSmallButtonText}>▶</Text></Pressable>
+          <Pressable onPress={() => chooseMusicForPost(item)} style={styles.musicUseButton}><Text style={styles.musicUseText}>Usar</Text></Pressable>
+        </View>}/>}
+        {pickedMusicTrack ? <View style={styles.musicEditBox}>
+          <Text style={styles.author}>Editar trecho: {pickedMusicTrack.title}</Text>
+          <Text style={styles.date}>Início {_formatMusicTime(musicTrimStartMs)} · Fim {_formatMusicTime(musicTrimEndMs)}</Text>
+          <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Início</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',5000)}><Text>+ 5s</Text></Pressable></View>
+          <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Fim</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',5000)}><Text>+ 5s</Text></Pressable></View>
+          <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Volume {Math.round(musicVolume*100)}%</Text><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(-0.1)}><Text>−</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(0.1)}><Text>+</Text></Pressable></View>
+          <Pressable style={styles.createPublishButton} onPress={() => {setTab('Criar');}}><Text style={styles.createPublishText}>Usar esta música na publicação</Text></Pressable>
         </View> : null}
-        {musicLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList
-          data={musicTracks.filter(track => {
-            const q = musicSearch.trim().toLowerCase();
-            const matchesText = !q || (track.title || '').toLowerCase().includes(q) || (track.artist || '').toLowerCase().includes(q) || (track.album || '').toLowerCase().includes(q);
-            return matchesText && (selectedMusicCategory === 'all' || track.category_id === selectedMusicCategory);
-          })}
-          keyExtractor={track => track.id}
-          contentContainerStyle={{paddingBottom:24}}
-          ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>}
-          renderItem={({item}) => <Pressable onPress={() => openMusicTrack(item)} style={styles.musicTrackRow}>
-            {item.cover_url ? <Image source={{uri:item.cover_url}} style={styles.musicCover}/> : <View style={styles.musicCoverPlaceholder}><Text style={{fontSize:22,color:COLORS.navy}}>♫</Text></View>}
-            <View style={{flex:1,minWidth:0}}>
-              <Text style={styles.author} numberOfLines={1}>{item.title}</Text>
-              <Text style={styles.date} numberOfLines={1}>{item.artist || 'Artista KONECTA'}{item.album ? ' · ' + item.album : ''}</Text>
-              <Text style={styles.musicDuration}>{Math.floor((item.duration_ms || (item.duration ? item.duration * 1000 : 0))/60000)}:{String(Math.floor(((item.duration_ms || (item.duration ? item.duration * 1000 : 0))/1000)%60)).padStart(2,'0')}</Text>
-            </View>
-            <Text style={styles.refresh}>▶ Ouvir</Text>
-          </Pressable>}
-        />}
       </View>}
       {tab === 'Biblioteca' && <View style={styles.page}>
         {selectedChapter ? <>
