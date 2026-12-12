@@ -29,11 +29,19 @@ const P = {
   help: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20','M9 9a3 3 0 1 1 5 2c-1.5 1-2 1.5-2 3','M12 17h.01'],
   shield: ['M12 1 22 5v6c0 6-4 10-10 12C6 21 2 17 2 11V5z','M7 12l3 3 7-7'],
   searchMore: ['M5 12a1 1 0 1 0 0 .01M12 12a1 1 0 1 0 0 .01M19 12a1 1 0 1 0 0 .01'],
-  back: ['M15 3 6 12l9 9'],\n  forward: ['M9 3l9 9-9 9'],
+  back: ['M15 3 6 12l9 9'],
+  forward: ['M9 3l9 9-9 9'],
   logout: ['M10 17l5-5-5-5','M15 12H3','M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7'],
   close: ['M5 5l14 14','M19 5 5 19'],
   refresh: ['M20 7v5h-5','M20 12a8 8 0 1 0 2 5'],
-  heart: ['M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z'],\n  play: ['M7 4v16l13-8z'], pause: ['M6 4h4v16H6z','M14 4h4v16h-4z'],\n  volume: ['M3 9v6h4l5 4V5L7 9z','M16 9a5 5 0 0 1 0 6','M18 5a9 9 0 0 1 0 14'],\n  globe: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20','M2 12h20','M12 2a15 15 0 0 1 0 20','M12 2a15 15 0 0 0 0 20'],\n  timer: ['M9 2h6v2H9z','M12 8v5l3 2','M12 5a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],\n  mic: ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z','M5 11a7 7 0 0 0 14 0','M12 18v4','M8 22h8'],\n  paperclip: ['M8 12.5 15.5 5a4 4 0 0 1 5.5 5.8l-9 9a6 6 0 0 1-8.5-8.5l9-9'],\n  check: ['M3 12l6 6L21 5'], circle: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20'],
+  heart: ['M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z'],
+  play: ['M7 4v16l13-8z'], pause: ['M6 4h4v16H6z','M14 4h4v16h-4z'],
+  volume: ['M3 9v6h4l5 4V5L7 9z','M16 9a5 5 0 0 1 0 6','M18 5a9 9 0 0 1 0 14'],
+  globe: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20','M2 12h20','M12 2a15 15 0 0 1 0 20','M12 2a15 15 0 0 0 0 20'],
+  timer: ['M9 2h6v2H9z','M12 8v5l3 2','M12 5a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
+  mic: ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z','M5 11a7 7 0 0 0 14 0','M12 18v4','M8 22h8'],
+  paperclip: ['M8 12.5 15.5 5a4 4 0 0 1 5.5 5.8l-9 9a6 6 0 0 1-8.5-8.5l9-9'],
+  check: ['M3 12l6 6L21 5'], circle: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20'],
 };
 const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'verified', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'search', ChevronLeft:'back', ChevronRight:'forward', X:'close', RefreshCw:'refresh', Heart:'heart', MessageCircle:'messages', Share2:'share', Globe:'globe', BadgeCheck:'verified', MoreHorizontal:'searchMore', Play:'play', Pause:'pause', Volume2:'volume', VolumeX:'volume', Timer:'timer', Music2:'music', UserRound:'profile', Mic:'mic', Paperclip:'paperclip', Check:'check', Circle:'circle', CheckSquare:'verified', Square:'book', PhoneMissed:'phone', PhoneIncoming:'phone', PhoneOutgoing:'phone', Video:'videos', Image:'image', MoreHorizontal:'searchMore', Play:'videos', Pause:'videos', Volume2:'music', VolumeX:'music', Trash2:'close', Bell:'notifications', Send:'share', Plus:'create', Check:'verified', ShieldCheck:'shield', LogOut:'logout', Building2:'groups', FolderKanban:'feed', Trophy:'verified', Lightbulb:'help', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', Sparkles:'verified' };
 export default function KonectaIcon({ name, size=22, color=theme.colors.primary, style }) {
