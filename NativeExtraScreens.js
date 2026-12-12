@@ -293,7 +293,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         const ids=[...new Set([...teamRows.map(row=>row.user_id),...postRows.map(row=>row.author_id)].filter(Boolean))];
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da organização'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
-        setMembers(teamRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
+        setMembers(teamRows.filter(row=>!row.membership_status||row.membership_status==='active').map(row=>({...row,profile:profileMap[row.user_id]||null})));
         setPosts(current=>current.map(row=>({...row,profile:profileMap[row.author_id]||null})));
       } else if(kind==='project'){
         const [memberRows,taskRows,milestoneRows,updateRows,discussionRows,attachmentRows,applicationRows,projectFollowerRows]=await Promise.all([
@@ -317,7 +317,10 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         setEntity({...data,ownerProfile:profileMap[data.owner_id]||null});
       } else {
         const memberRows=await readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros');
-        setMembers(memberRows);
+        const ids=[...new Set(memberRows.map(row=>row.user_id).filter(Boolean))];
+        const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis dos membros'):[];
+        const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
+        setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
       }
     } catch(error) {
       Alert.alert('Detalhes',error?.message||'Não foi possível carregar este conteúdo.');
@@ -330,7 +333,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const isLeader=entity?.owner_id===userId||entity?.leader_id===userId;
   const isMember=kind==='organization'
     ? followers.some(row=>row.user_id===userId)
-    : members.some(row=>row.user_id===userId);
+    : members.some(row=>row.user_id===userId&&(!row.status||row.status==='active'));
   const isProjectFollowing=projectFollowers.some(row=>row.user_id===userId);
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-PT');};
   const profileName=profile=>profile?.display_name||profile?.username||'Membro KONECTA';
@@ -378,7 +381,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     if(!taskTitle.trim())return Alert.alert('Tarefa','Indica o título da tarefa.');
     setBusy(true);
     const now=new Date().toISOString();
-    const {error}=await supabase.from('project_tasks').insert({project_id:entityId,title:taskTitle.trim(),description:null,status:'todo',created_at:now,updated_at:now});
+    const {error}=await supabase.from('project_tasks').insert({project_id:entityId,created_by:userId,title:taskTitle.trim(),description:'',status:'todo',priority:'medium',position:tasks.length,created_at:now,updated_at:now});
     setBusy(false);
     if(error)return Alert.alert('Tarefa',error.message);
     setTaskTitle('');load();
@@ -392,7 +395,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     if(!isLeader)return Alert.alert('Marcos','Só o responsável pelo projeto pode criar marcos.');
     if(!milestoneTitle.trim())return Alert.alert('Marco','Indica o título do marco.');
     setBusy(true);const now=new Date().toISOString();
-    const {error}=await supabase.from('project_milestones').insert({project_id:entityId,title:milestoneTitle.trim(),description:null,due_date:null,status:'pending',created_at:now,updated_at:now});
+    const {error}=await supabase.from('project_milestones').insert({project_id:entityId,created_by:userId,title:milestoneTitle.trim(),description:'',due_date:null,status:'pending',position:milestones.length,created_at:now,updated_at:now});
     setBusy(false);if(error)return Alert.alert('Marco',error.message);setMilestoneTitle('');load();
   };
   const toggleMilestone=async(item)=>{
@@ -485,7 +488,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         </View>)}
       </Section>:null}
       {kind==='organization'&&activeSection==='Documentos'?<Section title="Biblioteca de documentos">
-        {!documents.length?<Text style={s.note}>Ainda não existem documentos disponibilizados.</Text>:documents.map(doc=><Pressable key={doc.id} onPress={()=>openExternal(doc.file_url)} style={s.listRow}><Text style={s.lineTitle}>{doc.title||'Documento'}</Text><Text style={s.lineDescription}>{doc.document_category||doc.category||'Documento'} · {dateLabel(doc.created_at)}</Text><Text style={s.backText}>Abrir ficheiro ›</Text></Pressable>)}
+        {!documents.length?<Text style={s.note}>Ainda não existem documentos disponibilizados.</Text>:documents.map(doc=><Pressable key={doc.id} onPress={()=>openExternal(doc.document_url||doc.file_url)} style={s.listRow}><Text style={s.lineTitle}>{doc.title||'Documento'}</Text><Text style={s.lineDescription}>{doc.document_category||doc.category||'Documento'} · {doc.visibility||'Público'} · {dateLabel(doc.created_at)}</Text><Text style={s.backText}>Abrir ficheiro ›</Text></Pressable>)}
       </Section>:null}
       {kind==='organization'&&activeSection==='Equipa'?<Section title="Membros da organização">
         {!members.length?<Text style={s.note}>A equipa ainda não foi apresentada.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||row.role||'Membro'))}
