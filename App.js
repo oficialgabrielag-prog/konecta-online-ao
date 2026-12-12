@@ -1211,7 +1211,7 @@ export default function App() {
   const openNotification = async (item) => {
     await markNotificationRead(item);
     const url=item.action_url;
-    if(typeof url==='string'&&/^https?:\\/\\//i.test(url)){try{await Linking.openURL(url);}catch(e){Alert.alert('Notificação','Não foi possível abrir o destino.');}return;}
+    if(typeof url==='string'&&(url.startsWith('http://')||url.startsWith('https://'))){try{await Linking.openURL(url);}catch(e){Alert.alert('Notificação','Não foi possível abrir o destino.');}return;}
     const target=String(item.target_type||'').toLowerCase();
     if(target.includes('message')||String(url||'').toLowerCase().includes('messages'))setTab('Mensagens');
     else if(target.includes('post')||target.includes('video'))setTab('Início');
