@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, DeviceEventEmitter, Image, Pressable,
+  ActivityIndicator, Alert, DeviceEventEmitter, Image, Pressable, StatusBar,
   StyleSheet, Text, View
 } from 'react-native';
 import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks } from '@livekit/react-native';
@@ -295,6 +295,7 @@ export default function NativeCallManager({ userId }) {
 
   return (
     <>
+      <StatusBar hidden={(!!active || !!incoming) && callType === 'video'} />
       {incoming && !active ? (
         <View style={[styles.overlay, incoming.call.call_type === 'video' && styles.videoOverlay]}>
           <View style={[styles.callCard, incoming.call.call_type === 'video' && styles.videoCallCard]}>
