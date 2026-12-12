@@ -1865,24 +1865,23 @@ export default function App() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={handleMainScroll} scrollEventThrottle={16} onScrollBeginDrag={() => { if (musicStatus.playing && activeMusicTrack) musicPlayer.pause(); }}
       >
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}>
-          <Pressable onPress={() => setTab('Histórias')} style={styles.homeStoryCompact} accessibilityRole="button" accessibilityLabel="Criar Story">
+        <FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
+          showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}
+          ListHeaderComponent={<Pressable onPress={() => setTab('Histórias')} style={styles.homeStoryCompact} accessibilityRole="button" accessibilityLabel="Criar Story">
             <View style={[styles.homeStoryAvatarWrap, styles.createStoryRing]}>
               {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.homeStoryAvatar}/> : <View style={styles.createStoryAvatarFallback}><Text style={styles.createStoryInitial}>{(myProfile?.display_name || 'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={styles.createStoryPlusBadge}><Plus size={13} color={COLORS.white} strokeWidth={2.8}/></View>
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>Criar story</Text>
-          </Pressable>
-          {stories.slice(0,12).map(story => <Pressable key={story.id} style={styles.homeStoryCompact} onPress={() => openStory(story)}>
+          </Pressable>}
+          renderItem={({item:story})=><Pressable style={styles.homeStoryCompact} onPress={() => openStory(story)}>
             <View style={styles.homeStoryAvatarWrap}>
               <Image source={{uri:story.photo_url || story.author?.avatar_url}} style={styles.homeStoryAvatar}/>
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>
-          </Pressable>)}
-        </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.feedFilters}>
-          {['Início','Explorar','Vídeos','Seguindo','Para você'].map(label => <Pressable key={label} onPress={() => { if(label==='Explorar') setTab('Explorar'); else if(label==='Vídeos') setTab('Vídeos'); else { setTab('Início'); setFeedFilter(label); } }} style={[styles.feedFilter,feedFilter===label && styles.feedFilterActive]}><Text style={[styles.feedFilterText,feedFilter===label && styles.feedFilterTextActive]}>{label}</Text></Pressable>)}
-        </ScrollView>
+          </Pressable>}/>
+        <ChipRow items={['Início','Explorar','Vídeos','Seguindo']} value={feedFilter==='Para você'?'Início':feedFilter}
+          onChange={label=>{if(label==='Explorar')setTab('Explorar');else if(label==='Vídeos')setTab('Vídeos');else{setTab('Início');setFeedFilter(label);}}}/>
         <Pressable style={styles.composer} onPress={() => setTab('Criar')}>
           <View style={styles.composerAvatar}><Text style={styles.composerAvatarText}>K</Text></View>
           <Text style={styles.composerText}>O que está a pensar?</Text>
