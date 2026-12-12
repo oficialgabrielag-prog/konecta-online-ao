@@ -1556,7 +1556,7 @@ export default function App() {
     </SafeAreaView>
   );
 
-  const swipeBackResponder = useMemo(() => PanResponder.create({onMoveShouldSetPanResponder:(_event,g)=>g.x0<26&&g.dx>52&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_event,g)=>{if(g.dx<105)return;if(selectedStory){setSelectedStory(null);return;}if(tab==='Criar'){setTab('Início');return;}if(tab==='Comentários'){setTab('Início');setExpandedPostId(null);setCommentReplyTo(null);return;}if(selectedVideo){setSelectedVideo(null);return;}if(activeConversation){setActiveConversation(null);return;}if(tab==='Perfil Público'){setTab(publicProfileReturnTab||'Início');return;}if(tab==='Detalhes'&&selectedEntity){setTab(selectedEntity.returnTab||'Mais');setSelectedEntity(null);return;}if(tab!=='Início')setTab('Início');}}),[tab,selectedStory,selectedVideo,activeConversation,selectedEntity,publicProfileReturnTab]);
+  const swipeBackResponder = PanResponder.create({onMoveShouldSetPanResponder:(_event,g)=>g.x0<26&&g.dx>52&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_event,g)=>{if(g.dx<105)return;if(selectedStory){setSelectedStory(null);return;}if(tab==='Criar'){setTab('Início');return;}if(tab==='Comentários'){setTab('Início');setExpandedPostId(null);setCommentReplyTo(null);return;}if(selectedVideo){setSelectedVideo(null);return;}if(activeConversation){setActiveConversation(null);return;}if(tab==='Perfil Público'){setTab(publicProfileReturnTab||'Início');return;}if(tab==='Detalhes'&&selectedEntity){setTab(selectedEntity.returnTab||'Mais');setSelectedEntity(null);return;}if(tab!=='Início')setTab('Início');}});
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
