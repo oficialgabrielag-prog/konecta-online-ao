@@ -151,6 +151,12 @@
       "barStyle": "light-content",
       "translucent": false
     },
-    "icon": "./public/icon-1024.png"
+    "icon": "./public/icon-1024.png",
+    "owner": "ziva1s-team",
+    "extra": {
+      "eas": {
+        "projectId": "ab63c52e-5d46-49d8-9a7d-67bf432b6d30"
+      }
+    }
   }
 }
