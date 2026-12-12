@@ -267,13 +267,15 @@ export default function App() {
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [projectTitle, setProjectTitle] = useState('');
   const [projectDescription, setProjectDescription] = useState('');
-  const [projectCategory, setProjectCategory] = useState('Geral');
+  const [projectCategory, setProjectCategory] = useState('Tecnologia');
+  const [projectSubcategory, setProjectSubcategory] = useState('');
   const [projectApplicationMessage, setProjectApplicationMessage] = useState('');
   const [projectBusy, setProjectBusy] = useState(false);
   const [organizations, setOrganizations] = useState([]);
   const [organizationsLoading, setOrganizationsLoading] = useState(false);
   const [organizationName, setOrganizationName] = useState('');
-  const [organizationCategory, setOrganizationCategory] = useState('business');
+  const [organizationCategory, setOrganizationCategory] = useState('church');
+  const [organizationSubcategory, setOrganizationSubcategory] = useState('');
   const [organizationDescription, setOrganizationDescription] = useState('');
   const [organizationMission, setOrganizationMission] = useState('');
   const [organizationWebsite, setOrganizationWebsite] = useState('');
@@ -1052,14 +1054,14 @@ export default function App() {
     const now = new Date().toISOString();
     const { data, error } = await supabase.from('projects').insert({
       owner_id: session.user.id, title, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      description: projectDescription.trim(), category: projectCategory, visibility: 'public',
+      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, visibility: 'public',
       status: 'active', created_at: now, updated_at: now
     }).select().single();
     if (!error && data) {
       await supabase.from('project_members').upsert({
         project_id: data.id, user_id: session.user.id, member_role: 'owner', status: 'active', joined_at: now
       }, { onConflict: 'project_id,user_id' });
-      setProjectTitle(''); setProjectDescription('');
+      setProjectTitle(''); setProjectDescription(''); setProjectSubcategory('');
       await loadProjects();
       Alert.alert('Projeto criado', 'O projeto já está disponível na KONECTA.');
     } else Alert.alert('Projetos', error?.message || 'Não foi possível criar o projeto.');
@@ -1107,6 +1109,7 @@ export default function App() {
     const { data, error } = await supabase.from('organizations').insert({
       owner_id: session.user.id, name, slug: slugBase + '-' + Date.now().toString().slice(-4),
       category: organizationCategory,
+      subcategory: organizationSubcategory.trim() || null,
       description: organizationDescription.trim(),
       mission: organizationMission.trim() || null,
       logo_url: organizationLogoUrl || null,
@@ -1125,7 +1128,7 @@ export default function App() {
         organization_id: data.id, user_id: session.user.id, member_role: 'owner',
         membership_status: 'active', joined_at: now
       }, { onConflict: 'organization_id,user_id' });
-      setOrganizationName(''); setOrganizationDescription(''); setOrganizationMission('');
+      setOrganizationName(''); setOrganizationSubcategory(''); setOrganizationDescription(''); setOrganizationMission('');
       setOrganizationWebsite(''); setOrganizationEmail(''); setOrganizationPhone(''); setOrganizationAddress('');
       setOrganizationMunicipality(''); setOrganizationLogoUrl(''); setOrganizationCoverUrl('');
       await loadOrganizations();
@@ -1946,6 +1949,8 @@ export default function App() {
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:12}}>
           {['Educação','Tecnologia','Sustentabilidade','Saúde Comunitária','Empreendedorismo','Cultura e Artes'].map(category=><Pressable key={category} onPress={()=>setProjectCategory(category)} style={[styles.chatFilter,projectCategory===category&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,projectCategory===category&&{color:COLORS.white}]}>{category}</Text></Pressable>)}
         </View>
+        <Text style={styles.fieldLabel}>Subcategoria / área específica (opcional)</Text>
+        <TextInput style={styles.input} value={projectSubcategory} onChangeText={setProjectSubcategory} placeholder="Ex.: programação, agricultura, saúde materna…" placeholderTextColor={COLORS.muted}/>
         <Action title={projectBusy ? 'A criar…' : '＋ Criar projeto'} onPress={createProject} disabled={projectBusy}/>
         <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
         {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
@@ -2019,7 +2024,7 @@ export default function App() {
         <Text style={styles.fieldLabel}>Tipo de organização</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
           {[
-            ['Igrejas','church'],['Partidos Políticos','political_party'],['Movimentos Cívicos','civic_movement'],['Escritores e Poetas','author'],['Associações','association'],['ONGs','ngo'],['Escolas e Universidades','school'],['Outras Instituições','other']
+            ['Igrejas','church'],['Partidos Políticos','political_party'],['Movimentos Cívicos','civic_movement'],['Escritores e Poetas','writer_poet'],['Associações','association'],['ONGs','ngo'],['Escolas e Universidades','school_university'],['Outras Instituições','other']
           ].map(([label,value])=><Pressable key={value} onPress={()=>setOrganizationCategory(value)} style={[styles.chatFilter,organizationCategory===value&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationCategory===value&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
         </View>
         <Text style={styles.fieldLabel}>Província</Text>
@@ -2032,6 +2037,8 @@ export default function App() {
           <Pressable style={[styles.chatFilter,{flex:1,alignItems:'center'}]} onPress={()=>chooseOrganizationAsset('cover')} disabled={organizationMediaBusy}><Text style={styles.chatFilterText}>{organizationCoverUrl?'Capa carregada ✓':'＋ Carregar capa'}</Text></Pressable>
         </View>
         {organizationMediaBusy?<ActivityIndicator color={COLORS.primary} style={{marginBottom:10}}/>:null}
+        <Text style={styles.fieldLabel}>Subcategoria / área específica (opcional)</Text>
+        <TextInput style={styles.input} value={organizationSubcategory} onChangeText={setOrganizationSubcategory} placeholder="Ex.: juventude, ensino superior, literatura…" placeholderTextColor={COLORS.muted}/>
         <Text style={styles.fieldLabel}>Descrição</Text>
         <TextInput style={[styles.input,{minHeight:85,textAlignVertical:'top'}]} value={organizationDescription} onChangeText={setOrganizationDescription} multiline placeholder="Apresenta a organização…" placeholderTextColor={COLORS.muted}/>
         <Text style={styles.fieldLabel}>Missão e objetivos</Text>
