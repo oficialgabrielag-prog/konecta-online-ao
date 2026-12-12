@@ -2459,16 +2459,13 @@ export default function App() {
       <NativeCallManager userId={session?.user?.id} />
       {!(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
         <NativeBottomNav
-          current={tab === 'Início' ? 'home' : tab === 'Mensagens' ? 'messages' : tab === 'Feed' ? 'community' : tab === 'Vídeos' ? 'videos' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
+          current={tab === 'Início' ? 'home' : tab === 'Explorar' ? 'explore' : tab === 'Vídeos' ? 'videos' : tab === 'Mais' ? 'more' : ''}
           user={session?.user}
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
           onSelect={(id) => {
-            const target = { home: 'Início', messages: 'Mensagens', community: 'Feed', videos: 'Vídeos', explore: 'Explorar', profile: 'Perfil' }[id];
-            if (target) {
-              setTab(target);
-              if (id === 'messages') { setActiveConversation(null); setConversationMenuOpen(false); loadConversations(); }
-            }
+            const target = { home: 'Início', explore: 'Explorar', videos: 'Vídeos', more: 'Mais' }[id];
+            if (target) setTab(target);
           }}
           onOpenAuth={() => Alert.alert('Sessão necessária', 'Inicia sessão para acederes ao teu perfil.')}
           onOpenCreateMenu={() => setCreateMenuOpen(true)}
