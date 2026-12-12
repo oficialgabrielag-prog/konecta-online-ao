@@ -530,7 +530,8 @@ p {
 
 
 /* Cabeçalho translúcido da KONECTA */
-body {
+body,
+#root {
   background: #EAF6FF;
 }
 
