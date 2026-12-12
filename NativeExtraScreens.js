@@ -286,6 +286,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [followers,setFollowers]=useState([]);
   const [projectFollowers,setProjectFollowers]=useState([]);
   const [posts,setPosts]=useState([]);
+  const [postMetrics,setPostMetrics]=useState({});
   const [communityPosts,setCommunityPosts]=useState([]);
   const [documents,setDocuments]=useState([]);
   const [tasks,setTasks]=useState([]);
@@ -714,7 +715,7 @@ export function NativePlansScreen({ supabase, userId, onBack }) {
 
 
 // Perfil público nativo, sincronizado com profiles/posts/follows do Supabase.
-export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile, onOpenVideo }) {
+export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile, onOpenVideo, onOpenPost }) {
   const [profile,setProfile]=useState(null);
   const [posts,setPosts]=useState([]);
   const [videos,setVideos]=useState([]);
@@ -761,13 +762,19 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         ]);
         if(postRes.error)throw postRes.error;
         const postIds=(postRes.data||[]).map(row=>row.id);
-        const [mediaRes,postVideoRes]=await Promise.all([
+        const [mediaRes,postVideoRes,reactionsRes,commentsRes]=await Promise.all([
           postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
-          postIds.length?supabase.from('videos').select('id,post_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]})
+          postIds.length?supabase.from('videos').select('id,post_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
+          postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[]}),
+          postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]})
         ]);
         const mediaByPost={};(mediaRes.data||[]).forEach(media=>{if(!mediaByPost[media.post_id])mediaByPost[media.post_id]=[];mediaByPost[media.post_id].push(media);});
         const videoByPost={};(postVideoRes.data||[]).forEach(video=>videoByPost[video.post_id]=video);
         setPosts((postRes.data||[]).map(post=>({...post,media:mediaByPost[post.id]||[],video:videoByPost[post.id]||null})));
+        const metrics={};postIds.forEach(id=>{metrics[id]={likes:0,comments:0,liked:false};});
+        (reactionsRes.data||[]).forEach(row=>{if(metrics[row.post_id]){metrics[row.post_id].likes++;if(row.user_id===userId)metrics[row.post_id].liked=true;}});
+        (commentsRes.data||[]).forEach(row=>{if(metrics[row.post_id])metrics[row.post_id].comments++;});
+        setPostMetrics(metrics);
         setVideos(videoRes.error?[]:videoRes.data||[]);
         setProjects(projectRes.error?[]:projectRes.data||[]);
         setStats(s=>({...s,posts:postRes.data?.length||0,videos:videoRes.data?.length||0,projects:projectRes.data?.length||0}));
@@ -790,6 +797,16 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
     setBusy(false);
     if(result.error&&result.error.code!=='23505'){setFollowing(previous);Alert.alert('Seguir',result.error.message);}
     else setStats(s=>({...s,followers:Math.max(0,s.followers+(previous?-1:1))}));
+  };
+
+  const toggleProfilePostLike=async(postId)=>{
+    if(!userId)return Alert.alert('Gostos','Inicia sessão para gostar desta publicação.');
+    const current=postMetrics[postId]||{likes:0,comments:0,liked:false};
+    const result=current.liked
+      ?await supabase.from('post_reactions').delete().match({post_id:postId,user_id:userId})
+      :await supabase.from('post_reactions').insert({post_id:postId,user_id:userId,reaction:'like'});
+    if(result.error)return Alert.alert('Gostos',result.error.message);
+    setPostMetrics(map=>({...map,[postId]:{...current,likes:Math.max(0,current.likes+(current.liked?-1:1)),liked:!current.liked}}));
   };
 
   const showPeople=async(mode)=>{
@@ -839,6 +856,16 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
             {post.media?.map((media,index)=>media.media_type==='image'?<Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:230,borderRadius:10,marginBottom:7,backgroundColor:C.soft}}/>:null)}
             {post.video?.video_url?<Pressable onPress={()=>onOpenVideo?.({...post.video,author_id:profileUserId,caption:post.body})} style={{height:190,borderRadius:10,backgroundColor:'#071d49',alignItems:'center',justifyContent:'center',marginBottom:7}}>{post.video.thumbnail_url?<Image source={{uri:post.video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%',borderRadius:10}}/>:null}<Play size={34} color={C.white} fill={C.white}/></Pressable>:null}
             <Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
+            <View style={{flexDirection:'row',alignItems:'center',gap:22,marginTop:10}}>
+              <Pressable onPress={()=>toggleProfilePostLike(post.id)} style={{flexDirection:'row',alignItems:'center',gap:6}}>
+                <Heart size={18} color={postMetrics[post.id]?.liked?C.danger:C.muted} fill={postMetrics[post.id]?.liked?C.danger:'none'}/>
+                <Text style={s.lineDescription}>{postMetrics[post.id]?.likes||0} Gostos</Text>
+              </Pressable>
+              <Pressable onPress={()=>onOpenPost?.(post)} style={{flexDirection:'row',alignItems:'center',gap:6}}>
+                <MessageCircle size={17} color={C.muted}/>
+                <Text style={s.lineDescription}>{postMetrics[post.id]?.comments||0} Comentários · Responder</Text>
+              </Pressable>
+            </View>
           </View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
           {profileSection==='Vídeos'?(videos.length?videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={s.listRow}>{video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} style={{width:'100%',height:170,borderRadius:10,marginBottom:8,backgroundColor:C.soft}}/>:null}<View style={{flexDirection:'row',alignItems:'center',gap:5}}><Play size={15} color={C.blue}/><Text style={s.lineTitle}>{video.caption||'Vídeo'}</Text></View><Text style={s.lineDescription}>{video.created_at?new Date(video.created_at).toLocaleDateString('pt-PT'):''}</Text></Pressable>):<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
           {profileSection==='Projetos'?(projects.length?projects.map(project=><View key={project.id} style={s.listRow}>{project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:110,borderRadius:10,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{project.title}</Text><Text style={s.lineDescription}>{project.category||'Projeto'} · {project.status||'Ativo'}</Text>{project.description?<Text style={s.note}>{project.description}</Text>:null}</View>):<Text style={s.note}>Ainda não existem projetos.</Text>):null}
