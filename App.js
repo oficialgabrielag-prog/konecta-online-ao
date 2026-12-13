@@ -10,6 +10,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
+import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import NativeCallManager from './NativeCallManager';
 import { AudioModule, RecordingPresets, useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -648,6 +649,7 @@ function AppContent() {
   }, []);
 
   useEffect(() => { setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {}); }, []);
+  useEffect(() => { mobileAds().initialize().catch(() => {}); }, []);
 
   useEffect(() => {
     const subscription = DeviceEventEmitter.addListener('konecta:open-internal-link', url => {
@@ -2395,6 +2397,13 @@ function AppContent() {
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>
           </Pressable>}/>
+        <View style={{paddingHorizontal:12,paddingBottom:10,alignItems:'center'}}>
+          <BannerAd
+            unitId="ca-app-pub-6416409704289308/9696286250"
+            size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+            requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+          />
+        </View>
         <ChipRow items={['Para ti','A seguir']} value={feedFilter==='Seguindo'?'A seguir':'Para ti'}
           onChange={label=>setFeedFilter(label==='A seguir'?'Seguindo':'Início')}/>
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
