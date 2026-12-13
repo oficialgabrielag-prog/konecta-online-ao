@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import { Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { fonts, theme } from './src/theme/theme';
 import KonectaIcon from './NativeIcon';
@@ -13,9 +14,22 @@ export default function NativeBookComposer({ supabase, userId, onBack, onPublish
   const [genre,setGenre] = useState('Literatura');
   const [language,setLanguage] = useState('Português');
   const [pdfUrl,setPdfUrl] = useState('');
+  const [pdfAsset,setPdfAsset] = useState(null);
   const [coverUrl,setCoverUrl] = useState('');
   const [copyright,setCopyright] = useState('Todos os direitos reservados');
   const [busy,setBusy] = useState(false);
+
+  const choosePdf = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true, multiple: false });
+      if (!result.canceled && result.assets?.[0]) {
+        const asset = result.assets[0];
+        if (asset.size && asset.size > 50 * 1024 * 1024) return Alert.alert('PDF demasiado grande', 'O limite por ficheiro nesta versão é 50 MB.');
+        setPdfAsset(asset);
+        setPdfUrl('');
+      }
+    } catch (e) { Alert.alert('Seletor de ficheiros', e?.message || 'Não foi possível abrir os documentos do telemóvel.'); }
+  };
 
   const publish = async () => {
     if (!userId) return Alert.alert('Sessão necessária','Inicia sessão para publicar na Biblioteca.');
@@ -28,11 +42,24 @@ export default function NativeBookComposer({ supabase, userId, onBack, onPublish
       if (error || !data?.user?.id || data.user.id !== userId) throw error || new Error('Sessão inválida.');
       const clean = title.trim();
       const slugBase = clean.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') || 'livro';
+      let finalPdfUrl = pdfUrl.trim() || null;
+      if (pdfAsset) {
+        const response = await fetch(pdfAsset.uri);
+        if (!response.ok) throw new Error('Não foi possível ler o PDF selecionado.');
+        const blob = await response.blob();
+        const safeName = (pdfAsset.name || 'livro.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
+        const storagePath = `${userId}/${slugBase}-${Date.now()}/pdf_${safeName}`;
+        const { data: uploaded, error: uploadError } = await supabase.storage.from('konecta-author-books').upload(storagePath, blob, { contentType: 'application/pdf', upsert: false });
+        if (uploadError) throw uploadError;
+        const { data: publicData } = supabase.storage.from('konecta-author-books').getPublicUrl(uploaded.path);
+        finalPdfUrl = publicData?.publicUrl || null;
+        if (!finalPdfUrl) throw new Error('O PDF foi carregado, mas não foi possível obter o endereço público.');
+      }
       const { error: insertError } = await supabase.from('author_books').insert({
         author_id:userId, title:clean, slug:slugBase+'-'+Date.now().toString(36),
         subtitle:subtitle.trim()||null, synopsis:synopsis.trim(), genre, language,
         copyright_notice:copyright.trim()||'Todos os direitos reservados',
-        pdf_url:pdfUrl.trim()||null, cover_url:coverUrl.trim()||null,
+        pdf_url:finalPdfUrl, cover_url:coverUrl.trim()||null,
         publication_status:'published', published_at:new Date().toISOString(),
         created_at:new Date().toISOString(), updated_at:new Date().toISOString()
       });
@@ -63,10 +90,11 @@ export default function NativeBookComposer({ supabase, userId, onBack, onPublish
         {GENRES.map(g=><Pressable key={g} onPress={()=>setGenre(g)} style={[s.chip,genre===g&&s.chipActive]}><Text style={[s.chipText,genre===g&&s.chipTextActive]}>{g}</Text></Pressable>)}
       </ScrollView>
       {field('Idioma',language,setLanguage,'Português')}
-      {field('Link do PDF (https://)',pdfUrl,setPdfUrl,'https://...',false,'url')}
+      <View style={s.field}><Text style={s.label}>Ficheiro PDF</Text><Pressable onPress={choosePdf} style={s.fileButton}><KonectaIcon name="book" size={19} color={C.primary}/><Text style={s.fileButtonText}>{pdfAsset?.name || 'Escolher PDF do telemóvel'}</Text></Pressable><Text style={s.hint}>PDF até 50 MB. O ficheiro é enviado para o bucket existente da Biblioteca KONECTA.</Text></View>
+      {field('Ou link externo do PDF (https://)',pdfUrl,setPdfUrl,'https://...',false,'url')}
       {field('Link da capa (opcional)',coverUrl,setCoverUrl,'https://...',false,'url')}
       {field('Direitos de autor',copyright,setCopyright,'Todos os direitos reservados')}
-      <Text style={s.hint}>Nesta primeira etapa, o PDF deve estar alojado num endereço HTTPS acessível. O carregamento direto de ficheiros do telemóvel será integrado com o seletor nativo de documentos numa atualização seguinte.</Text>
+      <Text style={s.hint}>O PDF selecionado é enviado diretamente para o armazenamento existente da Biblioteca. Também podes indicar um endereço HTTPS externo.</Text>
       <Pressable onPress={publish} disabled={busy} style={[s.publish,busy&&{opacity:.65}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.publishText}>Publicar na Biblioteca</Text>}</Pressable>
       <Pressable onPress={onBack} style={s.cancel}><Text style={s.cancelText}>Cancelar</Text></Pressable>
     </ScrollView>
