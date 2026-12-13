@@ -1399,12 +1399,19 @@ function AppContent() {
       if (!bucket || !path) return null;
       try { const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600); return data?.signedUrl || null; } catch { return null; }
     };
-    if (/^https?:\\/\\//i.test(raw)) {
-      const match = raw.match(/\\/storage\\/v1\\/object\\/(?:public|sign)\\/([^/]+)\\/(.+)$/);
-      if (!match) return raw;
-      return (await signObject(decodeURIComponent(match[1]), decodeURIComponent(match[2].split('?')[0]))) || raw;
+    const storageMarker = '/storage/v1/object/';
+    const markerIndex = raw.indexOf(storageMarker);
+    if (markerIndex >= 0) {
+      const segments = raw.slice(markerIndex + storageMarker.length).split('/');
+      const accessType = segments.shift();
+      const bucket = decodeURIComponent(segments.shift() || '');
+      const objectPath = decodeURIComponent(segments.join('/').split('?')[0] || '');
+      if (['public', 'sign'].includes(accessType) && bucket && objectPath) {
+        return (await signObject(bucket, objectPath)) || raw;
+      }
     }
-    const path = story?.storage_key || raw.replace(/^\\/+/, '');
+    if (raw.startsWith('https://') || raw.startsWith('http://')) return raw;
+    const path = story?.storage_key || raw.replace(/^\/+/, '');
     return (await signObject('stories', path)) || (await signObject('konecta-media', path)) || raw;
   };
 
