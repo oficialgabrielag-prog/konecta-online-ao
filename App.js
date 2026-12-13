@@ -2068,8 +2068,7 @@ function AppContent() {
     const routes={post:'/p/',video:'/v/',story:'/s/',profile:'/u/',community:'/c/',organization:'/organizations/',project:'/projects/'};
     const type=shareItem.type||'post';const identifier=shareItem.slug||shareItem.username||shareItem.id;
     const url='https://konectaangola.online'+(routes[type]||'/p/')+encodeURIComponent(String(identifier||''));
-    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'
-'+url;
+    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'\n'+url;
     try {
       const {error}=await supabase.from('messages').insert({conversation_id:conversation.id,sender_id:session.user.id,body,attachment_url:null,message_type:'text',expires_at:null,media_metadata:{shared_content:{type,id:shareItem.id||null,url,title:shareItem.title||null}}});
       if(error)throw error;
