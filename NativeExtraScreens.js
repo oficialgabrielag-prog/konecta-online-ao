@@ -276,7 +276,7 @@ function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, o
         else if(raw.includes('event'))resolved='Eventos';
         else if(raw.includes('communit')||raw.includes('comun'))resolved='Comunidades';
         else if(image)resolved='Fotos';
-        return {...pin,post_id:postId||null,video_id:video?.id||pin.video_id||null,video_url:videoUrl,
+        return {...pin,post_id:postId||null,author_id:post?.author_id||video?.author_id||pin.author_id||null,video_id:video?.id||pin.video_id||null,video_url:videoUrl,
           display_image_url:image,author_name:author.display_name||author.username||pin.author_name||'KONECTA',
           author_avatar:author.avatar_url||null,body:post?.body||pin.summary||pin.description||'',
           created_at:post?.created_at||video?.created_at||pin.created_at||pin.updated_at,
