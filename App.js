@@ -670,8 +670,26 @@ function AppContent() {
     return () => { active = false; subscription.remove(); };
   }, []);
 
-  useEffect(() => { setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {}); }, []);
-  useEffect(() => { mobileAds().initialize().catch(() => {}); }, []);
+  useEffect(() => {
+    try {
+      Promise.resolve(setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }))
+        .catch(error => console.warn('[KONECTA Audio] Não foi possível configurar o áudio:', error?.message || error));
+    } catch (error) {
+      console.warn('[KONECTA Audio] Módulo de áudio indisponível:', error?.message || error);
+    }
+  }, []);
+  useEffect(() => {
+    // AdMob is initialized after the first UI frame so it cannot block cold start.
+    const timer = setTimeout(() => {
+      try {
+        Promise.resolve(mobileAds().initialize())
+          .catch(error => console.warn('[KONECTA Ads] Falha ao inicializar anúncios:', error?.message || error));
+      } catch (error) {
+        console.warn('[KONECTA Ads] Módulo de anúncios indisponível:', error?.message || error);
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const subscription = DeviceEventEmitter.addListener('konecta:open-internal-link', url => {
