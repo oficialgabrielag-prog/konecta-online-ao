@@ -19,6 +19,7 @@ import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-goo
 import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
 import NativeVideoPreview, { NativeMediaSlider } from './NativeVideoPreview';
+import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
 import NativeCreateSheet from './NativeCreateSheet';
@@ -412,6 +413,71 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
   return <Pressable disabled={disabled} onPress={onPress} style={[styles.action, secondary && styles.actionSecondary, disabled && {opacity:.55}]}><Text style={[styles.actionText, secondary && styles.actionTextSecondary]}>{title}</Text></Pressable>;
 }
 
+
+
+function NativePostOptionsVideo({uri}) {
+  const player=useVideoPlayer(uri, instance=>{instance.loop=true;instance.muted=false;});
+  return <VideoView player={player} style={{width:'100%',height:190,backgroundColor:'#101828',borderRadius:12}} nativeControls contentFit="contain"/>;
+}
+
+function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,onCompleted}) {
+  const [stage,setStage]=useState('menu');
+  const [draft,setDraft]=useState('');
+  const [reason,setReason]=useState('Conteúdo impróprio');
+  const [details,setDetails]=useState('');
+  const [busy,setBusy]=useState(false);
+  const owns=!!userId&&post?.author_id===userId;
+  const canManage=owns||isAdmin;
+  useEffect(()=>{if(visible){setStage('menu');setDraft(String(post?.body||''));setDetails('');setReason('Conteúdo impróprio');}},[visible,post?.id]);
+  const run=async(fn,title)=>{
+    if(busy)return;setBusy(true);
+    try{const {error}=await fn();if(error)throw error;await onCompleted?.();Alert.alert(title,'A operação foi concluída.');}
+    catch(error){Alert.alert(title,error?.message||'Não foi possível concluir a operação.');}
+    finally{setBusy(false);}
+  };
+  const durations=[{label:'1 dia',hours:24},{label:'2 dias',hours:48},{label:'3 dias',hours:72},{label:'4 dias',hours:96},{label:'5 dias',hours:120},{label:'6 dias',hours:144},{label:'7 dias',hours:168},{label:'2 semanas',hours:336},{label:'30 dias',hours:720},{label:'3 meses',hours:2160},{label:'5 meses',hours:3600},{label:'10 meses',hours:7200},{label:'1 ano',hours:8760},{label:'Permanente',hours:null}];
+  if(!visible||!post)return null;
+  const actionButton=(label,onPress,color='#1877F2')=><Pressable disabled={busy} onPress={onPress} style={{minHeight:48,justifyContent:'center',paddingHorizontal:14,borderRadius:10,backgroundColor:'#F3F6FB',marginBottom:8}}><Text style={{fontSize:14,fontWeight:'700',color}}>{label}</Text></Pressable>;
+  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <View style={{flex:1,backgroundColor:'rgba(10,20,35,0.48)',justifyContent:'flex-end'}}>
+      <View style={{backgroundColor:'#FFFFFF',borderTopLeftRadius:20,borderTopRightRadius:20,padding:18,maxHeight:'88%'}}>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
+          <Text style={{fontSize:18,fontWeight:'800',color:'#163A70'}}>{stage==='pin'?'Fixar na página Destaque':stage==='edit'?'Editar publicação':stage==='report'?'Denunciar publicação':'Opções da publicação'}</Text>
+          <Pressable onPress={stage==='menu'?onClose:()=>setStage('menu')} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:22,color:'#667085'}}>×</Text></Pressable>
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {stage==='menu'&&<>
+            {actionButton('Denunciar publicação',()=>setStage('report'),'#B42318')}
+            {canManage&&actionButton('Editar publicação',()=>setStage('edit'))}
+            {canManage&&actionButton('Eliminar publicação',()=>Alert.alert('Eliminar publicação','A publicação será removida do feed, mantendo o registo para auditoria.',[{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>void run(()=>supabase.rpc('konecta_native_remove_post',{p_post_id:post.id}),'Eliminar publicação')}]),'#B42318')}
+            {isAdmin&&actionButton('Fixar na página Destaque',()=>setStage('pin'))}
+          </>}
+          {stage==='edit'&&<>
+            <Text style={{fontSize:12,color:'#667085',marginBottom:7}}>Texto da publicação</Text>
+            <TextInput multiline value={draft} onChangeText={setDraft} maxLength={5000} textAlignVertical="top" style={{minHeight:130,borderWidth:1,borderColor:'#D0D5DD',borderRadius:12,padding:12,color:'#101828',fontSize:14,marginBottom:12}}/>
+            {actionButton(busy?'A guardar…':'Guardar alterações',()=>void run(()=>supabase.rpc('konecta_native_update_post',{p_post_id:post.id,p_body:draft}),'Editar publicação'))}
+          </>}
+          {stage==='report'&&<>
+            <Text style={{fontSize:12,color:'#667085',marginBottom:7}}>Motivo da denúncia</Text>
+            {['Conteúdo impróprio','Assédio ou discurso de ódio','Spam ou fraude','Violência ou conteúdo perigoso','Informação falsa','Outro'].map(item=>actionButton((reason===item?'✓ ':'')+item,()=>setReason(item)))}
+            <TextInput value={details} onChangeText={setDetails} placeholder="Detalhes adicionais (opcional)" multiline maxLength={1000} style={{borderWidth:1,borderColor:'#D0D5DD',borderRadius:10,padding:11,color:'#101828',marginBottom:10,minHeight:70}}/>
+            {actionButton(busy?'A enviar…':'Enviar denúncia',()=>void run(()=>supabase.rpc('konecta_native_report_post',{p_post_id:post.id,p_reason:reason,p_details:details.trim()||null}),'Denúncia'),'#B42318')}
+          </>}
+          {stage==='pin'&&<>
+            <Text style={{fontSize:12,color:'#667085',marginBottom:10}}>Pré-visualização do conteúdo que ficará em Destaque</Text>
+            {!!post.image_url&&<Image source={{uri:post.image_url}} resizeMode="cover" style={{width:'100%',height:180,borderRadius:12,marginBottom:10,backgroundColor:'#EEF2F6'}}/>}
+            {!!post.video_url&&<View style={{marginBottom:10}}><NativePostOptionsVideo uri={post.video_url}/></View>}
+            {!!post.body&&<Text numberOfLines={4} style={{fontSize:13,color:'#344054',marginBottom:12}}>{post.body}</Text>}
+            {durations.map(item=>actionButton(item.label,()=>void run(()=>supabase.rpc('konecta_native_pin_post',{p_post_id:post.id,p_duration_hours:item.hours}),'Fixar publicação')))}
+          </>}
+        </ScrollView>
+        {busy?<ActivityIndicator color="#1877F2" style={{marginTop:8}}/>:null}
+      </View>
+    </View>
+  </Modal>;
+}
+
+
 function AppContent() {
   const [fontsLoaded, fontsError] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
@@ -432,6 +498,7 @@ function AppContent() {
   const [shareItem, setShareItem] = useState(null);
   const [shareSending, setShareSending] = useState(false);
   const [posts, setPosts] = useState([]);
+  const [postOptionsPost, setPostOptionsPost] = useState(null);
   const [profiles, setProfiles] = useState({});
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
@@ -739,6 +806,14 @@ function AppContent() {
       if (active) setSession(nextSession);
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try { Promise.resolve(mobileAds().initialize()).catch(error => console.warn('[KONECTA Ads] Inicialização:', error?.message || error)); }
+      catch (error) { console.warn('[KONECTA Ads] Módulo indisponível:', error?.message || error); }
+    }, 1500);
+    return () => clearTimeout(timer);
   }, []);
 
   const loadFeed = async (force = false) => {
@@ -2522,6 +2597,9 @@ function AppContent() {
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>
           </Pressable>}/>
+        <View style={{paddingHorizontal:12,paddingBottom:10,alignItems:'center'}}>
+          <BannerAd unitId="ca-app-pub-6416409704289308/9696286250" size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{requestNonPersonalizedAdsOnly:true}} />
+        </View>
         <ChipRow items={['Para ti','A seguir']} value={feedFilter==='Seguindo'?'A seguir':'Para ti'}
           onChange={label=>setFeedFilter(label==='A seguir'?'Seguindo':'Início')}/>
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
@@ -2535,7 +2613,7 @@ function AppContent() {
                   <Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <BadgeCheck size={15} color={COLORS.primary} fill={COLORS.primary}/> : null}</Pressable>
                   <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.date}>{item.created_at ? formatRelativeTime(item.created_at) : 'agora'}</Text><Text style={styles.date}>·</Text><Globe size={11} color={COLORS.muted}/></View>
                 </View>
-                <MoreHorizontal size={21} color={COLORS.muted}/>
+                <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
               </View>
               {item.body ? <Pressable onPress={()=>loadPostComments(item.id,{post:item})}><LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText></Pressable> : null}{item.music_track ? <PostMusicControl track={item.music_track} isPlaying={!!musicStatus.playing && activeMusicTrack?.id === item.music_track.id} progress={musicStatus.duration > 0 && activeMusicTrack?.id === item.music_track.id ? musicStatus.currentTime / musicStatus.duration * 100 : 0} onPress={() => { if (activeMusicTrack?.id === item.music_track.id && musicStatus.playing) musicPlayer.pause(); else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume}); }}/> : null}
               {item.image_url ? <Pressable onPress={()=>loadPostComments(item.id,{post:item})}><Image source={{uri:item.image_url}} style={[styles.homeFeedImage,{aspectRatio:Math.max(0.8,Math.min(1.25,postImageRatios[item.id]||1.18))}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/> </Pressable> : null}
@@ -3173,7 +3251,7 @@ function AppContent() {
               <View style={styles.videoFeedAuthor}>
                 {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(item.author?.display_name||item.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
                 <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
-                <Pressable onPress={()=>Alert.alert('Opções do vídeo','As opções de denúncia e moderação estão disponíveis no menu da publicação.')}><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
+                <Pressable onPress={()=>setPostOptionsPost({id:item.post_id,author_id:item.author_id,body:item.caption||'',video_url:item.video_url,image_url:item.thumbnail_url||null,created_at:item.created_at})} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções do vídeo"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
               </View>
               <Text style={styles.videoViews}>{videoMetrics[item.post_id]?.views||''}</Text>
               <View style={styles.videoActions}>
@@ -3408,6 +3486,15 @@ function AppContent() {
           /> : null}
         </SafeAreaView>
       </Modal>
+      <NativePostOptionsModal
+        visible={!!postOptionsPost}
+        post={postOptionsPost}
+        userId={session?.user?.id}
+        isAdmin={isAdmin}
+        supabase={supabase}
+        onClose={()=>setPostOptionsPost(null)}
+        onCompleted={async()=>{setPostOptionsPost(null);await loadFeed(true);}}
+      />
       <NativeVideoPreview
         visible={videoPreviewVisible && pickedMedia?.kind === 'video'}
         videoUri={pickedMedia?.uri}
