@@ -55,6 +55,20 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm ci --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
+      - name: Add Maven Central fallback mirrors for Android plugins
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in Path('android').rglob('*.gradle'):
+              source = path.read_text()
+              if 'mavenCentral()' in source and 'repo1.maven.org/maven2' not in source:
+                  source = source.replace(
+                      'mavenCentral()',
+                      "maven { url 'https://repo1.maven.org/maven2' }; mavenCentral()"
+                  )
+                  path.write_text(source)
+          PY
       - name: Disable R8 and resource shrinking
         run: |
           python3 - <<'PY'
