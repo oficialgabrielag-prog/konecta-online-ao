@@ -63,7 +63,7 @@ export default function NativeIdeaComposer({ supabase, userId, onBack, onPublish
     <TextInput value={description} onChangeText={setDescription} placeholder="Explica o problema, a tua solução e o impacto esperado…" placeholderTextColor={C.muted} multiline textAlignVertical="top" maxLength={8000} style={[s.input,s.multiline]}/>
     <Text style={s.counter}>{description.length}/8000</Text>
     <Pressable onPress={publish} disabled={busy} style={[s.publish,busy&&{opacity:.65}]}>
-      {busy?<ActivityIndicator color="#fff"/>:<KonectaIcon name="send" size={18} color="#fff"/>}
+      {busy?<ActivityIndicator color="#fff"/>:<KonectaIcon name="forward" size={18} color="#fff"/>}
       <Text style={s.publishText}>{busy?'A publicar…':'Enviar ideia'}</Text>
     </Pressable>
     <Text style={s.note}>A ideia será registada no sistema existente e seguirá o fluxo de moderação da plataforma.</Text>
