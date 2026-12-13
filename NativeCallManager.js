@@ -3,13 +3,14 @@ import {
   ActivityIndicator, Alert, DeviceEventEmitter, Image, Pressable, StatusBar,
   StyleSheet, Text, View
 } from 'react-native';
-import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks } from '@livekit/react-native';
+import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks, registerGlobals } from '@livekit/react-native';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from './nativeSupabase';
 import { theme } from './src/theme/theme';
 
 const COLORS = { ...theme.colors, navy:theme.colors.navy, gold:theme.colors.primaryDark, white:theme.colors.white, muted:theme.colors.callMuted, red:theme.colors.danger };
 const TERMINAL = ['ended', 'rejected', 'missed', 'cancelled'];
+let liveKitGlobalsRegistered = false;
 
 function RoomMedia({ callType }) {
   const tracks = useTracks([Track.Source.Camera]);
@@ -118,6 +119,10 @@ export default function NativeCallManager({ userId }) {
     setElapsed(0);
     joinedRef.current = false;
     try {
+      if (!liveKitGlobalsRegistered) {
+        registerGlobals();
+        liveKitGlobalsRegistered = true;
+      }
       const tokenData = await callApi({ action: 'token', callId: call.id });
       if (!tokenData.token || !tokenData.serverUrl) throw new Error('O servidor não devolveu as credenciais LiveKit.');
       await AudioSession.startAudioSession();
