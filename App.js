@@ -2479,7 +2479,7 @@ function AppContent() {
                   onPress={()=>{
                     if(item.kind==='Pessoa')openPublicProfile(item.user_id);
                     else if(item.kind==='Publicação' && item.video_url){const v=videos.find(x=>x.post_id===item.id);if(v)setSelectedVideo(v);else setSelectedVideo({id:item.id,post_id:item.id,author_id:item.author_id,video_url:item.video_url,caption:item.body,author:item.author||{}});setTab('Vídeos');}
-                    else if(item.kind==='Publicação' && item.image_url)setSelectedPostImage(item.image_url);
+                    else if(item.kind==='Publicação')loadPostComments(item.id,{post:item});
                     else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
                     else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
                     else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
