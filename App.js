@@ -20,6 +20,7 @@ import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
 import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
+import StoryViewer from './StoryViewer';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
@@ -256,8 +257,6 @@ function FloatingVideoComment({ comment }) {
     <Text numberOfLines={2} style={{color:COLORS.white,fontSize:11}}><Text style={{fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'} </Text>{comment.body}</Text>
   </Animated.View>;
 }
-
-const NativeVideoDetailPlayer = VideoFeedPlayer;
 
 function formatRelativeTime(value) {
   const date = new Date(value);
@@ -2937,60 +2936,21 @@ function AppContent() {
         </> : adminSubscriptionsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={adminSubscriptionRequests} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não existem pedidos de planos.</Text>} renderItem={({item}) => <View style={styles.adminCard}><Text style={styles.author}>{item.profiles?.display_name || item.profiles?.username || 'Utilizador KONECTA'}</Text><Text style={styles.bookTitle}>{item.subscription_plans?.name || 'Plano KONECTA'}</Text><Text style={styles.date}>{item.status} · {Number(item.subscription_plans?.price_amount || 0).toLocaleString('pt-AO')} {item.subscription_plans?.currency || 'Kz'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>{item.status !== 'approved' && item.status !== 'rejected' ? <View style={styles.mediaActions}><Action title={subscriptionDecisionBusy ? 'A processar…' : 'Aprovar e ativar'} onPress={() => reviewAdminSubscription(item,'approved')} disabled={subscriptionDecisionBusy}/><Action title="Rejeitar" secondary onPress={() => reviewAdminSubscription(item,'rejected')} disabled={subscriptionDecisionBusy}/></View> : null}</View>}/>}
       </View>}
       <Modal visible={!!pdfReaderBook} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setPdfReaderBook(null)}><View style={{flex:1,backgroundColor:'#fff',paddingTop:Platform.OS==='android'?StatusBar.currentHeight||0:0}}><View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#E4E6EB'}}><Pressable onPress={()=>setPdfReaderBook(null)}><View style={{flexDirection:'row',alignItems:'center',gap:2}}><ChevronLeft size={17} color={COLORS.primary}/><Text style={{fontSize:16,color:COLORS.primary,fontWeight:'800'}}>Biblioteca</Text></View></Pressable><Text numberOfLines={1} style={{flex:1,textAlign:'center',fontWeight:'800',color:'#1C1E21',marginHorizontal:12}}>{pdfReaderBook?.title||'Leitor PDF'}</Text><Text style={{color:'#65676B',fontSize:12}}>PDF</Text></View>{pdfReaderBook?.pdf_url ? <NativePdfReader uri={pdfReaderBook.pdf_url} page={pdfReaderPage} onPageChanged={setPdfReaderPage}/> : null}</View></Modal>
-      <Modal visible={!!selectedStory} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setSelectedStory(null)}>
-        <StatusBar hidden={!!selectedStory} />
-        {selectedStory ? <View style={{flex:1,backgroundColor:'#050814'}} {...storySwipeResponder.panHandlers}>
-          <Image source={{uri:selectedStory.photo_url || selectedStory.signed_photo_url}} style={StyleSheet.absoluteFillObject} resizeMode="cover"/>
-          <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:230,backgroundColor:'rgba(4,10,28,0.42)'}}/>
-          <View pointerEvents="none" style={{position:'absolute',bottom:0,left:0,right:0,height:330,backgroundColor:'rgba(4,10,28,0.72)'}}/>
-
-          <View style={{position:'absolute',top:Platform.OS==='android'?(StatusBar.currentHeight||24)+8:52,left:14,right:14,zIndex:5}}>
-            <View style={{flexDirection:'row',gap:4,marginBottom:15}}>
-              {stories.map((item,index)=>{
-                const currentIndex=stories.findIndex(x=>x.id===selectedStory.id);
-                return <View key={item.id} style={{flex:1,height:3,borderRadius:4,backgroundColor:index<=currentIndex?'#FFFFFF':'rgba(255,255,255,0.38)'}}/>;
-              })}
-            </View>
-            <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
-              {selectedStory.author?.avatar_url
-                ? <Image source={{uri:selectedStory.author.avatar_url}} style={{width:42,height:42,borderRadius:21,borderWidth:2,borderColor:'#FFFFFF'}}/>
-                : <View style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'#FFFFFF'}}><Text style={{color:'#FFFFFF',fontWeight:'900',fontSize:17}}>{(selectedStory.author?.display_name||selectedStory.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-              <Pressable onPress={()=>openPublicProfile(selectedStory.author_id)} style={{flex:1}}>
-                <Text numberOfLines={1} style={{color:'#FFFFFF',fontSize:14,fontWeight:'900'}}>{selectedStory.author?.display_name||selectedStory.author?.username||'Membro KONECTA'}</Text>
-                <Text style={{color:'rgba(255,255,255,0.78)',fontSize:11,marginTop:2}}>Angola · Story · 24 horas</Text>
-              </Pressable>
-              <Pressable onPress={() => setSelectedStory(null)} hitSlop={12} style={{width:38,height:38,borderRadius:19,backgroundColor:'rgba(0,0,0,0.38)',alignItems:'center',justifyContent:'center'}}>
-                <Text style={{color:'#FFFFFF',fontSize:25,fontWeight:'400'}}>×</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <View style={{position:'absolute',left:14,right:14,bottom:Platform.OS==='android'?26:34,zIndex:5}}>
-            {selectedStory.caption ? <LinkifiedText style={{color:'#FFFFFF',fontSize:17,fontWeight:'700',lineHeight:24,marginBottom:14,textShadowColor:'rgba(0,0,0,0.35)',textShadowRadius:8}}>{selectedStory.caption}</LinkifiedText> : null}
-            {session?.user?.id===selectedStory.author_id ? <View style={{alignSelf:'flex-start',paddingHorizontal:11,paddingVertical:7,borderRadius:18,backgroundColor:'rgba(255,255,255,0.16)',marginBottom:12}}><Text style={{color:'#FFFFFF',fontSize:12,fontWeight:'800'}}>◉ {storyViewCounts[selectedStory.id]||0} visualizações</Text></View> : null}
-            <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
-              <Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>0)openStory(stories[i-1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)<=0} style={{paddingVertical:8,paddingHorizontal:4,opacity:stories.findIndex(x=>x.id===selectedStory.id)<=0?0.35:1}}>
-                <View style={{flexDirection:'row',alignItems:'center',gap:5}}><ChevronLeft size={17} color="#FFFFFF"/><Text style={{color:'#FFFFFF',fontWeight:'800'}}>Anterior</Text></View>
-              </Pressable>
-              <Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>=0&&i<stories.length-1)openStory(stories[i+1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1} style={{paddingVertical:8,paddingHorizontal:4,opacity:stories.findIndex(x=>x.id===selectedStory.id)>=stories.length-1?0.35:1}}>
-                <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{color:'#FFFFFF',fontWeight:'800'}}>Próximo</Text><ChevronLeft size={17} color="#FFFFFF" style={{transform:[{rotate:'180deg'}]}}/></View>
-              </Pressable>
-            </View>
-            <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-              <Pressable onPress={()=>toggleStoryReaction(selectedStory)} style={{flex:1,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,paddingHorizontal:10,borderRadius:25,backgroundColor:'rgba(255,255,255,0.16)',borderWidth:1,borderColor:'rgba(255,255,255,0.28)'}}>
-                <Heart size={19} color={storyReactionMap[selectedStory.id]?.reacted?'#FF4568':'#FFFFFF'} fill={storyReactionMap[selectedStory.id]?.reacted?'#FF4568':'transparent'}/>
-                <Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'900'}}>{storyReactionMap[selectedStory.id]?.count||0}</Text>
-              </Pressable>
-              <Pressable onPress={()=>replyToStoryByMessage(selectedStory)} style={{flex:1,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,paddingHorizontal:10,borderRadius:25,backgroundColor:'rgba(255,255,255,0.16)',borderWidth:1,borderColor:'rgba(255,255,255,0.28)'}}>
-                <MessageCircle size={18} color="#FFFFFF"/><Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'800'}}>Responder</Text>
-              </Pressable>
-              <Pressable onPress={()=>openInternalShare({type:'story',id:selectedStory.id,title:'Story de '+(selectedStory.author?.display_name||'membro')})} style={{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(255,255,255,0.16)',borderWidth:1,borderColor:'rgba(255,255,255,0.28)'}}>
-                <Share2 size={19} color="#FFFFFF"/>
-              </Pressable>
-            </View>
-          </View>
-        </View>:null}
-      </Modal>
+      <StoryViewer
+        story={selectedStory}
+        stories={stories}
+        reaction={selectedStory ? (storyReactionMap[selectedStory.id] || {count:0,reacted:false}) : {count:0,reacted:false}}
+        views={selectedStory ? (storyViewCounts[selectedStory.id] || 0) : 0}
+        userId={session?.user?.id}
+        panHandlers={storySwipeResponder.panHandlers}
+        onClose={()=>setSelectedStory(null)}
+        onOpenAuthor={authorId=>{setSelectedStory(null);openPublicProfile(authorId);}}
+        onPrevious={()=>{const i=stories.findIndex(x=>x.id===selectedStory?.id);if(i>0)openStory(stories[i-1]);}}
+        onNext={()=>{const i=stories.findIndex(x=>x.id===selectedStory?.id);if(i>=0&&i<stories.length-1)openStory(stories[i+1]);}}
+        onLike={()=>toggleStoryReaction(selectedStory)}
+        onReply={()=>replyToStoryByMessage(selectedStory)}
+        onShare={()=>openInternalShare({type:'story',id:selectedStory?.id,title:'Story de '+(selectedStory?.author?.display_name||'membro')})}
+      />
       {tab === 'Histórias' && <View style={[styles.page,selectedStory&&{padding:0,paddingTop:0}]}>
         {selectedStory ? null : <>
           <Text style={styles.sectionTitle}>Histórias</Text>
@@ -3064,7 +3024,7 @@ function AppContent() {
               <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})}><Share2 size={21} color={COLORS.white}/></Pressable>
             </View>
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
-              <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
+              <VideoFeedPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
               {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:18,maxWidth:'78%',gap:6}}>
                 {videoInlineComments.slice(-3).map(comment => <FloatingVideoComment key={comment.id} comment={comment}/>)}
               </View> : null}
