@@ -3205,7 +3205,7 @@ function AppContent() {
       {tab === 'Destaques' && <DestaqueScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} onPlayMusic={track=>openMusicTrack(track)} onOpenAuthor={authorId=>openPublicProfile(authorId)} onLike={togglePostLike} onComment={item=>{const postId=item.post_id||item.content_id;if(postId)loadPostComments(postId,{post:{id:postId,body:item.title||item.summary||'',author_id:item.author_id||null,created_at:item.created_at||null,media:item.display_image_url?[{media_type:'image',media_url:item.display_image_url}]:[]}});}} onShare={item=>openInternalShare({type:'post',id:item.post_id||item.content_id,title:item.title||'Conteúdo em destaque'})} onOpenPin={async item=>{
         if(item.video_id){
           const {data,error}=await supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('id',item.video_id).maybeSingle();
-          if(error||!data)return Alert.alert('Destaques',error?.message||'Vídeo indisponível.');
+          if(error||!data){console.warn('[KONECTA Destaques] vídeo indisponível:',error?.message||'sem registo');return;}
           const [postRes,trackRes,authorRes]=await Promise.all([
             data.post_id?supabase.from('posts').select('id,body,music_track_id').eq('id',data.post_id).maybeSingle():Promise.resolve({data:null}),
             data.music_track_id?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',data.music_track_id).maybeSingle():Promise.resolve({data:null}),
@@ -3216,7 +3216,7 @@ function AppContent() {
         const pinnedPostId=item.post_id||item.content_id;
         if(pinnedPostId){
           const {data:post,error}=await supabase.from('posts').select('id,body,author_id,music_track_id').eq('id',pinnedPostId).maybeSingle();
-          if(error||!post)return Alert.alert('Destaques',error?.message||'Publicação indisponível.');
+          if(error||!post){console.warn('[KONECTA Destaques] publicação indisponível:',error?.message||'sem registo');return;}
           const [mediaRes,videoRes,trackRes,authorRes]=await Promise.all([
             supabase.from('post_media').select('post_id,media_url,media_type,position').eq('post_id',post.id).order('position',{ascending:true}),
             supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('post_id',post.id).eq('status','published').maybeSingle(),
