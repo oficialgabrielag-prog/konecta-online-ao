@@ -3,9 +3,9 @@
     "name": "KONECTA",
     "slug": "konecta",
     "version": "1.0.0",
-    "orientation": "portrait",\n    "softwareKeyboardLayoutMode": "resize",
-    "userInterfaceStyle": "light",
+    "orientation": "portrait",\n    "userInterfaceStyle": "light",
     "android": {
+      "softwareKeyboardLayoutMode": "resize",
       "package": "ao.konecta.app",
       "permissions": [
         "android.permission.CAMERA",
