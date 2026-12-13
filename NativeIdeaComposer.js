@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import KonectaIcon from './NativeIcon';
 import { theme } from './src/theme/theme';
 
@@ -75,7 +75,7 @@ export default function NativeIdeaComposer({ supabase, userId, onBack, onPublish
     }
   };
 
-  return <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
     <Pressable onPress={onBack} style={s.back}><KonectaIcon name="back" size={18} color={C.primary}/><Text style={s.backText}>Voltar</Text></Pressable>
     <Text style={s.kicker}>INOVAÇÃO ANGOLANA</Text>
     <Text style={s.title}>Publicar uma ideia</Text>
@@ -95,7 +95,7 @@ export default function NativeIdeaComposer({ supabase, userId, onBack, onPublish
       <Text style={s.publishText}>{busy?'A publicar…':'Enviar ideia'}</Text>
     </Pressable>
     <Text style={s.note}>A ideia será registada no sistema existente e seguirá o fluxo de moderação da plataforma.</Text>
-  </ScrollView>;
+  </ScrollView></KeyboardAvoidingView>;
 }
 
 const s=StyleSheet.create({
