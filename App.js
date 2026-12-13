@@ -2355,11 +2355,11 @@ function AppContent() {
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>
           </Pressable>}/>
-        <ChipRow items={['Para ti','Vídeos','A seguir']} value={feedFilter==='Início'?'Para ti':feedFilter==='Seguindo'?'A seguir':feedFilter}
-          onChange={label=>setFeedFilter(label==='Para ti'?'Início':label==='A seguir'?'Seguindo':'Vídeos')}/>
+        <ChipRow items={['Para ti','A seguir']} value={feedFilter==='Seguindo'?'A seguir':'Para ti'}
+          onChange={label=>setFeedFilter(label==='A seguir'?'Seguindo':'Início')}/>
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
-          posts.filter(item => (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id)) && (feedFilter !== 'Vídeos' || !!item.video_url)).map(item => {
+          posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map(item => {
             const profile = profiles[item.author_id] || {};
             return <HomePostEntrance key={String(item.id)}><View style={styles.homePost}>
               <View style={styles.postHead}>
@@ -2384,7 +2384,7 @@ function AppContent() {
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
-          posts.map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
+          posts.filter(item=>!item.video_url).map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
             <View style={styles.postHead}>
               {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
@@ -2916,6 +2916,11 @@ function AppContent() {
                 {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:COLORS.primary}}><Text style={{color:COLORS.white,fontWeight:'800',fontSize:12}}>{followingIds.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text></Pressable>:null}
               </View>
               {!!selectedVideo.caption&&<Text style={{color:COLORS.white,fontSize:14,lineHeight:20,marginTop:12}}>{selectedVideo.caption}</Text>}
+              {selectedVideo.music_track?<Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:12,padding:10,borderRadius:12,backgroundColor:'#151c29',borderWidth:1,borderColor:'#283347'}}>
+                {selectedVideo.music_track.cover_url?<Image source={{uri:selectedVideo.music_track.cover_url}} style={{width:42,height:42,borderRadius:8}}/>:<View style={{width:42,height:42,borderRadius:8,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Music2 size={19} color={COLORS.white}/></View>}
+                <View style={{flex:1}}><Text style={{color:COLORS.white,fontSize:12,fontWeight:'800'}}>{selectedVideo.music_track.title||'Faixa musical'}</Text><Text style={{color:'#aab4c4',fontSize:11,marginTop:2}}>{selectedVideo.music_track.artist||'Biblioteca KONECTA'} · Música deste vídeo</Text></View>
+                <Pressable onPress={()=>{if(activeMusicTrack?.id===selectedVideo.music_track.id&&musicStatus.playing)musicPlayer.pause();else openMusicTrack(selectedVideo.music_track);}}><Play size={18} color={COLORS.white} fill={COLORS.white}/></Pressable>
+              </Pressable>:null}
               <View style={{flexDirection:'row',alignItems:'center',gap:26,marginTop:14}}>
                 <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{flexDirection:'row',alignItems:'center',gap:7}}><Heart size={23} color={videoMetrics[selectedVideo.post_id]?.liked?COLORS.danger:COLORS.white} fill={videoMetrics[selectedVideo.post_id]?.liked?COLORS.danger:'none'}/><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
                 <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={20} color={COLORS.white}/><Text style={{color:COLORS.white}}>{videoMetrics[selectedVideo.post_id]?.comments||0} comentários</Text></Pressable>
