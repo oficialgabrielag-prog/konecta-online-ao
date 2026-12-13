@@ -56,25 +56,6 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm ci --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
-      - name: Resolve Kotlin Gradle plugin from Maven Central
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('android/settings.gradle')
-          s = p.read_text()
-          if 'pluginManagement {' not in s:
-              raise SystemExit('pluginManagement ausente em android/settings.gradle')
-          if 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
-              s = s.replace('pluginManagement {', '''pluginManagement {
-              resolutionStrategy {
-                  eachPlugin {
-                      if (requested.id.id == "org.jetbrains.kotlin.jvm") {
-                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
-                      }
-                  }
-              }''', 1)
-          p.write_text(s)
-          PY
       - name: Disable R8 and resource shrinking
         run: |
           python3 - <<'PY'
@@ -115,29 +96,8 @@ jobs:
           p.write_text(s)
           print('R8 e resource shrinking desativados; APKs por ABI configurados.')
           PY
-      - name: Resolve Kotlin plugin in React Native included build
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('node_modules/@react-native/gradle-plugin/settings.gradle.kts')
-          if not p.exists():
-              raise SystemExit(f'Ficheiro não encontrado: {p}')
-          s = p.read_text()
-          rule = '''    resolutionStrategy {
-                  eachPlugin {
-                      if (requested.id.id == "org.jetbrains.kotlin.jvm") {
-                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
-                      }
-                  }
-              }
-          '''
-          if 'pluginManagement {' in s and 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
-              s = s.replace('pluginManagement {', 'pluginManagement {\n' + rule, 1)
-          s = '\n'.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + '\n'
-          p.write_text(s)
-          PY
       - name: Build release APKs
-        run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease --no-daemon
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease --no-daemon --refresh-dependencies --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: konecta-android-apks
