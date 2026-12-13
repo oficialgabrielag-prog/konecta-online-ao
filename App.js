@@ -1810,12 +1810,10 @@ function AppContent() {
           else if (line.startsWith('data:')) dataParts.push(line.slice(5).trimStart());
         }
         if (!dataParts.length) return;
-        const payload = dataParts.join('
-');
+        const payload = dataParts.join('\n');
         if (payload === '[DONE]') return;
         let item;
-        try { item = JSON.parse(payload); }
-        catch { return; }
+        try { item = JSON.parse(payload); } catch { return; }
         if (event === 'start' && item.conversation_id) conversationId = item.conversation_id;
         if (event === 'delta' && typeof item.text === 'string' && item.text.length) {
           answer += item.text;
@@ -1831,17 +1829,22 @@ function AppContent() {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          buffer = buffer.replace(/\r
-/g, '
-');
+          buffer = buffer.replace(/\r\n/g, '\n');
           let boundary;
-          while ((boundary = buffer.indexOf('
-
-')) !== -1) {
+          while ((boundary = buffer.indexOf('\n\n')) !== -1) {
             const block = buffer.slice(0, boundary);
             buffer = buffer.slice(boundary + 2);
             applySseBlock(block);
             if (streamError) throw streamError;
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) applySseBlock(buffer);
+      } else {
+        const raw = await response.text();
+        raw.split(/\r?\n\r?\n/).forEach(applySseBlock);
+      }
+      if (streamError) throw streamError;
           }
         }
         buffer += decoder.decode();
