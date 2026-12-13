@@ -405,7 +405,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [updateBody,setUpdateBody]=useState('');
   const [discussionBody,setDiscussionBody]=useState('');
   const [applicationMessage,setApplicationMessage]=useState('');
-  const [communityDraft,setCommunityDraft]=useState('');
+  const [communityDraft,setCommunityDraft]=useState('');  const [organizationPostTitle,setOrganizationPostTitle]=useState('');
+  const [organizationPostBody,setOrganizationPostBody]=useState('');
   const [communityCommentDraft,setCommunityCommentDraft]=useState('');
   const [communityCommentTarget,setCommunityCommentTarget]=useState(null);
   const [communityCommentBusy,setCommunityCommentBusy]=useState(false);
@@ -597,6 +598,27 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     const {error}=await supabase.from('project_applications').update({status,reviewed_by:userId,reviewed_at:now,updated_at:now}).eq('id',application.id);
     if(error)Alert.alert('Candidatura',error.message);else load();
   };
+  const publishCommunityPost=async()=>{  const publishOrganizationPost=async()=>{
+    if(kind!=='organization'||!isLeader)return Alert.alert('Organização','Só o proprietário ou um administrador da organização pode publicar.');
+    const body=organizationPostBody.trim();
+    if(!body)return Alert.alert('Publicação','Escreve o conteúdo da publicação.');
+    setBusy(true);
+    const now=new Date().toISOString();
+    const {error}=await supabase.from('organization_posts').insert({
+      organization_id:entityId,
+      author_id:userId,
+      title:organizationPostTitle.trim()||entity?.name||'Publicação da organização',
+      body,
+      created_at:now,
+      updated_at:now
+    });
+    setBusy(false);
+    if(error)return Alert.alert('Publicação da organização',error.message);
+    setOrganizationPostTitle('');
+    setOrganizationPostBody('');
+    Alert.alert('Publicação enviada','A publicação foi registada para a organização.');
+    await load();
+  };
   const publishCommunityPost=async()=>{
     if(kind!=='community'||(!isMember&&!isLeader))return Alert.alert('Comunidade','Tens de participar na comunidade para publicar.');
     const body=communityDraft.trim();
@@ -678,6 +700,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         <Section title="Atividade"><Text style={s.note}>{posts.length} publicações visíveis · {documents.length} documentos · {members.length} membros na equipa.</Text></Section>
       </>:null}
       {kind==='organization'&&activeSection==='Publicações'?<Section title="Publicações da organização">
+        {isLeader?<View style={{gap:9,marginBottom:14}}>
+          <Field label="Título (opcional)" value={organizationPostTitle} onChangeText={setOrganizationPostTitle} placeholder="Título da publicação"/>
+          <Field label="Nova publicação" value={organizationPostBody} onChangeText={setOrganizationPostBody} placeholder="Comunicado, notícia ou atualização da organização…" multiline/>
+          <Button title={busy?'A publicar…':'Publicar como organização'} onPress={publishOrganizationPost} disabled={busy||!organizationPostBody.trim()}/>
+        </View>:null}
         {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
           <Text style={s.lineTitle}>{post.title||'Publicação'}</Text><Text style={[s.note,{marginTop:5}]}>{post.content||post.body||''}</Text>
           {post.video_url?<EntityInlineVideo uri={post.video_url}/>:null}
