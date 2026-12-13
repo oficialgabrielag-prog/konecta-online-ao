@@ -208,71 +208,119 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
   const [metrics,setMetrics]=useState({});
-  useEffect(()=>{let alive=true;(async()=>{
+  const categories=['Todos','Fotos','Música','Vídeos','Comunidades','Eventos'];
+
+  const loadHighlights=async()=>{
     setLoading(true);
-    const now=new Date().toISOString();let pins=[];
-    try{
-      const response=await fetch('https://konectaangola.online/api/platform-pins?activeOnly=1');
-      if(response.ok){const payload=await response.json();if(Array.isArray(payload?.items))pins=payload.items;}
-    }catch{}
-    if(!pins.length){
-      const {data,error}=await supabase.from('platform_pins').select('*').eq('is_active',true).or('starts_at.is.null,starts_at.lte.'+now).or('expires_at.is.null,expires_at.gt.'+now).order('priority',{ascending:false}).limit(40);
-      if(error)throw error;
-      pins=data||[];
-    }
-    if(!alive)return;
-    const ids=[...new Set(pins.map(item=>item.post_id||item.content_id).filter(Boolean))];
-    const pinKeys=pins.map(item=>'pin_media:'+item.id).filter(key=>!key.endsWith(':undefined'));
-    const [mediaResult,videoResult,pinMediaResult,reactionsResult,commentsResult]=await Promise.all([
-      ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
-      ids.length?supabase.from('videos').select('post_id,thumbnail_url,video_url').in('post_id',ids):Promise.resolve({data:[]}),
-      pinKeys.length?supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pinKeys):Promise.resolve({data:[]}),
-      ids.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids):Promise.resolve({data:[]}),
-      ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
-    ]);
-    const mediaMap={};(mediaResult.data||[]).forEach(media=>{if(media.media_type==='image'&&!mediaMap[media.post_id])mediaMap[media.post_id]=media.media_url;});
-    const videoMap={};(videoResult.data||[]).forEach(video=>{if(video.post_id)videoMap[video.post_id]=video;});
-    const pinMediaMap={};(pinMediaResult.data||[]).forEach(row=>{const id=String(row.announcement_key||'').replace(/^pin_media:/,'');let stored={};if(typeof row.body==='string'&&row.body.trim().startsWith('{')){try{stored=JSON.parse(row.body);}catch{}}pinMediaMap[id]=stored.image_url||(typeof row.action_url==='string'?row.action_url.trim():null)||null;});
-    const countMap={};ids.forEach(id=>countMap[id]={likes:0,comments:0,liked:false});
-    (reactionsResult.data||[]).forEach(row=>{if(countMap[row.post_id]){countMap[row.post_id].likes++;if(row.user_id===userId)countMap[row.post_id].liked=true;}});
-    (commentsResult.data||[]).forEach(row=>{if(countMap[row.post_id])countMap[row.post_id].comments++;});
-    const resolved=pins.map(item=>{const video=videoMap[item.post_id||item.content_id]||null;return {...item,video_url:item.video_url||video?.video_url||null,video_id:item.video_id||video?.id||null,thumbnail_url:item.thumbnail_url||video?.thumbnail_url||null,display_image_url:item.image_url||item.thumbnail_url||item.media_url||item.cover_url||item.photo_url||item.image||item.media_items?.find(media=>media?.media_type==='image')?.url||pinMediaMap[String(item.id)]||mediaMap[item.post_id||item.content_id]||video?.thumbnail_url||null};});
-    if(alive){setItems(resolved);setMetrics(countMap);setLoading(false);}
-  })().catch(error=>{if(alive){Alert.alert('Destaques',error?.message||'Não foi possível carregar os destaques.');setLoading(false);}});return()=>{alive=false;};},[supabase,userId]);
-  const categoryFor=item=>{
-    const raw=String(item.category||item.content_type||item.tag||'').toLowerCase();
-    if(item.video_id||item.video_url||raw.includes('vídeo')||raw.includes('video'))return 'Vídeos';
-    if(item.post_id||item.content_id)return 'Publicações';
-    if(raw.includes('projeto'))return 'Projetos';
-    if(raw.includes('ideia'))return 'Ideias';
-    if(raw.includes('comun'))return 'Comunidades';
-    return 'Outros';
+    try {
+      const now=new Date().toISOString();
+      let pins=[];
+      try {
+        const response=await fetch('https://konectaangola.online/api/platform-pins?activeOnly=1');
+        if(response.ok){const payload=await response.json();if(Array.isArray(payload?.items))pins=payload.items;}
+      } catch {}
+      if(!pins.length){
+        const {data,error}=await supabase.from('platform_pins').select('*').eq('is_active',true)
+          .or('starts_at.is.null,starts_at.lte.'+now).or('expires_at.is.null,expires_at.gt.'+now)
+          .order('priority',{ascending:false}).limit(60);
+        if(error)throw error;
+        pins=data||[];
+      }
+      pins=pins.filter(pin=>String(pin.content_type||'').toLowerCase()!=='reel'&&!String(pin.route||pin.link_url||'').startsWith('/r/'));
+      if(!pins.length){setItems([]);setMetrics({});return;}
+
+      const postIds=[...new Set(pins.map(p=>p.post_id||p.content_id).filter(Boolean).map(String))];
+      const videoIds=[...new Set(pins.map(p=>p.video_id).filter(Boolean).map(String))];
+      const [postsRes,mediaRes,videosRes,reactionsRes,commentsRes,pinMediaRes]=await Promise.all([
+        postIds.length?supabase.from('posts').select('id,body,author_id,created_at,music_track_id,community_id').in('id',postIds):Promise.resolve({data:[]}),
+        postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
+        postIds.length||videoIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').or([postIds.length?'post_id.in.('+postIds.join(',')+')':null,videoIds.length?'id.in.('+videoIds.join(',')+')':null].filter(Boolean).join(',')):Promise.resolve({data:[]}),
+        postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[]}),
+        postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
+        supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pins.map(p=>'pin_media:'+p.id))
+      ]);
+      const postsById={};(postsRes.data||[]).forEach(p=>postsById[String(p.id)]=p);
+      const mediaByPost={};(mediaRes.data||[]).forEach(m=>{if(!mediaByPost[m.post_id])mediaByPost[m.post_id]=[];mediaByPost[m.post_id].push(m);});
+      const videosByPost={};const videosById={};(videosRes.data||[]).forEach(v=>{if(v.post_id)videosByPost[String(v.post_id)]=v;videosById[String(v.id)]=v;});
+      const pinMedia={};(pinMediaRes.data||[]).forEach(row=>{const id=String(row.announcement_key||'').replace(/^pin_media:/,'');let parsed={};try{parsed=typeof row.body==='string'?JSON.parse(row.body):{};}catch{}pinMedia[id]=parsed.image_url||row.action_url||null;});
+      const authorIds=[...new Set([...(postsRes.data||[]).map(p=>p.author_id),...(videosRes.data||[]).map(v=>v.author_id)].filter(Boolean))];
+      const trackIds=[...new Set([...(postsRes.data||[]).map(p=>p.music_track_id),...(videosRes.data||[]).map(v=>v.music_track_id)].filter(Boolean))];
+      const [profilesRes,tracksRes]=await Promise.all([
+        authorIds.length?supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):Promise.resolve({data:[]}),
+        trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]})
+      ]);
+      const profiles={};(profilesRes.data||[]).forEach(p=>profiles[p.user_id]=p);
+      const tracks={};(tracksRes.data||[]).forEach(t=>tracks[t.id]=t);
+      const counts={};postIds.forEach(id=>counts[id]={likes:0,comments:0,liked:false});
+      (reactionsRes.data||[]).forEach(r=>{if(counts[r.post_id]){counts[r.post_id].likes++;if(r.user_id===userId)counts[r.post_id].liked=true;}});
+      (commentsRes.data||[]).forEach(c=>{if(counts[c.post_id])counts[c.post_id].comments++;});
+
+      const hydrated=pins.map(pin=>{
+        const postId=String(pin.post_id||pin.content_id||'');
+        const post=postsById[postId]||null;
+        const video=(pin.video_id&&videosById[String(pin.video_id)])||videosByPost[postId]||null;
+        const media=mediaByPost[postId]||[];
+        const image=pin.image_url||pin.thumbnail_url||pin.media_url||pin.cover_url||pin.photo_url||pin.image||media.find(m=>m.media_type==='image')?.media_url||video?.thumbnail_url||pinMedia[String(pin.id)]||null;
+        const videoUrl=pin.video_url||video?.video_url||null;
+        const track=tracks[post?.music_track_id||video?.music_track_id]||pin.music_track||null;
+        const author=profiles[post?.author_id||video?.author_id]||{};
+        const raw=String(pin.content_type||pin.category||'').toLowerCase();
+        let resolved='Todos';
+        if(video||videoUrl||raw.includes('video')||raw.includes('vídeo'))resolved='Vídeos';
+        else if(track||pin.audio_url||raw.includes('music')||raw.includes('música'))resolved='Música';
+        else if(raw.includes('event'))resolved='Eventos';
+        else if(raw.includes('communit')||raw.includes('comun'))resolved='Comunidades';
+        else if(image)resolved='Fotos';
+        return {...pin,post_id:postId||null,video_id:video?.id||pin.video_id||null,video_url:videoUrl,
+          display_image_url:image,author_name:author.display_name||author.username||pin.author_name||'KONECTA',
+          author_avatar:author.avatar_url||null,body:post?.body||pin.summary||pin.description||'',
+          created_at:post?.created_at||video?.created_at||pin.created_at||pin.updated_at,
+          music_track:track,category_resolved:resolved,content_type:raw,
+          _post:post,_video:video};
+      });
+      setItems(hydrated);
+      setMetrics(counts);
+    } catch(error) {
+      Alert.alert('Destaques',error?.message||'Não foi possível carregar os destaques.');
+    } finally {setLoading(false);}
   };
-  const visible=category==='Todos'?items:items.filter(item=>categoryFor(item)===category);
-  const categories=['Todos','Publicações','Vídeos','Comunidades','Projetos','Ideias','Outros'];
+  useEffect(()=>{loadHighlights();},[supabase,userId]);
+  const visible=category==='Todos'?items:items.filter(item=>item.category_resolved===category);
+  const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
+
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <Header title="Destaques" subtitle="Descobre os conteúdos em evidência na KONECTA." onBack={onBack}/>
+    <Header title="Destaques" subtitle="Conteúdos selecionados pela moderação" onBack={onBack}/>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
       {categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label}</Text></Pressable>)}
     </ScrollView>
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=>{
-      const postId=item.post_id||item.content_id;
+      const postId=item.post_id;
       const metric=metrics[postId]||{likes:0,comments:0,liked:false};
-      return <View key={item.id} style={s.highlightCard}>
-        <Pressable onPress={()=>onOpenPin?.(item)} accessibilityRole="button">
-          <View style={s.highlightMeta}><Text style={s.tag}>{item.tag||categoryFor(item).toUpperCase()}</Text><Text style={s.highlightPriority}>EM EVIDÊNCIA</Text></View>
-          {item.display_image_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover" onError={()=>setItems(current=>current.map(pin=>pin.id===item.id?{...pin,display_image_url:null}:pin))}/>:<View style={s.highlightPlaceholder}><Text style={s.highlightPlaceholderText}>{categoryFor(item)}</Text></View>}
-          <Text style={s.lineTitle}>{item.title||'Conteúdo em destaque'}</Text>
-          {!!item.summary&&<Text style={s.note}>{item.summary}</Text>}
-          {!!(item.video_id||item.post_id||item.route||item.link_url)&&<Text style={s.highlightOpen}>Ver conteúdo  ›</Text>}
+      return <View key={String(item.id)} style={s.highlightCard}>
+        <Pressable onPress={()=>onOpenPin?.(item)}>
+          <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
+            {item.author_avatar?<Image source={{uri:item.author_avatar}} style={{width:42,height:42,borderRadius:21,backgroundColor:C.soft}}/>:<View style={{width:42,height:42,borderRadius:21,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'800',color:C.blue}}>{String(item.author_name||'K').slice(0,1).toUpperCase()}</Text></View>}
+            <View style={{flex:1}}><Text style={{fontSize:13,fontWeight:'800',color:C.ink}}>{item.author_name}</Text><Text style={{fontSize:11,color:C.muted,marginTop:2}}>{dateLabel(item.created_at)}</Text></View>
+            <Text style={{fontSize:10,fontWeight:'800',color:C.blue}}>★ {item.tag||'Fixado pela moderação'}</Text>
+          </View>
+          {!!item.title&&<Text style={[s.lineTitle,{marginBottom:6}]}>{item.title}</Text>}
+          {!!item.body&&<Text style={[s.note,{fontSize:13,lineHeight:19,color:C.ink,marginBottom:9}]} numberOfLines={5}>{item.body}</Text>}
+          {item.music_track?<View style={{flexDirection:'row',alignItems:'center',gap:9,padding:10,backgroundColor:C.soft,borderRadius:10,marginBottom:9}}>
+            {item.music_track.cover_url?<Image source={{uri:item.music_track.cover_url}} style={{width:42,height:42,borderRadius:7}}/>:<View style={{width:42,height:42,borderRadius:7,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Play size={17} color={C.blue}/></View>}
+            <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:C.ink}}>{item.music_track.title||'Faixa musical'}</Text><Text style={{fontSize:11,color:C.muted}}>{item.music_track.artist||'KONECTA'}</Text></View>
+            <Text style={{fontSize:11,color:C.blue,fontWeight:'800'}}>MÚSICA</Text>
+          </View>:null}
+          {item.display_image_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover"/>:null}
+          {item.video_url?<View style={{paddingVertical:8}}><Text style={{fontSize:12,fontWeight:'700',color:C.blue}}>▶ Vídeo em destaque · Toca para abrir</Text></View>:null}
+          {!item.display_image_url&&!item.video_url&&!item.body&&!item.title?<Text style={s.note}>Conteúdo selecionado pela moderação.</Text>:null}
         </Pressable>
         {postId?<View style={s.highlightActions}>
-          <Pressable onPress={()=>{setMetrics(map=>({...map,[postId]:{...metric,likes:Math.max(0,metric.likes+(metric.liked?-1:1)),liked:!metric.liked}}));onLike?.(postId);}} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>{metric.likes} Gostos</Text></Pressable>
-          <Pressable onPress={()=>onComment?.(item)} style={s.highlightAction}><MessageCircle size={18} color={C.muted}/><Text style={s.highlightActionText}>{metric.comments} Comentários</Text></Pressable>
+          <Pressable onPress={()=>{setMetrics(map=>({...map,[postId]:{...metric,likes:Math.max(0,metric.likes+(metric.liked?-1:1)),liked:!metric.liked}}));onLike?.(postId);}} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>Adoro · {metric.likes}</Text></Pressable>
+          <Pressable onPress={()=>onComment?.(item)} style={s.highlightAction}><MessageCircle size={18} color={C.muted}/><Text style={s.highlightActionText}>{metric.comments} comentários</Text></Pressable>
           <Pressable onPress={()=>onShare?.(item)} style={s.highlightAction}><Share2 size={18} color={C.muted}/><Text style={s.highlightActionText}>Partilhar</Text></Pressable>
         </View>:null}
       </View>;
-    }):<Text style={s.note}>{items.length?'Não há destaques nesta categoria.':'Ainda não existem destaques ativos.'}</Text>}
+    }):<View style={{alignItems:'center',paddingVertical:42}}><Text style={{fontSize:30,color:C.blue}}>★</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:9}}>{items.length?'Não há destaques nesta categoria.':'Ainda não há destaques'}</Text><Text style={[s.note,{textAlign:'center',marginTop:5}]}>Quando a moderação fixar conteúdos, eles aparecerão automaticamente aqui.</Text></View>}
   </ScrollView>;
 }
 
