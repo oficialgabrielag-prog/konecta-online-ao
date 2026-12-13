@@ -294,6 +294,19 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
   useEffect(()=>{loadHighlights();},[supabase,userId]);
   const visible=category==='Todos'?items:items.filter(item=>item.category_resolved===category);
   const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
+  const toggleHighlightLike=async(postId)=>{
+    if(!userId||!postId)return;
+    const current=metrics[postId]||{likes:0,comments:0,liked:false};
+    const next={...current,likes:Math.max(0,current.likes+(current.liked?-1:1)),liked:!current.liked};
+    setMetrics(map=>({...map,[postId]:next}));
+    const result=current.liked
+      ? await supabase.from('post_reactions').delete().match({post_id:postId,user_id:userId})
+      : await supabase.from('post_reactions').insert({post_id:postId,user_id:userId,reaction:'like'});
+    if(result.error){
+      console.warn('[KONECTA Destaques] reação não guardada:',result.error.message);
+      setMetrics(map=>({...map,[postId]:current}));
+    }
+  };
 
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <Text style={{fontSize:22,fontWeight:"900",color:C.ink,marginBottom:12}}>Destaques</Text>
@@ -322,7 +335,7 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
           {!item.display_image_url&&!item.video_url&&!item.body&&!item.title?<Text style={s.note}>Conteúdo selecionado pela moderação.</Text>:null}
         </View>
         {postId?<View style={s.highlightActions}>
-          <Pressable onPress={()=>{setMetrics(map=>({...map,[postId]:{...metric,likes:Math.max(0,metric.likes+(metric.liked?-1:1)),liked:!metric.liked}}));onLike?.(postId);}} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>Adoro · {metric.likes}</Text></Pressable>
+          <Pressable onPress={()=>void toggleHighlightLike(postId)} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>Adoro · {metric.likes}</Text></Pressable>
           <Pressable onPress={()=>onComment?.(item)} style={s.highlightAction}><MessageCircle size={18} color={C.muted}/><Text style={s.highlightActionText}>{metric.comments} comentários</Text></Pressable>
           <Pressable onPress={()=>onShare?.(item)} style={s.highlightAction}><Share2 size={18} color={C.muted}/><Text style={s.highlightActionText}>Partilhar</Text></Pressable>
         </View>:null}
