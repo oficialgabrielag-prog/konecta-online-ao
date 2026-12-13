@@ -203,7 +203,7 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   </ScrollView>;
 }
 
-export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare }) {
+export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic }) {
   const [items,setItems]=useState([]);
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
@@ -305,11 +305,11 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
           </View>
           {!!item.title&&<Text style={[s.lineTitle,{marginBottom:6}]}>{item.title}</Text>}
           {!!item.body&&<Text style={[s.note,{fontSize:13,lineHeight:19,color:C.ink,marginBottom:9}]} numberOfLines={5}>{item.body}</Text>}
-          {item.music_track?<View style={{flexDirection:'row',alignItems:'center',gap:9,padding:10,backgroundColor:C.soft,borderRadius:10,marginBottom:9}}>
+          {item.music_track?<Pressable onPress={()=>onPlayMusic?.(item.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,padding:10,backgroundColor:C.soft,borderRadius:10,marginBottom:9}}>
             {item.music_track.cover_url?<Image source={{uri:item.music_track.cover_url}} style={{width:42,height:42,borderRadius:7}}/>:<View style={{width:42,height:42,borderRadius:7,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Play size={17} color={C.blue}/></View>}
             <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:C.ink}}>{item.music_track.title||'Faixa musical'}</Text><Text style={{fontSize:11,color:C.muted}}>{item.music_track.artist||'KONECTA'}</Text></View>
             <Text style={{fontSize:11,color:C.blue,fontWeight:'800'}}>MÚSICA</Text>
-          </View>:null}
+          </Pressable>:null}
           {item.display_image_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover"/>:null}
           {item.video_url?<View style={{paddingVertical:8}}><Text style={{fontSize:12,fontWeight:'700',color:C.blue}}>▶ Vídeo em destaque · Toca para abrir</Text></View>:null}
           {!item.display_image_url&&!item.video_url&&!item.body&&!item.title?<Text style={s.note}>Conteúdo selecionado pela moderação.</Text>:null}
