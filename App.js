@@ -507,6 +507,7 @@ function AppContent() {
   const [communityName, setCommunityName] = useState('');
   const [communityDescription, setCommunityDescription] = useState('');
   const [communityBusy, setCommunityBusy] = useState(false);
+  const [showCreateCommunity, setShowCreateCommunity] = useState(false);
   const [stories, setStories] = useState([]);
   const [storiesLoading, setStoriesLoading] = useState(false);
   const [storyCaption, setStoryCaption] = useState('');
@@ -522,6 +523,7 @@ function AppContent() {
   const [eventSearch, setEventSearch] = useState('');
   const [eventScope, setEventScope] = useState('Todos');
   const [eventBusy, setEventBusy] = useState(false);
+  const [showCreateEvent, setShowCreateEvent] = useState(false);
   const [projects, setProjects] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [projectTitle, setProjectTitle] = useState('');
@@ -1456,7 +1458,7 @@ function AppContent() {
       await supabase.from('event_attendees').upsert({
         event_id: data.id, user_id: session.user.id, response: 'going', responded_at: now
       }, { onConflict: 'event_id,user_id' });
-      setEventTitle(''); setEventDescription(''); setEventVenue('');
+      setEventTitle(''); setEventDescription(''); setEventVenue(''); setShowCreateEvent(false);
       await loadEvents();
       Alert.alert('Evento criado', 'O evento foi registado na KONECTA.');
     } else Alert.alert('Eventos', error?.message || 'Não foi possível criar o evento.');
@@ -1631,7 +1633,7 @@ function AppContent() {
     }).select('id').single();
     if (error) { setCommunityBusy(false); return Alert.alert('Comunidade', error.message); }
     const { error: memberError } = await supabase.from('community_members').insert({ community_id: data.id, user_id: session.user.id, joined_at: new Date().toISOString() });
-    setCommunityName(''); setCommunityDescription(''); setCommunityBusy(false);
+    setCommunityName(''); setCommunityDescription(''); setCommunityBusy(false); setShowCreateCommunity(false);
     if (memberError) Alert.alert('Comunidade criada', 'A comunidade foi criada, mas não foi possível registar a tua adesão: ' + memberError.message);
     await loadCommunities();
   };
@@ -2329,7 +2331,7 @@ function AppContent() {
             </View>
           </View>;})}
       </ScrollView>}
-      {tab === 'Comentários' && <View style={styles.page}>
+      {tab === 'Comentários' && <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
         <View style={styles.feedHeader}>
           <Pressable onPress={() => { setTab('Início'); setExpandedPostId(null); }} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar ao feed</Text></Pressable>
           <Text style={styles.sectionTitle}>Publicação</Text>
@@ -2360,7 +2362,7 @@ function AppContent() {
           {!postComments.length?<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>:null}
         </ScrollView>
         <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
-      </View>}
+      </KeyboardAvoidingView>}
       {tab === 'Respostas' && <View style={styles.page}>
         <View style={styles.feedHeader}>
           <Pressable onPress={()=>{setTab('Comentários');setSelectedCommentThread(null);setCommentReplyTo(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar à publicação</Text></Pressable>
@@ -2588,12 +2590,14 @@ function AppContent() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
           {['Todos','Futuros','Os meus'].map(scope => <Pressable key={scope} onPress={() => setEventScope(scope)} style={[styles.chatFilter,eventScope===scope&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,eventScope===scope&&{color:COLORS.white}]}>{scope}</Text></Pressable>)}
         </ScrollView>
-        <Text style={styles.commentsTitle}>Criar evento</Text>
-        <TextInput style={styles.input} value={eventTitle} onChangeText={setEventTitle} placeholder="Título do evento" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={eventDescription} onChangeText={setEventDescription} placeholder="Descrição" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={eventStartsAt} onChangeText={setEventStartsAt} placeholder="Data/hora (AAAA-MM-DDTHH:mm)" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={eventVenue} onChangeText={setEventVenue} placeholder="Local do evento" placeholderTextColor={COLORS.muted}/>
-        <Action title={eventBusy ? 'A criar…' : 'Criar evento'} onPress={createEvent} disabled={eventBusy}/>
+        <Action title={showCreateEvent ? 'Fechar formulário' : 'Criar evento'} secondary onPress={() => setShowCreateEvent(value => !value)} />
+        {showCreateEvent ? <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Novo evento</Text>
+          <TextInput style={styles.input} value={eventTitle} onChangeText={setEventTitle} placeholder="Título do evento" placeholderTextColor={COLORS.muted}/>
+          <TextInput style={styles.input} value={eventDescription} onChangeText={setEventDescription} placeholder="Descrição" placeholderTextColor={COLORS.muted}/>
+          <TextInput style={styles.input} value={eventStartsAt} onChangeText={setEventStartsAt} placeholder="Data/hora (AAAA-MM-DDTHH:mm)" placeholderTextColor={COLORS.muted}/>
+          <TextInput style={styles.input} value={eventVenue} onChangeText={setEventVenue} placeholder="Local do evento" placeholderTextColor={COLORS.muted}/>
+          <Action title={eventBusy ? 'A criar…' : 'Publicar evento'} onPress={createEvent} disabled={eventBusy || !eventTitle.trim() || !eventStartsAt.trim()}/>
+        </View> : null}
         {eventsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
           {events.filter(event => { const q=eventSearch.trim().toLowerCase(); const matches=!q || [event.title,event.venue,event.description,event.category].some(v=>String(v||'').toLowerCase().includes(q)); const future=event.starts_at && new Date(event.starts_at).getTime()>=Date.now() && event.status!=='cancelled'; const mine=event.organizer_id===session?.user?.id; return matches && (eventScope==='Todos' || (eventScope==='Futuros' && future) || (eventScope==='Os meus' && mine)); }).map(event => <View key={event.id} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
             <Text style={styles.author}>{event.title}</Text>
@@ -2757,7 +2761,8 @@ function AppContent() {
       {tab === 'Detalhes' && selectedEntity &&<NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} onOpenProfile={openPublicProfile} />}
       {tab === 'Comunidades' && <View style={styles.page}>
         <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
-        <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Criar comunidade</Text><TextInput style={styles.input} value={communityName} onChangeText={setCommunityName} placeholder="Nome da comunidade" placeholderTextColor={COLORS.muted}/><TextInput style={[styles.input,styles.communityDescription]} value={communityDescription} onChangeText={setCommunityDescription} placeholder="Descrição da comunidade" placeholderTextColor={COLORS.muted} multiline/><Action title={communityBusy ? 'A criar…' : 'Criar comunidade'} onPress={createCommunity} disabled={communityBusy || !communityName.trim() || !communityDescription.trim()}/></View>
+        <Action title={showCreateCommunity ? 'Fechar formulário' : 'Criar comunidade'} secondary onPress={() => setShowCreateCommunity(value => !value)} />
+        {showCreateCommunity ? <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Nova comunidade</Text><TextInput style={styles.input} value={communityName} onChangeText={setCommunityName} placeholder="Nome da comunidade" placeholderTextColor={COLORS.muted}/><TextInput style={[styles.input,styles.communityDescription]} value={communityDescription} onChangeText={setCommunityDescription} placeholder="Descrição da comunidade" placeholderTextColor={COLORS.muted} multiline/><Action title={communityBusy ? 'A criar…' : 'Publicar comunidade'} onPress={createCommunity} disabled={communityBusy || !communityName.trim() || !communityDescription.trim()}/></View> : null}
         <View style={styles.feedHeader}><Text style={styles.commentsTitle}>Descobrir comunidades</Text><Pressable onPress={loadCommunities}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.input} value={communitySearch} onChangeText={setCommunitySearch} placeholder="Pesquisar comunidades" placeholderTextColor={COLORS.muted}/>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:10}}>
