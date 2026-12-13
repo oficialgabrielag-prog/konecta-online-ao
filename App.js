@@ -2261,22 +2261,106 @@ function AppContent() {
           </View>
         </> : <Text style={styles.empty}>Seleciona um comentário para ver a conversa.</Text>}
       </View>}
-      {tab === 'Explorar' && <View style={styles.page}>
+      {tab === 'Explorar' && <View style={[styles.page,{minHeight:0}]}>
         <Text style={styles.sectionTitle}>Explorar</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
-          {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=><Pressable key={label} onPress={()=>loadExploreCategory(label)} style={[styles.chatFilter,exploreCategory===label&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
+
+        {/* Separadores fixos: altura limitada e scroll apenas na horizontal. */}
+        <ScrollView
+          horizontal
+          style={{height:44,flexGrow:0,flexShrink:0}}
+          contentContainerStyle={{height:44,alignItems:'center',gap:8,paddingBottom:0}}
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=>(
+            <Pressable
+              key={label}
+              onPress={()=>loadExploreCategory(label)}
+              style={[
+                styles.chatFilter,
+                {height:36,paddingVertical:0,justifyContent:'center',flexShrink:0},
+                exploreCategory===label&&styles.chatFilterActive
+              ]}
+            >
+              <Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text>
+            </Pressable>
+          ))}
         </ScrollView>
-        {exploreTabsVisible ? <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={exploreQuery} onChangeText={setExploreQuery} placeholder="Pesquisar nesta secção" placeholderTextColor={COLORS.muted} onSubmitEditing={()=>loadExploreCategory(exploreCategory)}/><Pressable style={styles.searchButton} onPress={()=>loadExploreCategory(exploreCategory)}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View> : null}
-        {peopleLoading?<ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/>:<FlatList key={exploreCategory==='Vídeos'?'explore-videos':'explore-list'} data={exploreItems} numColumns={exploreCategory==='Vídeos'?3:1} keyExtractor={item=>String(item.id||item.user_id)} contentContainerStyle={{paddingBottom:24}} columnWrapperStyle={exploreCategory==='Vídeos'?{gap:4}:undefined} onScroll={event=>{const y=event.nativeEvent.contentOffset.y;const last=exploreLastY.current;if(y>last+5)setExploreTabsVisible(false);else if(y<last-5)setExploreTabsVisible(true);exploreLastY.current=Math.max(0,y);handleMainScroll(event);}} scrollEventThrottle={16} ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>} renderItem={({item})=><Pressable onPress={()=>{
-          if(item.kind==='Pessoa')openPublicProfile(item.user_id);
-          else if(item.kind==='Publicação' && item.video_url){const v=videos.find(x=>x.post_id===item.id);if(v)setSelectedVideo(v);else setSelectedVideo({id:item.id,post_id:item.id,author_id:item.author_id,video_url:item.video_url,caption:item.body,author:item.author||{}});setTab('Vídeos');}
-          else if(item.kind==='Publicação' && item.image_url)setSelectedPostImage(item.image_url);
-          else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
-          else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
-          else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
-        }} style={exploreCategory==='Vídeos'?styles.exploreVideoTile:styles.personRow}>
-          {exploreCategory==='Vídeos'?<View style={{width:'100%',aspectRatio:0.72,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative'}}>{item.thumbnail_url?<Image source={{uri:item.thumbnail_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Play size={25} color={COLORS.primary}/></View>}<View style={{position:'absolute',right:6,bottom:6,width:26,height:26,borderRadius:13,backgroundColor:'rgba(0,0,0,0.48)',alignItems:'center',justifyContent:'center'}}><Play size={13} color={COLORS.white} fill={COLORS.white}/></View></View>:<><View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>{item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url?<Image source={{uri:item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{String(item.title||'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={styles.author} numberOfLines={1}>{item.title||'Conteúdo KONECTA'}</Text><Text style={styles.date} numberOfLines={2}>{item.subtitle||item.description||item.kind}</Text></View><ChevronRight size={18} color={COLORS.primary}/></>}
-        </Pressable>}/>}
+
+        {/* Pesquisa permanece fixa entre os separadores e os resultados. */}
+        <View style={[styles.searchRow,{height:52,flexGrow:0,flexShrink:0,marginTop:4,marginBottom:8}]}>
+          <TextInput
+            style={[styles.input,styles.searchInput,{height:44,minHeight:44,paddingVertical:0,marginBottom:0}]}
+            value={exploreQuery}
+            onChangeText={setExploreQuery}
+            placeholder="Pesquisar nesta secção"
+            placeholderTextColor={COLORS.muted}
+            onSubmitEditing={()=>loadExploreCategory(exploreCategory)}
+            returnKeyType="search"
+          />
+          <Pressable
+            style={[styles.searchButton,{height:44,justifyContent:'center',alignItems:'center',marginBottom:0,paddingVertical:0}]}
+            onPress={()=>loadExploreCategory(exploreCategory)}
+          >
+            <Text style={styles.searchButtonText}>Pesquisar</Text>
+          </Pressable>
+        </View>
+
+        {/* Apenas esta área cresce e desloca-se verticalmente. */}
+        <View style={{flex:1,minHeight:0}}>
+          {peopleLoading ? (
+            <View style={{flex:1,minHeight:0,alignItems:'center',justifyContent:'center'}}>
+              <ActivityIndicator size="large" color={COLORS.navy}/>
+            </View>
+          ) : (
+            <FlatList
+              key={exploreCategory==='Vídeos'?'explore-videos':'explore-list'}
+              style={{flex:1,minHeight:0}}
+              data={exploreItems}
+              numColumns={exploreCategory==='Vídeos'?3:1}
+              keyExtractor={item=>String(item.id||item.user_id)}
+              contentContainerStyle={{paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
+              columnWrapperStyle={exploreCategory==='Vídeos'?{gap:4}:undefined}
+              onScroll={handleMainScroll}
+              scrollEventThrottle={16}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>}
+              renderItem={({item})=>(
+                <Pressable
+                  onPress={()=>{
+                    if(item.kind==='Pessoa')openPublicProfile(item.user_id);
+                    else if(item.kind==='Publicação' && item.video_url){const v=videos.find(x=>x.post_id===item.id);if(v)setSelectedVideo(v);else setSelectedVideo({id:item.id,post_id:item.id,author_id:item.author_id,video_url:item.video_url,caption:item.body,author:item.author||{}});setTab('Vídeos');}
+                    else if(item.kind==='Publicação' && item.image_url)setSelectedPostImage(item.image_url);
+                    else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
+                    else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
+                    else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
+                  }}
+                  style={exploreCategory==='Vídeos'?styles.exploreVideoTile:styles.personRow}
+                >
+                  {exploreCategory==='Vídeos'?(
+                    <View style={{width:'100%',aspectRatio:0.72,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative'}}>
+                      {item.thumbnail_url?<Image source={{uri:item.thumbnail_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Play size={25} color={COLORS.primary}/></View>}
+                      <View style={{position:'absolute',right:6,bottom:6,width:26,height:26,borderRadius:13,backgroundColor:'rgba(0,0,0,0.48)',alignItems:'center',justifyContent:'center'}}><Play size={13} color={COLORS.white} fill={COLORS.white}/></View>
+                    </View>
+                  ):(
+                    <>
+                      <View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>
+                        {item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url
+                          ? <Image source={{uri:item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url}} style={styles.avatar}/>
+                          : <Text style={styles.avatarText}>{String(item.title||'K').slice(0,1).toUpperCase()}</Text>}
+                      </View>
+                      <View style={{flex:1,minWidth:0}}>
+                        <Text style={styles.author} numberOfLines={1}>{item.title||'Conteúdo KONECTA'}</Text>
+                        <Text style={styles.date} numberOfLines={2}>{item.subtitle||item.description||item.kind}</Text>
+                      </View>
+                      <ChevronRight size={18} color={COLORS.primary}/>
+                    </>
+                  )}
+                </Pressable>
+              )}
+            />
+          )}
+        </View>
       </View>}
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={22} color={COLORS.navy}/></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
