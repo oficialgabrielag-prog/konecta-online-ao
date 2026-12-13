@@ -272,10 +272,10 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
       if (hasMusic && audioPlayer) {
         const wrapped = currentTime + 0.35 < lastVideoTime.current;
         if (wrapped) {
-          audioPlayer.seekTo(0).then(() => { if (playingRef.current) audioPlayer.play(); }).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
+          Promise.resolve().then(() => audioPlayer.seekTo(0)).then(() => { if (playingRef.current) return audioPlayer.play(); }).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
         } else if (musicStatusRef.current?.playing) {
           const drift = Math.abs((musicStatusRef.current.currentTime || 0) - currentTime);
-          if (drift > 0.3) audioPlayer.seekTo(currentTime).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
+          if (drift > 0.3) Promise.resolve().then(() => audioPlayer.seekTo(currentTime)).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
         }
       }
       lastVideoTime.current = currentTime;
@@ -284,7 +284,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
       const nextPlaying = Boolean(event.isPlaying);
       setPlaying(nextPlaying);
       if (hasMusic && audioPlayer) {
-        if (nextPlaying) audioPlayer.play().catch(error => console.warn('KONECTA áudio play:',error?.message||error));
+        if (nextPlaying) Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio play:',error?.message||error));
         else audioPlayer.pause();
       }
     });
@@ -295,7 +295,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     player.muted = true;
     audioPlayer.loop = true;
     audioPlayer.volume = muted ? 0 : 0.9;
-    if (playing && !musicStatus?.playing) audioPlayer.play().catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
+    if (playing && !musicStatus?.playing) Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
     if (!playing && musicStatus?.playing) audioPlayer.pause();
   }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing]);
   useEffect(() => {
@@ -321,7 +321,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
   useEffect(() => {
     console.info('[KONECTA MediaSync] state', { videoPlaying:playing, musicPlaying:musicStatus?.playing, musicBuffering:musicStatus?.isBuffering });
   },[playing,musicStatus?.playing,musicStatus?.isBuffering]);
-  const togglePlayback = () => { resumeAfterAudioBuffer.current=false; if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) audioPlayer?.play().catch(error=>console.warn('KONECTA áudio retry:',error?.message||error)); } };
+  const togglePlayback = () => { resumeAfterAudioBuffer.current=false; if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) if (audioPlayer) Promise.resolve().then(() => audioPlayer.play()).catch(error=>console.warn('KONECTA áudio retry:',error?.message||error)); } };
   const toggleMuted = () => { const next=!muted; if (hasMusic && audioPlayer) audioPlayer.volume=next?0:0.9; else player.muted=next; setMuted(next); };
   const progress = playback.duration > 0 ? Math.max(0, Math.min(100, playback.currentTime / playback.duration * 100)) : 0;
   return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
