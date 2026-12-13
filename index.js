@@ -1,3 +1,6 @@
+import { installCrashAlert } from './crashAlert';
+installCrashAlert();
+
 import { registerRootComponent } from 'expo';
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
