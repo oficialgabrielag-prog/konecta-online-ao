@@ -1755,26 +1755,61 @@ function AppContent() {
           })() : null
         })
       });
-      const raw = await response.text();
       if (!response.ok) {
+        const rawError = await response.text();
         let err = {};
-        try { err = JSON.parse(raw); } catch {}
+        try { err = JSON.parse(rawError); } catch {}
         if (err.paused) setAiPaused(true);
         throw new Error(err.error || 'Não foi possível contactar a KONECTA AI.');
       }
       let conversationId = aiConversationId;
       let answer = '';
-      raw.split(/\n\n/).forEach(chunk => {
-        const event = chunk.match(/^event:\s*(.+)$/m)?.[1]?.trim();
-        const dataLine = chunk.match(/^data:\s*(.+)$/m)?.[1];
-        if (!dataLine) return;
-        try {
-          const item = JSON.parse(dataLine);
-          if (event === 'start' && item.conversation_id) conversationId = item.conversation_id;
-          if (event === 'delta' && typeof item.text === 'string') answer += item.text;
-          if (event === 'error') throw new Error(item.error || 'A resposta foi interrompida.');
-        } catch (e) { if (e instanceof Error && e.message !== 'Unexpected end of JSON input') throw e; }
-      });
+      let streamError = null;
+      const applySseBlock = (block) => {
+        const lines = block.split(/\\r?\\n/);
+        let event = 'message';
+        const dataParts = [];
+        for (const line of lines) {
+          if (line.startsWith('event:')) event = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataParts.push(line.slice(5).trimStart());
+        }
+        if (!dataParts.length) return;
+        const payload = dataParts.join('\\n');
+        if (payload === '[DONE]') return;
+        let item;
+        try { item = JSON.parse(payload); }
+        catch { return; }
+        if (event === 'start' && item.conversation_id) conversationId = item.conversation_id;
+        if (event === 'delta' && typeof item.text === 'string' && item.text.length) {
+          answer += item.text;
+          setAiMessages(current => current.map(m => m.id === localAssistant.id ? { ...m, content: answer } : m));
+        }
+        if (event === 'error') streamError = new Error(item.error || 'A resposta foi interrompida.');
+      };
+      if (response.body && typeof response.body.getReader === 'function') {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          buffer = buffer.replace(/\\r\\n/g, '\\n');
+          let boundary;
+          while ((boundary = buffer.indexOf('\\n\\n')) !== -1) {
+            const block = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            applySseBlock(block);
+            if (streamError) throw streamError;
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) applySseBlock(buffer);
+      } else {
+        const raw = await response.text();
+        raw.split(/\\r?\\n\\r?\\n/).forEach(applySseBlock);
+      }
+      if (streamError) throw streamError;
       if (!answer) throw new Error('A KONECTA AI não devolveu uma resposta. Tenta novamente.');
       setAiConversationId(conversationId);
       setAiMessages(current => current.map(m => m.id === localAssistant.id ? { ...m, content: answer } : m));
