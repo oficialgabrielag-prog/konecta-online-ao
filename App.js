@@ -475,6 +475,7 @@ function AppContent() {
   const [expandedCommentThreads, setExpandedCommentThreads] = useState({});
   const [selectedCommentThread, setSelectedCommentThread] = useState(null);
   const [storyReactionMap, setStoryReactionMap] = useState({});
+  const [storyViewCounts, setStoryViewCounts] = useState({});
   const [commentDraft, setCommentDraft] = useState('');
   const [musicTracks, setMusicTracks] = useState([]);
   const [musicLoading, setMusicLoading] = useState(false);
@@ -1317,7 +1318,13 @@ function AppContent() {
 
   const openStory = async (story) => {
     setSelectedStory(story);
-    if(session?.user?.id)await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
+    if(session?.user?.id) {
+      await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
+      if(story.author_id===session.user.id) {
+        const {count}=await supabase.from('story_views').select('id',{count:'exact',head:true}).eq('story_id',story.id);
+        setStoryViewCounts(map=>({...map,[story.id]:count||0}));
+      }
+    }
     const {data}=await supabase.from('story_reactions').select('user_id').eq('story_id',story.id);const rows=data||[];
     setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));
   };
@@ -2809,6 +2816,7 @@ function AppContent() {
           <Pressable style={[styles.storyClose,{flexDirection:'row',alignItems:'center',gap:4}]} onPress={() => setSelectedStory(null)}><ChevronLeft size={18} color={COLORS.white}/><Text style={styles.storyCloseText}>Fechar história</Text></Pressable>
           <Image source={{uri:selectedStory.photo_url}} style={{width:'100%',flex:1,minHeight:260}} resizeMode="cover"/>
           <LinkifiedText style={styles.storyCaption}>{selectedStory.caption||''}</LinkifiedText>
+          {session?.user?.id===selectedStory.author_id ? <View style={{alignSelf:'flex-start',marginTop:8,paddingHorizontal:11,paddingVertical:7,borderRadius:18,backgroundColor:'rgba(255,255,255,0.14)'}}><Text style={{color:COLORS.white,fontSize:12,fontWeight:'800'}}>◉ {storyViewCounts[selectedStory.id]||0} visualizações</Text></View> : null}
           <Pressable onPress={()=>openPublicProfile(selectedStory.author_id)}><Text style={styles.date}>{selectedStory.author?.display_name||selectedStory.author?.username||'Membro KONECTA'} · expira em 24h</Text></Pressable>
           <View style={{flexDirection:'row',justifyContent:'space-between',width:'100%',marginTop:12}}>
             <Pressable onPress={()=>{const i=stories.findIndex(x=>x.id===selectedStory.id);if(i>0)openStory(stories[i-1]);}} disabled={stories.findIndex(x=>x.id===selectedStory.id)<=0}><View style={{flexDirection:'row',alignItems:'center',opacity:stories.findIndex(x=>x.id===selectedStory.id)<=0?0.35:1}}><ChevronLeft size={16} color={COLORS.white}/><Text style={{color:COLORS.white,fontWeight:'800'}}>Anterior</Text></View></Pressable>
