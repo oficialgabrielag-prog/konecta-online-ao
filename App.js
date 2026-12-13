@@ -72,9 +72,7 @@ const BookOpen = props => <KonectaIcon name="book" {...props} />;
 
 
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true })
-});
+// O handler de notificações é registado após o primeiro render, dentro de AppContent.
 
 
 const COLORS = { ...theme.colors, navy: theme.colors.navy, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
@@ -678,6 +676,25 @@ function AppContent() {
       console.warn('[KONECTA Audio] Módulo de áudio indisponível:', error?.message || error);
     }
   }, []);
+  useEffect(() => {
+    // Notificações são configuradas após o primeiro render; falhas não bloqueiam o arranque.
+    const timer = setTimeout(() => {
+      try {
+        Notifications.setNotificationHandler({
+          handleNotification: async () => ({
+            shouldPlaySound: true,
+            shouldSetBadge: true,
+            shouldShowBanner: true,
+            shouldShowList: true
+          })
+        });
+      } catch (error) {
+        console.warn('[KONECTA Notifications] Handler indisponível:', error?.message || error);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     // AdMob is initialized after the first UI frame so it cannot block cold start.
     const timer = setTimeout(() => {
