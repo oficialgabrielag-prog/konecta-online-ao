@@ -77,7 +77,7 @@ export default function VideoFeedPlayer({
       if (musicEndMs > musicStartMs && expected * 1000 >= musicEndMs) {
         Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play()).catch(() => {});
         lastMusicSeekAt.current = Date.now();
-      } else if (Math.abs(Number(musicStatus?.currentTime || 0) - expected) > 0.35 && Date.now() - lastMusicSeekAt.current > 900) {
+      } else if (Math.abs(Number(musicStatus?.currentTime || 0) - expected) > 1.1 && Date.now() - lastMusicSeekAt.current > 3500) {
         lastMusicSeekAt.current = Date.now();
         Promise.resolve(audioPlayer.seekTo(expected)).catch(error => console.warn('[KONECTA VideoFeedPlayer] sync:', error?.message || error));
       } else if (!musicStatus?.playing) {
