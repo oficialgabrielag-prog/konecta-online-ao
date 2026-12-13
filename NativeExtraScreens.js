@@ -598,7 +598,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     const {error}=await supabase.from('project_applications').update({status,reviewed_by:userId,reviewed_at:now,updated_at:now}).eq('id',application.id);
     if(error)Alert.alert('Candidatura',error.message);else load();
   };
-  const publishCommunityPost=async()=>{  const publishOrganizationPost=async()=>{
+  const publishOrganizationPost=async()=>{
     if(kind!=='organization'||!isLeader)return Alert.alert('Organização','Só o proprietário ou um administrador da organização pode publicar.');
     const body=organizationPostBody.trim();
     if(!body)return Alert.alert('Publicação','Escreve o conteúdo da publicação.');
