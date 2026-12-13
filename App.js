@@ -2354,7 +2354,7 @@ function AppContent() {
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && !(tab === 'Histórias' && selectedStory) && (
-        <Animated.View style={[tab === 'Início' ? [styles.nativeHeaderOverlay, { backgroundColor: headerScrolled ? 'rgba(255,255,255,0.96)' : 'transparent' }] : { zIndex: 30 }, tab === 'Início' ? { transform: [{ translateY: headerTranslateY }] } : null]}>
+        <Animated.View style={[tab === 'Início' ? [styles.nativeHeaderOverlay, { backgroundColor: headerScrolled ? 'rgba(255,255,255,0.96)' : 'transparent' }] : { zIndex: 30 }, ['Início','Explorar','Feed','Perfil'].includes(tab) ? { transform: [{ translateY: headerTranslateY }] } : null]}>
         <NativeHeader
           title={tab}
           isMainScreen={['Início','Explorar','Feed','Perfil'].includes(tab)}
@@ -2429,7 +2429,7 @@ function AppContent() {
             </View></HomePostEntrance>;
           })}
       </ScrollView>}
-      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
+      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
@@ -2578,6 +2578,8 @@ function AppContent() {
             <FlatList
               key={exploreCategory==='Vídeos'?'explore-videos':exploreCategory==='Publicações'?'explore-publications':'explore-list'}
               style={{flex:1,minHeight:0}}
+              onScroll={handleMainScroll}
+              scrollEventThrottle={16}
               data={exploreItems}
               numColumns={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?3:1}
               keyExtractor={item=>String(item.id||item.user_id)}
@@ -3072,7 +3074,7 @@ function AppContent() {
           {booksLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList data={books} keyExtractor={b => b.id} numColumns={2} columnWrapperStyle={{gap:12}} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há livros disponíveis.</Text>} renderItem={({item}) => <Pressable style={styles.bookGridTile} onPress={() => openBook(item)}>{item.cover_url ? <Image source={{uri:item.cover_url}} style={styles.bookGridCover} resizeMode="cover"/> : <View style={styles.bookGridCoverFallback}><BookOpen size={42} color={COLORS.primary} style={{marginBottom:12}}/><Text style={styles.bookGridFallbackTitle} numberOfLines={3}>{item.title}</Text></View>}<Text style={styles.bookGridTitle} numberOfLines={2}>{item.title}</Text><Text style={styles.bookGridAuthor} numberOfLines={1}>{item.author?.display_name || item.author?.username || 'Autor KONECTA'}</Text><Text style={styles.bookGridMeta}>{item.book_chapters?.length || 0} capítulos</Text></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil' && <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:24}}>
+      {tab === 'Perfil' && <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:24}}>
         <View style={styles.profileIdentity}>
           <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
             {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
