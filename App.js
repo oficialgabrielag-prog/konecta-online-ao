@@ -2633,6 +2633,7 @@ function AppContent() {
             <View style={styles.postHead}>
               {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
+              <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
             </View>
             {item.body?<Pressable onPress={()=>loadPostComments(item.id,{post:item})}><LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText></Pressable>:null}
             {item.image_url?<Pressable onPress={()=>loadPostComments(item.id,{post:item})}><Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/></Pressable>:null}
