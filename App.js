@@ -448,6 +448,7 @@ function AppContent() {
   const [postReactions, setPostReactions] = useState({});
   const [postImageRatios, setPostImageRatios] = useState({});
   const [expandedPostId, setExpandedPostId] = useState(null);
+  const [postCommentsReturnTab, setPostCommentsReturnTab] = useState('Início');
   const [expandedPostSnapshot, setExpandedPostSnapshot] = useState(null);
   const [selectedPostImage, setSelectedPostImage] = useState(null);
   const [postComments, setPostComments] = useState([]);
@@ -2014,11 +2015,13 @@ function AppContent() {
   };
 
   const loadPostComments = async (postId, options = {}) => {
+    setPostCommentsReturnTab(tab === 'Comentários' || tab === 'Respostas' ? 'Início' : tab);
     setExpandedPostId(postId);
     if (options.post) setExpandedPostSnapshot(options.post);
     else setExpandedPostSnapshot(posts.find(item => item.id === postId) || null);
     setPostComments([]);setCommentReplyTo(null);setExpandedCommentThreads({});
     if (!options.keepTab) setTab('Comentários');
+    setCommentDraft('');
     const {data,error}=await supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(100);
     if(error)Alert.alert('Comentários',error.message);
     const rows=data||[];const authorIds=[...new Set(rows.map(row=>row.author_id).filter(Boolean))];
@@ -2228,7 +2231,7 @@ function AppContent() {
     </SafeAreaView>
   );
 
-  const swipeBackResponder = PanResponder.create({onMoveShouldSetPanResponder:(_event,g)=>g.x0<26&&g.dx>52&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_event,g)=>{if(g.dx<105)return;if(selectedStory){setSelectedStory(null);return;}if(tab==='Criar'){setTab('Início');return;}if(tab==='Respostas'){setTab('Comentários');setSelectedCommentThread(null);return;}if(tab==='Comentários'){setTab('Início');setExpandedPostId(null);setCommentReplyTo(null);return;}if(selectedVideo){setSelectedVideo(null);return;}if(activeConversation){setActiveConversation(null);return;}if(tab==='Perfil Público'){setTab(publicProfileReturnTab||'Início');return;}if(tab==='Detalhes'&&selectedEntity){setTab(selectedEntity.returnTab||'Mais');setSelectedEntity(null);return;}if(tab!=='Início')setTab('Início');}});
+  const swipeBackResponder = PanResponder.create({onMoveShouldSetPanResponder:(_event,g)=>g.x0<26&&g.dx>52&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_event,g)=>{if(g.dx<105)return;if(selectedStory){setSelectedStory(null);return;}if(tab==='Criar'){setTab('Início');return;}if(tab==='Respostas'){setTab('Comentários');setSelectedCommentThread(null);return;}if(tab==='Comentários'){setTab(postCommentsReturnTab||'Início');setExpandedPostId(null);setCommentReplyTo(null);return;}if(selectedVideo){setSelectedVideo(null);return;}if(activeConversation){setActiveConversation(null);return;}if(tab==='Perfil Público'){setTab(publicProfileReturnTab||'Início');return;}if(tab==='Detalhes'&&selectedEntity){setTab(selectedEntity.returnTab||'Mais');setSelectedEntity(null);return;}if(tab!=='Início')setTab('Início');}});
   const storySwipeResponder = PanResponder.create({
     onMoveShouldSetPanResponder:(_event,g)=>!!selectedStory&&Math.abs(g.dx)>35&&Math.abs(g.dx)>Math.abs(g.dy)*1.35,
     onPanResponderRelease:(_event,g)=>{
@@ -2306,8 +2309,8 @@ function AppContent() {
                 </View>
                 <MoreHorizontal size={21} color={COLORS.muted}/>
               </View>
-              {item.body ? <LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText> : null}{item.music_track ? <PostMusicControl track={item.music_track} isPlaying={!!musicStatus.playing && activeMusicTrack?.id === item.music_track.id} progress={musicStatus.duration > 0 && activeMusicTrack?.id === item.music_track.id ? musicStatus.currentTime / musicStatus.duration * 100 : 0} onPress={() => { if (activeMusicTrack?.id === item.music_track.id && musicStatus.playing) musicPlayer.pause(); else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume}); }}/> : null}
-              {item.image_url ? <Image source={{uri:item.image_url}} style={[styles.homeFeedImage,{aspectRatio:Math.max(0.8,Math.min(1.25,postImageRatios[item.id]||1.18))}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/> : null}
+              {item.body ? <Pressable onPress={()=>loadPostComments(item.id,{post:item})}><LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText></Pressable> : null}{item.music_track ? <PostMusicControl track={item.music_track} isPlaying={!!musicStatus.playing && activeMusicTrack?.id === item.music_track.id} progress={musicStatus.duration > 0 && activeMusicTrack?.id === item.music_track.id ? musicStatus.currentTime / musicStatus.duration * 100 : 0} onPress={() => { if (activeMusicTrack?.id === item.music_track.id && musicStatus.playing) musicPlayer.pause(); else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume}); }}/> : null}
+              {item.image_url ? <Pressable onPress={()=>loadPostComments(item.id,{post:item})}><Image source={{uri:item.image_url}} style={[styles.homeFeedImage,{aspectRatio:Math.max(0.8,Math.min(1.25,postImageRatios[item.id]||1.18))}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/> </Pressable> : null}
               {item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}
               <PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count || 0}
                 comments={item.comments_count || 0} onLike={() => togglePostLike(item.id)}
@@ -2325,8 +2328,8 @@ function AppContent() {
               {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
             </View>
-            {item.body?<LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText>:null}
-            {item.image_url?<Pressable onPress={() => setSelectedPostImage(item.image_url)}><Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/></Pressable>:null}
+            {item.body?<Pressable onPress={()=>loadPostComments(item.id,{post:item})}><LinkifiedText style={styles.postBody}>{item.body}</LinkifiedText></Pressable>:null}
+            {item.image_url?<Pressable onPress={()=>loadPostComments(item.id,{post:item})}><Image source={{uri:item.image_url}} style={styles.feedImage} resizeMode="cover"/></Pressable>:null}
             {item.video_url?<NativeVideoPlayer uri={item.video_url}/>:null}
             {item.music_track?<Pressable onPress={()=>openMusicTrack(item.music_track,{startMs:item.music_start_ms||0,endMs:item.music_end_ms||null,volume:item.music_volume??1})} style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:10,borderTopWidth:1,borderBottomWidth:1,borderColor:COLORS.line,marginTop:8,marginBottom:2}}>{item.music_track.cover_url?<Image source={{uri:item.music_track.cover_url}} style={{width:42,height:42,borderRadius:8}}/>:<View style={{width:42,height:42,borderRadius:8,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><Music2 size={20} color={COLORS.primary}/></View>}<View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.navy}}>{item.music_track.title||'Faixa musical'}</Text><Text style={{fontSize:11,color:COLORS.muted}}>{item.music_track.artist||'Biblioteca KONECTA'} · Música da publicação</Text></View><View style={{width:34,height:34,borderRadius:17,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Play size={15} color={COLORS.white} fill={COLORS.white}/></View></Pressable>:null}
             <View style={styles.postActions}>
@@ -2336,9 +2339,9 @@ function AppContent() {
             </View>
           </View>;})}
       </ScrollView>}
-      {tab === 'Comentários' && <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
+      {tab === 'Comentários' && <Modal visible={true} animationType="slide" onRequestClose={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }}><KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
         <View style={styles.feedHeader}>
-          <Pressable onPress={() => { setTab('Início'); setExpandedPostId(null); }} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar ao feed</Text></Pressable>
+          <Pressable onPress={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar ao feed</Text></Pressable>
           <Text style={styles.sectionTitle}>Publicação</Text>
         </View>
         {(() => {
@@ -2367,13 +2370,13 @@ function AppContent() {
           renderItem={({item:comment})=>{
             const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);const expanded=!!expandedCommentThreads[comment.id];
             return <View style={styles.commentItem}><Pressable onPress={()=>openPublicProfile(comment.author_id)}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{comment.body}</LinkifiedText>
-              <View style={{flexDirection:'row',gap:18,marginTop:7,alignItems:'center'}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Pressable onPress={()=>{setSelectedCommentThread(comment);setCommentReplyTo(comment);setCommentDraft('');setTab('Respostas');}}><Text style={styles.refresh}>Ver respostas · {replies.length}</Text></Pressable></View>
+              <View style={{flexDirection:'row',gap:18,marginTop:7,alignItems:'center'}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Pressable onPress={()=>setExpandedCommentThreads(current=>({...current,[comment.id]:!current[comment.id]}))}><Text style={styles.refresh}>{expanded?'Ocultar respostas':'Ver respostas'} · {replies.length}</Text></Pressable></View>
               {expanded?replies.map(reply=><View key={reply.id} style={{marginLeft:24,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Pressable onPress={()=>openPublicProfile(reply.author_id)}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>):null}
               <Text style={styles.date}>{comment.created_at?new Date(comment.created_at).toLocaleString():''}</Text></View>;
           }}
         />
         <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
-      </KeyboardAvoidingView>}
+      </KeyboardAvoidingView></Modal>}
       {tab === 'Respostas' && <View style={styles.page}>
         <View style={styles.feedHeader}>
           <Pressable onPress={()=>{setTab('Comentários');setSelectedCommentThread(null);setCommentReplyTo(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar à publicação</Text></Pressable>
