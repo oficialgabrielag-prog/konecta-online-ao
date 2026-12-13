@@ -85,17 +85,15 @@ jobs:
           s = s.replace(marker, rule, 1)
           p.write_text(s)
           PY
-      - name: Shrink Android release code, resources and ABIs
+      - name: Keep Android release classes intact for native compatibility
         run: |
-          printf '\nandroid.enableProguardInReleaseBuilds=true\nandroid.enableShrinkResourcesInReleaseBuilds=true\n' >> android/gradle.properties
+          sed -i '/^android.enableProguardInReleaseBuilds=/d; /^android.enableShrinkResourcesInReleaseBuilds=/d' android/gradle.properties
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path('android/app/build.gradle')
           s = p.read_text()
-          s, count = re.subn(r'(defaultConfig\s*\{)', r'\1\n        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }', s, count=1)
-          if count != 1:
-              raise SystemExit('Não foi possível aplicar os filtros de arquitetura ao APK')
+          s = s.replace('minifyEnabled enableProguardInReleaseBuilds', 'minifyEnabled false')
+          s = s.replace('shrinkResources (findProperty("android.enableShrinkResourcesInReleaseBuilds")?.toBoolean() ?: false)', 'shrinkResources false')
           p.write_text(s)
           PY
       - name: Resolve Kotlin plugin in React Native included build
