@@ -20,16 +20,19 @@ ALTER TABLE public.native_post_reports ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS native_post_reports_admin_read ON public.native_post_reports;
 CREATE POLICY native_post_reports_admin_read ON public.native_post_reports
   FOR SELECT TO authenticated USING (public.is_konecta_admin());
+DROP POLICY IF EXISTS native_post_reports_insert_own ON public.native_post_reports;
+CREATE POLICY native_post_reports_insert_own ON public.native_post_reports
+  FOR INSERT TO authenticated WITH CHECK (reporter_id = auth.uid());
 
 REVOKE ALL ON public.native_post_reports FROM anon, authenticated;
-GRANT SELECT ON public.native_post_reports TO authenticated;
+GRANT SELECT, INSERT ON public.native_post_reports TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.konecta_native_report_post(
   p_post_id uuid,
   p_reason text,
   p_details text DEFAULT NULL
 ) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = public
 AS $$
 DECLARE v_report_id uuid;
 BEGIN
