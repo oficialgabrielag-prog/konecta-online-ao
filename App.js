@@ -1845,17 +1845,6 @@ function AppContent() {
         raw.split(/\r?\n\r?\n/).forEach(applySseBlock);
       }
       if (streamError) throw streamError;
-          }
-        }
-        buffer += decoder.decode();
-        if (buffer.trim()) applySseBlock(buffer);
-      } else {
-        const raw = await response.text();
-        raw.split(/\r?
-\r?
-/).forEach(applySseBlock);
-      }
-      if (streamError) throw streamError;
       if (!answer) throw new Error('A KONECTA AI não devolveu uma resposta. Tenta novamente.');
       setAiConversationId(conversationId);
       setAiMessages(current => current.map(m => m.id === localAssistant.id ? { ...m, content: answer } : m));
