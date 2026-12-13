@@ -1251,9 +1251,9 @@ function AppContent() {
       try{
         setActiveMusicTrack(track);
         musicPlayer.loop=true;
-        musicPlayer.volume=0.9;
+        musicPlayer.volume=Math.max(0,Math.min(1,Number(selectedVideo?.music_volume ?? 0.8)));
         musicPlayer.replace({uri:track.audio_url,name:[track.title,track.artist].filter(Boolean).join(' — ')||'KONECTA Music'});
-        musicPlayer.play();
+        Promise.resolve(musicPlayer.seekTo(Math.max(0,Number(selectedVideo?.music_start_ms||0)/1000))).then(()=>musicPlayer.play()).catch(()=>{});
         console.info('[KONECTA MediaSync] load video music', { videoId:selectedVideo?.id, trackId:track.id });
       }catch(error){console.warn('KONECTA vídeo/áudio:',error?.message||error);}
     }else{
@@ -1304,14 +1304,14 @@ function AppContent() {
   const loadVideos = async () => {
     setVideosLoading(true);
     const { data, error } = await supabase.from('videos')
-      .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, created_at, status')
+      .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, video_start_ms, video_end_ms, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
       .eq('status', 'published').order('created_at', { ascending: false }).limit(20);
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
       const postIds = [...new Set(rows.map(v => v.post_id).filter(Boolean))];
       const [postsResult, followsResult] = await Promise.all([
-        postIds.length ? supabase.from('posts').select('id, body, music_track_id, visibility, status').in('id', postIds) : Promise.resolve({data:[]}),
+        postIds.length ? supabase.from('posts').select('id, body, music_track_id, music_start_ms, music_end_ms, music_volume, visibility, status').in('id', postIds) : Promise.resolve({data:[]}),
         supabase.from('follows').select('following_id').eq('follower_id', session.user.id)
       ]);
       const postMap = {}; (postsResult.data || []).forEach(p => { postMap[p.id] = p; });
@@ -1335,7 +1335,7 @@ function AppContent() {
       const trackIds=[...new Set([...visibleRows.map(v=>v.music_track_id),(postsResult.data||[]).map(p=>p.music_track_id)].flat().filter(Boolean))];
       const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
       const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
-      const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||null }));
+      const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_volume: v.music_volume ?? postMap[v.post_id]?.music_volume ?? 0.8, music_start_ms: v.music_start_ms ?? postMap[v.post_id]?.music_start_ms ?? 0, music_end_ms: v.music_end_ms ?? postMap[v.post_id]?.music_end_ms ?? null, original_audio_volume: v.original_audio_volume ?? 0.8, music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||null }));
       setVideos(mapped);
       const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
       if (ids.length) {
@@ -3096,7 +3096,7 @@ function AppContent() {
               <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})}><Share2 size={21} color={COLORS.white}/></Pressable>
             </View>
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
-              <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus}/>
+              <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8}/>
               {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:18,maxWidth:'78%',gap:6}}>
                 {videoInlineComments.slice(-3).map(comment => <FloatingVideoComment key={comment.id} comment={comment}/>)}
               </View> : null}
