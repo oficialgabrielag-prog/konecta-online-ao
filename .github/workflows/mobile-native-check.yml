@@ -12,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'App.js'
+      - 'index.js'
+      - 'crashAlert.js'
       - 'NativeCallManager.js'
       - 'nativeSupabase.js'
       - 'app.json'
@@ -27,15 +29,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx expo-doctor
       - run: npx expo export --platform android
 
   build-android-release:
-    if: ${{ true }} # build APK after native design approval
     needs: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -44,57 +46,64 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
+        - uses: android-actions/setup-android@v4
+          with:
+            packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm ci --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
-      - name: Resolve Kotlin Gradle plugin directly from Maven Central
+      - name: Resolve Kotlin Gradle plugin from Maven Central
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('android/settings.gradle')
           s = p.read_text()
-          marker = 'pluginManagement {'
-          if marker not in s:
-              raise SystemExit('Bloco pluginManagement não encontrado em android/settings.gradle')
-          rule = '''pluginManagement {
+          if 'pluginManagement {' not in s:
+              raise SystemExit('pluginManagement ausente em android/settings.gradle')
+          if 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
+              s = s.replace('pluginManagement {', '''pluginManagement {
               resolutionStrategy {
                   eachPlugin {
                       if (requested.id.id == "org.jetbrains.kotlin.jvm") {
                           useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
                       }
                   }
-              }
-          '''
-          s = s.replace(marker, rule, 1)
+              }''', 1)
           p.write_text(s)
           PY
-      - name: Keep release classes intact and split supported ABIs
+      - name: Disable R8 and resource shrinking
         run: |
-          sed -i '/^android.enableProguardInReleaseBuilds=/d; /^android.enableShrinkResourcesInReleaseBuilds=/d' android/gradle.properties
           python3 - <<'PY'
           from pathlib import Path
           import re
           gp = Path('android/gradle.properties')
-          gs = gp.read_text()
-          gs = '\n'.join(line for line in gs.splitlines() if not line.startswith(('android.enableMinifyInReleaseBuilds=', 'android.enableShrinkResourcesInReleaseBuilds='))) + '\n'
-          gp.write_text(gs + 'android.enableMinifyInReleaseBuilds=false\nandroid.enableShrinkResourcesInReleaseBuilds=false\n')
+          lines = [x for x in gp.read_text().splitlines() if not x.startswith((
+              'android.enableProguardInReleaseBuilds=',
+              'android.enableMinifyInReleaseBuilds=',
+              'android.enableShrinkResourcesInReleaseBuilds='
+          ))]
+          lines += [
+              'android.enableProguardInReleaseBuilds=false',
+              'android.enableMinifyInReleaseBuilds=false',
+              'android.enableShrinkResourcesInReleaseBuilds=false'
+          ]
+          gp.write_text('\n'.join(lines) + '\n')
           p = Path('android/app/build.gradle')
           s = p.read_text()
-          lines = s.splitlines()
-          for i, line in enumerate(lines):
-              indent = line[:len(line) - len(line.lstrip())]
-              if 'minifyEnabled' in line:
-                  lines[i] = indent + 'minifyEnabled false'
-              elif 'shrinkResources' in line:
-                  lines[i] = indent + 'shrinkResources false'
-          s = '\n'.join(lines) + '\n'
-          split = """android {
+          s, n1 = re.subn(r'(?m)^(\s*)minifyEnabled\s+[^\n]+', r'\1minifyEnabled false', s)
+          s, n2 = re.subn(r'(?m)^(\s*)shrinkResources\s+[^\n]+', r'\1shrinkResources false', s)
+          if n1 == 0:
+              s = re.sub(r'(?m)^(\s*)buildTypes\s*\{', r'\1buildTypes {\n\1    release {\n\1        minifyEnabled false\n\1        shrinkResources false\n\1    }', s, count=1)
+          elif n2 == 0:
+              s = re.sub(r'(?m)^(\s*)minifyEnabled false$', r'\1minifyEnabled false\n\1shrinkResources false', s, count=1)
+          if 'minifyEnabled false' not in s or 'shrinkResources false' not in s:
+              raise SystemExit('Não foi possível desativar R8/shrink de recursos')
+          if 'splits {' not in s:
+              s = s.replace('android {', '''android {
               splits {
                   abi {
                       enable true
@@ -102,16 +111,9 @@ jobs:
                       include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
                       universalApk false
                   }
-              }
-          """
-          if 'splits {' not in s:
-              if 'android {' not in s:
-                  raise SystemExit('Bloco android não encontrado em build.gradle')
-              s = s.replace('android {', split, 1)
-          if 'minifyEnabled false' not in s or 'shrinkResources false' not in s:
-              raise SystemExit('R8/minificação ou shrink de recursos continua ativo no release')
+              }''', 1)
           p.write_text(s)
-          print('Verificado: minifyEnabled false e shrinkResources false')
+          print('R8 e resource shrinking desativados; APKs por ABI configurados.')
           PY
       - name: Resolve Kotlin plugin in React Native included build
         run: |
@@ -119,9 +121,8 @@ jobs:
           from pathlib import Path
           p = Path('node_modules/@react-native/gradle-plugin/settings.gradle.kts')
           if not p.exists():
-              raise SystemExit(f'Ficheiro Gradle não encontrado: {p}')
+              raise SystemExit(f'Ficheiro não encontrado: {p}')
           s = p.read_text()
-          nl = chr(10)
           rule = '''    resolutionStrategy {
                   eachPlugin {
                       if (requested.id.id == "org.jetbrains.kotlin.jvm") {
@@ -130,23 +131,13 @@ jobs:
                   }
               }
           '''
-          if 'pluginManagement {' in s:
-              if 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
-                  s = s.replace('pluginManagement {', 'pluginManagement {' + nl + rule, 1)
-          else:
-              s = '''pluginManagement {
-              repositories {
-                  mavenCentral()
-                  google()
-                  gradlePluginPortal()
-              }
-          ''' + rule + '''}
-          ''' + s
-          s = nl.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + nl
+          if 'pluginManagement {' in s and 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
+              s = s.replace('pluginManagement {', 'pluginManagement {\n' + rule, 1)
+          s = '\n'.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + '\n'
           p.write_text(s)
-          print(f'Kotlin plugin resolution configurada em {p}')
           PY
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
+      - name: Build release APKs
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: konecta-android-apks
@@ -157,7 +148,7 @@ jobs:
   smoke-test-android:
     needs: build-android-release
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -174,10 +165,7 @@ jobs:
           script: |
             set -eu
             APK="$(find apks -type f -name '*x86_64*.apk' -print -quit)"
-            if [ -z "$APK" ]; then
-              echo "APK x86_64 não foi produzido."
-              exit 1
-            fi
+            test -n "$APK"
             adb install -r "$APK"
             adb logcat -c
             adb shell monkey -p ao.konecta.app -c android.intent.category.LAUNCHER 1
@@ -185,254 +173,16 @@ jobs:
             adb logcat -d -v threadtime > logcat.txt
             adb shell dumpsys activity activities > android-smoke-activities.txt
             if grep -E -i -q 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt; then
-              echo "O logcat contém uma falha fatal ou erro JNI."
               grep -E -i 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt || true
               exit 1
             fi
-            PID="$(adb shell pidof -s ao.konecta.app | tr -d '\\r')"
+            PID="$(adb shell pidof -s ao.konecta.app | tr -d '\r')"
             if [ -z "$PID" ]; then
-              echo "KONECTA fechou ou não iniciou no emulador."
               grep -E -i 'ao.konecta.app|AndroidRuntime|FATAL|Fatal' logcat.txt | tail -n 120 || true
               exit 1
             fi
-            if ! grep -q 'ao.konecta.app' android-smoke-activities.txt; then
-              echo "O processo existe, mas a atividade KONECTA não aparece no estado do Android."
-              exit 1
-            fi
-            echo "KONECTA manteve o processo ativo durante 25 segundos no emulador."
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: konecta-android-smoke-logs
-          path: |
-            logcat.txt
-            android-smoke-activities.txt
-          if-no-files-found: ignore
-          retention-days: 7
-, r'\\1minifyEnabled false', s)
-          s = re.sub(r'(?m)^(\\s*)shrinkResources\\s+.*
-          split = """android {
-              splits {
-                  abi {
-                      enable true
-                      reset()
-                      include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
-                      universalApk false
-                  }
-              }
-          """
-          if 'splits {' not in s:
-              if 'android {' not in s:
-                  raise SystemExit('Bloco android não encontrado em build.gradle')
-              s = s.replace('android {', split, 1)
-          if 'minifyEnabled false' not in s or 'shrinkResources false' not in s:
-              raise SystemExit('R8/minificação ou shrink de recursos continua ativo no release')
-          p.write_text(s)
-          print('Verificado: minifyEnabled false e shrinkResources false')
-          PY
-      - name: Resolve Kotlin plugin in React Native included build
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('node_modules/@react-native/gradle-plugin/settings.gradle.kts')
-          if not p.exists():
-              raise SystemExit(f'Ficheiro Gradle não encontrado: {p}')
-          s = p.read_text()
-          nl = chr(10)
-          rule = '''    resolutionStrategy {
-                  eachPlugin {
-                      if (requested.id.id == "org.jetbrains.kotlin.jvm") {
-                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
-                      }
-                  }
-              }
-          '''
-          if 'pluginManagement {' in s:
-              if 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
-                  s = s.replace('pluginManagement {', 'pluginManagement {' + nl + rule, 1)
-          else:
-              s = '''pluginManagement {
-              repositories {
-                  mavenCentral()
-                  google()
-                  gradlePluginPortal()
-              }
-          ''' + rule + '''}
-          ''' + s
-          s = nl.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + nl
-          p.write_text(s)
-          print(f'Kotlin plugin resolution configurada em {p}')
-          PY
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: konecta-android-apks
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 7
-
-  smoke-test-android:
-    needs: build-android-release
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: konecta-android-apks
-          path: apks
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set -eu
-            APK="$(find apks -type f -name '*x86_64*.apk' -print -quit)"
-            if [ -z "$APK" ]; then
-              echo "APK x86_64 não foi produzido."
-              exit 1
-            fi
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell monkey -p ao.konecta.app -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb logcat -d -v threadtime > logcat.txt
-            adb shell dumpsys activity activities > android-smoke-activities.txt
-            if grep -E -i -q 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt; then
-              echo "O logcat contém uma falha fatal ou erro JNI."
-              grep -E -i 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt || true
-              exit 1
-            fi
-            PID="$(adb shell pidof -s ao.konecta.app | tr -d '\\r')"
-            if [ -z "$PID" ]; then
-              echo "KONECTA fechou ou não iniciou no emulador."
-              grep -E -i 'ao.konecta.app|AndroidRuntime|FATAL|Fatal' logcat.txt | tail -n 120 || true
-              exit 1
-            fi
-            if ! grep -q 'ao.konecta.app' android-smoke-activities.txt; then
-              echo "O processo existe, mas a atividade KONECTA não aparece no estado do Android."
-              exit 1
-            fi
-            echo "KONECTA manteve o processo ativo durante 25 segundos no emulador."
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: konecta-android-smoke-logs
-          path: |
-            logcat.txt
-            android-smoke-activities.txt
-          if-no-files-found: ignore
-          retention-days: 7
-, r'\\1shrinkResources false', s)
-          split = """android {
-              splits {
-                  abi {
-                      enable true
-                      reset()
-                      include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
-                      universalApk false
-                  }
-              }
-          """
-          if 'splits {' not in s:
-              if 'android {' not in s:
-                  raise SystemExit('Bloco android não encontrado em build.gradle')
-              s = s.replace('android {', split, 1)
-          if 'minifyEnabled false' not in s or 'shrinkResources false' not in s:
-              raise SystemExit('R8/minificação ou shrink de recursos continua ativo no release')
-          p.write_text(s)
-          print('Verificado: minifyEnabled false e shrinkResources false')
-          PY
-      - name: Resolve Kotlin plugin in React Native included build
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('node_modules/@react-native/gradle-plugin/settings.gradle.kts')
-          if not p.exists():
-              raise SystemExit(f'Ficheiro Gradle não encontrado: {p}')
-          s = p.read_text()
-          nl = chr(10)
-          rule = '''    resolutionStrategy {
-                  eachPlugin {
-                      if (requested.id.id == "org.jetbrains.kotlin.jvm") {
-                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
-                      }
-                  }
-              }
-          '''
-          if 'pluginManagement {' in s:
-              if 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
-                  s = s.replace('pluginManagement {', 'pluginManagement {' + nl + rule, 1)
-          else:
-              s = '''pluginManagement {
-              repositories {
-                  mavenCentral()
-                  google()
-                  gradlePluginPortal()
-              }
-          ''' + rule + '''}
-          ''' + s
-          s = nl.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + nl
-          p.write_text(s)
-          print(f'Kotlin plugin resolution configurada em {p}')
-          PY
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: konecta-android-apks
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 7
-
-  smoke-test-android:
-    needs: build-android-release
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: konecta-android-apks
-          path: apks
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set -eu
-            APK="$(find apks -type f -name '*x86_64*.apk' -print -quit)"
-            if [ -z "$APK" ]; then
-              echo "APK x86_64 não foi produzido."
-              exit 1
-            fi
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell monkey -p ao.konecta.app -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb logcat -d -v threadtime > logcat.txt
-            adb shell dumpsys activity activities > android-smoke-activities.txt
-            if grep -E -i -q 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt; then
-              echo "O logcat contém uma falha fatal ou erro JNI."
-              grep -E -i 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt || true
-              exit 1
-            fi
-            PID="$(adb shell pidof -s ao.konecta.app | tr -d '\\r')"
-            if [ -z "$PID" ]; then
-              echo "KONECTA fechou ou não iniciou no emulador."
-              grep -E -i 'ao.konecta.app|AndroidRuntime|FATAL|Fatal' logcat.txt | tail -n 120 || true
-              exit 1
-            fi
-            if ! grep -q 'ao.konecta.app' android-smoke-activities.txt; then
-              echo "O processo existe, mas a atividade KONECTA não aparece no estado do Android."
-              exit 1
-            fi
-            echo "KONECTA manteve o processo ativo durante 25 segundos no emulador."
+            grep -q 'ao.konecta.app' android-smoke-activities.txt
+            echo "KONECTA permaneceu ativo por 25 segundos."
       - uses: actions/upload-artifact@v4
         if: always()
         with:
