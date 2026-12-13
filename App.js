@@ -124,18 +124,22 @@ function Image(props) {
   return <NativeImage {...props} source={nextSource} />;
 }
 
-function NativeVideoPlayerActive({ uri }) {
+function NativeVideoPlayerActive({ uri, autoPlay = false }) {
   const player = useVideoPlayer(uri, instance => {
     instance.loop = true;
-    instance.muted = false;
-    instance.play();
+    instance.muted = true;
+    if (autoPlay) instance.play();
   });
-  useEffect(() => () => { try { player.pause(); } catch {} }, [player]);
+  useEffect(() => {
+    if (autoPlay) player.play();
+    else player.pause();
+    return () => { try { player.pause(); } catch {} };
+  }, [player, autoPlay]);
   return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor:COLORS.navy}} nativeControls contentFit="contain"/>;
 }
-function NativeVideoPlayer({ uri }) {
+function NativeVideoPlayer({ uri, autoPlay = false }) {
   if (!uri) return <View style={styles.inlineVideo}><Text style={styles.inlineVideoText}>Vídeo indisponível</Text></View>;
-  return <NativeVideoPlayerActive uri={uri}/>;
+  return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay}/>;
 }
 
 function HomeFeedSkeleton() {
@@ -277,7 +281,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
           Promise.resolve().then(() => audioPlayer.seekTo(0)).then(() => { if (playingRef.current) return audioPlayer.play(); }).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
         } else if (musicStatusRef.current?.playing) {
           const drift = Math.abs((musicStatusRef.current.currentTime || 0) - currentTime);
-          if (drift > 0.3) Promise.resolve().then(() => audioPlayer.seekTo(currentTime)).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
+          if (!musicStatusRef.current?.isBuffering && drift > 1.1) Promise.resolve().then(() => audioPlayer.seekTo(currentTime)).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
         }
       }
       lastVideoTime.current = currentTime;
@@ -300,16 +304,14 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     if (playing && !musicStatus?.playing) Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
     if (!playing && musicStatus?.playing) audioPlayer.pause();
   }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing]);
+  // A faixa musical é sincronizada como áudio secundário. Buffering do áudio nunca pausa
+  // o vídeo principal: isso evita o ciclo de pausa/retoma que interrompia a reprodução.
   useEffect(() => {
-    if (!hasMusic || !audioPlayer) return;
-    if (musicStatus?.isBuffering && playing) {
-      resumeAfterAudioBuffer.current = true;
-      player.pause();
-    } else if (!musicStatus?.isBuffering && resumeAfterAudioBuffer.current) {
-      resumeAfterAudioBuffer.current = false;
-      player.play();
+    if (!hasMusic || !audioPlayer || !playing) return;
+    if (!musicStatus?.playing && !musicStatus?.isBuffering) {
+      Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio retry:',error?.message||error));
     }
-  },[hasMusic,audioPlayer,player,musicStatus?.isBuffering,playing]);
+  }, [hasMusic, audioPlayer, playing, musicStatus?.playing, musicStatus?.isBuffering]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state !== 'active') {
