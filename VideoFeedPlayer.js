@@ -131,16 +131,16 @@ export default function VideoFeedPlayer({
 
   return (
     <View style={{ flex: fullscreen ? 1 : undefined, width: '100%', backgroundColor: '#05070B', justifyContent: 'center' }}>
-      <Pressable onPress={togglePlayback} style={{ width: '100%', aspectRatio: fullscreen ? undefined : 16 / 9, height: fullscreen ? '100%' : undefined, backgroundColor: '#05070B' }}>
+      <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
         <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls={false} surfaceType="textureView" />
         {!playing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '45%', width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><KonectaIcon name="play" size={28} color="#FFFFFF" /></View> : null}
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.32)' }}>
           <View style={{ width: (progress * 100) + '%', height: 3, backgroundColor: BLUE }} />
         </View>
       </Pressable>
-      <View style={{ height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 }}>
+      <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.28)' } : { height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 }}>
         <Pressable onPress={togglePlayback} hitSlop={10}><KonectaIcon name={playing ? 'pause' : 'play'} size={20} color="#FFFFFF" /></Pressable>
-        <Pressable onPress={toggleMuted} hitSlop={10}><KonectaIcon name={muted ? 'volume' : 'volume'} size={20} color="#FFFFFF" /></Pressable>
+        <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}}><KonectaIcon name="volume" size={20} color="#FFFFFF" /></Pressable>
       </View>
     </View>
   );
