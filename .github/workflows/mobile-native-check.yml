@@ -77,9 +77,12 @@ jobs:
       - name: Keep release classes intact and split supported ABIs
         run: |
           sed -i '/^android.enableProguardInReleaseBuilds=/d; /^android.enableShrinkResourcesInReleaseBuilds=/d' android/gradle.properties
-          printf '\\nandroid.enableMinifyInReleaseBuilds=false\\nandroid.enableShrinkResourcesInReleaseBuilds=false\\n' >> android/gradle.properties
           python3 - <<'PY'
           from pathlib import Path
+          gp = Path('android/gradle.properties')
+          gs = gp.read_text()
+          gs = '\\n'.join(line for line in gs.splitlines() if not line.startswith(('android.enableMinifyInReleaseBuilds=', 'android.enableShrinkResourcesInReleaseBuilds='))) + '\\n'
+          gp.write_text(gs + 'android.enableMinifyInReleaseBuilds=false\\nandroid.enableShrinkResourcesInReleaseBuilds=false\\n')
           p = Path('android/app/build.gradle')
           s = p.read_text()
           s = s.replace('minifyEnabled enableProguardInReleaseBuilds', 'minifyEnabled false')
