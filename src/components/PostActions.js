@@ -19,9 +19,9 @@ export function PostActions({ liked, likes = 0, comments = 0, onLike, onComment,
   },[liked,heartScale]);
   return (
     <View style={styles.row}>
-      <Pressable onPress={onLike} style={styles.button} hitSlop={8} android_ripple={{color:'#E7F3FF',borderless:true,radius:26}} accessibilityRole="button" accessibilityLabel="Gostos">
+      <Pressable onPress={onLike} style={styles.button} hitSlop={8} android_ripple={{color:'#E7F3FF',borderless:true,radius:26}} accessibilityRole="button" accessibilityLabel="Adoro">
         <Animated.View style={{transform:[{scale:heartScale}]}}><Heart size={22} strokeWidth={2} color={liked ? colors.danger : muted} fill={liked ? colors.danger : 'none'} /></Animated.View>
-        <Text style={[styles.count, liked && { color: colors.danger }]}>{likes}</Text>
+        <Text style={[styles.count, liked && { color: colors.danger }]}>Adoro · {likes}</Text>
       </Pressable>
       <Pressable onPress={onComment} style={styles.button} hitSlop={8} android_ripple={{color:'#E7F3FF',borderless:true,radius:26}} accessibilityRole="button" accessibilityLabel="Comentários">
         <MessageCircle size={22} strokeWidth={2} color={muted} />
