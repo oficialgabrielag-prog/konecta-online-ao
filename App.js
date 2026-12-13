@@ -3233,9 +3233,7 @@ class AppErrorBoundary extends React.Component {
     return { error };
   }
   componentDidCatch(error, info) {
-    console.error('[KONECTA ErrorBoundary]', error?.message, '
-', error?.stack, '
-', info?.componentStack);
+    console.error('[KONECTA ErrorBoundary]', error?.message, '\n', error?.stack, '\n', info?.componentStack);
     this.setState({ componentStack: info?.componentStack || '' });
   }
   reset = () => this.setState(state => ({
