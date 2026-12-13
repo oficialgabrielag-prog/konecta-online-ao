@@ -59,6 +59,7 @@ export default function NativeIdeaComposer({ supabase, userId, onBack, onPublish
         summary: cleanDescription.slice(0,300),
         description: cleanDescription,
         category,
+        image_url: imageUrl,
         status: 'submitted',
         visibility: 'public'
       });
@@ -103,7 +104,8 @@ const s=StyleSheet.create({
   kicker:{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:C.primary,marginBottom:6},
   title:{fontSize:25,fontWeight:'900',color:C.text},subtitle:{fontSize:13,lineHeight:20,color:C.muted,marginTop:7,marginBottom:24},
   label:{fontSize:12,fontWeight:'800',color:C.text,marginBottom:8,marginTop:12},
-  coverButton:{minHeight:46,borderWidth:1,borderColor:C.border,borderRadius:12,backgroundColor:C.surface,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:13},coverButtonText:{fontSize:12,fontWeight:'700',color:C.text},coverPreview:{width:'100%',height:170,borderRadius:13,marginTop:9,backgroundColor:C.surface},\n  input:{backgroundColor:C.surface,borderWidth:1,borderColor:C.border,borderRadius:13,paddingHorizontal:14,paddingVertical:13,fontSize:14,color:C.text},
+  coverButton:{minHeight:46,borderWidth:1,borderColor:C.border,borderRadius:12,backgroundColor:C.surface,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:13},coverButtonText:{fontSize:12,fontWeight:'700',color:C.text},coverPreview:{width:'100%',height:170,borderRadius:13,marginTop:9,backgroundColor:C.surface},
+  input:{backgroundColor:C.surface,borderWidth:1,borderColor:C.border,borderRadius:13,paddingHorizontal:14,paddingVertical:13,fontSize:14,color:C.text},
   multiline:{minHeight:170,textAlignVertical:'top'},chips:{flexDirection:'row',flexWrap:'wrap',gap:8},
   chip:{borderWidth:1,borderColor:C.border,borderRadius:18,paddingHorizontal:12,paddingVertical:8,backgroundColor:C.surface},
   chipActive:{backgroundColor:C.primary,borderColor:C.primary},chipText:{fontSize:11,fontWeight:'700',color:C.text},chipTextActive:{color:'#fff'},
