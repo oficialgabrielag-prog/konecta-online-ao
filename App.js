@@ -22,6 +22,7 @@ import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
 import NativeCreateSheet from './NativeCreateSheet';
 import NativePdfReader from './NativePdfReader';
+import NativeIdeaComposer from './NativeIdeaComposer';
 import { ChipRow } from './src/components/ChipRow';
 import { PostActions } from './src/components/PostActions';
 import { CallHistoryItem } from './src/features/calls/CallHistoryItem';
@@ -2977,6 +2978,7 @@ function AppContent() {
           <Pressable style={styles.createPublishButton} onPress={() => {setTab('Criar');}}><Text style={styles.createPublishText}>Usar esta música na publicação</Text></Pressable>
         </View> : null}
       </View>}
+      {tab === 'Publicar Ideia' && <NativeIdeaComposer supabase={supabase} userId={session?.user?.id} onBack={() => setTab('Início')} onPublished={() => { setTab('Explorar'); }} />}
       {tab === 'Biblioteca' && <View style={styles.page}>
         {selectedChapter ? <>
           <View style={styles.feedHeader}><Pressable onPress={() => setSelectedChapter(null)} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Capítulos</Text></Pressable><Text style={styles.date}>Capítulo {selectedChapter.chapter_number || ''}</Text></View>
@@ -3114,9 +3116,8 @@ function AppContent() {
           else if (action === 'story') setTab('Histórias');
           else if (action === 'project') setTab('Projetos');
           else if (action === 'event') setTab('Eventos');
-          else if (action === 'idea') {
-            Alert.alert('Publicar Ideia', 'A publicação de ideias ainda não está disponível nesta versão.');
-          } else if (action === 'book') {
+          else if (action === 'idea') setTab('Publicar Ideia');
+          else if (action === 'book') {
             setTab('Biblioteca');
           }
         }}
