@@ -77,6 +77,7 @@ jobs:
       - name: Keep release classes intact and split supported ABIs
         run: |
           sed -i '/^android.enableProguardInReleaseBuilds=/d; /^android.enableShrinkResourcesInReleaseBuilds=/d' android/gradle.properties
+          printf '\\nandroid.enableMinifyInReleaseBuilds=false\\nandroid.enableShrinkResourcesInReleaseBuilds=false\\n' >> android/gradle.properties
           python3 - <<'PY'
           from pathlib import Path
           p = Path('android/app/build.gradle')
@@ -97,7 +98,10 @@ jobs:
               if 'android {' not in s:
                   raise SystemExit('Bloco android não encontrado em build.gradle')
               s = s.replace('android {', split, 1)
+          if 'minifyEnabled false' not in s or 'shrinkResources false' not in s:
+              raise SystemExit('R8/minificação ou shrink de recursos continua ativo no release')
           p.write_text(s)
+          print('Verificado: minifyEnabled false e shrinkResources false')
           PY
       - name: Resolve Kotlin plugin in React Native included build
         run: |
@@ -151,7 +155,7 @@ jobs:
           path: apks
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -167,28 +171,31 @@ jobs:
             adb install -r "$APK"
             adb logcat -c
             adb shell monkey -p ao.konecta.app -c android.intent.category.LAUNCHER 1
-            sleep 30
-            adb logcat -d -v threadtime > android-smoke-logcat.txt
+            sleep 25
+            adb logcat -d -v threadtime > logcat.txt
             adb shell dumpsys activity activities > android-smoke-activities.txt
+            if grep -E -i -q 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt; then
+              echo "O logcat contém uma falha fatal ou erro JNI."
+              grep -E -i 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt || true
+              exit 1
+            fi
             PID="$(adb shell pidof -s ao.konecta.app | tr -d '\\r')"
             if [ -z "$PID" ]; then
               echo "KONECTA fechou ou não iniciou no emulador."
-              grep -E -i 'FATAL EXCEPTION|Fatal signal|Process: ao.konecta.app|ao.konecta.app.*(crash|fatal)' android-smoke-logcat.txt || true
+              grep -E -i 'ao.konecta.app|AndroidRuntime|FATAL|Fatal' logcat.txt | tail -n 120 || true
               exit 1
             fi
             if ! grep -q 'ao.konecta.app' android-smoke-activities.txt; then
               echo "O processo existe, mas a atividade KONECTA não aparece no estado do Android."
               exit 1
             fi
-            sleep 10
-            adb logcat -d -v threadtime > android-smoke-logcat.txt
-            echo "KONECTA manteve o processo ativo durante 40 segundos no emulador."
+            echo "KONECTA manteve o processo ativo durante 25 segundos no emulador."
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: konecta-android-smoke-logs
           path: |
-            android-smoke-logcat.txt
+            logcat.txt
             android-smoke-activities.txt
           if-no-files-found: ignore
           retention-days: 7
