@@ -1366,7 +1366,7 @@ function AppContent() {
     const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, storage_provider, storage_key, music_track_id, music_url, music_title, music_start_ms, music_end_ms, music_volume, created_at, expires_at')
       .gte('created_at', cutoff).or('expires_at.is.null,expires_at.gt.' + now)
       .order('created_at', { ascending: false }).limit(15);
-    if (error) console.warn('[KONECTA Stories] Falha ao carregar:', error.message);
+    if (error) { console.warn('[KONECTA Stories] Falha ao carregar:', error.message); setStories([]); }
     else {
       const rows = data || [];
       const ids = [...new Set(rows.map(x => x.author_id).filter(Boolean))];
@@ -1384,14 +1384,17 @@ function AppContent() {
   const openStory = async (story) => {
     setSelectedStory(story);
     if(session?.user?.id) {
-      await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
+      const viewResult = await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
+      if(viewResult.error) console.warn('[KONECTA Stories] Não foi possível registar visualização:',viewResult.error.message);
       if(story.author_id===session.user.id) {
-        const {count}=await supabase.from('story_views').select('story_id',{count:'exact',head:true}).eq('story_id',story.id);
-        setStoryViewCounts(map=>({...map,[story.id]:count||0}));
+        const {count,error:viewCountError}=await supabase.from('story_views').select('story_id',{count:'exact',head:true}).eq('story_id',story.id);
+        if(viewCountError) console.warn('[KONECTA Stories] Não foi possível contar visualizações:',viewCountError.message);
+        else setStoryViewCounts(map=>({...map,[story.id]:count||0}));
       }
     }
     const {data,error}=await supabase.from('story_reactions').select('user_id').eq('story_id',story.id);
-    if(!error){const rows=data||[];setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));}
+    if(error) console.warn('[KONECTA Stories] Não foi possível carregar gostos:',error.message);
+    else {const rows=data||[];setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));}
   };
   const toggleStoryReaction=async(story)=>{
     if(!session?.user?.id)return;
@@ -1417,11 +1420,11 @@ function AppContent() {
         if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
         setStoryMedia({ ...asset, kind: 'image' });
       }
-    } catch (error) { Alert.alert('Stories', error?.message || 'Não foi possível selecionar a imagem.'); }
+    } catch (error) { console.warn('[KONECTA Stories] Seleção de imagem:', error?.message || error); }
   };
 
   const publishStory = async () => {
-    if (!storyMedia) return Alert.alert('Story', 'Seleciona uma fotografia.');
+    if (!storyMedia) { console.warn('[KONECTA Stories] Nenhuma fotografia selecionada.'); return; }
     setStoryBusy(true);
     try {
       const uploadedStory = await uploadToStorage(storyMedia, 'stories');
@@ -1438,8 +1441,8 @@ function AppContent() {
       if (error) throw error;
       setStoryCaption(''); setStoryMedia(null); setStoryMusicTrack(null); setStoryMusicPickerOpen(false);
       await loadStories();
-      Alert.alert('Story publicado', 'O teu story ficará disponível durante 24 horas.');
-    } catch (error) { Alert.alert('Story', error?.message || 'Não foi possível publicar o story.'); }
+      console.info('[KONECTA Stories] Story publicado com sucesso.');
+    } catch (error) { console.warn('[KONECTA Stories] Falha ao publicar:', error?.message || error); }
     finally { setStoryBusy(false); }
   };
 
