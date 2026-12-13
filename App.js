@@ -2323,6 +2323,7 @@ function AppContent() {
           unreadNotifications={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
           onHome={() => setTab('Início')}
+          onCommunities={() => setTab('Comunidades')}
           onHighlights={() => setTab('Destaques')}
           onVideos={() => setTab('Vídeos')}
           onMessages={() => { setTab('Mensagens'); setActiveConversation(null); setConversationMenuOpen(false); }}
