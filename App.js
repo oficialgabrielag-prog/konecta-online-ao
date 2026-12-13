@@ -1107,6 +1107,7 @@ function AppContent() {
     if (!track?.audio_url) return Alert.alert('Música', 'Este ficheiro ainda não tem um endereço de reprodução.');
     try {
       setActiveMusicTrack({ ...track, _clipStartMs: clip?.startMs ?? null, _clipEndMs: clip?.endMs ?? null });
+      musicPlayer.loop = false;
       musicPlayer.volume = clip?.volume ?? 1;
       musicPlayer.replace({ uri: track.audio_url, name: [track.title, track.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
       if (clip?.startMs > 0) await musicPlayer.seekTo(clip.startMs / 1000);
@@ -1127,13 +1128,14 @@ function AppContent() {
     if(track?.audio_url){
       try{
         setActiveMusicTrack(track);
+        musicPlayer.loop=true;
         musicPlayer.volume=0.9;
         musicPlayer.replace({uri:track.audio_url,name:[track.title,track.artist].filter(Boolean).join(' — ')||'KONECTA Music'});
         musicPlayer.play();
         console.info('[KONECTA MediaSync] load video music', { videoId:selectedVideo?.id, trackId:track.id });
       }catch(error){console.warn('KONECTA vídeo/áudio:',error?.message||error);}
     }else{
-      try{musicPlayer.pause();}catch{}
+      try{musicPlayer.pause();musicPlayer.loop=false;}catch{}
       if(selectedVideo) setActiveMusicTrack(null);
     }
   },[selectedVideo?.id,selectedVideo?.music_track?.audio_url]);
