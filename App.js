@@ -255,7 +255,7 @@ function FloatingVideoComment({ comment }) {
   </Animated.View>;
 }
 
-function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrack, musicStatus, originalAudioVolume = 0.8, musicVolume = 0.8 }) {
+function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrack, musicStatus, originalAudioVolume = 0.8, musicVolume = 0.8, videoStartMs = 0, videoEndMs = 0, musicStartMs = 0, musicEndMs = 0 }) {
   // expo-audio pode devolver void em play/seekTo; normalizar chamadas para evitar .catch em undefined.
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -273,6 +273,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     instance.loop = Boolean(musicTrack?.audio_url);
     instance.muted = false;
     instance.volume = originalAudioVolume;
+    if (videoStartMs > 0) instance.seekTo(videoStartMs / 1000);
     instance.timeUpdateEventInterval = 0.25;
     instance.play();
   });
@@ -282,6 +283,13 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
       const currentTime = Math.max(0, event.currentTime || 0);
       const duration = player.duration || 0;
       setPlayback({ currentTime, duration });
+      if (videoEndMs > videoStartMs && currentTime * 1000 >= videoEndMs) {
+        Promise.resolve(player.seekTo(videoStartMs / 1000)).then(() => {
+          if (hasMusic && audioPlayer) return Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play());
+        }).catch(() => {});
+        lastVideoTime.current = videoStartMs / 1000;
+        return;
+      }
       if (hasMusic && audioPlayer) {
         const status = musicStatusRef.current;
         const wrapped = currentTime + 0.25 < lastVideoTime.current;
@@ -290,12 +298,16 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
           if (status?.playing) audioPlayer.pause();
         } else if (wrapped) {
           lastMusicSeekAt.current = Date.now();
-          Promise.resolve().then(() => audioPlayer.seekTo(0)).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
+          Promise.resolve().then(() => audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
         } else {
-          const drift = Math.abs((status?.currentTime || 0) - currentTime);
+          const expectedMusicTime = musicStartMs / 1000 + Math.max(0, currentTime - videoStartMs / 1000);
+          if (musicEndMs > musicStartMs && expectedMusicTime * 1000 >= musicEndMs) {
+            Promise.resolve().then(() => audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play()).catch(() => {});
+          }
+          const drift = Math.abs((status?.currentTime || 0) - expectedMusicTime);
           if (status?.playing && drift > 0.25 && Date.now() - lastMusicSeekAt.current > 800) {
             lastMusicSeekAt.current = Date.now();
-            Promise.resolve().then(() => audioPlayer.seekTo(currentTime)).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
+            Promise.resolve().then(() => audioPlayer.seekTo(expectedMusicTime)).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
           } else if (!status?.playing && !status?.isBuffering) {
             Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio resume:',error?.message||error));
           }
@@ -308,7 +320,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
       setPlaying(nextPlaying);
       if (hasMusic && audioPlayer) {
         if (nextPlaying && player.status === 'readyToPlay' && !musicStatusRef.current?.isBuffering) {
-          Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio play:',error?.message||error));
+          Promise.resolve().then(() => audioPlayer.seekTo(musicStartMs / 1000 + Math.max(0, (player.currentTime || 0) - videoStartMs / 1000))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio play:',error?.message||error));
         } else {
           audioPlayer.pause();
         }
@@ -323,7 +335,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
       }
     });
     return () => { timeSub.remove(); playingSub.remove(); statusSub.remove(); if (hasMusic && audioPlayer) audioPlayer.pause(); };
-  }, [player, audioPlayer, hasMusic]);
+  }, [player, audioPlayer, hasMusic, videoStartMs, videoEndMs, musicStartMs, musicEndMs]);
   useEffect(() => {
     if (!hasMusic || !audioPlayer) return;
     player.muted = muted;
@@ -332,7 +344,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     audioPlayer.volume = musicLevel;
     if (playing && player.status === 'readyToPlay' && !musicStatus?.isBuffering && !musicStatus?.playing) Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
     if ((!playing || player.status !== 'readyToPlay' || musicStatus?.isBuffering) && musicStatus?.playing) audioPlayer.pause();
-  }, [hasMusic, audioPlayer, muted, videoLevel, musicLevel, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status]);
+  }, [hasMusic, audioPlayer, muted, videoLevel, musicLevel, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status, musicStartMs, videoStartMs]);
   // A faixa musical é sincronizada como áudio secundário. Buffering do áudio nunca pausa
   // o vídeo principal: isso evita o ciclo de pausa/retoma que interrompia a reprodução.
   useEffect(() => {
@@ -340,7 +352,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     if (player.status === 'readyToPlay' && !musicStatus?.playing && !musicStatus?.isBuffering) {
       Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio retry:',error?.message||error));
     }
-  }, [hasMusic, audioPlayer, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status]);
+  }, [hasMusic, audioPlayer, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status, musicStartMs, videoStartMs]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state !== 'active') {
@@ -3096,7 +3108,7 @@ function AppContent() {
               <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})}><Share2 size={21} color={COLORS.white}/></Pressable>
             </View>
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
-              <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8}/>
+              <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
               {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:18,maxWidth:'78%',gap:6}}>
                 {videoInlineComments.slice(-3).map(comment => <FloatingVideoComment key={comment.id} comment={comment}/>)}
               </View> : null}
