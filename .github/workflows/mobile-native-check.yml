@@ -18,7 +18,7 @@ on:
       - 'eas.json'
       - '.github/workflows/mobile-native-check.yml'
 permissions:
-  contents: write
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -27,21 +27,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - name: Persist npm lockfile
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'chore(native): add reproducible npm lockfile'
-            git pull --rebase origin ${GITHUB_REF_NAME}
-            git push origin HEAD:${GITHUB_REF_NAME}
-          fi
+      - run: npm ci --no-audit --no-fund
       - run: npx expo-doctor
       - run: npx expo export --platform android
 
-  build-android-debug:
+  build-android-release:
     if: ${{ true }} # build APK after native design approval
     needs: validate
     runs-on: ubuntu-latest
@@ -61,7 +51,7 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
       - name: Resolve Kotlin Gradle plugin directly from Maven Central
         run: |
@@ -84,7 +74,7 @@ jobs:
           s = s.replace(marker, rule, 1)
           p.write_text(s)
           PY
-      - name: Keep Android release classes intact and split ARM APKs
+      - name: Keep release classes intact and split supported ABIs
         run: |
           sed -i '/^android.enableProguardInReleaseBuilds=/d; /^android.enableShrinkResourcesInReleaseBuilds=/d' android/gradle.properties
           python3 - <<'PY'
@@ -145,13 +135,13 @@ jobs:
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: konecta-android-arm-apks
+          name: konecta-android-apks
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
 
   smoke-test-android:
-    needs: build-android-debug
+    needs: build-android-release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
