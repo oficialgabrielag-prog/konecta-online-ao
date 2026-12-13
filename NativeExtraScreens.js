@@ -203,7 +203,12 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   </ScrollView>;
 }
 
-export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic }) {
+export function NativeHighlightVideo({uri}) {
+  const player=useVideoPlayer(uri,instance=>{instance.loop=true;instance.muted=false;});
+  return <VideoView player={player} style={{width:'100%',height:230,borderRadius:12,backgroundColor:'#101828'}} nativeControls contentFit="contain"/>;
+}
+
+function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic, onOpenAuthor }) {
   const [items,setItems]=useState([]);
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
@@ -297,12 +302,12 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
       const postId=item.post_id;
       const metric=metrics[postId]||{likes:0,comments:0,liked:false};
       return <View key={String(item.id)} style={s.highlightCard}>
-        <Pressable onPress={()=>onOpenPin?.(item)}>
-          <View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
+        <View>
+          <Pressable onPress={()=>item.author_id&&onOpenAuthor?.(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
             {item.author_avatar?<Image source={{uri:item.author_avatar}} style={{width:42,height:42,borderRadius:21,backgroundColor:C.soft}}/>:<View style={{width:42,height:42,borderRadius:21,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'800',color:C.blue}}>{String(item.author_name||'K').slice(0,1).toUpperCase()}</Text></View>}
             <View style={{flex:1}}><Text style={{fontSize:13,fontWeight:'800',color:C.ink}}>{item.author_name}</Text><Text style={{fontSize:11,color:C.muted,marginTop:2}}>{dateLabel(item.created_at)}</Text></View>
             <Text style={{fontSize:10,fontWeight:'800',color:C.blue}}>★ {item.tag||'Fixado pela moderação'}</Text>
-          </View>
+          </Pressable>
           {!!item.title&&<Text style={[s.lineTitle,{marginBottom:6}]}>{item.title}</Text>}
           {!!item.body&&<Text style={[s.note,{fontSize:13,lineHeight:19,color:C.ink,marginBottom:9}]} numberOfLines={5}>{item.body}</Text>}
           {item.music_track?<Pressable onPress={()=>onPlayMusic?.(item.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,padding:10,backgroundColor:C.soft,borderRadius:10,marginBottom:9}}>
@@ -311,9 +316,9 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
             <Text style={{fontSize:11,color:C.blue,fontWeight:'800'}}>MÚSICA</Text>
           </Pressable>:null}
           {item.display_image_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover"/>:null}
-          {item.video_url?<View style={{paddingVertical:8}}><Text style={{fontSize:12,fontWeight:'700',color:C.blue}}>▶ Vídeo em destaque · Toca para abrir</Text></View>:null}
+          {item.video_url?<View style={{marginBottom:10}}><NativeHighlightVideo uri={item.video_url}/></View>:null}
           {!item.display_image_url&&!item.video_url&&!item.body&&!item.title?<Text style={s.note}>Conteúdo selecionado pela moderação.</Text>:null}
-        </Pressable>
+        </View>
         {postId?<View style={s.highlightActions}>
           <Pressable onPress={()=>{setMetrics(map=>({...map,[postId]:{...metric,likes:Math.max(0,metric.likes+(metric.liked?-1:1)),liked:!metric.liked}}));onLike?.(postId);}} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>Adoro · {metric.likes}</Text></Pressable>
           <Pressable onPress={()=>onComment?.(item)} style={s.highlightAction}><MessageCircle size={18} color={C.muted}/><Text style={s.highlightActionText}>{metric.comments} comentários</Text></Pressable>
