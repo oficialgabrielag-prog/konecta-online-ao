@@ -10,9 +10,20 @@ const Heart = props => <KonectaIcon name="heart" {...props} />;
 const MessageCircle = props => <KonectaIcon name="messages" {...props} />;
 const Share2 = props => <KonectaIcon name="share" {...props} />;
 
-export function NativeHighlightVideo({uri}) {
-  const player=useVideoPlayer(uri,instance=>{instance.loop=true;instance.muted=false;});
-  return <VideoView player={player} style={{width:'100%',height:230,borderRadius:12,backgroundColor:'#101828'}} nativeControls contentFit="contain"/>;
+function NativeHighlightVideo({uri}) {
+  const [playing,setPlaying]=useState(false);
+  const player=useVideoPlayer(uri,instance=>{instance.loop=true;instance.muted=false;instance.pause();});
+  const toggle=()=>{
+    if(playing)player.pause();
+    else player.play();
+    setPlaying(value=>!value);
+  };
+  return (
+    <Pressable onPress={toggle} style={{width:'100%',height:230,borderRadius:12,backgroundColor:'#101828',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+      <VideoView player={player} style={{width:'100%',height:'100%'}} nativeControls={false} contentFit="contain"/>
+      {!playing?<View pointerEvents="none" style={{position:'absolute',width:54,height:54,borderRadius:27,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><KonectaIcon name="play" size={26} color="#FFFFFF"/></View>:null}
+    </Pressable>
+  );
 }
 
 const s = StyleSheet.create({
