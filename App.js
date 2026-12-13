@@ -2186,7 +2186,7 @@ function AppContent() {
     }
   };
 
-  const chooseOrganizationAsset = async (kind) => {  const chooseEntityCover = async (target) => {
+  const chooseEntityCover = async (target) => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
