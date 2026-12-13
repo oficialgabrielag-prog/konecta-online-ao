@@ -60,38 +60,21 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path('android/settings.gradle')
           s = p.read_text()
-          match = re.search(r'pluginManagement\\s*\\{\\s*repositories\\s*\\{', s)
-          if match:
-              pos = match.end()
-              s = s[:pos] + "\\n        gradlePluginPortal()" + s[pos:]
-          else:
-              s = "pluginManagement {\\n    repositories {\\n        gradlePluginPortal()\\n        google()\\n        mavenCentral()\\n    }\\n}\\n" + s
-          p.write_text(s)
-          PY
-      - name: Add Maven Central fallback mirrors for Android plugins
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          roots = [Path('android'), Path('node_modules')]
-          for root in roots:
-              if not root.exists():
-                  continue
-              for path in list(root.rglob('*.gradle')) + list(root.rglob('*.gradle.kts')):
-                  try:
-                      source = path.read_text()
-                  except (UnicodeDecodeError, OSError):
-                      continue
-                  if 'mavenCentral()' not in source or 'repo1.maven.org/maven2' in source:
-                      continue
-                  if path.name.endswith('.gradle.kts'):
-                      source = source.replace('mavenCentral()', 'maven(url = uri("https://repo1.maven.org/maven2"))\n        mavenCentral()')
-                  else:
-                      source = source.replace('mavenCentral()', "maven { url 'https://repo1.maven.org/maven2' }; mavenCentral()")
-                  path.write_text(source)
+          if 'gradlePluginPortal()' not in s:
+              marker = 'repositories {'
+              if marker in s:
+                  s = s.replace(marker, marker + "\n        gradlePluginPortal()", 1)
+              else:
+                  s = ("pluginManagement {\n"
+                       "    repositories {\n"
+                       "        gradlePluginPortal()\n"
+                       "        google()\n"
+                       "        mavenCentral()\n"
+                       "    }\n"
+                       "}\n") + s
+              p.write_text(s)
           PY
       - name: Disable R8 and resource shrinking
         run: |
