@@ -5,65 +5,75 @@ import { fonts, theme } from './src/theme/theme';
 
 const { colors } = theme;
 
-export default function NativeHeader({ menuActive = false, unreadNotifications = 0, unreadMessages = 0, onHome, onMenu, onHighlights, onVideos, onMessages, onNotifications, onSearch }) {
-  const shortcuts = [
-    { key: 'communities', icon: 'groups', label: 'Comunidades', action: onCommunities },
-    { key: 'highlights', icon: 'star', label: 'Destaques', action: onHighlights },
-    { key: 'videos', icon: 'videos', label: 'Vídeos', action: onVideos },
-    { key: 'messages', icon: 'messages', label: 'Mensagens', action: onMessages, badge: unreadMessages },
-    { key: 'notifications', icon: 'notifications', label: 'Notificações', action: onNotifications, badge: unreadNotifications },
-  ];
+export default function NativeHeader({
+  title = '',
+  isMainScreen = false,
+  menuActive = false,
+  unreadNotifications = 0,
+  unreadMessages = 0,
+  onHome,
+  onBack,
+  onMenu,
+  onHighlights,
+  onVideos,
+  onMessages,
+  onNotifications,
+  onSearch,
+}) {
+  const Action = ({ name, label, onPress, badge, color = colors.white }) => (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.actionButton} hitSlop={6}>
+      <View style={styles.iconWrap}>
+        <KonectaIcon name={name} size={21} color={color} />
+        {badge > 0 ? <View style={styles.badge}><Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text></View> : null}
+      </View>
+    </Pressable>
+  );
 
   return (
     <View style={styles.container}>
-      <View style={styles.topRow}>
-        <Pressable onPress={onHome} accessibilityRole="button" accessibilityLabel="Início" style={styles.brand}>
-          <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>
-          <View style={styles.brandCopy}>
+      <View style={styles.row}>
+        {isMainScreen ? (
+          <Pressable onPress={onHome} accessibilityRole="button" accessibilityLabel="Início" style={styles.brand}>
+            <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>
             <Text style={styles.logo}>KONECTA</Text>
-            <Text style={styles.tagline}>Ideias que unem. Pessoas que realizam.</Text>
-          </View>
-        </Pressable>
-        <View style={styles.topActions}>
-          <Pressable onPress={onSearch} accessibilityRole="button" accessibilityLabel="Pesquisar" style={styles.actionButton}>
-            <KonectaIcon name="search" size={23} color={colors.white} />
           </Pressable>
+        ) : (
+          <View style={styles.titleArea}>
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.backButton}>
+              <KonectaIcon name="back" size={22} color={colors.white} />
+            </Pressable>
+            <Text numberOfLines={1} style={styles.title}>{title || 'KONECTA'}</Text>
+          </View>
+        )}
+        <View style={styles.actions}>
+          <Action name="search" label="Pesquisar" onPress={onSearch} />
+          <Action name="star" label="Destaques" onPress={onHighlights} color={colors.gold} />
+          <Action name="videos" label="Vídeos" onPress={onVideos} />
+          <Action name="messages" label="Mensagens" onPress={onMessages} badge={unreadMessages} />
+          <Action name="notifications" label="Notificações" onPress={onNotifications} badge={unreadNotifications} />
           <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Abrir menu" style={[styles.actionButton, menuActive && styles.activeButton]}>
-            <KonectaIcon name="menu" size={25} color={colors.white} />
+            <KonectaIcon name="menu" size={23} color={colors.white} />
           </Pressable>
         </View>
-      </View>
-      <View style={styles.shortcutRow}>
-        {shortcuts.map(item => (
-          <Pressable key={item.key} onPress={item.action} accessibilityRole="button" accessibilityLabel={item.label} style={styles.shortcut}>
-            <View style={styles.shortcutIconWrap}>
-              <KonectaIcon name={item.icon} size={23} color={item.key === 'highlights' ? colors.gold : colors.primary} />
-              {item.badge > 0 ? <View style={styles.badge}><Text style={styles.badgeText}>{item.badge > 9 ? '9+' : item.badge}</Text></View> : null}
-            </View>
-            <Text numberOfLines={1} style={styles.shortcutLabel}>{item.label}</Text>
-          </Pressable>
-        ))}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: colors.navy, borderBottomWidth: 1, borderBottomColor: colors.border },
-  topRow: { minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
-  brandMark: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primary, borderWidth: 1.5, borderColor: '#77A9FF', alignItems: 'center', justifyContent: 'center' },
-  brandMarkText: { color: colors.gold, fontFamily: fonts.extrabold, fontSize: 29, lineHeight: 34 },
-  brandCopy: { flex: 1, minWidth: 0 },
-  logo: { color: colors.white, fontFamily: fonts.extrabold, fontSize: 21, letterSpacing: 0.5 },
-  tagline: { color: '#E4ECFA', fontFamily: fonts.medium, fontSize: 9, marginTop: 2 },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 5 },
-  actionButton: { width: 42, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  container: { height: 52, backgroundColor: colors.navy, borderBottomWidth: 1, borderBottomColor: colors.border, justifyContent: 'center' },
+  row: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1, minWidth: 0 },
+  brandMark: { width: 32, height: 32, borderRadius: 11, backgroundColor: colors.primary, borderWidth: 1, borderColor: '#77A9FF', alignItems: 'center', justifyContent: 'center' },
+  brandMarkText: { color: colors.gold, fontFamily: fonts.extrabold, fontSize: 21, lineHeight: 25 },
+  logo: { color: colors.white, fontFamily: fonts.extrabold, fontSize: 16, letterSpacing: 0.2 },
+  titleArea: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  backButton: { width: 36, height: 42, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, color: colors.white, fontFamily: fonts.bold, fontSize: 15 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 0 },
+  actionButton: { width: 36, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  iconWrap: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   activeButton: { backgroundColor: 'rgba(255,255,255,0.13)' },
-  shortcutRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6, paddingBottom: 8, gap: 5 },
-  shortcut: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 15, backgroundColor: '#F3F7FF', paddingHorizontal: 2, paddingVertical: 7 },
-  shortcutIconWrap: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  shortcutLabel: { fontSize: 8.8, color: colors.navy, fontFamily: fonts.bold, textAlign: 'center' },
-  badge: { position: 'absolute', top: -3, right: -4, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.danger, borderWidth: 1, borderColor: '#F3F7FF' },
-  badgeText: { color: colors.white, fontSize: 9, fontFamily: fonts.bold },
+  badge: { position: 'absolute', top: -2, right: -4, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.danger, borderWidth: 1, borderColor: colors.navy },
+  badgeText: { color: colors.white, fontSize: 8, fontFamily: fonts.bold },
 });
