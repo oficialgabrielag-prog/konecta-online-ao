@@ -60,39 +60,25 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path('android/settings.gradle')
           s = p.read_text()
-          match = re.search(r'(?m)^pluginManagement\\s*\\{', s)
-          if not match:
-              s = ("pluginManagement {\\n"
-                   "    repositories { gradlePluginPortal(); google(); mavenCentral() }\\n"
-                   "}\\n") + s
-          else:
-              start = match.start()
-              depth = 0
-              end = None
-              for i in range(match.end() - 1, len(s)):
-                  if s[i] == '{':
-                      depth += 1
-                  elif s[i] == '}':
-                      depth -= 1
-                      if depth == 0:
-                          end = i + 1
-                          break
-              if end is None:
-                  raise SystemExit('Unclosed pluginManagement block')
-              section = s[start:end]
-              if 'gradlePluginPortal()' not in section:
-                  repo_match = re.search(r'repositories\\s*\\{', section)
-                  if repo_match:
-                      pos = repo_match.end()
-                      section = section[:pos] + '\\n        gradlePluginPortal()' + section[pos:]
-                  else:
-                      pos = section.find('{') + 1
-                      section = section[:pos] + '\\n    repositories { gradlePluginPortal(); google(); mavenCentral() }' + section[pos:]
-                  s = s[:start] + section + s[end:]
+          # Expo prebuild may already provide pluginManagement. Only add the
+          # repository inside its existing repositories block; never duplicate it.
+          if 'gradlePluginPortal()' not in s:
+              marker = 'repositories {'
+              if marker in s:
+                  s = s.replace(marker, marker + '\n        gradlePluginPortal()', 1)
+              elif 'pluginManagement {' in s:
+                  s = s.replace('pluginManagement {',
+                                'pluginManagement {\n    repositories { gradlePluginPortal(); google(); mavenCentral() }\n', 1)
+              else:
+                  s = ('pluginManagement {\n'
+                       '    repositories { gradlePluginPortal(); google(); mavenCentral() }\n'
+                       '}\n') + s
           p.write_text(s)
+          # Fail early if the file contains escaped newlines from a bad rewrite.
+          if r'\n' in s.splitlines()[0]:
+              raise SystemExit('Literal escaped newline found in settings.gradle')
           PY
       - name: Disable R8 and resource shrinking
         run: |
