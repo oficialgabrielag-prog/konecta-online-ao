@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator, Alert, Animated, FlatList, KeyboardAvoidingView, Platform, ScrollView,
+  ActivityIndicator, Alert, Animated, AppState, FlatList, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, StatusBar, StyleSheet, Modal, PanResponder,
   Text as NativeText, TextInput as NativeTextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
@@ -297,6 +297,19 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     if (playing && !musicStatus?.playing) audioPlayer.play().catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
     if (!playing && musicStatus?.playing) audioPlayer.pause();
   }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state !== 'active') {
+        console.info('[KONECTA MediaSync] app background: pause video and music');
+        player.pause();
+        if (hasMusic) audioPlayer?.pause();
+      }
+    });
+    return () => subscription.remove();
+  },[player,audioPlayer,hasMusic]);
+  useEffect(() => {
+    console.info('[KONECTA MediaSync] state', { videoPlaying:playing, musicPlaying:musicStatus?.playing, musicBuffering:musicStatus?.isBuffering });
+  },[playing,musicStatus?.playing,musicStatus?.isBuffering]);
   const togglePlayback = () => { if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) audioPlayer?.play().catch(()=>{}); } };
   const toggleMuted = () => { const next=!muted; if (hasMusic && audioPlayer) audioPlayer.volume=next?0:0.9; else player.muted=next; setMuted(next); };
   const progress = playback.duration > 0 ? Math.max(0, Math.min(100, playback.currentTime / playback.duration * 100)) : 0;
@@ -1117,8 +1130,12 @@ function AppContent() {
         musicPlayer.volume=0.9;
         musicPlayer.replace({uri:track.audio_url,name:[track.title,track.artist].filter(Boolean).join(' — ')||'KONECTA Music'});
         musicPlayer.play();
+        console.info('[KONECTA MediaSync] load video music', { videoId:selectedVideo?.id, trackId:track.id });
       }catch(error){console.warn('KONECTA vídeo/áudio:',error?.message||error);}
-    }else if(!selectedVideo){try{musicPlayer.pause();}catch{}}
+    }else{
+      try{musicPlayer.pause();}catch{}
+      if(selectedVideo) setActiveMusicTrack(null);
+    }
   },[selectedVideo?.id,selectedVideo?.music_track?.audio_url]);
 
   const loadBooks = async (term = bookSearch) => {
