@@ -60,13 +60,21 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          for path in Path('android').rglob('*.gradle'):
-              source = path.read_text()
-              if 'mavenCentral()' in source and 'repo1.maven.org/maven2' not in source:
-                  source = source.replace(
-                      'mavenCentral()',
-                      "maven { url 'https://repo1.maven.org/maven2' }; mavenCentral()"
-                  )
+          roots = [Path('android'), Path('node_modules')]
+          for root in roots:
+              if not root.exists():
+                  continue
+              for path in list(root.rglob('*.gradle')) + list(root.rglob('*.gradle.kts')):
+                  try:
+                      source = path.read_text()
+                  except (UnicodeDecodeError, OSError):
+                      continue
+                  if 'mavenCentral()' not in source or 'repo1.maven.org/maven2' in source:
+                      continue
+                  if path.name.endswith('.gradle.kts'):
+                      source = source.replace('mavenCentral()', 'maven(url = uri("https://repo1.maven.org/maven2"))\n        mavenCentral()')
+                  else:
+                      source = source.replace('mavenCentral()', "maven { url 'https://repo1.maven.org/maven2' }; mavenCentral()")
                   path.write_text(source)
           PY
       - name: Disable R8 and resource shrinking
