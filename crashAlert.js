@@ -21,8 +21,8 @@ export function installCrashAlert() {
 
     const continueWithOriginalHandler = () => {
       showing = false;
-      if (typeof previousHandler === 'function') {
-        previousHandler(safeError, isFatal);
+      if (isFatal && typeof previousHandler === 'function') {
+        previousHandler(safeError, true);
       }
     };
 
