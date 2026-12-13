@@ -1970,7 +1970,7 @@ function AppContent() {
     return () => { void supabase.removeChannel(channel); };
   }, [session?.user?.id, activeConversation?.id]);
 
-  const activateNativePush = async () => {
+  const activateNativePush = async (silent = false) => {
     if (!session?.user?.id || (Platform.OS !== 'android' && Platform.OS !== 'ios')) {
       return Alert.alert('Notificações', 'A ativação push está disponível na aplicação Android e iOS instalada.');
     }
@@ -2008,22 +2008,31 @@ function AppContent() {
         : await supabase.from('push_devices').insert({ user_id: session.user.id, device_token: token, platform, enabled: true, last_seen_at: now });
       if (result.error) throw result.error;
       setPushStatus('Notificações push ativadas neste dispositivo.');
-      Alert.alert('Notificações ativadas', 'Este dispositivo já está registado para receber avisos da KONECTA.');
+      if (!silent) Alert.alert('Notificações ativadas', 'Este dispositivo já está registado para receber avisos da KONECTA.');
     } catch (error) {
       setPushStatus(error?.message || 'Não foi possível ativar notificações push.');
-      Alert.alert('Notificações push', error?.message || 'Não foi possível ativar.');
+      if (!silent) Alert.alert('Notificações push', error?.message || 'Não foi possível ativar.');
     } finally { setPushBusy(false); }
   };
 
   useEffect(() => {
+    if (!session?.user?.id) return;
+    // Regista o token deste dispositivo no login; o pedido de permissão do Android é apresentado pelo sistema.
+    void activateNativePush(true);
+  }, [session?.user?.id]);
+
+  useEffect(() => {
     if (!session) return;
+    const receivedListener = Notifications.addNotificationReceivedListener(() => {
+      void loadNotifications();
+    });
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
       const data = response.notification.request.content.data || {};
       if (typeof data.url === 'string' && data.url.toLowerCase().includes('messages')) setTab('Mensagens');
       else setTab('Notificações');
     });
-    return () => responseListener.remove();
-  }, [session]);
+    return () => { receivedListener.remove(); responseListener.remove(); };
+  }, [session?.user?.id]);
 
   const loadNotifications = async () => {
     if (!session?.user?.id) return;
