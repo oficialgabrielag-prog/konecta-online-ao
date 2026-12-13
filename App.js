@@ -11,7 +11,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
-import NativeCallManager from './NativeCallManager';
+import NativeCallManagerLoader from './NativeCallManagerLoader';
 import { AudioModule, RecordingPresets, useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -3309,7 +3309,7 @@ function AppContent() {
           /> : null}
         </SafeAreaView>
       </Modal>
-      <NativeCallManager userId={session?.user?.id} />
+      <NativeCallManagerLoader userId={session?.user?.id} />
       {!keyboardVisible && !(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Feed' ? 'community' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
