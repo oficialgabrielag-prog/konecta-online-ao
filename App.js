@@ -24,6 +24,7 @@ import NativeCreateSheet from './NativeCreateSheet';
 import NativePdfReader from './NativePdfReader';
 import NativeIdeaComposer from './NativeIdeaComposer';
 import NativeBookComposer from './NativeBookComposer';
+import NativeBookReviews from './NativeBookReviews';
 // Publicação nativa reutiliza author_books e o Storage já existente; não cria tabelas novas.
 import { ChipRow } from './src/components/ChipRow';
 import { PostActions } from './src/components/PostActions';
@@ -3004,6 +3005,7 @@ function AppContent() {
           <Text style={styles.commentsTitle}>Capítulos</Text>
           <FlatList data={selectedBook.book_chapters || []} keyExtractor={x => x.id} ListEmptyComponent={<Text style={styles.empty}>Este livro ainda não tem capítulos publicados.</Text>} renderItem={({item}) => <Pressable style={styles.personRow} onPress={() => setSelectedChapter(item)}><View style={{flex:1}}><Text style={styles.author}>{item.chapter_number ? item.chapter_number + '. ' : ''}{item.title}</Text><Text style={styles.date}>Ler capítulo</Text></View><Text style={styles.refresh}>Ler</Text></Pressable>}/>
           {selectedBook.pdf_url ? <Pressable style={styles.videoOpen} onPress={() => { setPdfReaderPage(1); setPdfReaderBook(selectedBook); }}><Text style={styles.videoOpenText}>Ler PDF dentro da KONECTA</Text></Pressable> : null}
+          <NativeBookReviews supabase={supabase} userId={session?.user?.id} book={selectedBook} />
         </> : <>
           <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Biblioteca de livros</Text><Pressable onPress={() => loadBooks()}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
           <View style={styles.searchRow}><TextInput style={[styles.input,styles.searchInput]} value={bookSearch} onChangeText={setBookSearch} placeholder="Pesquisar livros, autores ou género" placeholderTextColor={COLORS.muted} onSubmitEditing={() => loadBooks()}/><Pressable style={styles.searchButton} onPress={() => loadBooks()}><Text style={styles.searchButtonText}>Pesquisar</Text></Pressable></View>
