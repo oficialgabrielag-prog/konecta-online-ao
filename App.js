@@ -564,6 +564,7 @@ function AppContent() {
   const [eventDescription, setEventDescription] = useState('');
   const [eventStartsAt, setEventStartsAt] = useState(new Date(Date.now() + 3600000).toISOString().slice(0,16));
   const [eventVenue, setEventVenue] = useState('');
+  const [eventCoverUrl, setEventCoverUrl] = useState('');
   const [eventSearch, setEventSearch] = useState('');
   const [eventScope, setEventScope] = useState('Todos');
   const [eventBusy, setEventBusy] = useState(false);
@@ -574,6 +575,7 @@ function AppContent() {
   const [projectDescription, setProjectDescription] = useState('');
   const [projectCategory, setProjectCategory] = useState('Tecnologia');
   const [projectSubcategory, setProjectSubcategory] = useState('');
+  const [projectCoverUrl, setProjectCoverUrl] = useState('');
   const [projectApplicationMessage, setProjectApplicationMessage] = useState('');
   const [projectBusy, setProjectBusy] = useState(false);
   const [organizations, setOrganizations] = useState([]);
@@ -1505,6 +1507,7 @@ function AppContent() {
     const { data, error } = await supabase.from('events').insert({
       organizer_id: session.user.id, title, description: eventDescription.trim(),
       starts_at: starts.toISOString(), ends_at: starts.toISOString(),
+      cover_photo_url: eventCoverUrl || null,
       venue: eventVenue.trim() || 'Angola', format: 'presencial', event_type: 'event',
       category: 'Comunidade', capacity: 100, visibility: 'public', status: 'scheduled',
       created_at: now, updated_at: now
@@ -1513,7 +1516,7 @@ function AppContent() {
       await supabase.from('event_attendees').upsert({
         event_id: data.id, user_id: session.user.id, response: 'going', responded_at: now
       }, { onConflict: 'event_id,user_id' });
-      setEventTitle(''); setEventDescription(''); setEventVenue(''); setShowCreateEvent(false);
+      setEventTitle(''); setEventDescription(''); setEventVenue(''); setShowCreateEvent(false);setEventTitle(''); setEventDescription(''); setEventVenue(''); setEventCoverUrl(''); setShowCreateEvent(false);
       await loadEvents();
       Alert.alert('Evento criado', 'O evento foi registado na KONECTA.');
     } else Alert.alert('Eventos', error?.message || 'Não foi possível criar o evento.');
@@ -1564,7 +1567,7 @@ function AppContent() {
     const now = new Date().toISOString();
     const { data, error } = await supabase.from('projects').insert({
       owner_id: session.user.id, title, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, visibility: 'public',
+      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, visibility: 'public',      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, cover_url: projectCoverUrl || null, visibility: 'public',
       status: 'active', created_at: now, updated_at: now
     }).select().single();
     if (!error && data) {
@@ -2181,6 +2184,21 @@ function AppContent() {
     }
   };
 
+  const chooseOrganizationAsset = async (kind) => {  const chooseEntityCover = async (target) => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8 });
+      if (result.canceled || !result.assets?.[0]) return;
+      setOrganizationMediaBusy(true);
+      const uploaded = await uploadToStorage({ ...result.assets[0], kind: 'image' }, target);
+      if (target === 'events') setEventCoverUrl(uploaded.url);
+      if (target === 'projects') setProjectCoverUrl(uploaded.url);
+    } catch (error) {
+      Alert.alert('Imagem de capa', error?.message || 'Não foi possível carregar a imagem.');
+    } finally { setOrganizationMediaBusy(false); }
+  };
+
   const chooseOrganizationAsset = async (kind) => {
     if (organizationMediaBusy) return;
     try {
@@ -2700,10 +2718,13 @@ function AppContent() {
           <TextInput style={styles.input} value={eventDescription} onChangeText={setEventDescription} placeholder="Descrição" placeholderTextColor={COLORS.muted}/>
           <TextInput style={styles.input} value={eventStartsAt} onChangeText={setEventStartsAt} placeholder="Data/hora (AAAA-MM-DDTHH:mm)" placeholderTextColor={COLORS.muted}/>
           <TextInput style={styles.input} value={eventVenue} onChangeText={setEventVenue} placeholder="Local do evento" placeholderTextColor={COLORS.muted}/>
+          <Pressable style={[styles.chatFilter,{alignSelf:'flex-start',marginBottom:10}]} onPress={()=>chooseEntityCover('events')} disabled={organizationMediaBusy}><Text style={styles.chatFilterText}>{eventCoverUrl?'Capa do evento selecionada':'＋ Escolher capa da galeria'}</Text></Pressable>
+          {eventCoverUrl ? <Image source={{uri:eventCoverUrl}} style={{width:'100%',height:150,borderRadius:12,marginBottom:10}}/> : null}
           <Action title={eventBusy ? 'A criar…' : 'Publicar evento'} onPress={createEvent} disabled={eventBusy || !eventTitle.trim() || !eventStartsAt.trim()}/>
         </View> : null}
         {eventsLoading ? <ActivityIndicator color={COLORS.navy}/> : <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:24}}>
           {events.filter(event => { const q=eventSearch.trim().toLowerCase(); const matches=!q || [event.title,event.venue,event.description,event.category].some(v=>String(v||'').toLowerCase().includes(q)); const future=event.starts_at && new Date(event.starts_at).getTime()>=Date.now() && event.status!=='cancelled'; const mine=event.organizer_id===session?.user?.id; return matches && (eventScope==='Todos' || (eventScope==='Futuros' && future) || (eventScope==='Os meus' && mine)); }).map(event => <View key={event.id} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+            <Text style={styles.author}>{event.title}</Text>            {event.cover_photo_url || event.image_url ? <Image source={{uri:event.cover_photo_url || event.image_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:10}}/> : null}
             <Text style={styles.author}>{event.title}</Text>
             <Text style={styles.date}>{event.starts_at ? new Date(event.starts_at).toLocaleString() : 'Data por definir'} · {event.venue || 'Angola'}</Text>
             <Text style={styles.postBody}>{event.description || 'Evento da comunidade KONECTA.'}</Text>
@@ -2723,10 +2744,13 @@ function AppContent() {
         </View>
         <Text style={styles.fieldLabel}>Subcategoria / área específica (opcional)</Text>
         <TextInput style={styles.input} value={projectSubcategory} onChangeText={setProjectSubcategory} placeholder="Ex.: programação, agricultura, saúde materna…" placeholderTextColor={COLORS.muted}/>
+        <Pressable style={[styles.chatFilter,{alignSelf:'flex-start',marginBottom:10}]} onPress={()=>chooseEntityCover('projects')} disabled={organizationMediaBusy}><Text style={styles.chatFilterText}>{projectCoverUrl?'Capa do projeto selecionada':'＋ Escolher capa da galeria'}</Text></Pressable>
+        {projectCoverUrl ? <Image source={{uri:projectCoverUrl}} style={{width:'100%',height:150,borderRadius:12,marginBottom:10}}/> : null}
         <Action title={projectBusy ? 'A criar…' : 'Criar projeto'} onPress={createProject} disabled={projectBusy}/>
         <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
         {projectsLoading ? <ActivityIndicator color={COLORS.navy}/> : <View>
           {projects.map(project => <Pressable key={project.id} onPress={() => { setSelectedEntity({kind:'project',id:project.id,returnTab:'Projetos'}); setTab('Detalhes'); }} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+            <Text style={styles.author}>{project.title}</Text>            {project.cover_url ? <Image source={{uri:project.cover_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:10}}/> : null}
             <Text style={styles.author}>{project.title}</Text>
             <Text style={styles.date}>{project.category || 'Geral'} · {project.members_count || 0} membros · {project.tasks_count || 0} tarefas</Text>
             <Text style={styles.postBody}>{project.description || project.summary || 'Projeto da comunidade KONECTA.'}</Text>
