@@ -18,7 +18,7 @@ import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJa
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
 import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
-import NativeVideoPreview from './NativeVideoPreview';
+import NativeVideoPreview, { NativeMediaSlider } from './NativeVideoPreview';
 import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
 import NativeCreateSheet from './NativeCreateSheet';
@@ -255,10 +255,12 @@ function FloatingVideoComment({ comment }) {
   </Animated.View>;
 }
 
-function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrack, musicStatus }) {
+function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrack, musicStatus, originalAudioVolume = 0.8, musicVolume = 0.8 }) {
   // expo-audio pode devolver void em play/seekTo; normalizar chamadas para evitar .catch em undefined.
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
+  const [videoLevel, setVideoLevel] = useState(originalAudioVolume);
+  const [musicLevel, setMusicLevel] = useState(musicVolume);
   const [playback, setPlayback] = useState({ currentTime: 0, duration: 0 });
   const lastVideoTime = useRef(0);
   const resumeAfterAudioBuffer = useRef(false);
@@ -269,7 +271,8 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
   const hasMusic = Boolean(musicTrack?.audio_url && audioPlayer);
   const player = useVideoPlayer(uri, instance => {
     instance.loop = Boolean(musicTrack?.audio_url);
-    instance.muted = Boolean(musicTrack?.audio_url);
+    instance.muted = false;
+    instance.volume = originalAudioVolume;
     instance.timeUpdateEventInterval = 0.25;
     instance.play();
   });
@@ -323,12 +326,13 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
   }, [player, audioPlayer, hasMusic]);
   useEffect(() => {
     if (!hasMusic || !audioPlayer) return;
-    player.muted = true;
+    player.muted = muted;
+    player.volume = videoLevel;
     audioPlayer.loop = true;
-    audioPlayer.volume = muted ? 0 : 0.9;
+    audioPlayer.volume = musicLevel;
     if (playing && player.status === 'readyToPlay' && !musicStatus?.isBuffering && !musicStatus?.playing) Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
     if ((!playing || player.status !== 'readyToPlay' || musicStatus?.isBuffering) && musicStatus?.playing) audioPlayer.pause();
-  }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status]);
+  }, [hasMusic, audioPlayer, muted, videoLevel, musicLevel, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status]);
   // A faixa musical é sincronizada como áudio secundário. Buffering do áudio nunca pausa
   // o vídeo principal: isso evita o ciclo de pausa/retoma que interrompia a reprodução.
   useEffect(() => {
@@ -351,15 +355,16 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     console.info('[KONECTA MediaSync] state', { videoPlaying:playing, musicPlaying:musicStatus?.playing, musicBuffering:musicStatus?.isBuffering });
   },[playing,musicStatus?.playing,musicStatus?.isBuffering]);
   const togglePlayback = () => { resumeAfterAudioBuffer.current=false; if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) if (audioPlayer) Promise.resolve().then(() => audioPlayer.play()).catch(error=>console.warn('KONECTA áudio retry:',error?.message||error)); } };
-  const toggleMuted = () => { const next=!muted; if (hasMusic && audioPlayer) audioPlayer.volume=next?0:0.9; else player.muted=next; setMuted(next); };
+  const toggleMuted = () => { const next=!muted; player.muted=next; setMuted(next); };
   const progress = playback.duration > 0 ? Math.max(0, Math.min(100, playback.currentTime / playback.duration * 100)) : 0;
   return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
     <Pressable onPress={togglePlayback} style={fullscreen?{width:'100%',height:'100%',backgroundColor:COLORS.black}:{width:'100%',aspectRatio:16/9,backgroundColor:COLORS.black}}>
       <VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls={false} surfaceType="textureView"/>
       {!playing?<View style={{position:'absolute',alignSelf:'center',top:'45%',width:62,height:62,borderRadius:31,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}><Play size={30} color={COLORS.primary} fill={COLORS.primary}/></View>:null}
-      {fullscreen?<View style={{position:'absolute',right:16,bottom:24,gap:20}}>
-        <Pressable onPress={togglePlayback}>{playing?<Pause size={22} color={COLORS.white}/>:<Play size={22} color={COLORS.white}/>}</Pressable>
-        <Pressable onPress={toggleMuted}>{muted?<VolumeX size={22} color={COLORS.white}/>:<Volume2 size={22} color={COLORS.white}/>}</Pressable>
+      {fullscreen?<View style={{position:'absolute',left:14,right:14,bottom:20,backgroundColor:'rgba(0,0,0,0.62)',borderRadius:14,padding:10,gap:5}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:10}}><Pressable onPress={togglePlayback} style={{padding:5}}>{playing?<Pause size={21} color={COLORS.white}/>:<Play size={21} color={COLORS.white}/>}</Pressable><Text style={{color:COLORS.white,fontSize:10,width:50}}>Vídeo</Text><View style={{flex:1}}><NativeMediaSlider value={videoLevel} onChange={value=>{setVideoLevel(value);player.volume=value;player.muted=false;setMuted(false);}}/></View><Text style={{color:COLORS.white,fontSize:10,width:32,textAlign:'right'}}>{Math.round(videoLevel*100)}%</Text></View>
+        {hasMusic?<View style={{flexDirection:'row',alignItems:'center',gap:10}}><Music2 size={16} color={COLORS.white}/><Text style={{color:COLORS.white,fontSize:10,width:50}}>Música</Text><View style={{flex:1}}><NativeMediaSlider value={musicLevel} onChange={value=>{setMusicLevel(value);audioPlayer.volume=value;}}/></View><Text style={{color:COLORS.white,fontSize:10,width:32,textAlign:'right'}}>{Math.round(musicLevel*100)}%</Text></View>:null}
+        <Pressable onPress={toggleMuted} style={{alignSelf:'flex-end',paddingHorizontal:8,paddingVertical:3}}><Text style={{color:COLORS.white,fontSize:10}}>{muted?'Ativar som do vídeo':'Silenciar vídeo'}</Text></Pressable>
       </View>:null}
       <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:3,backgroundColor:'rgba(255,255,255,0.35)'}}>
         <View style={{height:3,width:progress+'%',backgroundColor:COLORS.primary}}/>
