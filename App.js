@@ -395,6 +395,20 @@ function AppContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMode, setAuthMode] = useState('login');
+  // Estado explícito do fluxo de registo nativo. Evita referências a setters inexistentes
+  // e mantém os dados entre passos até a conta ser criada.
+  const [registerStep, setRegisterStep] = useState(0);
+  const [registerData, setRegisterData] = useState({
+    username: '',
+    fullName: '',
+    birthDate: '',
+    email: '',
+    password: '',
+    country: 'Angola',
+    province: '',
+    municipality: '',
+    language: 'pt',
+  });
   const [registerBusy, setRegisterBusy] = useState(false);
   const [videoCommentsVisible, setVideoCommentsVisible] = useState(false);
   const exploreLastY = useRef(0);
@@ -2006,12 +2020,17 @@ function AppContent() {
         email:normalizedEmail,
         password:d.password,
         options:{data:{
+          // Metadados alinhados com o registo web (full_name, username, province,
+          // municipality e language); mantêm-se aliases já usados pela app nativa.
+          full_name:d.fullName.trim(),
           username:cleanUsername,
+          province:d.province.trim(),
+          municipality:String(d.municipality||'').trim(),
+          language:d.language==='en'?'en':'pt',
           display_name:d.fullName.trim(),
           birth_date:d.birthDate,
           country:d.country.trim(),
-          province:d.province.trim(),
-          preferred_language:d.language
+          preferred_language:d.language==='en'?'en':'pt'
         }}
       });
       if(result.error) throw result.error;
