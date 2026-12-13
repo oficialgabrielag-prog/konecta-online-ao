@@ -252,6 +252,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
   const [muted, setMuted] = useState(false);
   const [playback, setPlayback] = useState({ currentTime: 0, duration: 0 });
   const lastVideoTime = useRef(0);
+  const resumeAfterAudioBuffer = useRef(false);
   const musicStatusRef = useRef(musicStatus);
   const playingRef = useRef(playing);
   musicStatusRef.current = musicStatus;
@@ -298,6 +299,16 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     if (!playing && musicStatus?.playing) audioPlayer.pause();
   }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing]);
   useEffect(() => {
+    if (!hasMusic || !audioPlayer) return;
+    if (musicStatus?.isBuffering && playing) {
+      resumeAfterAudioBuffer.current = true;
+      player.pause();
+    } else if (!musicStatus?.isBuffering && resumeAfterAudioBuffer.current) {
+      resumeAfterAudioBuffer.current = false;
+      player.play();
+    }
+  },[hasMusic,audioPlayer,player,musicStatus?.isBuffering,playing]);
+  useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state !== 'active') {
         console.info('[KONECTA MediaSync] app background: pause video and music');
@@ -310,7 +321,7 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
   useEffect(() => {
     console.info('[KONECTA MediaSync] state', { videoPlaying:playing, musicPlaying:musicStatus?.playing, musicBuffering:musicStatus?.isBuffering });
   },[playing,musicStatus?.playing,musicStatus?.isBuffering]);
-  const togglePlayback = () => { if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) audioPlayer?.play().catch(()=>{}); } };
+  const togglePlayback = () => { resumeAfterAudioBuffer.current=false; if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) audioPlayer?.play().catch(error=>console.warn('KONECTA áudio retry:',error?.message||error)); } };
   const toggleMuted = () => { const next=!muted; if (hasMusic && audioPlayer) audioPlayer.volume=next?0:0.9; else player.muted=next; setMuted(next); };
   const progress = playback.duration > 0 ? Math.max(0, Math.min(100, playback.currentTime / playback.duration * 100)) : 0;
   return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
