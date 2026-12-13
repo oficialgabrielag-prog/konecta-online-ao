@@ -219,18 +219,15 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
     setLoading(true);
     try {
       const now=new Date().toISOString();
-      let pins=[];
-      try {
-        const response=await fetch('https://konectaangola.online/api/platform-pins?activeOnly=1');
-        if(response.ok){const payload=await response.json();if(Array.isArray(payload?.items))pins=payload.items;}
-      } catch {}
-      if(!pins.length){
-        const {data,error}=await supabase.from('platform_pins').select('*').eq('is_active',true)
-          .or('starts_at.is.null,starts_at.lte.'+now).or('expires_at.is.null,expires_at.gt.'+now)
-          .order('priority',{ascending:false}).limit(60);
-        if(error)throw error;
-        pins=data||[];
-      }
+      const {data:pinRows,error:pinError}=await supabase.from('platform_pins').select('*')
+        .eq('is_active',true)
+        .or('starts_at.is.null,starts_at.lte.'+now)
+        .or('expires_at.is.null,expires_at.gt.'+now)
+        .order('priority',{ascending:false})
+        .order('created_at',{ascending:false})
+        .limit(60);
+      if(pinError)throw pinError;
+      const pins=pinRows||[];
       pins=pins.filter(pin=>String(pin.content_type||'').toLowerCase()!=='reel'&&!String(pin.route||pin.link_url||'').startsWith('/r/'));
       if(!pins.length){setItems([]);setMetrics({});return;}
 
