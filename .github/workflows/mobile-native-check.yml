@@ -15,7 +15,6 @@ on:
       - 'NativeCallManager.js'
       - 'nativeSupabase.js'
       - 'app.json'
-      - 'package.json'
       - 'eas.json'
       - '.github/workflows/mobile-native-check.yml'
 permissions:
@@ -85,7 +84,7 @@ jobs:
           s = s.replace(marker, rule, 1)
           p.write_text(s)
           PY
-      - name: Keep Android release classes intact for native compatibility
+      - name: Keep Android release classes intact and split ARM APKs
         run: |
           sed -i '/^android.enableProguardInReleaseBuilds=/d; /^android.enableShrinkResourcesInReleaseBuilds=/d' android/gradle.properties
           python3 - <<'PY'
@@ -94,6 +93,20 @@ jobs:
           s = p.read_text()
           s = s.replace('minifyEnabled enableProguardInReleaseBuilds', 'minifyEnabled false')
           s = s.replace('shrinkResources (findProperty("android.enableShrinkResourcesInReleaseBuilds")?.toBoolean() ?: false)', 'shrinkResources false')
+          split = """android {
+              splits {
+                  abi {
+                      enable true
+                      reset()
+                      include 'armeabi-v7a', 'arm64-v8a'
+                      universalApk false
+                  }
+              }
+          """
+          if 'splits {' not in s:
+              if 'android {' not in s:
+                  raise SystemExit('Bloco android não encontrado em build.gradle')
+              s = s.replace('android {', split, 1)
           p.write_text(s)
           PY
       - name: Resolve Kotlin plugin in React Native included build
@@ -132,7 +145,7 @@ jobs:
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: konecta-android-standalone
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: konecta-android-arm-apks
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
