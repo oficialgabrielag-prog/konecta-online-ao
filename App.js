@@ -1363,7 +1363,7 @@ function AppContent() {
     setStoriesLoading(true);
     const now = new Date().toISOString();
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, storage_provider, storage_key, music_track_id, music_start_ms, music_end_ms, music_volume, created_at, expires_at')
+    const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, storage_provider, storage_key, music_track_id, music_url, music_title, music_start_ms, music_end_ms, music_volume, created_at, expires_at')
       .gte('created_at', cutoff).or('expires_at.is.null,expires_at.gt.' + now)
       .order('created_at', { ascending: false }).limit(15);
     if (error) console.warn('[KONECTA Stories] Falha ao carregar:', error.message);
@@ -1386,7 +1386,7 @@ function AppContent() {
     if(session?.user?.id) {
       await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
       if(story.author_id===session.user.id) {
-        const {count}=await supabase.from('story_views').select('id',{count:'exact',head:true}).eq('story_id',story.id);
+        const {count}=await supabase.from('story_views').select('story_id',{count:'exact',head:true}).eq('story_id',story.id);
         setStoryViewCounts(map=>({...map,[story.id]:count||0}));
       }
     }
@@ -1430,7 +1430,7 @@ function AppContent() {
       const { error } = await supabase.from('stories').insert({
         author_id: session.user.id, caption: storyCaption.trim(), photo_url: photoUrl,
         storage_provider: uploadedStory.storageProvider || null, storage_key: uploadedStory.storageKey || null,
-        music_track_id: storyMusicTrack?.id || null, music_start_ms: 0,
+        music_track_id: storyMusicTrack?.id || null, music_url: storyMusicTrack?.audio_url || null, music_title: storyMusicTrack?.title || null, music_start_ms: 0,
         music_end_ms: storyMusicTrack?.duration_ms || null, music_volume: storyMusicTrack ? 0.75 : null,
         visibility: 'public', created_at: now.toISOString(),
         expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
