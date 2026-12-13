@@ -98,7 +98,7 @@ jobs:
                   abi {
                       enable true
                       reset()
-                      include 'armeabi-v7a', 'arm64-v8a'
+                      include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
                       universalApk false
                   }
               }
@@ -148,4 +148,57 @@ jobs:
           name: konecta-android-arm-apks
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          retention-days: 7
+
+  smoke-test-android:
+    needs: build-android-debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: konecta-android-arm-apks
+          path: apks
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -eu
+            APK="$(find apks -type f -name '*x86_64*.apk' -print -quit)"
+            if [ -z "$APK" ]; then
+              echo "APK x86_64 não foi produzido."
+              exit 1
+            fi
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell monkey -p ao.konecta.app -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb logcat -d -v threadtime > android-smoke-logcat.txt
+            adb shell dumpsys activity activities > android-smoke-activities.txt
+            PID="$(adb shell pidof -s ao.konecta.app | tr -d '\\r')"
+            if [ -z "$PID" ]; then
+              echo "KONECTA fechou ou não iniciou no emulador."
+              grep -E -i 'FATAL EXCEPTION|Fatal signal|Process: ao.konecta.app|ao.konecta.app.*(crash|fatal)' android-smoke-logcat.txt || true
+              exit 1
+            fi
+            if ! grep -q 'ao.konecta.app' android-smoke-activities.txt; then
+              echo "O processo existe, mas a atividade KONECTA não aparece no estado do Android."
+              exit 1
+            fi
+            sleep 10
+            adb logcat -d -v threadtime > android-smoke-logcat.txt
+            echo "KONECTA manteve o processo ativo durante 40 segundos no emulador."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: konecta-android-smoke-logs
+          path: |
+            android-smoke-logcat.txt
+            android-smoke-activities.txt
+          if-no-files-found: ignore
           retention-days: 7
