@@ -3041,8 +3041,10 @@ function AppContent() {
           }
           if (action === 'post') setTab('Criar');
           else if (action === 'story') setTab('Histórias');
+          else if (action === 'project') setTab('Projetos');
+          else if (action === 'event') setTab('Eventos');
           else if (action === 'idea') {
-            Alert.alert('Publicar Ideia', 'A criação de ideias será ligada à área de Ideias na Fase 4.');
+            Alert.alert('Publicar Ideia', 'A publicação de ideias ainda não está disponível nesta versão.');
           } else if (action === 'book') {
             setTab('Biblioteca');
           }
