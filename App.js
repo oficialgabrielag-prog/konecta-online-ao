@@ -500,7 +500,13 @@ function AppContent() {
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [pdfReaderBook, setPdfReaderBook] = useState(null);
   const [pdfReaderPage, setPdfReaderPage] = useState(1);
-  const [headerScrolled, setHeaderScrolled] = useState(false);\n  const [keyboardVisible, setKeyboardVisible] = useState(false);\n  useEffect(() => {\n    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardVisible(true));\n    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));\n    return () => { show.remove(); hide.remove(); };\n  }, []);
+  const [headerScrolled, setHeaderScrolled] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const handleMainScroll = (event) => {
     const y = Math.max(0, event.nativeEvent.contentOffset.y || 0);
     setHeaderScrolled(y > 10);
@@ -1796,7 +1802,8 @@ function AppContent() {
       let answer = '';
       let streamError = null;
       const applySseBlock = (block) => {
-        const lines = block.split(/\r?\n/);
+        const lines = block.split(/\r?
+/);
         let event = 'message';
         const dataParts = [];
         for (const line of lines) {
@@ -1804,7 +1811,8 @@ function AppContent() {
           else if (line.startsWith('data:')) dataParts.push(line.slice(5).trimStart());
         }
         if (!dataParts.length) return;
-        const payload = dataParts.join('\n');
+        const payload = dataParts.join('
+');
         if (payload === '[DONE]') return;
         let item;
         try { item = JSON.parse(payload); }
@@ -1824,9 +1832,13 @@ function AppContent() {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          buffer = buffer.replace(/\r\n/g, '\n');
+          buffer = buffer.replace(/\r
+/g, '
+');
           let boundary;
-          while ((boundary = buffer.indexOf('\n\n')) !== -1) {
+          while ((boundary = buffer.indexOf('
+
+')) !== -1) {
             const block = buffer.slice(0, boundary);
             buffer = buffer.slice(boundary + 2);
             applySseBlock(block);
@@ -1837,7 +1849,9 @@ function AppContent() {
         if (buffer.trim()) applySseBlock(buffer);
       } else {
         const raw = await response.text();
-        raw.split(/\r?\n\r?\n/).forEach(applySseBlock);
+        raw.split(/\r?
+\r?
+/).forEach(applySseBlock);
       }
       if (streamError) throw streamError;
       if (!answer) throw new Error('A KONECTA AI não devolveu uma resposta. Tenta novamente.');
@@ -2063,7 +2077,8 @@ function AppContent() {
     const routes={post:'/p/',video:'/v/',story:'/s/',profile:'/u/',community:'/c/',organization:'/organizations/',project:'/projects/'};
     const type=shareItem.type||'post';const identifier=shareItem.slug||shareItem.username||shareItem.id;
     const url='https://konectaangola.online'+(routes[type]||'/p/')+encodeURIComponent(String(identifier||''));
-    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'\n'+url;
+    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'
+'+url;
     try {
       const {error}=await supabase.from('messages').insert({conversation_id:conversation.id,sender_id:session.user.id,body,attachment_url:null,message_type:'text',expires_at:null,media_metadata:{shared_content:{type,id:shareItem.id||null,url,title:shareItem.title||null}}});
       if(error)throw error;
@@ -2318,7 +2333,10 @@ function AppContent() {
       {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && !(tab === 'Histórias' && selectedStory) && (
         <Animated.View style={tab === 'Início' ? [styles.nativeHeaderOverlay, { backgroundColor: headerScrolled ? 'rgba(255,255,255,0.88)' : 'transparent' }] : { zIndex: 30 }}>
         <NativeHeader
-          title={tab}\n          isMainScreen={['Início','Explorar','Feed','Perfil'].includes(tab)}\n          onBack={() => { if (selectedEntity) { setTab(selectedEntity.returnTab || 'Mais'); setSelectedEntity(null); } else if (publicProfileId) { setTab(publicProfileReturnTab || 'Início'); setPublicProfileId(null); } else setTab('Início'); }}\n          scrolled={tab !== 'Início' || headerScrolled}
+          title={tab}
+          isMainScreen={['Início','Explorar','Feed','Perfil'].includes(tab)}
+          onBack={() => { if (selectedEntity) { setTab(selectedEntity.returnTab || 'Mais'); setSelectedEntity(null); } else if (publicProfileId) { setTab(publicProfileReturnTab || 'Início'); setPublicProfileId(null); } else setTab('Início'); }}
+          scrolled={tab !== 'Início' || headerScrolled}
           menuActive={tab === 'Mais'}
           unreadNotifications={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
@@ -3225,7 +3243,9 @@ class AppErrorBoundary extends React.Component {
     return { error };
   }
   componentDidCatch(error, info) {
-    console.error('[KONECTA ErrorBoundary]', error?.message, '\n', error?.stack, '\n', info?.componentStack);
+    console.error('[KONECTA ErrorBoundary]', error?.message, '
+', error?.stack, '
+', info?.componentStack);
     this.setState({ componentStack: info?.componentStack || '' });
   }
   reset = () => this.setState(state => ({
@@ -3251,8 +3271,12 @@ class AppErrorBoundary extends React.Component {
         {showDetails ? (
           <ScrollView style={{maxHeight:220,alignSelf:'stretch',marginTop:12,backgroundColor:'#FFFFFF',borderRadius:12}} contentContainerStyle={{padding:12}}>
             <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054',marginBottom:8}}>{String(error?.message || error)}</NativeText>
-            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054',marginBottom:8}}>{String(error?.stack || '').split('\n').slice(0,8).join('\n')}</NativeText>
-            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054'}}>{String(componentStack || '').split('\n').slice(0,8).join('\n')}</NativeText>
+            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054',marginBottom:8}}>{String(error?.stack || '').split('
+').slice(0,8).join('
+')}</NativeText>
+            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054'}}>{String(componentStack || '').split('
+').slice(0,8).join('
+')}</NativeText>
           </ScrollView>
         ) : null}
       </View>
