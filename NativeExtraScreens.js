@@ -296,7 +296,7 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
   const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
 
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <Header title="Destaques" subtitle="Conteúdos selecionados pela moderação" onBack={onBack}/>
+    <Text style={{fontSize:22,fontWeight:"900",color:C.ink,marginBottom:12}}>Destaques</Text>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
       {categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label}</Text></Pressable>)}
     </ScrollView>
@@ -327,7 +327,7 @@ export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, on
           <Pressable onPress={()=>onShare?.(item)} style={s.highlightAction}><Share2 size={18} color={C.muted}/><Text style={s.highlightActionText}>Partilhar</Text></Pressable>
         </View>:null}
       </View>;
-    }):<View style={{alignItems:'center',paddingVertical:42}}><Text style={{fontSize:30,color:C.blue}}>★</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:9}}>{items.length?'Não há destaques nesta categoria.':'Ainda não há destaques'}</Text><Text style={[s.note,{textAlign:'center',marginTop:5}]}>Quando a moderação fixar conteúdos, eles aparecerão automaticamente aqui.</Text></View>}
+    }):<View style={{alignItems:'center',paddingVertical:42}}><Text style={{fontSize:30,color:C.blue}}>★</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:9}}>{items.length?'Não há destaques nesta categoria.':'Nenhum destaque ainda'}</Text><Text style={[s.note,{textAlign:'center',marginTop:5}]}>Quando a moderação fixar conteúdos, eles aparecerão automaticamente aqui.</Text></View>}
   </ScrollView>;
 }
 
