@@ -252,6 +252,10 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
   const [muted, setMuted] = useState(false);
   const [playback, setPlayback] = useState({ currentTime: 0, duration: 0 });
   const lastVideoTime = useRef(0);
+  const musicStatusRef = useRef(musicStatus);
+  const playingRef = useRef(playing);
+  musicStatusRef.current = musicStatus;
+  playingRef.current = playing;
   const hasMusic = Boolean(musicTrack?.audio_url && audioPlayer);
   const player = useVideoPlayer(uri, instance => {
     instance.loop = Boolean(musicTrack?.audio_url);
@@ -267,9 +271,9 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
       if (hasMusic && audioPlayer) {
         const wrapped = currentTime + 0.35 < lastVideoTime.current;
         if (wrapped) {
-          audioPlayer.seekTo(0).then(() => { if (playing) audioPlayer.play(); }).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
-        } else if (musicStatus?.playing) {
-          const drift = Math.abs((musicStatus.currentTime || 0) - currentTime);
+          audioPlayer.seekTo(0).then(() => { if (playingRef.current) audioPlayer.play(); }).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
+        } else if (musicStatusRef.current?.playing) {
+          const drift = Math.abs((musicStatusRef.current.currentTime || 0) - currentTime);
           if (drift > 0.3) audioPlayer.seekTo(currentTime).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
         }
       }
@@ -284,10 +288,11 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
       }
     });
     return () => { timeSub.remove(); playingSub.remove(); if (hasMusic && audioPlayer) audioPlayer.pause(); };
-  }, [player, audioPlayer, hasMusic, musicStatus?.playing]);
+  }, [player, audioPlayer, hasMusic]);
   useEffect(() => {
     if (!hasMusic || !audioPlayer) return;
     player.muted = true;
+    audioPlayer.loop = true;
     audioPlayer.volume = muted ? 0 : 0.9;
     if (playing && !musicStatus?.playing) audioPlayer.play().catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
     if (!playing && musicStatus?.playing) audioPlayer.pause();
