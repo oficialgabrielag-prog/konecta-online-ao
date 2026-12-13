@@ -33,7 +33,6 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx expo-doctor
       - run: npx expo export --platform android
-
   build-android-release:
     needs: validate
     runs-on: ubuntu-latest
@@ -67,11 +66,9 @@ jobs:
               'android.enableMinifyInReleaseBuilds=',
               'android.enableShrinkResourcesInReleaseBuilds='
           ))]
-          lines += [
-              'android.enableProguardInReleaseBuilds=false',
-              'android.enableMinifyInReleaseBuilds=false',
-              'android.enableShrinkResourcesInReleaseBuilds=false'
-          ]
+          lines += ['android.enableProguardInReleaseBuilds=false',
+                    'android.enableMinifyInReleaseBuilds=false',
+                    'android.enableShrinkResourcesInReleaseBuilds=false']
           gp.write_text('\n'.join(lines) + '\n')
           p = Path('android/app/build.gradle')
           s = p.read_text()
@@ -82,9 +79,9 @@ jobs:
           elif n2 == 0:
               s = re.sub(r'(?m)^(\s*)minifyEnabled false$', r'\1minifyEnabled false\n\1shrinkResources false', s, count=1)
           if 'minifyEnabled false' not in s or 'shrinkResources false' not in s:
-              raise SystemExit('Não foi possível desativar R8/shrink de recursos')
+              raise SystemExit('Could not disable R8/resource shrinking')
           if 'splits {' not in s:
-              s = s.replace('android {', '''android {
+              s = s.replace('android {', """android {
               splits {
                   abi {
                       enable true
@@ -92,27 +89,38 @@ jobs:
                       include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
                       universalApk true
                   }
-              }''', 1)
+              }""", 1)
           p.write_text(s)
-          print('R8 e resource shrinking desativados; APKs por ABI configurados.')
           PY
       - name: Build release APKs
         run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease --no-daemon --refresh-dependencies --stacktrace
       - name: Verify APK signatures and Android compatibility
+        shell: bash
         run: |
-          set -eu
-          for apk in android/app/build/outputs/apk/release/*.apk; do
-            echo "=== $apk ==="
-            apksigner verify --verbose --print-certs "$apk"
-            aapt dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          set -euo pipefail
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          shopt -s nullglob
+          APKS=(android/app/build/outputs/apk/release/*.apk)
+          test "${#APKS[@]}" -gt 0
+          UNIVERSAL=""
+          for apk in "${APKS[@]}"; do
+            "$APKSIGNER" verify --verbose --print-certs "$apk"
+            "$AAPT" dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+            if [[ "$apk" == *universal* ]]; then UNIVERSAL="$apk"; fi
           done
+          test -n "$UNIVERSAL"
+          "$AAPT" dump badging "$UNIVERSAL" | grep -q "package: name='ao.konecta.app'"
+          echo "Universal APK verified: $UNIVERSAL"
       - uses: actions/upload-artifact@v4
         with:
           name: konecta-android-apks
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
-
   smoke-test-android:
     needs: build-android-release
     runs-on: ubuntu-latest
@@ -132,7 +140,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -eu
-            APK="$(find apks -type f -name '*x86_64*.apk' -print -quit)"
+            APK="$(find apks -type f -iname '*universal*.apk' -print -quit)"
             test -n "$APK"
             adb install -r "$APK"
             adb logcat -c
@@ -145,12 +153,9 @@ jobs:
               exit 1
             fi
             PID="$(adb shell pidof -s ao.konecta.app | tr -d '\r')"
-            if [ -z "$PID" ]; then
-              grep -E -i 'ao.konecta.app|AndroidRuntime|FATAL|Fatal' logcat.txt | tail -n 120 || true
-              exit 1
-            fi
+            test -n "$PID"
             grep -q 'ao.konecta.app' android-smoke-activities.txt
-            echo "KONECTA permaneceu ativo por 25 segundos."
+            echo "KONECTA universal stayed active for 25 seconds."
       - uses: actions/upload-artifact@v4
         if: always()
         with:
