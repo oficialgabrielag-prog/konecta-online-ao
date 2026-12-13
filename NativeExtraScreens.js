@@ -608,9 +608,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       organization_id:entityId,
       author_id:userId,
       title:organizationPostTitle.trim()||entity?.name||'Publicação da organização',
-      body,
-      created_at:now,
-      updated_at:now
+      content:body,
+      media:[],
+      status:'review',
+      post_type:'announcement',
+      created_at:now
     });
     setBusy(false);
     if(error)return Alert.alert('Publicação da organização',error.message);
