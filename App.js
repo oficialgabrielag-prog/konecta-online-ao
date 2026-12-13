@@ -18,7 +18,8 @@ import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJa
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
 import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
-import NativeVideoPreview, { NativeMediaSlider } from './NativeVideoPreview';
+import CriarPostPreview from './CriarPostPreview';
+import VideoFeedPlayer from './VideoFeedPlayer';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
@@ -256,138 +257,7 @@ function FloatingVideoComment({ comment }) {
   </Animated.View>;
 }
 
-function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrack, musicStatus, originalAudioVolume = 0.8, musicVolume = 0.8, videoStartMs = 0, videoEndMs = 0, musicStartMs = 0, musicEndMs = 0 }) {
-  // expo-audio pode devolver void em play/seekTo; normalizar chamadas para evitar .catch em undefined.
-  const [playing, setPlaying] = useState(true);
-  const [muted, setMuted] = useState(false);
-  const [videoLevel, setVideoLevel] = useState(originalAudioVolume);
-  const [musicLevel, setMusicLevel] = useState(musicVolume);
-  const [playback, setPlayback] = useState({ currentTime: 0, duration: 0 });
-  const lastVideoTime = useRef(0);
-  const resumeAfterAudioBuffer = useRef(false);
-  const musicStatusRef = useRef(musicStatus);
-  const playingRef = useRef(playing);
-  musicStatusRef.current = musicStatus;
-  playingRef.current = playing;
-  const hasMusic = Boolean(musicTrack?.audio_url && audioPlayer);
-  const player = useVideoPlayer(uri, instance => {
-    instance.loop = Boolean(musicTrack?.audio_url);
-    instance.muted = false;
-    instance.volume = originalAudioVolume;
-    if (videoStartMs > 0) instance.seekTo(videoStartMs / 1000);
-    instance.timeUpdateEventInterval = 0.25;
-    instance.play();
-  });
-  const lastMusicSeekAt = useRef(0);
-  useEffect(() => {
-    const timeSub = player.addListener('timeUpdate', event => {
-      const currentTime = Math.max(0, event.currentTime || 0);
-      const duration = player.duration || 0;
-      setPlayback({ currentTime, duration });
-      if (videoEndMs > videoStartMs && currentTime * 1000 >= videoEndMs) {
-        Promise.resolve(player.seekTo(videoStartMs / 1000)).then(() => {
-          if (hasMusic && audioPlayer) return Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play());
-        }).catch(() => {});
-        lastVideoTime.current = videoStartMs / 1000;
-        return;
-      }
-      if (hasMusic && audioPlayer) {
-        const status = musicStatusRef.current;
-        const wrapped = currentTime + 0.25 < lastVideoTime.current;
-        const videoReady = player.status === 'readyToPlay';
-        if (!playingRef.current || !videoReady || status?.isBuffering) {
-          if (status?.playing) audioPlayer.pause();
-        } else if (wrapped) {
-          lastMusicSeekAt.current = Date.now();
-          Promise.resolve().then(() => audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
-        } else {
-          const expectedMusicTime = musicStartMs / 1000 + Math.max(0, currentTime - videoStartMs / 1000);
-          if (musicEndMs > musicStartMs && expectedMusicTime * 1000 >= musicEndMs) {
-            Promise.resolve().then(() => audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play()).catch(() => {});
-          }
-          const drift = Math.abs((status?.currentTime || 0) - expectedMusicTime);
-          if (status?.playing && drift > 0.25 && Date.now() - lastMusicSeekAt.current > 800) {
-            lastMusicSeekAt.current = Date.now();
-            Promise.resolve().then(() => audioPlayer.seekTo(expectedMusicTime)).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
-          } else if (!status?.playing && !status?.isBuffering) {
-            Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio resume:',error?.message||error));
-          }
-        }
-      }
-      lastVideoTime.current = currentTime;
-    });
-    const playingSub = player.addListener('playingChange', event => {
-      const nextPlaying = Boolean(event.isPlaying);
-      setPlaying(nextPlaying);
-      if (hasMusic && audioPlayer) {
-        if (nextPlaying && player.status === 'readyToPlay' && !musicStatusRef.current?.isBuffering) {
-          Promise.resolve().then(() => audioPlayer.seekTo(musicStartMs / 1000 + Math.max(0, (player.currentTime || 0) - videoStartMs / 1000))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio play:',error?.message||error));
-        } else {
-          audioPlayer.pause();
-        }
-      }
-    });
-    const statusSub = player.addListener('statusChange', event => {
-      if (!hasMusic || !audioPlayer) return;
-      if (event.status !== 'readyToPlay' || !playingRef.current) {
-        audioPlayer.pause();
-      } else if (!musicStatusRef.current?.isBuffering) {
-        Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio ready:',error?.message||error));
-      }
-    });
-    return () => { timeSub.remove(); playingSub.remove(); statusSub.remove(); if (hasMusic && audioPlayer) audioPlayer.pause(); };
-  }, [player, audioPlayer, hasMusic, videoStartMs, videoEndMs, musicStartMs, musicEndMs]);
-  useEffect(() => {
-    if (!hasMusic || !audioPlayer) return;
-    player.muted = muted;
-    player.volume = videoLevel;
-    audioPlayer.loop = true;
-    audioPlayer.volume = musicLevel;
-    if (playing && player.status === 'readyToPlay' && !musicStatus?.isBuffering && !musicStatus?.playing) Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
-    if ((!playing || player.status !== 'readyToPlay' || musicStatus?.isBuffering) && musicStatus?.playing) audioPlayer.pause();
-  }, [hasMusic, audioPlayer, muted, videoLevel, musicLevel, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status, musicStartMs, videoStartMs]);
-  // A faixa musical é sincronizada como áudio secundário. Buffering do áudio nunca pausa
-  // o vídeo principal: isso evita o ciclo de pausa/retoma que interrompia a reprodução.
-  useEffect(() => {
-    if (!hasMusic || !audioPlayer || !playing) return;
-    if (player.status === 'readyToPlay' && !musicStatus?.playing && !musicStatus?.isBuffering) {
-      Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio retry:',error?.message||error));
-    }
-  }, [hasMusic, audioPlayer, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status, musicStartMs, videoStartMs]);
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'active') {
-        console.info('[KONECTA MediaSync] app background: pause video and music');
-        player.pause();
-        if (hasMusic) audioPlayer?.pause();
-      }
-    });
-    return () => subscription.remove();
-  },[player,audioPlayer,hasMusic]);
-  useEffect(() => {
-    console.info('[KONECTA MediaSync] state', { videoPlaying:playing, musicPlaying:musicStatus?.playing, musicBuffering:musicStatus?.isBuffering });
-  },[playing,musicStatus?.playing,musicStatus?.isBuffering]);
-  const togglePlayback = () => { resumeAfterAudioBuffer.current=false; if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) if (audioPlayer) Promise.resolve().then(() => audioPlayer.play()).catch(error=>console.warn('KONECTA áudio retry:',error?.message||error)); } };
-  const toggleMuted = () => { const next=!muted; player.muted=next; setMuted(next); };
-  const progress = playback.duration > 0 ? Math.max(0, Math.min(100, playback.currentTime / playback.duration * 100)) : 0;
-  return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
-    <Pressable onPress={togglePlayback} style={fullscreen?{width:'100%',height:'100%',backgroundColor:COLORS.black}:{width:'100%',aspectRatio:16/9,backgroundColor:COLORS.black}}>
-      <VideoView player={player} style={{width:'100%',height:'100%'}} contentFit="contain" nativeControls={false} surfaceType="textureView"/>
-      {!playing?<View style={{position:'absolute',alignSelf:'center',top:'45%',width:62,height:62,borderRadius:31,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}><Play size={30} color={COLORS.primary} fill={COLORS.primary}/></View>:null}
-      {fullscreen?<View style={{position:'absolute',left:14,right:14,bottom:20,backgroundColor:'rgba(0,0,0,0.62)',borderRadius:14,padding:10,gap:5}}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:10}}><Pressable onPress={togglePlayback} style={{padding:5}}>{playing?<Pause size={21} color={COLORS.white}/>:<Play size={21} color={COLORS.white}/>}</Pressable><Text style={{color:COLORS.white,fontSize:10,width:50}}>Vídeo</Text><View style={{flex:1}}><NativeMediaSlider value={videoLevel} onChange={value=>{setVideoLevel(value);player.volume=value;player.muted=false;setMuted(false);}}/></View><Text style={{color:COLORS.white,fontSize:10,width:32,textAlign:'right'}}>{Math.round(videoLevel*100)}%</Text></View>
-        {hasMusic?<View style={{flexDirection:'row',alignItems:'center',gap:10}}><Music2 size={16} color={COLORS.white}/><Text style={{color:COLORS.white,fontSize:10,width:50}}>Música</Text><View style={{flex:1}}><NativeMediaSlider value={musicLevel} onChange={value=>{setMusicLevel(value);audioPlayer.volume=value;}}/></View><Text style={{color:COLORS.white,fontSize:10,width:32,textAlign:'right'}}>{Math.round(musicLevel*100)}%</Text></View>:null}
-        <Pressable onPress={toggleMuted} style={{alignSelf:'flex-end',paddingHorizontal:8,paddingVertical:3}}><Text style={{color:COLORS.white,fontSize:10}}>{muted?'Ativar som do vídeo':'Silenciar vídeo'}</Text></Pressable>
-      </View>:null}
-      <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:3,backgroundColor:'rgba(255,255,255,0.35)'}}>
-        <View style={{height:3,width:progress+'%',backgroundColor:COLORS.primary}}/>
-      </View>
-    </Pressable>
-    {!fullscreen?<View style={{height:44,flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:18}}>
-      <Pressable onPress={togglePlayback}>{playing?<Pause size={20} color={COLORS.white}/>:<Play size={20} color={COLORS.white}/>}</Pressable><View style={{flex:1}}/><Pressable onPress={toggleMuted}>{muted?<VolumeX size={20} color={COLORS.white}/>:<Volume2 size={20} color={COLORS.white}/>}</Pressable>
-    </View>:null}
-  </View>;
-}
+const NativeVideoDetailPlayer = VideoFeedPlayer;
 
 function formatRelativeTime(value) {
   const date = new Date(value);
@@ -1497,7 +1367,7 @@ function AppContent() {
     const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, storage_provider, storage_key, music_track_id, music_start_ms, music_end_ms, music_volume, created_at, expires_at')
       .gte('created_at', cutoff).or('expires_at.is.null,expires_at.gt.' + now)
       .order('created_at', { ascending: false }).limit(15);
-    if (error) Alert.alert('Stories', error.message);
+    if (error) console.warn('[KONECTA Stories] Falha ao carregar:', error.message);
     else {
       const rows = data || [];
       const ids = [...new Set(rows.map(x => x.author_id).filter(Boolean))];
@@ -3496,7 +3366,7 @@ function AppContent() {
         onClose={()=>setPostOptionsPost(null)}
         onCompleted={async()=>{setPostOptionsPost(null);await loadFeed(true);}}
       />
-      <NativeVideoPreview
+      <CriarPostPreview
         visible={videoPreviewVisible && pickedMedia?.kind === 'video'}
         videoUri={pickedMedia?.uri}
         videoDurationMs={Math.max(0, Math.round(Number(pickedMedia?.duration || 0) * 1000))}
