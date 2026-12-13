@@ -106,27 +106,28 @@ jobs:
           if not p.exists():
               raise SystemExit(f'Ficheiro Gradle não encontrado: {p}')
           s = p.read_text()
-          rule = """    resolutionStrategy {
+          nl = chr(10)
+          rule = '''    resolutionStrategy {
                   eachPlugin {
                       if (requested.id.id == "org.jetbrains.kotlin.jvm") {
                           useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
                       }
                   }
               }
-          """
+          '''
           if 'pluginManagement {' in s:
               if 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
-                  s = s.replace('pluginManagement {', 'pluginManagement {\\n' + rule, 1)
+                  s = s.replace('pluginManagement {', 'pluginManagement {' + nl + rule, 1)
           else:
-              s = """pluginManagement {
+              s = '''pluginManagement {
               repositories {
                   mavenCentral()
                   google()
                   gradlePluginPortal()
               }
-          """ + rule + """}
-          """ + s
-          s = '\\n'.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + '\\n'
+          ''' + rule + '''}
+          ''' + s
+          s = nl.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + nl
           p.write_text(s)
           print(f'Kotlin plugin resolution configurada em {p}')
           PY
