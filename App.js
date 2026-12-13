@@ -302,10 +302,14 @@ function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,on
   const run=async(fn,title)=>{
     if(busy)return;setBusy(true);
     try{const {error}=await fn();if(error)throw error;await onCompleted?.();Alert.alert(title,'A operação foi concluída.');}
-    catch(error){Alert.alert(title,error?.message||'Não foi possível concluir a operação.');}
+    catch(error){
+      const message=String(error?.message||'');
+      if(message.includes('Já está em Destaque.')) Alert.alert(title,'Já está em Destaque.');
+      else { console.warn('[KONECTA post action] '+title+':',message||error); Alert.alert(title,'Não foi possível concluir a operação. Tenta novamente.'); }
+    }
     finally{setBusy(false);}
   };
-  const durations=[{label:'1 dia',hours:24},{label:'2 dias',hours:48},{label:'3 dias',hours:72},{label:'4 dias',hours:96},{label:'5 dias',hours:120},{label:'6 dias',hours:144},{label:'7 dias',hours:168},{label:'2 semanas',hours:336},{label:'30 dias',hours:720},{label:'3 meses',hours:2160},{label:'5 meses',hours:3600},{label:'10 meses',hours:7200},{label:'1 ano',hours:8760},{label:'Permanente',hours:null}];
+  const durations=[{label:'1 dia',hours:24},{label:'2 dias',hours:48},{label:'3 dias',hours:72},{label:'4 dias',hours:96},{label:'5 dias',hours:120},{label:'6 dias',hours:144},{label:'7 dias',hours:168}];
   if(!visible||!post)return null;
   const actionButton=(label,onPress,color='#1877F2')=><Pressable disabled={busy} onPress={onPress} style={{minHeight:48,justifyContent:'center',paddingHorizontal:14,borderRadius:10,backgroundColor:'#F3F6FB',marginBottom:8}}><Text style={{fontSize:14,fontWeight:'700',color}}>{label}</Text></Pressable>;
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
