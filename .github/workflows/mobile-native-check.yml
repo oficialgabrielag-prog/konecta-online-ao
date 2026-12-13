@@ -86,7 +86,14 @@ jobs:
           gp.write_text(gs + 'android.enableMinifyInReleaseBuilds=false\nandroid.enableShrinkResourcesInReleaseBuilds=false\n')
           p = Path('android/app/build.gradle')
           s = p.read_text()
-          s = re.sub(r'(?m)^(\\s*)minifyEnabled\\s+.*
+          lines = s.splitlines()
+          for i, line in enumerate(lines):
+              indent = line[:len(line) - len(line.lstrip())]
+              if 'minifyEnabled' in line:
+                  lines[i] = indent + 'minifyEnabled false'
+              elif 'shrinkResources' in line:
+                  lines[i] = indent + 'shrinkResources false'
+          s = '\n'.join(lines) + '\n'
           split = """android {
               splits {
                   abi {
