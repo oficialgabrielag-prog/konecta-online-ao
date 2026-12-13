@@ -1769,7 +1769,7 @@ function AppContent() {
       let answer = '';
       let streamError = null;
       const applySseBlock = (block) => {
-        const lines = block.split(/\\r?\\n/);
+        const lines = block.split(/\r?\n/);
         let event = 'message';
         const dataParts = [];
         for (const line of lines) {
@@ -1777,7 +1777,7 @@ function AppContent() {
           else if (line.startsWith('data:')) dataParts.push(line.slice(5).trimStart());
         }
         if (!dataParts.length) return;
-        const payload = dataParts.join('\\n');
+        const payload = dataParts.join('\n');
         if (payload === '[DONE]') return;
         let item;
         try { item = JSON.parse(payload); }
@@ -1797,9 +1797,9 @@ function AppContent() {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          buffer = buffer.replace(/\\r\\n/g, '\\n');
+          buffer = buffer.replace(/\r\n/g, '\n');
           let boundary;
-          while ((boundary = buffer.indexOf('\\n\\n')) !== -1) {
+          while ((boundary = buffer.indexOf('\n\n')) !== -1) {
             const block = buffer.slice(0, boundary);
             buffer = buffer.slice(boundary + 2);
             applySseBlock(block);
@@ -1810,7 +1810,7 @@ function AppContent() {
         if (buffer.trim()) applySseBlock(buffer);
       } else {
         const raw = await response.text();
-        raw.split(/\\r?\\n\\r?\\n/).forEach(applySseBlock);
+        raw.split(/\r?\n\r?\n/).forEach(applySseBlock);
       }
       if (streamError) throw streamError;
       if (!answer) throw new Error('A KONECTA AI não devolveu uma resposta. Tenta novamente.');
@@ -2031,7 +2031,7 @@ function AppContent() {
     const routes={post:'/p/',video:'/v/',story:'/s/',profile:'/u/',community:'/c/',organization:'/organizations/',project:'/projects/'};
     const type=shareItem.type||'post';const identifier=shareItem.slug||shareItem.username||shareItem.id;
     const url='https://konectaangola.online'+(routes[type]||'/p/')+encodeURIComponent(String(identifier||''));
-    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'\\n'+url;
+    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'\n'+url;
     try {
       const {error}=await supabase.from('messages').insert({conversation_id:conversation.id,sender_id:session.user.id,body,attachment_url:null,message_type:'text',expires_at:null,media_metadata:{shared_content:{type,id:shareItem.id||null,url,title:shareItem.title||null}}});
       if(error)throw error;
