@@ -803,16 +803,21 @@ function AppContent() {
         const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published').order('created_at',{ascending:false}).limit(40);
         if(result.error)throw result.error;
         const ids=(result.data||[]).map(x=>x.id);
-        const [mediaRes,videoRes]=await Promise.all([
+        const [mediaRes,videoRes,reactionRes,commentRes]=await Promise.all([
           ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
-          ids.length?supabase.from('videos').select('post_id,video_url,thumbnail_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
+          ids.length?supabase.from('videos').select('post_id,video_url,thumbnail_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
+          ids.length?supabase.from('post_reactions').select('post_id').in('post_id',ids):Promise.resolve({data:[]}),
+          ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
         ]);
-        const mediaMap={};(mediaRes.data||[]).forEach(m=>{if(!mediaMap[m.post_id])mediaMap[m.post_id]=m.media_url;});
-        const videoMap={};(videoRes.data||[]).forEach(v=>videoMap[v.post_id]=v.video_url);
+        const mediaMap={};(mediaRes.data||[]).forEach(m=>{if(m.media_type==='image'&&!mediaMap[m.post_id])mediaMap[m.post_id]=m.media_url;});
+        const videoMap={};(videoRes.data||[]).forEach(v=>videoMap[v.post_id]=v);
+        const reactionCounts={},commentCounts={};
+        (reactionRes.data||[]).forEach(row=>{reactionCounts[row.post_id]=(reactionCounts[row.post_id]||0)+1;});
+        (commentRes.data||[]).forEach(row=>{commentCounts[row.post_id]=(commentCounts[row.post_id]||0)+1;});
         const authorIds=[...new Set((result.data||[]).map(x=>x.author_id).filter(Boolean))];
         const authorRes=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):{data:[]};
         const authorMap={};(authorRes.data||[]).forEach(x=>authorMap[x.user_id]=x);
-        rows=(result.data||[]).map(x=>({...x,image_url:mediaMap[x.id]||null,video_url:videoMap[x.id]||null,author:authorMap[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authorMap[x.author_id]?.display_name||'Membro KONECTA'}));
+        rows=(result.data||[]).map(x=>{const video=videoMap[x.id]||null;return {...x,image_url:mediaMap[x.id]||null,video_url:video?.video_url||null,thumbnail_url:video?.thumbnail_url||mediaMap[x.id]||null,isVideo:!!video?.video_url,likes_count:reactionCounts[x.id]||0,comments_count:commentCounts[x.id]||0,author:authorMap[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authorMap[x.author_id]?.display_name||'Membro KONECTA'};});
       } else if (category === 'Ideias') {
         const result = await supabase.from('ideas').select('id,title,description,category,image_url,cover_url,author_id,status,created_at').order('created_at',{ascending:false}).limit(40);
         if (result.error) throw result.error;
@@ -2458,13 +2463,13 @@ function AppContent() {
             </View>
           ) : (
             <FlatList
-              key={exploreCategory==='Vídeos'?'explore-videos':'explore-list'}
+              key={exploreCategory==='Vídeos'?'explore-videos':exploreCategory==='Publicações'?'explore-publications':'explore-list'}
               style={{flex:1,minHeight:0}}
               data={exploreItems}
-              numColumns={exploreCategory==='Vídeos'?3:1}
+              numColumns={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?3:1}
               keyExtractor={item=>String(item.id||item.user_id)}
               contentContainerStyle={{paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
-              columnWrapperStyle={exploreCategory==='Vídeos'?{gap:4}:undefined}
+              columnWrapperStyle={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{gap:4}:undefined}
               onScroll={handleMainScroll}
               scrollEventThrottle={16}
               keyboardShouldPersistTaps="handled"
@@ -2479,12 +2484,13 @@ function AppContent() {
                     else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
                     else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
                   }}
-                  style={exploreCategory==='Vídeos'?styles.exploreVideoTile:styles.personRow}
+                  style={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{flex:1,marginBottom:4,minWidth:0}:styles.personRow}
                 >
-                  {exploreCategory==='Vídeos'?(
-                    <View style={{width:'100%',aspectRatio:0.72,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative'}}>
-                      {item.thumbnail_url?<Image source={{uri:item.thumbnail_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Play size={25} color={COLORS.primary}/></View>}
-                      <View style={{position:'absolute',right:6,bottom:6,width:26,height:26,borderRadius:13,backgroundColor:'rgba(0,0,0,0.48)',alignItems:'center',justifyContent:'center'}}><Play size={13} color={COLORS.white} fill={COLORS.white}/></View>
+                  {exploreCategory==='Vídeos'||exploreCategory==='Publicações'?(
+                    <View style={{width:'100%',aspectRatio:0.78,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:5}}>
+                      {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
+                      {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
+                      {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.48)',paddingHorizontal:5,paddingVertical:4,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
                     </View>
                   ):(
                     <>
