@@ -328,17 +328,17 @@ function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrac
     player.muted = true;
     audioPlayer.loop = true;
     audioPlayer.volume = muted ? 0 : 0.9;
-    if (playing && !musicStatus?.playing) Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
-    if (!playing && musicStatus?.playing) audioPlayer.pause();
-  }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing]);
+    if (playing && player.status === 'readyToPlay' && !musicStatus?.isBuffering && !musicStatus?.playing) Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
+    if ((!playing || player.status !== 'readyToPlay' || musicStatus?.isBuffering) && musicStatus?.playing) audioPlayer.pause();
+  }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status]);
   // A faixa musical é sincronizada como áudio secundário. Buffering do áudio nunca pausa
   // o vídeo principal: isso evita o ciclo de pausa/retoma que interrompia a reprodução.
   useEffect(() => {
     if (!hasMusic || !audioPlayer || !playing) return;
-    if (!musicStatus?.playing && !musicStatus?.isBuffering) {
-      Promise.resolve().then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio retry:',error?.message||error));
+    if (player.status === 'readyToPlay' && !musicStatus?.playing && !musicStatus?.isBuffering) {
+      Promise.resolve().then(() => audioPlayer.seekTo(Math.max(0, player.currentTime || 0))).then(() => audioPlayer.play()).catch(error => console.warn('KONECTA áudio retry:',error?.message||error));
     }
-  }, [hasMusic, audioPlayer, playing, musicStatus?.playing, musicStatus?.isBuffering]);
+  }, [hasMusic, audioPlayer, playing, musicStatus?.playing, musicStatus?.isBuffering, player.status]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state !== 'active') {
