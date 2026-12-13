@@ -28,10 +28,10 @@ function NativeHighlightVideo({uri}) {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
-  content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 36 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 42 },
   lineTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   note: { fontSize: 13, color: C.muted, lineHeight: 20, marginBottom: 6 },
-  highlightCard: { backgroundColor: C.white, borderRadius: 16, padding: 13, marginBottom: 14, borderWidth: 1, borderColor: C.line },
+  highlightCard: { backgroundColor: C.white, borderRadius: 18, padding: 14, marginBottom: 15, borderWidth: 1, borderColor: C.line, shadowColor: '#173B69', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   highlightImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, marginBottom: 10, backgroundColor: C.soft },
   highlightActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: 1, borderTopColor: C.line, marginTop: 12, paddingTop: 12 },
   highlightAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 },
@@ -60,8 +60,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
         .order('created_at',{ascending:false})
         .limit(60);
       if(pinError)throw pinError;
-      const pins=pinRows||[];
-      pins=pins.filter(pin=>String(pin.content_type||'').toLowerCase()!=='reel'&&!String(pin.route||pin.link_url||'').startsWith('/r/'));
+      const pins=(pinRows||[]).filter(pin=>String(pin.content_type||'').toLowerCase()!=='reel'&&!String(pin.route||pin.link_url||'').startsWith('/r/'));
       if(!pins.length){setItems([]);setMetrics({});return;}
 
       const postIds=[...new Set(pins.map(p=>p.post_id||p.content_id).filter(Boolean).map(String))];
