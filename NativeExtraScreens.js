@@ -208,7 +208,7 @@ export function NativeHighlightVideo({uri}) {
   return <VideoView player={player} style={{width:'100%',height:230,borderRadius:12,backgroundColor:'#101828'}} nativeControls contentFit="contain"/>;
 }
 
-function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic, onOpenAuthor }) {
+export function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic, onOpenAuthor }) {
   const [items,setItems]=useState([]);
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
@@ -286,7 +286,9 @@ function NativeHighlightsScreen({ supabase, userId, onBack, onOpenPin, onLike, o
       setItems(hydrated);
       setMetrics(counts);
     } catch(error) {
-      Alert.alert('Destaques',error?.message||'Não foi possível carregar os destaques.');
+      console.warn('[KONECTA Destaques] falha ao carregar:', error?.message || error);
+      setItems([]);
+      setMetrics({});
     } finally {setLoading(false);}
   };
   useEffect(()=>{loadHighlights();},[supabase,userId]);
