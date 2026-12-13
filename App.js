@@ -248,6 +248,7 @@ function FloatingVideoComment({ comment }) {
 }
 
 function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrack, musicStatus }) {
+  // expo-audio pode devolver void em play/seekTo; normalizar chamadas para evitar .catch em undefined.
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [playback, setPlayback] = useState({ currentTime: 0, duration: 0 });
