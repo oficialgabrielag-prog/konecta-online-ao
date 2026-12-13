@@ -2351,16 +2351,22 @@ function AppContent() {
           </View> : <Text style={styles.empty}>Esta publicação já não está disponível.</Text>;
         })()}
         <Text style={styles.commentsTitle}>Comentários e respostas</Text>
-        <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:18}}>
-          {postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id)).map(comment=>{
+        <FlatList
+          style={{flex:1,minHeight:0}}
+          data={postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id))}
+          keyExtractor={comment=>String(comment.id)}
+          contentContainerStyle={{paddingBottom:18,flexGrow:postComments.length===0?1:0}}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'}
+          ListEmptyComponent={<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>}
+          renderItem={({item:comment})=>{
             const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);const expanded=!!expandedCommentThreads[comment.id];
-            return <View key={comment.id} style={styles.commentItem}><Pressable onPress={()=>openPublicProfile(comment.author_id)}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{comment.body}</LinkifiedText>
+            return <View style={styles.commentItem}><Pressable onPress={()=>openPublicProfile(comment.author_id)}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{comment.body}</LinkifiedText>
               <View style={{flexDirection:'row',gap:18,marginTop:7,alignItems:'center'}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Pressable onPress={()=>{setSelectedCommentThread(comment);setCommentReplyTo(comment);setCommentDraft('');setTab('Respostas');}}><Text style={styles.refresh}>Ver respostas · {replies.length}</Text></Pressable></View>
               {expanded?replies.map(reply=><View key={reply.id} style={{marginLeft:24,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Pressable onPress={()=>openPublicProfile(reply.author_id)}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>):null}
               <Text style={styles.date}>{comment.created_at?new Date(comment.created_at).toLocaleString():''}</Text></View>;
-          })}
-          {!postComments.length?<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>:null}
-        </ScrollView>
+          }}
+        />
         <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
       </KeyboardAvoidingView>}
       {tab === 'Respostas' && <View style={styles.page}>
@@ -2375,15 +2381,21 @@ function AppContent() {
             <Text style={styles.date}>{selectedCommentThread.created_at?new Date(selectedCommentThread.created_at).toLocaleString():''}</Text>
           </View>
           <Text style={styles.commentsTitle}>Conversa · {postComments.filter(reply=>reply.parent_comment_id===selectedCommentThread.id).length} respostas</Text>
-          <ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:18}}>
-            {postComments.filter(reply=>reply.parent_comment_id===selectedCommentThread.id).map(reply=><View key={reply.id} style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
+          <FlatList
+            style={{flex:1,minHeight:0}}
+            data={postComments.filter(reply=>reply.parent_comment_id===selectedCommentThread.id)}
+            keyExtractor={reply=>String(reply.id)}
+            contentContainerStyle={{paddingBottom:18,flexGrow:postComments.every(reply=>reply.parent_comment_id!==selectedCommentThread.id)?1:0}}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'}
+            ListEmptyComponent={<Text style={styles.empty}>Ainda não há respostas. Inicia a conversa.</Text>}
+            renderItem={({item:reply})=><View style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
               <Pressable onPress={()=>openPublicProfile(reply.author_id)}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text></Pressable>
               <LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText>
               <Text style={styles.date}>{reply.created_at?new Date(reply.created_at).toLocaleString():''}</Text>
               <Pressable onPress={()=>{setCommentReplyTo(selectedCommentThread);setCommentDraft('');}}><Text style={styles.refresh}>Responder nesta conversa</Text></Pressable>
-            </View>)}
-            {!postComments.some(reply=>reply.parent_comment_id===selectedCommentThread.id)?<Text style={styles.empty}>Ainda não há respostas. Inicia a conversa.</Text>:null}
-          </ScrollView>
+            </View>}
+          />
           <View style={styles.commentComposer}>
             <View style={{flex:1}}>
               <Text style={styles.date}>A responder a {selectedCommentThread.profiles?.display_name||'este comentário'}</Text>
