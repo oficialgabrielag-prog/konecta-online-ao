@@ -11,7 +11,7 @@ const ACTIONS = [
   { id: 'project', title: 'Criar projeto', description: 'Apresenta uma iniciativa e recebe candidaturas da comunidade', icon: 'feed', enabled: true },
   { id: 'event', title: 'Criar evento', description: 'Publica um encontro, atividade ou workshop', icon: 'calendar', enabled: true },
   { id: 'idea', title: 'Publicar Ideia', description: 'Submete uma solução, projeto ou proposta de inovação', icon: 'help', enabled: true },
-  { id: 'book', title: 'Publicar Livro ou Conteúdo', description: 'Partilha uma obra literária ou material educativo na Biblioteca', icon: 'book', enabled: false },
+  { id: 'book', title: 'Publicar Livro ou PDF', description: 'Publica uma obra na Biblioteca KONECTA', icon: 'book', enabled: true },
 ];
 
 export default function NativeCreateSheet({ visible, onClose, onSelectAction }) {
