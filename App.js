@@ -1576,7 +1576,7 @@ function AppContent() {
       await supabase.from('project_members').upsert({
         project_id: data.id, user_id: session.user.id, member_role: 'owner', status: 'active', joined_at: now
       }, { onConflict: 'project_id,user_id' });
-      setProjectTitle(''); setProjectDescription(''); setProjectSubcategory('');
+      setProjectTitle(''); setProjectDescription(''); setProjectSubcategory(''); setProjectCoverUrl('');
       await loadProjects();
       Alert.alert('Projeto criado', 'O projeto já está disponível na KONECTA.');
     } else Alert.alert('Projetos', error?.message || 'Não foi possível criar o projeto.');
