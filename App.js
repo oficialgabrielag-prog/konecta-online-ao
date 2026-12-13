@@ -1260,7 +1260,7 @@ function AppContent() {
   const loadVideos = async () => {
     setVideosLoading(true);
     const { data, error } = await supabase.from('videos')
-      .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, video_start_ms, video_end_ms, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
+      .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
       .eq('status', 'published').order('created_at', { ascending: false }).limit(20);
     if (error) Alert.alert('Vídeos', error.message);
     else {
@@ -1291,7 +1291,7 @@ function AppContent() {
       const trackIds=[...new Set([...visibleRows.map(v=>v.music_track_id),(postsResult.data||[]).map(p=>p.music_track_id)].flat().filter(Boolean))];
       const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
       const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
-      const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_volume: v.music_volume ?? postMap[v.post_id]?.music_volume ?? 0.8, music_start_ms: v.music_start_ms ?? postMap[v.post_id]?.music_start_ms ?? 0, music_end_ms: v.music_end_ms ?? postMap[v.post_id]?.music_end_ms ?? null, original_audio_volume: v.original_audio_volume ?? 0.8, music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||null }));
+      const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_volume: v.music_volume ?? postMap[v.post_id]?.music_volume ?? 0.8, music_start_ms: v.music_start_ms ?? postMap[v.post_id]?.music_start_ms ?? 0, music_end_ms: v.music_end_ms ?? postMap[v.post_id]?.music_end_ms ?? null, original_audio_volume: v.video_volume ?? v.original_audio_volume ?? 0.8, music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||(v.music_url?{audio_url:v.music_url,title:v.music_title||'Música do vídeo'}:null) }));
       setVideos(mapped);
       const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
       if (ids.length) {
@@ -2322,6 +2322,9 @@ function AppContent() {
           video_start_ms: previewSettings?.videoStartMs ?? videoTrimStartMs,
           video_end_ms: previewSettings?.videoEndMs ?? videoTrimEndMs,
           original_audio_volume: previewSettings?.originalVolume ?? originalAudioVolume,
+          video_volume: previewSettings?.originalVolume ?? originalAudioVolume,
+          music_url: pickedMusicTrack?.audio_url || null,
+          music_title: pickedMusicTrack?.title || null,
           music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : null,
           music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
           music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume) : null
