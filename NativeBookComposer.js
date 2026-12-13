@@ -1,0 +1,89 @@
+import React, { useState } from 'react';
+import { Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { fonts, theme } from './src/theme/theme';
+import KonectaIcon from './NativeIcon';
+
+const C = theme.colors;
+const GENRES = ['Literatura','Poesia','Ensaio','História de Angola','Ficção','Romance','Desenvolvimento Pessoal','Ciência e Tecnologia','Crónica','Conto','Material educativo'];
+
+export default function NativeBookComposer({ supabase, userId, onBack, onPublished }) {
+  const [title,setTitle] = useState('');
+  const [subtitle,setSubtitle] = useState('');
+  const [synopsis,setSynopsis] = useState('');
+  const [genre,setGenre] = useState('Literatura');
+  const [language,setLanguage] = useState('Português');
+  const [pdfUrl,setPdfUrl] = useState('');
+  const [coverUrl,setCoverUrl] = useState('');
+  const [copyright,setCopyright] = useState('Todos os direitos reservados');
+  const [busy,setBusy] = useState(false);
+
+  const publish = async () => {
+    if (!userId) return Alert.alert('Sessão necessária','Inicia sessão para publicar na Biblioteca.');
+    if (!title.trim() || !synopsis.trim()) return Alert.alert('Dados em falta','Preenche o título e a sinopse.');
+    if (pdfUrl.trim() && !/^https:\/\//i.test(pdfUrl.trim())) return Alert.alert('PDF','O endereço do PDF deve começar por https://.');
+    if (coverUrl.trim() && !/^https:\/\//i.test(coverUrl.trim())) return Alert.alert('Capa','O endereço da capa deve começar por https://.');
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data?.user?.id || data.user.id !== userId) throw error || new Error('Sessão inválida.');
+      const clean = title.trim();
+      const slugBase = clean.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') || 'livro';
+      const { error: insertError } = await supabase.from('author_books').insert({
+        author_id:userId, title:clean, slug:slugBase+'-'+Date.now().toString(36),
+        subtitle:subtitle.trim()||null, synopsis:synopsis.trim(), genre, language,
+        copyright_notice:copyright.trim()||'Todos os direitos reservados',
+        pdf_url:pdfUrl.trim()||null, cover_url:coverUrl.trim()||null,
+        publication_status:'published', published_at:new Date().toISOString(),
+        created_at:new Date().toISOString(), updated_at:new Date().toISOString()
+      });
+      if (insertError) throw insertError;
+      Alert.alert('Publicado','A obra foi publicada na Biblioteca KONECTA.');
+      onPublished?.();
+    } catch (e) {
+      Alert.alert('Não foi possível publicar',e?.message||'Tenta novamente.');
+    } finally { setBusy(false); }
+  };
+
+  const field=(label,value,set,placeholder,multiline=false,keyboardType='default') => <View style={s.field}>
+    <Text style={s.label}>{label}</Text>
+    <TextInput value={value} onChangeText={set} placeholder={placeholder} placeholderTextColor={C.muted} multiline={multiline} keyboardType={keyboardType} autoCapitalize={keyboardType==='url'?'none':'sentences'} style={[s.input,multiline&&s.multiline]}/>
+  </View>;
+
+  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==='ios'?'padding':undefined}>
+    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <View style={s.header}>
+        <Pressable onPress={onBack} style={s.back}><KonectaIcon name="back" size={20} color={C.primary}/></Pressable>
+        <View style={{flex:1}}><Text style={s.title}>Publicar livro ou PDF</Text><Text style={s.subtitle}>Partilha conhecimento com Angola.</Text></View>
+      </View>
+      {field('Título *',title,setTitle,'Título da obra')}
+      {field('Subtítulo',subtitle,setSubtitle,'Subtítulo (opcional)')}
+      {field('Sinopse *',synopsis,setSynopsis,'Apresenta a obra aos leitores',true)}
+      <Text style={s.label}>Categoria</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:10}}>
+        {GENRES.map(g=><Pressable key={g} onPress={()=>setGenre(g)} style={[s.chip,genre===g&&s.chipActive]}><Text style={[s.chipText,genre===g&&s.chipTextActive]}>{g}</Text></Pressable>)}
+      </ScrollView>
+      {field('Idioma',language,setLanguage,'Português')}
+      {field('Link do PDF (https://)',pdfUrl,setPdfUrl,'https://...','false','url')}
+      {field('Link da capa (opcional)',coverUrl,setCoverUrl,'https://...','false','url')}
+      {field('Direitos de autor',copyright,setCopyright,'Todos os direitos reservados')}
+      <Text style={s.hint}>Nesta primeira etapa, o PDF deve estar alojado num endereço HTTPS acessível. O carregamento direto de ficheiros do telemóvel será integrado com o seletor nativo de documentos numa atualização seguinte.</Text>
+      <Pressable onPress={publish} disabled={busy} style={[s.publish,busy&&{opacity:.65}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.publishText}>Publicar na Biblioteca</Text>}</Pressable>
+      <Pressable onPress={onBack} style={s.cancel}><Text style={s.cancelText}>Cancelar</Text></Pressable>
+    </ScrollView>
+  </KeyboardAvoidingView>;
+}
+
+const s=StyleSheet.create({
+ page:{flex:1,backgroundColor:C.background},content:{padding:18,paddingBottom:40},
+ header:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:22},
+ back:{width:42,height:42,borderRadius:21,backgroundColor:C.surface,alignItems:'center',justifyContent:'center'},
+ title:{fontFamily:fonts.bold,fontSize:20,color:C.text},subtitle:{fontFamily:fonts.regular,fontSize:12,color:C.muted,marginTop:3},
+ field:{marginBottom:14},label:{fontFamily:fonts.semibold,fontSize:12,color:C.text,marginBottom:7},
+ input:{minHeight:48,borderWidth:1,borderColor:C.border,borderRadius:12,paddingHorizontal:13,paddingVertical:11,backgroundColor:C.surface,color:C.text,fontFamily:fonts.regular,fontSize:13},
+ multiline:{minHeight:110,textAlignVertical:'top'},
+ chip:{paddingHorizontal:12,paddingVertical:9,borderRadius:18,backgroundColor:C.surface,borderWidth:1,borderColor:C.border},
+ chipActive:{backgroundColor:C.primary,borderColor:C.primary},chipText:{fontFamily:fonts.medium,fontSize:11,color:C.text},chipTextActive:{color:'#fff'},
+ hint:{fontFamily:fonts.regular,fontSize:11,color:C.muted,lineHeight:17,marginTop:4,marginBottom:18},
+ publish:{minHeight:50,borderRadius:13,backgroundColor:C.primary,alignItems:'center',justifyContent:'center'},publishText:{fontFamily:fonts.bold,fontSize:13,color:'#fff'},
+ cancel:{alignItems:'center',padding:14},cancelText:{fontFamily:fonts.semibold,fontSize:12,color:C.muted}
+});
