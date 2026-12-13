@@ -125,16 +125,17 @@ function Image(props) {
 }
 
 function NativeVideoPlayerActive({ uri }) {
-  const player = useVideoPlayer(uri, instance => { instance.loop = false; });
+  const player = useVideoPlayer(uri, instance => {
+    instance.loop = true;
+    instance.muted = false;
+    instance.play();
+  });
+  useEffect(() => () => { try { player.pause(); } catch {} }, [player]);
   return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor:COLORS.navy}} nativeControls contentFit="contain"/>;
 }
 function NativeVideoPlayer({ uri }) {
-  const [started, setStarted] = useState(false);
-  if (started) return <NativeVideoPlayerActive uri={uri}/>;
-  return <Pressable onPress={() => setStarted(true)} style={styles.inlineVideo} accessibilityRole="button" accessibilityLabel="Reproduzir vídeo">
-    <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Play size={18} color={COLORS.white}/><Text style={styles.inlineVideoText}>Tocar para reproduzir vídeo</Text></View>
-    <Text style={{color:COLORS.primarySoft,fontSize:11,marginTop:5}}>O vídeo só usa dados quando o abres.</Text>
-  </Pressable>;
+  if (!uri) return <View style={styles.inlineVideo}><Text style={styles.inlineVideoText}>Vídeo indisponível</Text></View>;
+  return <NativeVideoPlayerActive uri={uri}/>;
 }
 
 function HomeFeedSkeleton() {
