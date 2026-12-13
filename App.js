@@ -24,6 +24,7 @@ import NativeCreateSheet from './NativeCreateSheet';
 import NativePdfReader from './NativePdfReader';
 import NativeIdeaComposer from './NativeIdeaComposer';
 import NativeBookComposer from './NativeBookComposer';
+// Publicação nativa reutiliza author_books e o Storage já existente; não cria tabelas novas.
 import { ChipRow } from './src/components/ChipRow';
 import { PostActions } from './src/components/PostActions';
 import { CallHistoryItem } from './src/features/calls/CallHistoryItem';
