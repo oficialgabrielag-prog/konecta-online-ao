@@ -90,7 +90,7 @@ jobs:
                       enable true
                       reset()
                       include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
-                      universalApk false
+                      universalApk true
                   }
               }''', 1)
           p.write_text(s)
@@ -98,6 +98,14 @@ jobs:
           PY
       - name: Build release APKs
         run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease --no-daemon --refresh-dependencies --stacktrace
+      - name: Verify APK signatures and Android compatibility
+        run: |
+          set -eu
+          for apk in android/app/build/outputs/apk/release/*.apk; do
+            echo "=== $apk ==="
+            apksigner verify --verbose --print-certs "$apk"
+            aapt dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: konecta-android-apks
