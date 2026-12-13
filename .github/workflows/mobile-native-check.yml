@@ -147,7 +147,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: konecta-android-arm-apks
+          name: konecta-android-apks
           path: apks
       - uses: reactivecircus/android-emulator-runner@v2
         with:
