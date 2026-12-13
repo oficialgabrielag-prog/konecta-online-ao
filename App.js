@@ -18,6 +18,7 @@ import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJa
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
 import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
+import NativeVideoPreview from './NativeVideoPreview';
 import NativeBottomNav from './NativeBottomNav';
 import NativeMenuScreen from './NativeMenuScreen';
 import NativeCreateSheet from './NativeCreateSheet';
@@ -439,6 +440,10 @@ function AppContent() {
   const [exploreTabsVisible, setExploreTabsVisible] = useState(true);
   const [draft, setDraft] = useState('');
   const [pickedMedia, setPickedMedia] = useState(null);
+  const [videoPreviewVisible, setVideoPreviewVisible] = useState(false);
+  const [videoTrimStartMs, setVideoTrimStartMs] = useState(0);
+  const [videoTrimEndMs, setVideoTrimEndMs] = useState(0);
+  const [originalAudioVolume, setOriginalAudioVolume] = useState(0.8);
   const [pickedMusicTrack, setPickedMusicTrack] = useState(null);
   const [musicTrimStartMs, setMusicTrimStartMs] = useState(0);
   const [musicTrimEndMs, setMusicTrimEndMs] = useState(0);
@@ -507,6 +512,7 @@ function AppContent() {
   const [selectedMusicCategory, setSelectedMusicCategory] = useState('all');
   const [activeMusicTrack, setActiveMusicTrack] = useState(null);
   const musicPlayer = useAudioPlayer(null, { updateInterval: 500 });
+  const storyAudioPlayer = useAudioPlayer(null, { updateInterval: 300 });
   const musicStatus = useAudioPlayerStatus(musicPlayer);
   const messageAudioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const messageRecorderState = useAudioRecorderState(messageAudioRecorder, 250);
@@ -576,6 +582,8 @@ function AppContent() {
   const [storiesLoading, setStoriesLoading] = useState(false);
   const [storyCaption, setStoryCaption] = useState('');
   const [storyMedia, setStoryMedia] = useState(null);
+  const [storyMusicTrack, setStoryMusicTrack] = useState(null);
+  const [storyMusicPickerOpen, setStoryMusicPickerOpen] = useState(false);
   const [storyBusy, setStoryBusy] = useState(false);
   const [selectedStory, setSelectedStory] = useState(null);
   const [events, setEvents] = useState([]);
@@ -1367,11 +1375,27 @@ function AppContent() {
 
 
 
+  const resolveStoryPhotoUrl = async (story) => {
+    const raw = String(story?.photo_url || '').trim();
+    if (!raw) return null;
+    const signObject = async (bucket, path) => {
+      if (!bucket || !path) return null;
+      try { const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600); return data?.signedUrl || null; } catch { return null; }
+    };
+    if (/^https?:\\/\\//i.test(raw)) {
+      const match = raw.match(/\\/storage\\/v1\\/object\\/(?:public|sign)\\/([^/]+)\\/(.+)$/);
+      if (!match) return raw;
+      return (await signObject(decodeURIComponent(match[1]), decodeURIComponent(match[2].split('?')[0]))) || raw;
+    }
+    const path = story?.storage_key || raw.replace(/^\\/+/, '');
+    return (await signObject('stories', path)) || (await signObject('konecta-media', path)) || raw;
+  };
+
   const loadStories = async () => {
     setStoriesLoading(true);
     const now = new Date().toISOString();
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, created_at, expires_at')
+    const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, storage_provider, storage_key, music_track_id, music_start_ms, music_end_ms, music_volume, created_at, expires_at')
       .gte('created_at', cutoff).or('expires_at.is.null,expires_at.gt.' + now)
       .order('created_at', { ascending: false }).limit(15);
     if (error) Alert.alert('Stories', error.message);
@@ -1380,7 +1404,11 @@ function AppContent() {
       const ids = [...new Set(rows.map(x => x.author_id).filter(Boolean))];
       const { data: authors } = ids.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', ids) : { data: [] };
       const map = {}; (authors || []).forEach(p => { map[p.user_id] = p; });
-      setStories(rows.map(x => ({ ...x, author: map[x.author_id] || {} })));
+      const trackIds = [...new Set(rows.map(x => x.music_track_id).filter(Boolean))];
+      const trackResult = trackIds.length ? await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url,duration_ms').in('id', trackIds) : {data:[]};
+      const tracks = {}; (trackResult.data || []).forEach(track => { tracks[track.id] = track; });
+      const hydrated = await Promise.all(rows.map(async x => ({...x, photo_url: await resolveStoryPhotoUrl(x), author: map[x.author_id] || {}, music_track: tracks[x.music_track_id] || null})));
+      setStories(hydrated);
     }
     setStoriesLoading(false);
   };
@@ -1394,15 +1422,20 @@ function AppContent() {
         setStoryViewCounts(map=>({...map,[story.id]:count||0}));
       }
     }
-    const {data}=await supabase.from('story_reactions').select('user_id').eq('story_id',story.id);const rows=data||[];
-    setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));
+    const {data,error}=await supabase.from('story_reactions').select('user_id').eq('story_id',story.id);
+    if(!error){const rows=data||[];setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));}
   };
   const toggleStoryReaction=async(story)=>{
-    if(!session?.user?.id)return Alert.alert('Reação','Inicia sessão para reagir a este story.');
+    if(!session?.user?.id)return;
     const current=storyReactionMap[story.id]||{count:0,reacted:false};
-    const result=current.reacted?await supabase.from('story_reactions').delete().match({story_id:story.id,user_id:session.user.id}):await supabase.from('story_reactions').upsert({story_id:story.id,user_id:session.user.id,reaction_type:'adoro'},{onConflict:'story_id,user_id'});
-    if(result.error)return Alert.alert('Reação',result.error.message);
-    setStoryReactionMap(map=>({...map,[story.id]:{count:Math.max(0,current.count+(current.reacted?-1:1)),reacted:!current.reacted}}));
+    const next={count:Math.max(0,current.count+(current.reacted?-1:1)),reacted:!current.reacted};
+    setStoryReactionMap(map=>({...map,[story.id]:next}));
+    try {
+      const result=current.reacted
+        ? await supabase.from('story_reactions').delete().match({story_id:story.id,user_id:session.user.id})
+        : await supabase.from('story_reactions').upsert({story_id:story.id,user_id:session.user.id,reaction_type:'adoro'},{onConflict:'story_id,user_id'});
+      if(result.error) console.warn('[KONECTA] reação local mantida:',result.error.message);
+    } catch(error) { console.warn('[KONECTA] reação local mantida:',error?.message||error); }
   };
   const replyToStoryByMessage=async(story)=>{await openConversationWith(story.author_id);setMessageDraft('A responder ao teu story: '+(story.caption||'Gostei do teu story.'));setSelectedStory(null);};
 
@@ -1428,11 +1461,14 @@ function AppContent() {
       const now = new Date();
       const { error } = await supabase.from('stories').insert({
         author_id: session.user.id, caption: storyCaption.trim(), photo_url: photoUrl,
+        storage_provider: uploadedStory.storageProvider || null, storage_key: uploadedStory.storageKey || null,
+        music_track_id: storyMusicTrack?.id || null, music_start_ms: 0,
+        music_end_ms: storyMusicTrack?.duration_ms || null, music_volume: storyMusicTrack ? 0.75 : null,
         visibility: 'public', created_at: now.toISOString(),
         expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
       });
       if (error) throw error;
-      setStoryCaption(''); setStoryMedia(null);
+      setStoryCaption(''); setStoryMedia(null); setStoryMusicTrack(null); setStoryMusicPickerOpen(false);
       await loadStories();
       Alert.alert('Story publicado', 'O teu story ficará disponível durante 24 horas.');
     } catch (error) { Alert.alert('Story', error?.message || 'Não foi possível publicar o story.'); }
@@ -1440,6 +1476,17 @@ function AppContent() {
   };
 
   useEffect(() => { if (session && (tab === 'Histórias' || (tab === 'Início' && stories.length === 0))) loadStories(); }, [session, tab, stories.length]);
+  useEffect(() => {
+    const track = selectedStory?.music_track;
+    if (!track?.audio_url) { try { storyAudioPlayer.pause(); } catch {} return; }
+    try {
+      storyAudioPlayer.replace({uri:track.audio_url,name:[track.title,track.artist].filter(Boolean).join(' — ')||'KONECTA Story'});
+      storyAudioPlayer.loop = true;
+      storyAudioPlayer.volume = Math.max(0,Math.min(1,Number(selectedStory.music_volume ?? 0.75)));
+      Promise.resolve(storyAudioPlayer.seekTo(Math.max(0,Number(selectedStory.music_start_ms||0)/1000))).then(()=>storyAudioPlayer.play()).catch(error=>console.warn('[KONECTA] story music:',error?.message||error));
+    } catch(error) { console.warn('[KONECTA] story music:',error?.message||error); }
+    return () => { try { storyAudioPlayer.pause(); } catch {} };
+  }, [selectedStory?.id, selectedStory?.music_track?.audio_url]);
 
   const loadAdminAccess = async () => {
     if (!session?.user?.id) { setIsAdmin(false); return; }
@@ -2192,6 +2239,10 @@ function AppContent() {
         const limit = kind === 'video' ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
         if (asset.fileSize && asset.fileSize > limit) return Alert.alert('Ficheiro demasiado grande', 'O limite é ' + (kind === 'video' ? '100 MB' : '10 MB') + '.');
         setPickedMedia({ ...asset, kind });
+        setVideoPreviewVisible(false);
+        setVideoTrimStartMs(0);
+        setVideoTrimEndMs(kind === 'video' ? Math.round(Number(asset.duration || 0) * 1000) : 0);
+        setOriginalAudioVolume(0.8);
       }
     } catch (error) { Alert.alert('Galeria', error?.message || 'Não foi possível abrir a galeria.'); }
   };
@@ -2260,7 +2311,8 @@ function AppContent() {
     } finally { setOrganizationMediaBusy(false); }
   };
 
-  const publishPost = async () => {
+  const publishPost = async (confirmedPreview = false, previewSettings = null) => {
+    if (pickedMedia?.kind === 'video' && !confirmedPreview) { setVideoPreviewVisible(true); return; }
     const body = draft.trim();
     if (!body && !pickedMedia && !pickedMusicTrack) return;
     if (!session?.user?.id) return Alert.alert('Sessão necessária', 'Inicia sessão para publicar.');
@@ -2278,9 +2330,9 @@ function AppContent() {
         id: postId, body, author_id: session.user.id, status: 'review',
         visibility: 'public', created_at: now, updated_at: now,
         music_track_id: pickedMusicTrack?.id || null,
-        music_start_ms: pickedMusicTrack ? musicTrimStartMs : null,
-        music_end_ms: pickedMusicTrack ? musicTrimEndMs : null,
-        music_volume: pickedMusicTrack ? musicVolume : null
+        music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : null,
+        music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
+        music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume) : null
       });
       if (error) throw error;
       if (mediaUrl && isVideo) {
@@ -2295,7 +2347,13 @@ function AppContent() {
           file_size_bytes: pickedMedia?.fileSize || null,
           duration_ms: pickedMedia?.duration ? Math.round(pickedMedia.duration * 1000) : null,
           width: pickedMedia?.width || null, height: pickedMedia?.height || null,
-          status: 'review', storage_provider: uploadedMedia?.storageProvider || 'cloudinary', storage_key: uploadedMedia?.storageKey || null
+          status: 'review', storage_provider: uploadedMedia?.storageProvider || 'cloudinary', storage_key: uploadedMedia?.storageKey || null,
+          video_start_ms: previewSettings?.videoStartMs ?? videoTrimStartMs,
+          video_end_ms: previewSettings?.videoEndMs ?? videoTrimEndMs,
+          original_audio_volume: previewSettings?.originalVolume ?? originalAudioVolume,
+          music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : null,
+          music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
+          music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume) : null
         });
         if (videoError) throw videoError;
       } else if (mediaUrl) {
@@ -2306,7 +2364,7 @@ function AppContent() {
         if (mediaError) throw mediaError;
       }
       // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
-      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setTab('Início');
+      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
       await loadFeed(true);
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
     } catch (error) {
@@ -2396,11 +2454,11 @@ function AppContent() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
-      {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && !(tab === 'Histórias' && selectedStory) && (
-        <Animated.View style={[tab === 'Início' ? [styles.nativeHeaderOverlay, { backgroundColor: headerScrolled ? 'rgba(255,255,255,0.96)' : 'transparent' }] : { zIndex: 30 }, ['Início','Explorar','Feed','Perfil'].includes(tab) ? { transform: [{ translateY: headerTranslateY }] } : null]}>
+      {!(tab === 'Histórias' && selectedStory) && (
+        <View style={{zIndex:30,elevation:12}}>
         <NativeHeader
-          title={tab}
-          isMainScreen={['Início','Explorar','Feed','Perfil'].includes(tab)}
+          title="KONECTA"
+          isMainScreen
           onBack={() => { if (selectedEntity) { setTab(selectedEntity.returnTab || 'Mais'); setSelectedEntity(null); } else if (publicProfileId) { setTab(publicProfileReturnTab || 'Início'); setPublicProfileId(null); } else setTab('Início'); }}
           scrolled={tab !== 'Início' || headerScrolled}
           menuActive={tab === 'Mais'}
@@ -2416,11 +2474,11 @@ function AppContent() {
           onMenu={() => setTab(tab === 'Mais' ? 'Início' : 'Mais')}
           onCreate={() => setCreateMenuOpen(true)}
         />
-        </Animated.View>
+        </View>
       )}
       {tab === 'Início' && <ScrollView
         style={[styles.page,{backgroundColor:'#F8F9FB',paddingHorizontal:0}]}
-        contentContainerStyle={[styles.homePageContent, styles.homePageWithOverlayHeader]}
+        contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={handleMainScroll} scrollEventThrottle={16}
@@ -2909,7 +2967,7 @@ function AppContent() {
       <Modal visible={!!selectedStory} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setSelectedStory(null)}>
         <StatusBar hidden={!!selectedStory} />
         {selectedStory ? <View style={{flex:1,backgroundColor:'#050814'}} {...storySwipeResponder.panHandlers}>
-          <Image source={{uri:selectedStory.photo_url}} style={StyleSheet.absoluteFillObject} resizeMode="cover"/>
+          <Image source={{uri:selectedStory.photo_url || selectedStory.signed_photo_url}} style={StyleSheet.absoluteFillObject} resizeMode="cover"/>
           <View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:230,backgroundColor:'rgba(4,10,28,0.42)'}}/>
           <View pointerEvents="none" style={{position:'absolute',bottom:0,left:0,right:0,height:330,backgroundColor:'rgba(4,10,28,0.72)'}}/>
 
@@ -2963,7 +3021,10 @@ function AppContent() {
       {tab === 'Histórias' && <View style={[styles.page,selectedStory&&{padding:0,paddingTop:0}]}>
         {selectedStory ? null : <>
           <Text style={styles.sectionTitle}>Histórias</Text>
-          <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Publicar história</Text><Pressable style={styles.storyPicker} onPress={chooseStoryPhoto}><Text style={styles.refresh}>{storyMedia ? 'Fotografia selecionada' : '＋ Escolher fotografia'}</Text></Pressable><TextInput style={styles.input} value={storyCaption} onChangeText={setStoryCaption} placeholder="Escreve uma legenda…" placeholderTextColor={COLORS.muted}/><Action title={storyBusy ? 'A publicar…' : 'Publicar por 24 horas'} onPress={publishStory} disabled={storyBusy || !storyMedia}/></View>
+          <View style={styles.createCommunityBox}><Text style={styles.commentsTitle}>Publicar história</Text><Pressable style={styles.storyPicker} onPress={chooseStoryPhoto}><Text style={styles.refresh}>{storyMedia ? 'Fotografia selecionada' : '＋ Escolher fotografia'}</Text></Pressable><TextInput style={styles.input} value={storyCaption} onChangeText={setStoryCaption} placeholder="Escreve uma legenda…" placeholderTextColor={COLORS.muted}/>
+           <Pressable onPress={async()=>{if(!musicTracks.length)await loadMusicLibrary();setStoryMusicPickerOpen(value=>!value);}} style={{padding:12,borderRadius:10,backgroundColor:COLORS.primarySoft,marginBottom:8}}><Text style={{color:COLORS.primaryDark,fontWeight:'800'}}>{storyMusicTrack ? '♫ '+storyMusicTrack.title+' · Alterar música' : '♫ Adicionar música ao story'}</Text></Pressable>
+           {storyMusicPickerOpen ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:58,marginBottom:8}} contentContainerStyle={{gap:8}}>{musicTracks.map(track=><Pressable key={track.id} onPress={()=>{setStoryMusicTrack(track);setStoryMusicPickerOpen(false);}} style={{padding:10,borderRadius:10,backgroundColor:storyMusicTrack?.id===track.id?COLORS.primary:COLORS.primarySoft}}><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:storyMusicTrack?.id===track.id?COLORS.white:COLORS.primaryDark}}>{track.title}</Text></Pressable>)}</ScrollView> : null}
+           <Action title={storyBusy ? 'A publicar…' : 'Publicar por 24 horas'} onPress={publishStory} disabled={storyBusy || !storyMedia}/></View>
           <View style={styles.feedHeader}><Text style={styles.commentsTitle}>Stories recentes</Text><Pressable onPress={loadStories}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
           {storiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={stories} keyExtractor={x => x.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há histórias ativas.</Text>} renderItem={({item}) => <Pressable style={styles.storyRow} onPress={() => openStory(item)}><Image source={{uri:item.photo_url}} style={styles.storyThumb}/><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.caption || 'Ver história'}</Text></View><Text style={styles.refresh}>Ver ›</Text></Pressable>}/>}
         </>}
@@ -3323,6 +3384,20 @@ function AppContent() {
           /> : null}
         </SafeAreaView>
       </Modal>
+      <NativeVideoPreview
+        visible={videoPreviewVisible && pickedMedia?.kind === 'video'}
+        videoUri={pickedMedia?.uri}
+        videoDurationMs={Math.max(0, Math.round(Number(pickedMedia?.duration || 0) * 1000))}
+        musicTrack={pickedMusicTrack}
+        initialVideoStartMs={videoTrimStartMs}
+        initialVideoEndMs={videoTrimEndMs || Math.round(Number(pickedMedia?.duration || 0) * 1000)}
+        initialMusicStartMs={musicTrimStartMs}
+        initialMusicEndMs={musicTrimEndMs}
+        initialVideoVolume={originalAudioVolume}
+        initialMusicVolume={musicVolume}
+        onCancel={() => setVideoPreviewVisible(false)}
+        onConfirm={settings => { setVideoTrimStartMs(settings.videoStartMs); setVideoTrimEndMs(settings.videoEndMs); setMusicTrimStartMs(settings.musicStartMs); setMusicTrimEndMs(settings.musicEndMs); setOriginalAudioVolume(settings.originalVolume); setMusicVolume(settings.musicVolume); setVideoPreviewVisible(false); void publishPost(true, settings); }}
+      />
       <NativeCallManagerLoader userId={session?.user?.id} />
       {!keyboardVisible && !(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
         <NativeBottomNav
