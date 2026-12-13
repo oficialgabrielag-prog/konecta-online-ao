@@ -55,6 +55,22 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm ci --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install
+      - name: Ensure Gradle Plugin Portal is available
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('android/settings.gradle')
+          s = p.read_text()
+          match = re.search(r'pluginManagement\\s*\\{\\s*repositories\\s*\\{', s)
+          if match:
+              pos = match.end()
+              s = s[:pos] + "\\n        gradlePluginPortal()" + s[pos:]
+          else:
+              s = "pluginManagement {\\n    repositories {\\n        gradlePluginPortal()\\n        google()\\n        mavenCentral()\\n    }\\n}\\n" + s
+          p.write_text(s)
+          PY
       - name: Add Maven Central fallback mirrors for Android plugins
         shell: bash
         run: |
