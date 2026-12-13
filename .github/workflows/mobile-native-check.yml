@@ -98,12 +98,38 @@ jobs:
               raise SystemExit('Não foi possível aplicar os filtros de arquitetura ao APK')
           p.write_text(s)
           PY
-      - name: Use the preinstalled Java toolchain in CI
+      - name: Resolve Kotlin plugin in React Native included build
         run: |
-          GRADLE_SETTINGS="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
-          if [ -f "$GRADLE_SETTINGS" ]; then
-            sed -i '/foojay-resolver-convention/d' "$GRADLE_SETTINGS"
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('node_modules/@react-native/gradle-plugin/settings.gradle.kts')
+          if not p.exists():
+              raise SystemExit(f'Ficheiro Gradle não encontrado: {p}')
+          s = p.read_text()
+          rule = """    resolutionStrategy {
+                  eachPlugin {
+                      if (requested.id.id == "org.jetbrains.kotlin.jvm") {
+                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
+                      }
+                  }
+              }
+          """
+          if 'pluginManagement {' in s:
+              if 'requested.id.id == "org.jetbrains.kotlin.jvm"' not in s:
+                  s = s.replace('pluginManagement {', 'pluginManagement {\\n' + rule, 1)
+          else:
+              s = """pluginManagement {
+              repositories {
+                  mavenCentral()
+                  google()
+                  gradlePluginPortal()
+              }
+          """ + rule + """}
+          """ + s
+          s = '\\n'.join(line for line in s.splitlines() if 'foojay-resolver-convention' not in line) + '\\n'
+          p.write_text(s)
+          print(f'Kotlin plugin resolution configurada em {p}')
+          PY
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
