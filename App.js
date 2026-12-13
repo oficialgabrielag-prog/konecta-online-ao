@@ -23,6 +23,7 @@ import NativeMenuScreen from './NativeMenuScreen';
 import NativeCreateSheet from './NativeCreateSheet';
 import NativePdfReader from './NativePdfReader';
 import NativeIdeaComposer from './NativeIdeaComposer';
+import NativeBookComposer from './NativeBookComposer';
 import { ChipRow } from './src/components/ChipRow';
 import { PostActions } from './src/components/PostActions';
 import { CallHistoryItem } from './src/features/calls/CallHistoryItem';
@@ -2987,6 +2988,7 @@ function AppContent() {
         </View> : null}
       </View>}
       {tab === 'Publicar Ideia' && <NativeIdeaComposer supabase={supabase} userId={session?.user?.id} onBack={() => setTab('Início')} onPublished={() => { setTab('Explorar'); }} />}
+      {tab === 'Publicar Livro' && <NativeBookComposer supabase={supabase} userId={session?.user?.id} onBack={() => setTab('Biblioteca')} onPublished={() => { setTab('Biblioteca'); loadBooks(''); }} />}
       {tab === 'Biblioteca' && <View style={styles.page}>
         {selectedChapter ? <>
           <View style={styles.feedHeader}><Pressable onPress={() => setSelectedChapter(null)} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Capítulos</Text></Pressable><Text style={styles.date}>Capítulo {selectedChapter.chapter_number || ''}</Text></View>
@@ -3125,9 +3127,7 @@ function AppContent() {
           else if (action === 'project') setTab('Projetos');
           else if (action === 'event') setTab('Eventos');
           else if (action === 'idea') setTab('Publicar Ideia');
-          else if (action === 'book') {
-            setTab('Biblioteca');
-          }
+          else if (action === 'book') setTab('Publicar Livro');
         }}
       />
       <Modal visible={!!shareItem} transparent animationType="slide" onRequestClose={()=>setShareItem(null)}><View style={{flex:1,backgroundColor:'rgba(7,29,73,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:COLORS.white,borderTopLeftRadius:24,borderTopRightRadius:24,padding:18,maxHeight:'72%'}}><View style={styles.feedHeader}><Text style={styles.sectionTitle}>Partilhar na KONECTA</Text><Pressable onPress={()=>setShareItem(null)}><Text style={styles.refresh}>Fechar ×</Text></Pressable></View><Text style={styles.date}>Escolhe uma conversa para enviar: {shareItem?.title||'Conteúdo'}</Text><FlatList data={conversations} keyExtractor={item=>item.id} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas. Inicia uma conversa em Explorar.</Text>} renderItem={({item})=><Pressable disabled={shareSending} onPress={()=>sendInternalShare(item)} style={styles.personRow}><View style={styles.avatar}>{item.person?.avatar_url?<Image source={{uri:item.person.avatar_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{(item.person?.display_name||'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={styles.author}>{item.person?.display_name||item.person?.username||'Conversa KONECTA'}</Text><Text style={styles.date} numberOfLines={1}>{item.lastText||'Enviar conteúdo'}</Text></View><Text style={styles.refresh}>{shareSending?'A enviar…':'Enviar ›'}</Text></Pressable>}/></View></View></Modal>
