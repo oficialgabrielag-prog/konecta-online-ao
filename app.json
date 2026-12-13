@@ -145,13 +145,7 @@
         }
       ],
       "expo-audio",
-      "expo-asset",
-      [
-        "react-native-google-mobile-ads",
-        {
-          "androidAppId": "ca-app-pub-6416409704289308~5762724766"
-        }
-      ]
+      "expo-asset"
     ],
     "scheme": "konecta",
     "androidStatusBar": {
