@@ -63,8 +63,8 @@ export default function NativeBookComposer({ supabase, userId, onBack, onPublish
         {GENRES.map(g=><Pressable key={g} onPress={()=>setGenre(g)} style={[s.chip,genre===g&&s.chipActive]}><Text style={[s.chipText,genre===g&&s.chipTextActive]}>{g}</Text></Pressable>)}
       </ScrollView>
       {field('Idioma',language,setLanguage,'Português')}
-      {field('Link do PDF (https://)',pdfUrl,setPdfUrl,'https://...','false','url')}
-      {field('Link da capa (opcional)',coverUrl,setCoverUrl,'https://...','false','url')}
+      {field('Link do PDF (https://)',pdfUrl,setPdfUrl,'https://...',false,'url')}
+      {field('Link da capa (opcional)',coverUrl,setCoverUrl,'https://...',false,'url')}
       {field('Direitos de autor',copyright,setCopyright,'Todos os direitos reservados')}
       <Text style={s.hint}>Nesta primeira etapa, o PDF deve estar alojado num endereço HTTPS acessível. O carregamento direto de ficheiros do telemóvel será integrado com o seletor nativo de documentos numa atualização seguinte.</Text>
       <Pressable onPress={publish} disabled={busy} style={[s.publish,busy&&{opacity:.65}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.publishText}>Publicar na Biblioteca</Text>}</Pressable>
