@@ -3,7 +3,8 @@
     "name": "KONECTA",
     "slug": "konecta",
     "version": "1.0.0",
-    "orientation": "portrait",\n    "userInterfaceStyle": "light",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "package": "ao.konecta.app",
