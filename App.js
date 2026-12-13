@@ -1802,8 +1802,7 @@ function AppContent() {
       let answer = '';
       let streamError = null;
       const applySseBlock = (block) => {
-        const lines = block.split(/\r?
-/);
+        const lines = block.split(/\r?\n/);
         let event = 'message';
         const dataParts = [];
         for (const line of lines) {
