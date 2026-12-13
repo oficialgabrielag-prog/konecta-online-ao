@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator, Alert, Animated, AppState, FlatList, KeyboardAvoidingView, Platform, ScrollView,
+  ActivityIndicator, Alert, Animated, AppState, FlatList, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, StatusBar, StyleSheet, Modal, PanResponder,
   Text as NativeText, TextInput as NativeTextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
@@ -500,7 +500,7 @@ function AppContent() {
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [pdfReaderBook, setPdfReaderBook] = useState(null);
   const [pdfReaderPage, setPdfReaderPage] = useState(1);
-  const [headerScrolled, setHeaderScrolled] = useState(false);
+  const [headerScrolled, setHeaderScrolled] = useState(false);\n  const [keyboardVisible, setKeyboardVisible] = useState(false);\n  useEffect(() => {\n    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardVisible(true));\n    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));\n    return () => { show.remove(); hide.remove(); };\n  }, []);
   const handleMainScroll = (event) => {
     const y = Math.max(0, event.nativeEvent.contentOffset.y || 0);
     setHeaderScrolled(y > 10);
@@ -2318,7 +2318,7 @@ function AppContent() {
       {!['Criar','Processando','Música','KONECTA AI'].includes(tab) && !(tab === 'Mensagens' && activeConversation) && !(tab === 'Histórias' && selectedStory) && (
         <Animated.View style={tab === 'Início' ? [styles.nativeHeaderOverlay, { backgroundColor: headerScrolled ? 'rgba(255,255,255,0.88)' : 'transparent' }] : { zIndex: 30 }}>
         <NativeHeader
-          scrolled={tab !== 'Início' || headerScrolled}
+          title={tab}\n          isMainScreen={['Início','Explorar','Feed','Perfil'].includes(tab)}\n          onBack={() => { if (selectedEntity) { setTab(selectedEntity.returnTab || 'Mais'); setSelectedEntity(null); } else if (publicProfileId) { setTab(publicProfileReturnTab || 'Início'); setPublicProfileId(null); } else setTab('Início'); }}\n          scrolled={tab !== 'Início' || headerScrolled}
           menuActive={tab === 'Mais'}
           unreadNotifications={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
@@ -3197,7 +3197,7 @@ function AppContent() {
         </SafeAreaView>
       </Modal>
       <NativeCallManager userId={session?.user?.id} />
-      {!(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
+      {!keyboardVisible && !(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Feed' ? 'community' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
