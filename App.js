@@ -222,25 +222,53 @@ function FloatingVideoComment({ comment }) {
   </Animated.View>;
 }
 
-function NativeVideoDetailPlayer({ uri, fullscreen=false }) {
+function NativeVideoDetailPlayer({ uri, fullscreen=false, audioPlayer, musicTrack, musicStatus }) {
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [playback, setPlayback] = useState({ currentTime: 0, duration: 0 });
+  const lastVideoTime = useRef(0);
+  const hasMusic = Boolean(musicTrack?.audio_url && audioPlayer);
   const player = useVideoPlayer(uri, instance => {
-    instance.loop = false;
-    instance.muted = false;
+    instance.loop = Boolean(musicTrack?.audio_url);
+    instance.muted = Boolean(musicTrack?.audio_url);
     instance.timeUpdateEventInterval = 0.25;
     instance.play();
   });
   useEffect(() => {
     const timeSub = player.addListener('timeUpdate', event => {
-      setPlayback({ currentTime: event.currentTime || 0, duration: player.duration || 0 });
+      const currentTime = event.currentTime || 0;
+      const duration = player.duration || 0;
+      setPlayback({ currentTime, duration });
+      if (hasMusic && audioPlayer) {
+        const wrapped = currentTime + 0.35 < lastVideoTime.current;
+        if (wrapped) {
+          audioPlayer.seekTo(0).then(() => { if (playing) audioPlayer.play(); }).catch(error => console.warn('KONECTA áudio loop:',error?.message||error));
+        } else if (musicStatus?.playing) {
+          const drift = Math.abs((musicStatus.currentTime || 0) - currentTime);
+          if (drift > 0.3) audioPlayer.seekTo(currentTime).catch(error => console.warn('KONECTA sync seek:',error?.message||error));
+        }
+      }
+      lastVideoTime.current = currentTime;
     });
-    const playingSub = player.addListener('playingChange', event => setPlaying(Boolean(event.isPlaying)));
-    return () => { timeSub.remove(); playingSub.remove(); };
-  }, [player]);
-  const togglePlayback = () => { if (playing) player.pause(); else player.play(); setPlaying(value => !value); };
-  const toggleMuted = () => { const next=!muted; player.muted=next; setMuted(next); };
+    const playingSub = player.addListener('playingChange', event => {
+      const nextPlaying = Boolean(event.isPlaying);
+      setPlaying(nextPlaying);
+      if (hasMusic && audioPlayer) {
+        if (nextPlaying) audioPlayer.play().catch(error => console.warn('KONECTA áudio play:',error?.message||error));
+        else audioPlayer.pause();
+      }
+    });
+    return () => { timeSub.remove(); playingSub.remove(); if (hasMusic && audioPlayer) audioPlayer.pause(); };
+  }, [player, audioPlayer, hasMusic, musicStatus?.playing]);
+  useEffect(() => {
+    if (!hasMusic || !audioPlayer) return;
+    player.muted = true;
+    audioPlayer.volume = muted ? 0 : 0.9;
+    if (playing && !musicStatus?.playing) audioPlayer.play().catch(error => console.warn('KONECTA áudio restart:',error?.message||error));
+    if (!playing && musicStatus?.playing) audioPlayer.pause();
+  }, [hasMusic, audioPlayer, muted, playing, musicStatus?.playing]);
+  const togglePlayback = () => { if (playing) { player.pause(); audioPlayer?.pause(); } else { player.play(); if (hasMusic) audioPlayer?.play().catch(()=>{}); } };
+  const toggleMuted = () => { const next=!muted; if (hasMusic && audioPlayer) audioPlayer.volume=next?0:0.9; else player.muted=next; setMuted(next); };
   const progress = playback.duration > 0 ? Math.max(0, Math.min(100, playback.currentTime / playback.duration * 100)) : 0;
   return <View style={{flex:fullscreen?1:undefined,backgroundColor:COLORS.black,width:'100%',alignItems:'stretch',justifyContent:'center'}}>
     <Pressable onPress={togglePlayback} style={fullscreen?{width:'100%',height:'100%',backgroundColor:COLORS.black}:{width:'100%',aspectRatio:16/9,backgroundColor:COLORS.black}}>
@@ -2726,7 +2754,7 @@ function AppContent() {
               <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})}><Share2 size={21} color={COLORS.white}/></Pressable>
             </View>
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
-              <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen/>
+              <NativeVideoDetailPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus}/>
               {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:18,maxWidth:'78%',gap:6}}>
                 {videoInlineComments.slice(-3).map(comment => <FloatingVideoComment key={comment.id} comment={comment}/>)}
               </View> : null}
