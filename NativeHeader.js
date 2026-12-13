@@ -7,6 +7,7 @@ const { colors } = theme;
 
 export default function NativeHeader({ menuActive = false, unreadNotifications = 0, unreadMessages = 0, onHome, onMenu, onHighlights, onVideos, onMessages, onNotifications, onSearch }) {
   const shortcuts = [
+    { key: 'communities', icon: 'groups', label: 'Comunidades', action: onCommunities },
     { key: 'highlights', icon: 'star', label: 'Destaques', action: onHighlights },
     { key: 'videos', icon: 'videos', label: 'Vídeos', action: onVideos },
     { key: 'messages', icon: 'messages', label: 'Mensagens', action: onMessages, badge: unreadMessages },
@@ -59,10 +60,10 @@ const styles = StyleSheet.create({
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 5 },
   actionButton: { width: 42, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   activeButton: { backgroundColor: 'rgba(255,255,255,0.13)' },
-  shortcutRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 10, paddingBottom: 8, gap: 8 },
-  shortcut: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 17, backgroundColor: '#F3F7FF', paddingHorizontal: 3, paddingVertical: 7 },
+  shortcutRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6, paddingBottom: 8, gap: 5 },
+  shortcut: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 15, backgroundColor: '#F3F7FF', paddingHorizontal: 2, paddingVertical: 7 },
   shortcutIconWrap: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  shortcutLabel: { fontSize: 9.5, color: colors.navy, fontFamily: fonts.bold, textAlign: 'center' },
+  shortcutLabel: { fontSize: 8.8, color: colors.navy, fontFamily: fonts.bold, textAlign: 'center' },
   badge: { position: 'absolute', top: -3, right: -4, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.danger, borderWidth: 1, borderColor: '#F3F7FF' },
   badgeText: { color: colors.white, fontSize: 9, fontFamily: fonts.bold },
 });
