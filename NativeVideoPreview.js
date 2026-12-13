@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -111,7 +111,7 @@ export default function NativeVideoPreview({
         player.pause();
         audioPlayer.pause();
         player.seekTo(videoStart / 1000);
-        if (musicTrack?.audio_url) audioPlayer.seekTo(musicStart / 1000).then?.(() => audioPlayer.play());
+        if (musicTrack?.audio_url) Promise.resolve(audioPlayer.seekTo(musicStart / 1000)).then(() => audioPlayer.play()).catch(() => {});
         setPlaying(false);
       }
     });
