@@ -429,6 +429,7 @@ function AppContent() {
   const [exploreItems, setExploreItems] = useState([]);
   const [people, setPeople] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
+  const [peopleNearbyOnly, setPeopleNearbyOnly] = useState(false);
   const [followingIds, setFollowingIds] = useState([]);
   const [myProfile, setMyProfile] = useState(null);
   const [profileNameDraft, setProfileNameDraft] = useState('');
@@ -800,7 +801,7 @@ function AppContent() {
   const loadMyProfile = async () => {
     if (!session?.user?.id) return;
     const { data, error } = await supabase.from('profiles')
-      .select('user_id, display_name, username, avatar_url')
+      .select('user_id, display_name, username, avatar_url, province, municipality')
       .eq('user_id', session.user.id).maybeSingle();
     if (!error) { setMyProfile(data || null); setProfileNameDraft(data?.display_name || ''); setProfileUsernameDraft(data?.username || ''); }
   };
@@ -887,7 +888,7 @@ function AppContent() {
     setPeopleLoading(false);
   };
 
-  const loadExploreCategory = async (category = exploreCategory, term = exploreQuery) => {
+  const loadExploreCategory = async (category = exploreCategory, term = exploreQuery, useNearby = peopleNearbyOnly) => {
     if (!session?.user?.id) return;
     setExploreCategory(category);setExploreTabsVisible(true);exploreLastY.current=0;
     setPeopleLoading(true);
@@ -895,11 +896,16 @@ function AppContent() {
     try {
       let rows = [];
       if (category === 'Pessoas') {
-        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url').neq('user_id', session.user.id).order('display_name').limit(40);
+        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality').neq('user_id', session.user.id).eq('visibility','public').order('display_name').limit(60);
+        if (useNearby) {
+          if (myProfile?.municipality) q = q.eq('municipality', myProfile.municipality);
+          else if (myProfile?.province) q = q.eq('province', myProfile.province);
+          else throw new Error('Para usar sugestões por localização, adiciona primeiro a tua província ou município no perfil. A localização é opcional e não é recolhida pelo GPS.');
+        }
         if (clean) q = q.or('display_name.ilike.%' + clean + '%,username.ilike.%' + clean + '%');
         const {data,error} = await q;
         if (error) throw error;
-        rows = (data || []).map(x => ({...x,kind:'Pessoa',title:x.display_name || x.username || 'Membro KONECTA',subtitle:x.username?'@'+x.username:'Membro da comunidade'}));
+        rows = (data || []).map(x => ({...x,kind:'Pessoa',title:x.display_name || x.username || 'Membro KONECTA',subtitle:[x.username?'@'+x.username:null,[x.municipality,x.province].filter(Boolean).join(', ')||null].filter(Boolean).join(' · ')||'Membro da comunidade'}));
         setPeople(data || []);
         const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
         setFollowingIds((follows || []).map(x=>x.following_id));
@@ -2668,6 +2674,7 @@ function AppContent() {
             <Text style={styles.searchButtonText}>Pesquisar</Text>
           </Pressable>
         </View> : null}
+        {exploreCategory === 'Pessoas' ? <Pressable onPress={() => { const next = !peopleNearbyOnly; setPeopleNearbyOnly(next); void loadExploreCategory('Pessoas', exploreQuery, next); }} style={{alignSelf:'flex-start',paddingHorizontal:14,paddingVertical:9,borderRadius:20,backgroundColor:peopleNearbyOnly?COLORS.primary:COLORS.primarySoft,marginBottom:9}}><Text style={{fontSize:12,fontWeight:'800',color:peopleNearbyOnly?COLORS.white:COLORS.primaryDark}}>{peopleNearbyOnly ? '✓ Sugestões na tua localização' : 'Pessoas da tua região · opcional'}</Text></Pressable> : null}
 
         {/* Apenas esta área cresce e desloca-se verticalmente. */}
         <View style={{flex:1,minHeight:0}}>
