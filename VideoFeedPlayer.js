@@ -21,7 +21,8 @@ export default function VideoFeedPlayer({
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
-  const lastMusicSeekAt = useRef(0);
+  const audioPrepared = useRef(false);
+  const lastMusicLoopAt = useRef(0);
   const hasMusic = Boolean((musicTrack?.audio_url || musicTrack?.music_url) && audioPlayer);
   const musicUri = musicTrack?.audio_url || musicTrack?.music_url;
 
@@ -29,7 +30,7 @@ export default function VideoFeedPlayer({
     instance.loop = false;
     instance.muted = false;
     instance.volume = Math.max(0, Math.min(1, Number(originalAudioVolume)));
-    instance.timeUpdateEventInterval = 0.25;
+    instance.timeUpdateEventInterval = 1;
     if (videoStartMs > 0) instance.seekTo(videoStartMs / 1000);
     instance.play();
   });
@@ -37,66 +38,96 @@ export default function VideoFeedPlayer({
   useEffect(() => {
     if (!uri) return undefined;
     let alive = true;
+    audioPrepared.current = false;
     player.muted = muted;
     player.volume = Math.max(0, Math.min(1, Number(originalAudioVolume)));
-    if (hasMusic && audioPlayer) {
-      audioPlayer.loop = false;
-      audioPlayer.volume = Math.max(0, Math.min(1, Number(musicVolume)));
+
+    const startPreparedMusic = async () => {
+      if (!alive || !audioPrepared.current || !player.playing || player.status !== 'readyToPlay') return;
       try {
-        audioPlayer.replace({ uri: musicUri, name: musicTrack?.title || 'KONECTA Music' });
-        Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => {
-          if (alive && player.status === 'readyToPlay') audioPlayer.play();
-        }).catch(error => console.warn('[KONECTA VideoFeedPlayer] music load:', error?.message || error));
+        await audioPlayer.play();
+      } catch (error) {
+        console.warn('[KONECTA VideoFeedPlayer] music resume:', error?.message || error);
+      }
+    };
+
+    const statusSub = player.addListener('statusChange', event => {
+      if (event.status === 'readyToPlay') void startPreparedMusic();
+    });
+    const playingSub = player.addListener('playingChange', event => {
+      const next = Boolean(event.isPlaying);
+      setPlaying(next);
+      if (!hasMusic || !audioPlayer || !audioPrepared.current) return;
+      if (!next) {
+        audioPlayer.pause();
+        return;
+      }
+      // Só reposiciona ao retomar manualmente; não faz seeks periódicos durante a reprodução.
+      const expected = musicStartMs / 1000 + Math.max(0, (player.currentTime || 0) - videoStartMs / 1000);
+      Promise.resolve(audioPlayer.seekTo(expected)).then(startPreparedMusic).catch(error => {
+        console.warn('[KONECTA VideoFeedPlayer] music playback:', error?.message || error);
+      });
+    });
+
+    if (hasMusic && audioPlayer) {
+      try {
+        audioPlayer.pause();
+        audioPlayer.loop = false;
+        audioPlayer.volume = Math.max(0, Math.min(1, Number(musicVolume)));
+        Promise.resolve(audioPlayer.replace({ uri: musicUri, name: musicTrack?.title || 'KONECTA Music' }))
+          .then(() => audioPlayer.seekTo(musicStartMs / 1000))
+          .then(() => {
+            if (!alive) return;
+            audioPrepared.current = true;
+            return startPreparedMusic();
+          })
+          .catch(error => console.warn('[KONECTA VideoFeedPlayer] music load:', error?.message || error));
       } catch (error) {
         console.warn('[KONECTA VideoFeedPlayer] music init:', error?.message || error);
       }
     }
+
     return () => {
       alive = false;
+      audioPrepared.current = false;
+      statusSub.remove();
+      playingSub.remove();
       try { player.pause(); } catch {}
       try { audioPlayer?.pause(); } catch {}
     };
-  }, [uri, player, audioPlayer, hasMusic, musicUri]);
+  }, [uri, player, audioPlayer, hasMusic, musicUri, musicTrack?.title, musicStartMs, videoStartMs, originalAudioVolume, musicVolume]);
 
   useEffect(() => {
     const timeSub = player.addListener('timeUpdate', event => {
       const current = Math.max(0, Number(event.currentTime || 0));
       const duration = Math.max(0, Number(player.duration || 0));
       setProgress(duration > 0 ? Math.min(1, current / duration) : 0);
+
       if (videoEndMs > videoStartMs && current * 1000 >= videoEndMs) {
-        Promise.resolve(player.seekTo(videoStartMs / 1000)).then(() => {
-          if (hasMusic && audioPlayer) return Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play());
-        }).catch(error => console.warn('[KONECTA VideoFeedPlayer] loop:', error?.message || error));
+        Promise.resolve(player.seekTo(videoStartMs / 1000))
+          .then(() => {
+            if (!hasMusic || !audioPlayer) return;
+            lastMusicLoopAt.current = Date.now();
+            return Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => {
+              if (player.playing) return audioPlayer.play();
+            });
+          })
+          .catch(error => console.warn('[KONECTA VideoFeedPlayer] loop:', error?.message || error));
         return;
       }
-      if (!hasMusic || !audioPlayer || !playing || player.status !== 'readyToPlay' || musicStatus?.isBuffering) {
-        if (musicStatus?.playing) audioPlayer?.pause();
-        return;
-      }
-      const expected = musicStartMs / 1000 + Math.max(0, current - videoStartMs / 1000);
-      if (musicEndMs > musicStartMs && expected * 1000 >= musicEndMs) {
-        Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => audioPlayer.play()).catch(() => {});
-        lastMusicSeekAt.current = Date.now();
-      } else if (Math.abs(Number(musicStatus?.currentTime || 0) - expected) > 1.1 && Date.now() - lastMusicSeekAt.current > 3500) {
-        lastMusicSeekAt.current = Date.now();
-        Promise.resolve(audioPlayer.seekTo(expected)).catch(error => console.warn('[KONECTA VideoFeedPlayer] sync:', error?.message || error));
-      } else if (!musicStatus?.playing) {
-        Promise.resolve(audioPlayer.play()).catch(error => console.warn('[KONECTA VideoFeedPlayer] resume:', error?.message || error));
+
+      if (hasMusic && audioPlayer && musicEndMs > musicStartMs) {
+        const expected = musicStartMs / 1000 + Math.max(0, current - videoStartMs / 1000);
+        if (expected * 1000 >= musicEndMs && Date.now() - lastMusicLoopAt.current > 1200) {
+          lastMusicLoopAt.current = Date.now();
+          Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000))
+            .then(() => { if (player.playing) return audioPlayer.play(); })
+            .catch(error => console.warn('[KONECTA VideoFeedPlayer] music loop:', error?.message || error));
+        }
       }
     });
-    const playingSub = player.addListener('playingChange', event => {
-      const next = Boolean(event.isPlaying);
-      setPlaying(next);
-      if (!hasMusic || !audioPlayer) return;
-      if (next && player.status === 'readyToPlay' && !musicStatus?.isBuffering) {
-        const expected = musicStartMs / 1000 + Math.max(0, (player.currentTime || 0) - videoStartMs / 1000);
-        Promise.resolve(audioPlayer.seekTo(expected)).then(() => audioPlayer.play()).catch(error => console.warn('[KONECTA VideoFeedPlayer] playback:', error?.message || error));
-      } else {
-        audioPlayer.pause();
-      }
-    });
-    return () => { timeSub.remove(); playingSub.remove(); };
-  }, [player, audioPlayer, hasMusic, playing, musicStatus?.playing, musicStatus?.isBuffering, videoStartMs, videoEndMs, musicStartMs, musicEndMs]);
+    return () => timeSub.remove();
+  }, [player, audioPlayer, hasMusic, videoStartMs, videoEndMs, musicStartMs, musicEndMs]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
@@ -112,17 +143,20 @@ export default function VideoFeedPlayer({
     if (playing) {
       player.pause();
       if (hasMusic) audioPlayer?.pause();
-    } else {
-      if (videoEndMs > videoStartMs && (player.currentTime * 1000 < videoStartMs || player.currentTime * 1000 >= videoEndMs)) {
-        player.seekTo(videoStartMs / 1000);
-      }
-      player.play();
-      if (hasMusic && audioPlayer) {
-        const expected = musicStartMs / 1000 + Math.max(0, (player.currentTime || 0) - videoStartMs / 1000);
-        Promise.resolve(audioPlayer.seekTo(expected)).then(() => audioPlayer.play()).catch(error => console.warn('[KONECTA VideoFeedPlayer] play:', error?.message || error));
-      }
+      return;
+    }
+    if (videoEndMs > videoStartMs && (player.currentTime * 1000 < videoStartMs || player.currentTime * 1000 >= videoEndMs)) {
+      player.seekTo(videoStartMs / 1000);
+    }
+    player.play();
+    if (hasMusic && audioPlayer && audioPrepared.current) {
+      const expected = musicStartMs / 1000 + Math.max(0, (player.currentTime || 0) - videoStartMs / 1000);
+      Promise.resolve(audioPlayer.seekTo(expected)).then(() => audioPlayer.play()).catch(error => {
+        console.warn('[KONECTA VideoFeedPlayer] manual resume:', error?.message || error);
+      });
     }
   };
+
   const toggleMuted = () => {
     const next = !muted;
     player.muted = next;
@@ -140,7 +174,7 @@ export default function VideoFeedPlayer({
       </Pressable>
       <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.28)' } : { height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 }}>
         <Pressable onPress={togglePlayback} hitSlop={10}><KonectaIcon name={playing ? 'pause' : 'play'} size={20} color="#FFFFFF" /></Pressable>
-        <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}}><KonectaIcon name="volume" size={20} color="#FFFFFF" /></Pressable>
+        <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}}><KonectaIcon name={muted ? 'volume-off' : 'volume'} size={20} color="#FFFFFF" /></Pressable>
       </View>
     </View>
   );
