@@ -1223,7 +1223,7 @@ function AppContent() {
       try{musicPlayer.pause();musicPlayer.loop=false;}catch{}
       if(selectedVideo) setActiveMusicTrack(null);
     }
-  },[selectedVideo?.id,selectedVideo?.music_track?.audio_url]);
+  },[selectedVideo?.id,selectedVideo?.music_track?.audio_url,tab]);
 
   const loadBooks = async (term = bookSearch) => {
     setBooksLoading(true);
@@ -2543,7 +2543,7 @@ function AppContent() {
         />
         <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
       </KeyboardAvoidingView></Modal>}
-      {tab === 'Respostas' && <View style={styles.page}>
+      {tab === 'Respostas' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
         <View style={styles.feedHeader}>
           <Pressable onPress={()=>{setTab('Comentários');setSelectedCommentThread(null);setCommentReplyTo(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar à publicação</Text></Pressable>
           <Text style={styles.sectionTitle}>Respostas</Text>
@@ -2578,7 +2578,7 @@ function AppContent() {
             <Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable>
           </View>
         </> : <Text style={styles.empty}>Seleciona um comentário para ver a conversa.</Text>}
-      </View>}
+      </KeyboardAvoidingView>}
       {tab === 'Explorar' && <View style={[styles.page,{minHeight:0}]}>
         {exploreTabsVisible ? <Text style={styles.sectionTitle}>Explorar</Text> : null}
 
@@ -2968,7 +2968,7 @@ function AppContent() {
         </ScrollView>
         {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities.filter(item => { const q=communitySearch.trim().toLowerCase(); const match=!q || String(item.name||'').toLowerCase().includes(q) || String(item.description||'').toLowerCase().includes(q); return match && (communityFilter!=='As minhas' || item.joined || item.owner_id===session?.user?.id); }).sort((a,b)=>communityFilter==='Populares'?(b.member_count||0)-(a.member_count||0):0)} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não foram encontradas comunidades.</Text>} renderItem={({item}) => <Pressable onPress={() => { setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'}); setTab('Detalhes'); }} style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Text style={styles.refresh}>{item.joined ? 'Já és membro · Abrir ›' : 'Ver comunidade ›'}</Text></View></Pressable>}/>}
       </View>}
-      {tab === 'KONECTA AI' && <View style={[styles.page,{paddingTop:12}]}>
+      {tab === 'KONECTA AI' && <KeyboardAvoidingView style={[styles.page,{paddingTop:12,flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
         <View style={styles.aiTopbar}>
           <Pressable onPress={() => setTab('Mais')} style={styles.aiBack}><ChevronLeft size={21} color={COLORS.text}/></Pressable>
           <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
@@ -2990,7 +2990,7 @@ function AppContent() {
         {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
         {aiMessages.length > 0 ? <View style={{height:25,overflow:'hidden',justifyContent:'center',backgroundColor:COLORS.primarySoft,borderRadius:8,marginBottom:7}}><Animated.View style={{transform:[{translateX:aiTickerTranslate}],alignSelf:'flex-start'}}><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.primary}}>KONECTA AI  ·  Quota mensal: 2.000 Kz  ·  Assistente único  ·  Histórico guardado</Text></Animated.View></View> : null}
         <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Paperclip size={19} color={COLORS.navy}/></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}>{aiBusy?<ActivityIndicator color={COLORS.white} size="small"/>:<Send size={18} color={COLORS.white}/> }</Pressable></View>
-      </View>}
+      </KeyboardAvoidingView>}
       {tab === 'Vídeos' && <View style={styles.videoPage}>
         <View style={styles.feedHeader}><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Vídeos da comunidade KONECTA</Text></View><Pressable onPress={loadVideos}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><RefreshCw size={15} color={COLORS.primary}/><Text style={styles.refresh}>Atualizar</Text></View></Pressable></View>
         <Modal visible={!!selectedVideo} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setSelectedVideo(null)}>
@@ -3167,7 +3167,7 @@ function AppContent() {
       {tab === 'Planos' && <NativePlansScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Desafios' && <NativeChallengesScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} email={session.user.email} onBack={() => setTab('Mais')} onSignOut={() => Alert.alert('Terminar sessão?','Vais sair da tua conta KONECTA.',[{text:'Cancelar',style:'cancel'},{text:'Sair',style:'destructive',onPress:()=>supabase.auth.signOut()}])} />}
-      {tab === 'Notificações' && <NativeNotificationsScreen notifications={notifications} loading={notificationsLoading} onRefresh={loadNotifications} onRead={openNotification} onMarkAllRead={markAllNotificationsRead} onBack={() => setTab('Mais')} />}
+      {tab === 'Notificações' && <NativeNotificationsScreen notifications={notifications} loading={notificationsLoading} onRefresh={loadNotifications} onRead={openNotification} onMarkAllRead={markAllNotificationsRead} onActivatePush={()=>activateNativePush(false)} pushBusy={pushBusy} pushStatus={pushStatus} onBack={() => setTab('Mais')} />}
       {tab === 'Verificação' && <NativeVerificationScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Destaques' && <DestaqueScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} onPlayMusic={track=>openMusicTrack(track)} onOpenAuthor={authorId=>openPublicProfile(authorId)} onLike={togglePostLike} onComment={item=>{const postId=item.post_id||item.content_id;if(postId)loadPostComments(postId,{post:{id:postId,body:item.title||item.summary||'',author_id:item.author_id||null,created_at:item.created_at||null,media:item.display_image_url?[{media_type:'image',media_url:item.display_image_url}]:[]}});}} onShare={item=>openInternalShare({type:'post',id:item.post_id||item.content_id,title:item.title||'Conteúdo em destaque'})} onOpenPin={async item=>{
         if(item.video_id){
