@@ -162,7 +162,7 @@ function HomeFeedSkeleton() {
   </View>;
 }
 
-function HomePostEntrance({ children }) {
+function HomePostEntrance({ children, onLayout }) {
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(8)).current;
   useEffect(() => {
@@ -171,7 +171,7 @@ function HomePostEntrance({ children }) {
       Animated.timing(translateY,{toValue:0,duration:260,useNativeDriver:true})
     ]).start();
   },[opacity,translateY]);
-  return <Animated.View style={{opacity,transform:[{translateY}]}}>{children}</Animated.View>;
+  return <Animated.View onLayout={onLayout} style={{opacity,transform:[{translateY}]}}>{children}</Animated.View>;
 }
 
 function PostMusicControl({ track, isPlaying, progress, onPress }) {
@@ -2533,7 +2533,7 @@ function AppContent() {
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map(item => {
             const profile = profiles[item.author_id] || {};
-            return <HomePostEntrance key={String(item.id)}><View style={styles.homePost} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}>
+            return <HomePostEntrance key={String(item.id)} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}><View style={styles.homePost}>
               <View style={styles.postHead}>
                 <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing]}/> : <View style={[styles.avatar,styles.homeAvatarRing]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
