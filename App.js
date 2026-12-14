@@ -99,11 +99,16 @@ function TextInput({ style, ...props }) {
 }
 
 function LinkifiedText({ children, style }) {
-  const parts = String(children || '').split(/((?:https?:\/\/|www\.)[^\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi);
+  const parts = String(children || '').split(/((?:https?:\/\/|www\.)[^\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|#[A-ZÀ-ÿ0-9_]+|@[A-Z0-9._]{2,30})/gi);
   return <Text style={style}>{parts.map((part, index) => {
     const clean = part.replace(/[),.!?;:]+$/, '');
     const isWeb = /^(https?:\/\/|www\.)/i.test(clean);
     const isEmail = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(clean);
+    const isHashtag = /^#[A-ZÀ-ÿ0-9_]+$/i.test(clean);
+    const isMention = /^@[A-Z0-9._]{2,30}$/i.test(clean);
+    if (isHashtag || isMention) {
+      return <NativeText key={String(index)} onPress={() => DeviceEventEmitter.emit(isHashtag ? 'konecta:open-hashtag' : 'konecta:open-mention', clean.slice(1))} style={{color:COLORS.primary,fontWeight:'800'}}>{part}</NativeText>;
+    }
     if (!isWeb && !isEmail) return part;
     const url = isEmail ? 'mailto:' + clean : (clean.startsWith('www.') ? 'https://' + clean : clean);
     return <NativeText key={String(index)} onPress={() => {
@@ -808,6 +813,27 @@ function AppContent() {
   };
 
   const openPublicProfile = (userId) => { if (!userId) return; if (tab !== 'Perfil Público') setPublicProfileReturnTab(tab); setPublicProfileId(userId); setTab('Perfil Público'); };
+
+  useEffect(() => {
+    const hashtagListener = DeviceEventEmitter.addListener('konecta:open-hashtag', rawTag => {
+      const tag = String(rawTag || '').trim().replace(/^#/, '');
+      if (!tag) return;
+      setExploreQuery(tag);
+      setExploreCategory('Publicações');
+      setExploreTabsVisible(true);
+      setTab('Explorar');
+      void loadExploreCategory('Publicações', tag, false);
+    });
+    const mentionListener = DeviceEventEmitter.addListener('konecta:open-mention', async rawUsername => {
+      const username = String(rawUsername || '').trim().replace(/^@/, '').toLowerCase();
+      if (!username) return;
+      const { data, error } = await supabase.from('profiles').select('user_id').eq('username', username).maybeSingle();
+      if (error) return Alert.alert('Perfil', error.message);
+      if (data?.user_id) openPublicProfile(data.user_id);
+      else Alert.alert('Perfil', 'Não foi encontrado um utilizador com esse nome.');
+    });
+    return () => { hashtagListener.remove(); mentionListener.remove(); };
+  }, [session?.user?.id]);
 
   const loadProfileOverview = async () => {
     if (!session?.user?.id) return;
@@ -2052,8 +2078,13 @@ function AppContent() {
     });
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
       const data = response.notification.request.content.data || {};
-      if (typeof data.url === 'string' && data.url.toLowerCase().includes('messages')) setTab('Mensagens');
-      else setTab('Notificações');
+      const destination = data.action_url || data.url || data.deep_link || '';
+      if (destination || data.target_type || data.type) {
+        void openNotification({...data,action_url:destination},{markRead:false});
+      } else {
+        setTab('Notificações');
+        void loadNotifications();
+      }
     });
     return () => { receivedListener.remove(); responseListener.remove(); };
   }, [session?.user?.id]);
@@ -2104,13 +2135,93 @@ function AppContent() {
     if(normal.error||admin.error)return Alert.alert('Notificações',normal.error?.message||admin.error?.message||'Não foi possível atualizar.');
     setNotifications(current=>current.map(n=>({...n,read_at:n.read_at||now})));
   };
-  const openNotification = async (item) => {
-    await markNotificationRead(item);
-    const url=item.action_url;
-    if(typeof url==='string'&&(url.startsWith('http://')||url.startsWith('https://'))){try{await Linking.openURL(url);}catch(e){Alert.alert('Notificação','Não foi possível abrir o destino.');}return;}
-    const target=String(item.target_type||'').toLowerCase();
-    if(target.includes('message')||String(url||'').toLowerCase().includes('messages'))setTab('Mensagens');
-    else if(target.includes('post')||target.includes('video'))setTab('Início');
+  const openNotification = async (item, options = {}) => {
+    if (options.markRead !== false && item?.id) await markNotificationRead(item);
+    const rawUrl = typeof item?.action_url === 'string' ? item.action_url : (typeof item?.url === 'string' ? item.url : '');
+    const internalUrl = rawUrl.startsWith('/') ? 'https://konectaangola.online' + rawUrl : rawUrl;
+    const route = resolveKonectaDeepLink(internalUrl);
+    const target = String(item?.target_type || item?.type || '').toLowerCase();
+    const targetId = item?.target_id || item?.content_id || item?.id_target || null;
+
+    if (route?.type === 'video' || (!route && target.includes('video'))) {
+      const videoId = route?.params?.id || targetId;
+      if (videoId) {
+        const { data: video, error } = await supabase.from('videos')
+          .select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status')
+          .eq('id', videoId).maybeSingle();
+        if (error) return Alert.alert('Notificação', error.message);
+        if (video) {
+          const [postRes, trackRes, authorRes] = await Promise.all([
+            video.post_id ? supabase.from('posts').select('id,body').eq('id', video.post_id).maybeSingle() : Promise.resolve({data:null}),
+            video.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id', video.music_track_id).maybeSingle() : Promise.resolve({data:null}),
+            video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id', video.author_id).maybeSingle() : Promise.resolve({data:null})
+          ]);
+          setSelectedVideo({...video,caption:postRes.data?.body || '',music_track:trackRes.data || null,author:authorRes.data || {}});
+          setTab('Vídeos');
+          return;
+        }
+      }
+    }
+
+    if (route?.type === 'post' || (!route && target.includes('post'))) {
+      const postId = route?.params?.id || targetId;
+      if (postId) {
+        const { data: post, error } = await supabase.from('posts')
+          .select('id,body,author_id,created_at,music_track_id,status')
+          .eq('id', postId).maybeSingle();
+        if (error) return Alert.alert('Notificação', error.message);
+        if (post) {
+          const [mediaRes, videoRes, trackRes] = await Promise.all([
+            supabase.from('post_media').select('post_id,media_url,media_type,position').eq('post_id', postId).order('position',{ascending:true}),
+            supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('post_id', postId).eq('status','published').maybeSingle(),
+            post.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id', post.music_track_id).maybeSingle() : Promise.resolve({data:null})
+          ]);
+          if (videoRes.data) {
+            const video = videoRes.data;
+            const [track, author] = await Promise.all([
+              video.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',video.music_track_id).maybeSingle() : Promise.resolve({data:trackRes.data}),
+              video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',video.author_id).maybeSingle() : Promise.resolve({data:null})
+            ]);
+            setSelectedVideo({...video,caption:post.body || '',music_track:track.data || trackRes.data || null,author:author.data || {}});
+            setTab('Vídeos');
+            return;
+          }
+          const image = (mediaRes.data || []).find(media => media.media_type === 'image')?.media_url || null;
+          await loadPostComments(postId,{post:{...post,image_url:image,video_url:null,music_track:trackRes.data || null}});
+          return;
+        }
+      }
+    }
+
+    if (route?.type === 'public-profile' && route.params?.username) {
+      const { data, error } = await supabase.from('profiles').select('user_id').eq('username',route.params.username).maybeSingle();
+      if (error) return Alert.alert('Perfil',error.message);
+      if (data?.user_id) { openPublicProfile(data.user_id); return; }
+    }
+    if (route?.type === 'story' && route.params?.id) {
+      let story = stories.find(entry => String(entry.id) === String(route.params.id));
+      if (!story) {
+        const { data } = await supabase.from('stories').select('id,author_id,caption,photo_url,storage_provider,storage_key,music_track_id,music_url,music_title,music_start_ms,music_end_ms,music_volume,created_at,expires_at').eq('id',route.params.id).maybeSingle();
+        if (data) {
+          const { data: author } = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',data.author_id).maybeSingle();
+          story = {...data,author:author || {},photo_url:await resolveStoryPhotoUrl(data)};
+        }
+      }
+      if (story) { setTab('Histórias'); await openStory(story); return; }
+    }
+
+    if (route?.type && NATIVE_TAB_BY_ROUTE[route.type]) {
+      setTab(NATIVE_TAB_BY_ROUTE[route.type]);
+      return;
+    }
+    if (target.includes('message') || rawUrl.toLowerCase().includes('messages')) { setTab('Mensagens'); return; }
+    if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
+      if (route) { setTab(NATIVE_TAB_BY_ROUTE[route.type] || 'Início'); return; }
+      try { await Linking.openURL(rawUrl); } catch { Alert.alert('Notificação','Não foi possível abrir o destino.'); }
+      return;
+    }
+    if (target.includes('post') || target.includes('video')) setTab('Início');
+    else setTab('Notificações');
   };
 
 
@@ -2524,7 +2635,7 @@ function AppContent() {
             const profile = profiles[item.author_id] || {};
             return <HomePostEntrance key={String(item.id)} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}><View style={styles.homePost}>
               <View style={styles.postHead}>
-                <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing]}/> : <View style={[styles.avatar,styles.homeAvatarRing]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
+                <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/> : <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
                   <Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <BadgeCheck size={15} color={COLORS.primary} fill={COLORS.primary}/> : null}</Pressable>
                   <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.date}>{item.created_at ? formatRelativeTime(item.created_at) : 'agora'}</Text><Text style={styles.date}>·</Text><Globe size={11} color={COLORS.muted}/></View>
