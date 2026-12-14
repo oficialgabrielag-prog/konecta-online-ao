@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Menu, Send, Paperclip, Plus, MessageSquare, X, Copy, FileText } from 'lucide-react';
 import { supabase } from '../../../lib/supabaseClient';
 
-type Agent = { id: string; agent_key: string; name: string; purpose?: string; status: string };
 type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at?: string; attachmentName?: string; attachmentPreview?: string; attachments?: Array<{name:string;mime:string;path?:string}> };
 type ChatAttachment = { name:string; mime:string; dataUrl?:string; text?:string; preview?:string; file?:File };
 type Conversation = { id:string; title:string; last_message_at?:string };
@@ -37,8 +36,6 @@ function MessageText({text}:{text:string}) {
 }
 
 export const KonectaAIChat: React.FC<{user:any; onBack?:()=>void; embedded?:boolean}> = ({user,onBack,embedded=false}) => {
-  const [agents,setAgents]=useState<Agent[]>([]);
-  const agentKey='core';
   const [attachment,setAttachment]=useState<ChatAttachment|null>(null);
   const [lightbox,setLightbox]=useState<string|null>(null);
   const fileInputRef=useRef<HTMLInputElement>(null);
@@ -49,7 +46,6 @@ export const KonectaAIChat: React.FC<{user:any; onBack?:()=>void; embedded?:bool
   const [busy,setBusy]=useState(false);
   const [drawer,setDrawer]=useState(false);
   const [error,setError]=useState('');
-  const [loadingAgents,setLoadingAgents]=useState(true);
   const [billing,setBilling]=useState<any>(null);
   const [notices,setNotices]=useState<any[]>([]);
   const [paused,setPaused]=useState(false);
@@ -63,16 +59,6 @@ export const KonectaAIChat: React.FC<{user:any; onBack?:()=>void; embedded?:bool
     setConversations(data||[]);
   },[user?.id]);
 
-  const loadAgents=useCallback(async()=>{
-    if(paused){setLoadingAgents(false);return;}
-    setLoadingAgents(true);setError('');
-    const {data,error:agentError}=await supabase.functions.invoke('konecta-ai-chat',{body:{action:'list_agents'}});
-    if(agentError||!data?.ok){setError(data?.error||agentError?.message||'Não foi possível carregar os agentes.');setLoadingAgents(false);return;}
-    const active:Agent[]=(data.agents||[]).filter((a:Agent)=>a.agent_key==='core');
-    setAgents(active);
-    setLoadingAgents(false);
-  },[user?.id,paused]);
-
   const loadAIStatus=useCallback(async()=>{
     const {data,error:statusError}=await supabase.functions.invoke('konecta-ai-chat',{body:{action:'get_ai_status'}});
     if(statusError||!data?.ok)return;
@@ -82,13 +68,10 @@ export const KonectaAIChat: React.FC<{user:any; onBack?:()=>void; embedded?:bool
   },[]);
 
   useEffect(()=>{
-    void loadAIStatus().then(()=>loadAgents());void loadConversations();
-    const refreshAccess=()=>{if(document.visibilityState==='visible')void loadAgents();};
-    const timer=window.setInterval(refreshAccess,15000);
-    window.addEventListener('focus',refreshAccess);
-    document.addEventListener('visibilitychange',refreshAccess);
-    return()=>{window.clearInterval(timer);window.removeEventListener('focus',refreshAccess);document.removeEventListener('visibilitychange',refreshAccess);abortRef.current?.abort();};
-  },[loadAgents,loadConversations,loadAIStatus]);
+    void loadAIStatus();
+    void loadConversations();
+    return()=>{abortRef.current?.abort();};
+  },[loadConversations,loadAIStatus]);
   useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth'});},[messages,busy]);
 
   const send=async()=>{
@@ -116,7 +99,7 @@ export const KonectaAIChat: React.FC<{user:any; onBack?:()=>void; embedded?:bool
       if(!response.ok||!response.body){
         const data=await response.json().catch(()=>({}));
         if(data.paused){setPaused(true);setPauseReason(data.reason||data.message||'Actividade temporariamente pausada.');throw new Error('A tua actividade na KONECTA AI foi pausada pelo administrador.');}
-        if(data.premium_required){setError(data.error||'Este agente requer Premium.');setDrawer(true);throw new Error(data.error||'Acesso Premium necessário.');}
+        if(data.premium_required){setError(data.error||'Este recurso requer Premium.');setDrawer(true);throw new Error(data.error||'Acesso Premium necessário.');}
         throw new Error(data.error||'Não foi possível contactar a KONECTA AI.');
       }
       const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
@@ -161,7 +144,7 @@ export const KonectaAIChat: React.FC<{user:any; onBack?:()=>void; embedded?:bool
         <p className="truncate text-sm font-bold text-[#111827]">KONECTA AI</p>
         <p className="text-[11px] text-slate-500">Assistente inteligente</p>
       </div>
-      <button onClick={()=>setDrawer(true)} aria-label="Ver agentes e conversas" className="flex h-11 w-11 items-center justify-center rounded-full text-[#111827] hover:bg-slate-50">
+      <button onClick={()=>setDrawer(true)} aria-label="Histórico de conversas" className="flex h-11 w-11 items-center justify-center rounded-full text-[#111827] hover:bg-slate-50">
         <Menu size={23}/>
       </button>
     </header>
