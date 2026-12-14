@@ -48,7 +48,7 @@ export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, on
                   <KonectaIcon name={ICONS[item.id] || 'feed'} size={21} color={disabled ? colors.textSubtle : colors.primary} />
                 </View>
                 <Text style={[styles.itemLabel, disabled && styles.itemLabelDisabled]}>{item.label}</Text>
-                <KonectaIcon name={disabled ? 'shield' : 'back'} size={17} color={colors.textSubtle} />
+                <KonectaIcon name={disabled ? 'shield' : 'forward'} size={17} color={colors.textSubtle} />
               </Pressable>
             );
           })}
@@ -67,16 +67,16 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 28 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 },
   headingCopy: { flex: 1 },
-  title: { fontFamily: fonts.extrabold, fontSize: 25, color: colors.text },
+  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.text },
   subtitle: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 4 },
   backButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: colors.surface },
   group: { marginBottom: 22 },
-  groupTitle: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted, marginBottom: 8, letterSpacing: 0.4 },
-  item: { minHeight: 53, flexDirection: 'row', alignItems: 'center', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: colors.border },
+  groupTitle: { fontFamily: fonts.semibold, fontSize: 12, color: colors.muted, marginBottom: 7, letterSpacing: 0.2 },
+  item: { minHeight: 55, flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   itemDisabled: { opacity: 0.62 },
-  iconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  iconWrap: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F0F2F5', alignItems: 'center', justifyContent: 'center', marginRight: 11 },
   iconWrapDisabled: { backgroundColor: colors.surfaceSoft },
-  itemLabel: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
+  itemLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.text },
   itemLabelDisabled: { color: colors.textSubtle, fontFamily: fonts.medium },
   signOut: { minHeight: 48, marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 13 },
   signOutText: { fontFamily: fonts.bold, color: colors.danger, fontSize: 13 },
