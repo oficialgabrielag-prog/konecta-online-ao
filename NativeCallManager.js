@@ -355,13 +355,16 @@ export default function NativeCallManager({ userId }) {
             <Text style={styles.duration}>{startedAt ? duration : '— — : — —'}</Text>
             <View style={styles.roundActions}>
               <Pressable style={[styles.roundAction, muted && styles.roundActionSelected]} onPress={toggleMute} disabled={!connected} accessibilityLabel={muted ? 'Ativar microfone' : 'Silenciar microfone'}>
-                <Text style={styles.roundActionIcon}>{muted ? '🔇' : '🎙️'}</Text><Text style={styles.roundActionLabel}>{muted ? 'Ativar som' : 'Microfone'}</Text>
+                <KonectaIcon name="mic" size={23} color="#FFFFFF" />
+                <Text style={styles.roundActionLabel}>{muted ? 'Ativar microfone' : 'Microfone'}</Text>
               </Pressable>
               {callType === 'video' ? <Pressable style={[styles.roundAction, !cameraOn && styles.roundActionSelected]} onPress={toggleCamera} disabled={!connected} accessibilityLabel={cameraOn ? 'Desligar câmara' : 'Ligar câmara'}>
-                <Text style={styles.roundActionIcon}>{cameraOn ? '📹' : '🚫'}</Text><Text style={styles.roundActionLabel}>{cameraOn ? 'Câmara' : 'Ligar câmara'}</Text>
+                <KonectaIcon name="camera" size={23} color="#FFFFFF" />
+                <Text style={styles.roundActionLabel}>{cameraOn ? 'Câmara' : 'Ligar câmara'}</Text>
               </Pressable> : null}
               <Pressable style={[styles.roundAction, styles.endRoundAction]} onPress={endCall} accessibilityLabel="Terminar chamada">
-                <Text style={styles.roundActionIcon}>📞</Text><Text style={styles.roundActionLabel}>Encerrar</Text>
+                <KonectaIcon name="phone" size={24} color="#FFFFFF" style={{ transform: [{ rotate: '135deg' }] }} />
+                <Text style={styles.roundActionLabel}>Terminar</Text>
               </Pressable>
             </View>
           </View>
@@ -387,13 +390,12 @@ const styles = StyleSheet.create({
   voiceInitial: { color: '#FFFFFF', fontSize: 82, fontWeight: '900' },
   voiceScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(2,8,23,0.42)' },
   callTopOverlay: { position: 'absolute', top: 46, left: 20, right: 20, alignItems: 'center', zIndex: 5 },
-  callBottomOverlay: { position: 'absolute', bottom: 28, left: 14, right: 14, alignItems: 'center', zIndex: 6, paddingTop: 34, paddingBottom: 18, borderRadius: 28, backgroundColor: 'rgba(2,8,23,0.56)' },
-  roundActions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18, marginTop: 22 },
-  roundAction: { minWidth: 76, minHeight: 76, paddingHorizontal: 12, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  roundActionSelected: { backgroundColor: 'rgba(7,63,150,0.92)' },
-  roundActionIcon: { fontSize: 24, color: '#FFFFFF' },
-  roundActionLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
-  endRoundAction: { backgroundColor: '#DC2626', borderColor: '#FCA5A5' },
+  callBottomOverlay: { position: 'absolute', bottom: 22, left: 14, right: 14, alignItems: 'center', zIndex: 6, paddingTop: 26, paddingBottom: 20, borderRadius: 26, backgroundColor: 'rgba(2,8,23,0.64)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  roundActions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 22, marginTop: 24 },
+  roundAction: { width: 70, height: 70, paddingHorizontal: 8, borderRadius: 35, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  roundActionSelected: { backgroundColor: 'rgba(24,119,242,0.82)', borderColor: 'rgba(255,255,255,0.42)' },
+  roundActionLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.1 },
+  endRoundAction: { width: 70, height: 70, borderRadius: 35, backgroundColor: '#E53945', borderColor: 'rgba(255,255,255,0.28)' },
   videoOverlay: { padding: 0, justifyContent: 'stretch' },
   videoCallCard: { width: '100%', maxWidth: '100%', height: '100%', flex: 1, borderRadius: 0, paddingTop: 42, paddingHorizontal: 18, paddingBottom: 28, justifyContent: 'flex-start', backgroundColor: '#050914', borderWidth: 0 },
   videoStage: { flex: 1, width: '100%', height: '100%', minHeight: '100%', position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', backgroundColor: '#050914' },
