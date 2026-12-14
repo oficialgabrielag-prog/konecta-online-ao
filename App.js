@@ -325,6 +325,7 @@ function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,on
             {canManage&&actionButton('Editar publicação',()=>setStage('edit'))}
             {canManage&&actionButton('Eliminar publicação',()=>Alert.alert('Eliminar publicação','A publicação será removida do feed, mantendo o registo para auditoria.',[{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>void run(()=>supabase.rpc('konecta_native_remove_post',{p_post_id:post.id}),'Eliminar publicação')}]),'#B42318')}
             {isAdmin&&actionButton('Fixar na página Destaque',()=>setStage('pin'))}
+            {isAdmin&&actionButton('Retirar da página Destaque',()=>Alert.alert('Retirar destaque','A publicação continuará no feed. Apenas a fixação será removida.',[{text:'Cancelar',style:'cancel'},{text:'Retirar',style:'destructive',onPress:()=>void run(()=>supabase.rpc('konecta_native_unpin_post',{p_post_id:post.id}),'Retirar destaque')}]),'#B42318')}
           </>}
           {stage==='edit'&&<>
             <Text style={{fontSize:12,color:'#667085',marginBottom:7}}>Texto da publicação</Text>
