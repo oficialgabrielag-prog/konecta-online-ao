@@ -2442,7 +2442,7 @@ function AppContent() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
-      {!(tab === 'Histórias' && selectedStory) && (
+      {['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
         <View style={{zIndex:30,elevation:12}}>
         <NativeHeader
           title="KONECTA"
@@ -3361,7 +3361,7 @@ function AppContent() {
         onConfirm={settings => { setVideoTrimStartMs(settings.videoStartMs); setVideoTrimEndMs(settings.videoEndMs); setMusicTrimStartMs(settings.musicStartMs); setMusicTrimEndMs(settings.musicEndMs); setOriginalAudioVolume(settings.originalVolume); setMusicVolume(settings.musicVolume); setVideoPreviewVisible(false); void publishPost(true, settings); }}
       />
       <NativeCallManagerLoader userId={session?.user?.id} />
-      {!keyboardVisible && !(tab === 'Criar' || tab === 'Processando' || tab === 'Música' || tab === 'KONECTA AI' || (tab === 'Mensagens' && activeConversation) || (tab === 'Histórias' && selectedStory)) && (
+      {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Feed' ? 'community' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
