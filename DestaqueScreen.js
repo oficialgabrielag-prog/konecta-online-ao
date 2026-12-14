@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
@@ -35,6 +35,20 @@ const s = StyleSheet.create({
   promoTitle: { color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.65, maxWidth: 260 },
   promoCopy: { color: 'rgba(255,255,255,0.9)', fontSize: 13, lineHeight: 19, marginTop: 7, maxWidth: 285 },
   promoRule: { width: 34, height: 3, borderRadius: 2, backgroundColor: '#F7C948', marginTop: 14 },
+  showcaseWrap: { marginBottom: 17 },
+  showcaseHeading: { fontSize: 12, fontWeight: '900', color: C.ink, letterSpacing: 0.45, marginBottom: 9 },
+  showcaseCard: { height: 190, borderRadius: 16, overflow: 'hidden', backgroundColor: '#102D52', borderWidth: 1, borderColor: '#D9E7F8', elevation: 3, shadowColor: '#173B69', shadowOpacity: 0.12, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },
+  showcaseImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  showcaseShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,22,43,0.48)' },
+  showcaseContent: { flex: 1, justifyContent: 'space-between', padding: 14 },
+  showcaseTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  showcasePill: { backgroundColor: 'rgba(24,119,242,0.94)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
+  showcasePillText: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
+  showcasePlay: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
+  showcaseBottom: { gap: 5 },
+  showcaseTitle: { color: '#FFFFFF', fontSize: 17, lineHeight: 22, fontWeight: '900' },
+  showcaseMeta: { color: 'rgba(255,255,255,0.9)', fontSize: 11, fontWeight: '700' },
+  showcaseEmpty: { height: 112, borderRadius: 15, backgroundColor: C.soft, borderWidth: 1, borderColor: C.line, justifyContent: 'center', alignItems: 'center', padding: 14 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 42 },
   lineTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   note: { fontSize: 13, color: C.muted, lineHeight: 20, marginBottom: 6 },
@@ -133,6 +147,42 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
     } finally {setLoading(false);}
   };
   useEffect(()=>{loadHighlights();},[supabase,userId]);
+  const showcaseItems = useMemo(() => {
+    const pinnedPosts = items
+      .filter(item => item.post_id && item.category_resolved !== 'Vídeos' && (item.display_image_url || item.body || item.title))
+      .sort((a,b) => (metrics[b.post_id]?.likes || 0) - (metrics[a.post_id]?.likes || 0))
+      .slice(0,5);
+    const pinnedVideos = items
+      .filter(item => item.video_url || item.category_resolved === 'Vídeos')
+      .slice()
+      .sort(() => Math.random() - 0.5)
+      .slice(0,5);
+    return [...pinnedPosts, ...pinnedVideos];
+  }, [items, metrics]);
+  const [showcaseIndex,setShowcaseIndex]=useState(0);
+  const showcaseTurn = useRef(new Animated.Value(0)).current;
+  const activeShowcase = showcaseItems.length ? showcaseItems[showcaseIndex % showcaseItems.length] : null;
+  useEffect(() => { setShowcaseIndex(0); }, [showcaseItems.length]);
+  useEffect(() => {
+    if (showcaseItems.length < 2) return;
+    const timer = setInterval(() => {
+      Animated.timing(showcaseTurn, { toValue: 1, duration: 360, useNativeDriver: true }).start(({finished}) => {
+        if (!finished) return;
+        setShowcaseIndex(index => (index + 1) % showcaseItems.length);
+        showcaseTurn.setValue(-1);
+        Animated.timing(showcaseTurn, { toValue: 0, duration: 420, useNativeDriver: true }).start();
+      });
+    }, 6200);
+    return () => clearInterval(timer);
+  }, [showcaseItems.length, showcaseTurn]);
+  const showcaseTransform = {
+    opacity: showcaseTurn.interpolate({inputRange:[-1,0,1],outputRange:[0,1,0]}),
+    transform: [
+      {perspective:900},
+      {rotateY:showcaseTurn.interpolate({inputRange:[-1,0,1],outputRange:['-82deg','0deg','82deg']})},
+      {translateX:showcaseTurn.interpolate({inputRange:[-1,0,1],outputRange:[-8,0,8]})}
+    ]
+  };
   const visible=category==='Todos'?items:items.filter(item=>item.category_resolved===category);
   const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
   const toggleHighlightLike=async(postId)=>{
@@ -159,6 +209,25 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
       <View style={s.promoRule}/>
     </Animated.View>
+    <View style={s.showcaseWrap}>
+      <Text style={s.showcaseHeading}>EM DESTAQUE NA KONECTA</Text>
+      {activeShowcase ? <Pressable onPress={()=>onOpenPin?.(activeShowcase)} style={s.showcaseCard}>
+        <Animated.View style={[StyleSheet.absoluteFillObject,showcaseTransform]}>
+          {activeShowcase.display_image_url ? <Image source={{uri:activeShowcase.display_image_url}} style={s.showcaseImage} resizeMode="cover"/> : <View style={[s.showcaseImage,{backgroundColor:'#174D89'}]}/>}
+          <View style={s.showcaseShade}/>
+          <View style={s.showcaseContent}>
+            <View style={s.showcaseTop}>
+              <View style={s.showcasePill}><Text style={s.showcasePillText}>{activeShowcase.video_url || activeShowcase.category_resolved==='Vídeos' ? 'VÍDEO ALEATÓRIO' : 'PUBLICAÇÃO MAIS GOSTADA'}</Text></View>
+              {activeShowcase.video_url ? <View style={s.showcasePlay}><Play size={18} color="#1877F2"/></View> : null}
+            </View>
+            <View style={s.showcaseBottom}>
+              <Text style={s.showcaseTitle} numberOfLines={2}>{activeShowcase.title || activeShowcase.body || activeShowcase.author_name || 'Descubra este destaque'}</Text>
+              <Text style={s.showcaseMeta}>{activeShowcase.author_name}  ·  ♥ {metrics[activeShowcase.post_id]?.likes || 0} gostos</Text>
+            </View>
+          </View>
+        </Animated.View>
+      </Pressable> : <View style={s.showcaseEmpty}><Text style={s.note}>Os conteúdos fixados vão aparecer aqui automaticamente.</Text></View>}
+    </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
       {categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label}</Text></Pressable>)}
     </ScrollView>
