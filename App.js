@@ -541,11 +541,11 @@ function AppContent() {
     headerTranslateY.setValue(0);
     setHeaderScrolled(false);
     if (tab === 'Vídeos') { setVideoSearchVisible(true); videoPreviousScrollY.current = 0; }
-    if (tab !== 'Início' && feedAutoMusicPostRef.current !== null) {
+    if (tab !== 'Início' && !(tab === 'Vídeos' && selectedVideo) && feedAutoMusicPostRef.current !== null) {
       feedAutoMusicPostRef.current = null;
       try { musicPlayer.pause(); } catch {}
     }
-  }, [tab, headerTranslateY]);
+  }, [tab, headerTranslateY, selectedVideo]);
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [videosLoading, setVideosLoading] = useState(false);
