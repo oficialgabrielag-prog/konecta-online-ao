@@ -2128,6 +2128,26 @@ function AppContent() {
   }, [session?.user?.id]);
 
   useEffect(() => {
+    if (!session?.user?.id) return;
+    const subscription = AppState.addEventListener('change', async state => {
+      if (state !== 'active') return;
+      try {
+        const permission = await Notifications.getPermissionsAsync();
+        if (permission.status === 'granted') {
+          void activateNativePush(true);
+        } else {
+          setPushStatus(permission.canAskAgain === false
+            ? 'Notificações bloqueadas nas definições do dispositivo.'
+            : 'Permissão de notificações ainda não concedida.');
+        }
+      } catch (error) {
+        console.warn('[KONECTA Notifications] Não foi possível atualizar a permissão:',error?.message||error);
+      }
+    });
+    return () => subscription.remove();
+  }, [session?.user?.id]);
+
+  useEffect(() => {
     if (!session) return;
     const receivedListener = Notifications.addNotificationReceivedListener(() => {
       void loadNotifications();
