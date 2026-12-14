@@ -3416,9 +3416,30 @@ function AppContent() {
       {tab === 'Publicar Livro' && <NativeBookComposer supabase={supabase} userId={session?.user?.id} onBack={() => setTab('Biblioteca')} onPublished={() => { setTab('Biblioteca'); loadBooks(''); }} />}
       {tab === 'Biblioteca' && <View style={styles.page}>
         {selectedChapter ? <>
-          <View style={styles.feedHeader}><Pressable onPress={() => setSelectedChapter(null)} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Capítulos</Text></Pressable><Text style={styles.date}>Capítulo {selectedChapter.chapter_number || ''}</Text></View>
-          <Text style={styles.sectionTitle}>{selectedChapter.title}</Text>
-          <FlatList data={[selectedChapter]} keyExtractor={x => x.id} renderItem={({item}) => <Text style={styles.chapterText}>{item.content || 'Este capítulo ainda não tem texto.'}</Text>} />
+          <View style={[styles.feedHeader,{backgroundColor:'#FFFFFF',paddingHorizontal:12,paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#E7E0D5'}]}>
+            <Pressable onPress={() => setSelectedChapter(null)} style={{flexDirection:'row',alignItems:'center',gap:4}}>
+              <ChevronLeft size={19} color={COLORS.primary}/><Text style={styles.refresh}>Capítulos</Text>
+            </Pressable>
+            <Text style={[styles.date,{fontWeight:'800',color:'#857965'}]}>CAPÍTULO {selectedChapter.chapter_number || ''}</Text>
+          </View>
+          <View style={{flex:1,backgroundColor:'#F1EEE7'}}>
+            <FlatList
+              data={[selectedChapter]}
+              keyExtractor={x => x.id}
+              contentContainerStyle={{paddingHorizontal:13,paddingTop:15,paddingBottom:30}}
+              renderItem={({item}) => <View style={{backgroundColor:'#FFFCF5',borderRadius:5,borderWidth:1,borderColor:'#E8DFD0',paddingHorizontal:23,paddingTop:25,paddingBottom:30,minHeight:520,shadowColor:'#514633',shadowOpacity:0.12,shadowRadius:13,shadowOffset:{width:0,height:4},elevation:3}}>
+                <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:13,borderBottomWidth:1,borderBottomColor:'#E9E1D5',marginBottom:24}}>
+                  <Text style={{fontSize:9,fontWeight:'900',letterSpacing:1.4,color:'#8B7C65'}}>KONECTA · BIBLIOTECA</Text>
+                  <Text style={{fontSize:10,color:'#A19480'}}>LEITURA</Text>
+                </View>
+                <Text style={{fontFamily:fonts.serifBold,fontSize:23,lineHeight:30,color:'#352E25',marginBottom:23}}>{item.title}</Text>
+                <Text style={{fontFamily:fonts.serif,fontSize:17,lineHeight:29,color:'#40382E',textAlign:'justify'}}>{item.content || 'Este capítulo ainda não tem texto.'}</Text>
+                <View style={{marginTop:30,paddingTop:14,borderTopWidth:1,borderTopColor:'#E9E1D5',alignItems:'center'}}>
+                  <Text style={{fontSize:9,fontWeight:'800',letterSpacing:1.1,color:'#A19480'}}>· FIM DO CAPÍTULO ·</Text>
+                </View>
+              </View>}
+            />
+          </View>
         </> : selectedBook ? <>
           <View style={styles.feedHeader}><Pressable onPress={() => setSelectedBook(null)} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Biblioteca</Text></Pressable><Text style={styles.date}>{selectedBook.genre || 'Livro'}</Text></View>
           <Text style={styles.sectionTitle}>{selectedBook.title}</Text>
