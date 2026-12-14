@@ -2936,6 +2936,7 @@ function AppContent() {
         reaction={selectedStory ? (storyReactionMap[selectedStory.id] || {count:0,reacted:false}) : {count:0,reacted:false}}
         views={selectedStory ? (storyViewCounts[selectedStory.id] || 0) : 0}
         userId={session?.user?.id}
+        backgroundAudioPlayer={musicPlayer}
         panHandlers={storySwipeResponder.panHandlers}
         onClose={()=>setSelectedStory(null)}
         onOpenAuthor={authorId=>{setSelectedStory(null);openPublicProfile(authorId);}}
