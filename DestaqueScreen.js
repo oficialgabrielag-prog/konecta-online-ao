@@ -11,6 +11,32 @@ const MessageCircle = props => <KonectaIcon name="messages" {...props} />;
 const Share2 = props => <KonectaIcon name="share" {...props} />;
 const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
 
+
+function RisingPromoEffects() {
+  const particles = useRef(Array.from({length:9},()=>new Animated.Value(0))).current;
+  useEffect(() => {
+    const loops = particles.map((value,index) => Animated.loop(Animated.sequence([
+      Animated.delay(index * 190),
+      Animated.timing(value,{toValue:1,duration:1900+(index%3)*260,useNativeDriver:true}),
+      Animated.timing(value,{toValue:0,duration:0,useNativeDriver:true})
+    ])));
+    loops.forEach(loop=>loop.start());
+    return () => loops.forEach(loop=>loop.stop());
+  },[particles]);
+  const symbols=['🎁','🔥','✨','🎁','🔥','✨','🎁','🔥','✨'];
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+    {particles.map((value,index)=>{
+      const x=7+((index*19)%86);
+      const y=value.interpolate({inputRange:[0,1],outputRange:[48,-112]});
+      const opacity=value.interpolate({inputRange:[0,0.12,0.72,1],outputRange:[0,0.95,0.9,0]});
+      const scale=value.interpolate({inputRange:[0,0.35,1],outputRange:[0.65,1.08,0.78]});
+      return <Animated.Text key={index} style={{position:'absolute',left:x+'%',bottom:4,fontSize:index%3===0?23:18,opacity,transform:[{translateY:y},{scale}]}}>{symbols[index]}</Animated.Text>;
+    })}
+    <View style={{position:'absolute',right:-20,top:32,width:105,height:105,borderRadius:60,backgroundColor:'rgba(255,207,74,0.14)'}}/>
+    <View style={{position:'absolute',left:-26,bottom:-35,width:100,height:100,borderRadius:55,backgroundColor:'rgba(255,255,255,0.09)'}}/>
+  </View>;
+}
+
 function NativeHighlightVideo({uri}) {
   const [playing,setPlaying]=useState(false);
   const player=useVideoPlayer(uri,instance=>{instance.loop=true;instance.muted=false;instance.pause();});
@@ -32,11 +58,11 @@ const s = StyleSheet.create({
   backRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   backButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, backgroundColor: '#EEF5FF' },
   backText: { color: '#1877F2', fontSize: 13, fontWeight: '800' },
-  promoHero: { backgroundColor: '#1877F2', borderRadius: 18, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17, marginBottom: 15, overflow: 'hidden' },
+  promoHero: { backgroundColor: '#125FC2', borderRadius: 20, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17, marginBottom: 15, overflow: 'hidden', position: 'relative', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   promoHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   promoEyebrow: { color: 'rgba(255,255,255,0.86)', fontSize: 10, fontWeight: '800', letterSpacing: 1.15 },
   promoMark: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F7C948', alignItems: 'center', justifyContent: 'center' },
-  promoTitle: { color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.65, maxWidth: 260 },
+  promoTitle: { color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.65, maxWidth: 270, textShadowColor: 'rgba(5,22,43,0.2)', textShadowOffset: {width:0,height:2}, textShadowRadius: 5 },
   promoCopy: { color: 'rgba(255,255,255,0.9)', fontSize: 13, lineHeight: 19, marginTop: 7, maxWidth: 285 },
   promoRule: { width: 34, height: 3, borderRadius: 2, backgroundColor: '#F7C948', marginTop: 14 },
   showcaseWrap: { marginBottom: 17 },
@@ -217,6 +243,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <View style={s.backRow}><Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={s.backButton}><ChevronLeft size={19} color="#1877F2"/><Text style={s.backText}>Voltar</Text></Pressable></View>
     <Animated.View style={[s.promoHero,{opacity:heroEntrance,transform:[{translateY:heroEntrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]}>
+      <RisingPromoEffects />
       <View style={s.promoHeroTop}>
         <Text style={s.promoEyebrow}>KONECTA  /  VITRINE</Text>
         <View style={s.promoMark}><Text style={{fontSize:22,color:'#173B69'}}>★</Text></View>
