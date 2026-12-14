@@ -470,7 +470,6 @@ function AppContent() {
   const [selectedMusicCategory, setSelectedMusicCategory] = useState('all');
   const [activeMusicTrack, setActiveMusicTrack] = useState(null);
   const musicPlayer = useAudioPlayer(null, { updateInterval: 500 });
-  const storyAudioPlayer = useAudioPlayer(null, { updateInterval: 300 });
   const musicStatus = useAudioPlayerStatus(musicPlayer);
   const messageAudioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const messageRecorderState = useAudioRecorderState(messageAudioRecorder, 250);
@@ -518,8 +517,7 @@ function AppContent() {
   const [videoHeartBurst, setVideoHeartBurst] = useState(0);
   const [videoInlineComments, setVideoInlineComments] = useState([]);
   const [aiConversations, setAiConversations] = useState([]);
-  const [aiAgents, setAiAgents] = useState([]);
-  const [selectedAiAgent, setSelectedAiAgent] = useState('core');
+  const aiTickerTranslate = useRef(new Animated.Value(0)).current;
   const [aiConversationId, setAiConversationId] = useState(null);
   const [aiMessages, setAiMessages] = useState([]);
   const aiListRef = useRef(null);
@@ -1207,6 +1205,10 @@ function AppContent() {
     if (musicStatus.playing && activeMusicTrack?._clipEndMs && musicStatus.currentTime * 1000 >= activeMusicTrack._clipEndMs) musicPlayer.pause();
   }, [musicStatus.currentTime, musicStatus.playing, activeMusicTrack?._clipEndMs]);
   useEffect(() => {
+    if (!selectedVideo || tab !== 'Vídeos') {
+      try { musicPlayer.pause(); musicPlayer.loop = false; } catch {}
+      return;
+    }
     const track=selectedVideo?.music_track;
     if(track?.audio_url){
       try{
@@ -1387,6 +1389,8 @@ function AppContent() {
   };
 
   const openStory = async (story) => {
+    try { musicPlayer.pause(); musicPlayer.loop = false; } catch {}
+    try { messageAudioPlayer.pause(); } catch {}
     setSelectedStory(story);
     if(session?.user?.id) {
       const viewResult = await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
@@ -1452,18 +1456,6 @@ function AppContent() {
   };
 
   useEffect(() => { if (session && (tab === 'Histórias' || (tab === 'Início' && stories.length === 0))) loadStories(); }, [session, tab, stories.length]);
-  useEffect(() => {
-    const track = selectedStory?.music_track;
-    if (!track?.audio_url) { try { storyAudioPlayer.pause(); } catch {} return; }
-    try {
-      storyAudioPlayer.replace({uri:track.audio_url,name:[track.title,track.artist].filter(Boolean).join(' — ')||'KONECTA Story'});
-      storyAudioPlayer.loop = true;
-      storyAudioPlayer.volume = Math.max(0,Math.min(1,Number(selectedStory.music_volume ?? 0.75)));
-      Promise.resolve(storyAudioPlayer.seekTo(Math.max(0,Number(selectedStory.music_start_ms||0)/1000))).then(()=>storyAudioPlayer.play()).catch(error=>console.warn('[KONECTA] story music:',error?.message||error));
-    } catch(error) { console.warn('[KONECTA] story music:',error?.message||error); }
-    return () => { try { storyAudioPlayer.pause(); } catch {} };
-  }, [selectedStory?.id, selectedStory?.music_track?.audio_url]);
-
   const loadAdminAccess = async () => {
     if (!session?.user?.id) { setIsAdmin(false); return; }
     const { data, error } = await supabase.rpc('is_konecta_admin');
@@ -1783,49 +1775,24 @@ function AppContent() {
   };
 
   const loadAIStatus = async () => {
-    const [statusResult, agentsResult] = await Promise.all([
-      supabase.functions.invoke('konecta-ai-chat', { body: { action: 'get_ai_status' } }),
-      supabase.functions.invoke('konecta-ai-chat', { body: { action: 'list_agents' } })
-    ]);
-    if (!statusResult.error && statusResult.data?.ok) setAiPaused(statusResult.data.control?.status === 'paused');
-    if (!agentsResult.error && agentsResult.data?.ok && Array.isArray(agentsResult.data.agents)) {
-      const available = agentsResult.data.agents;
-      setAiAgents(available);
-      setSelectedAiAgent(current => available.some(agent => agent.agent_key === current && agent.has_access) ? current : 'core');
-    } else if (agentsResult.error || !agentsResult.data?.ok) {
-      setAiAgents([{ agent_key: 'core', name: 'KONECTA AI', purpose: 'Assistente geral', has_access: true, premium_required: false }]);
-    }
+    const { data, error } = await supabase.functions.invoke('konecta-ai-chat', { body: { action: 'get_ai_status' } });
+    if (!error && data?.ok) setAiPaused(data.control?.status === 'paused');
   };
 
-  const requestAiAgentAccess = async (agent) => {
-    if (!session?.user?.id || !agent?.id) return;
-    if (agent.request_pending) return Alert.alert('Pedido pendente', 'O teu pedido já foi enviado e aguarda aprovação manual do administrador.');
-    try {
-      const { error } = await supabase.from('konecta_ai_agent_access_requests').insert({
-        user_id: session.user.id,
-        agent_id: agent.id,
-        request_note: 'Pedido de ativação manual do agente ' + agent.name,
-        status: 'pending'
-      });
-      if (error) throw error;
-      setAiAgents(current => current.map(item => item.agent_key === agent.agent_key ? { ...item, request_pending: true } : item));
-      Alert.alert('Pedido enviado', 'O pedido de acesso foi registado. A ativação deste agente será feita manualmente pelo administrador.');
-    } catch (error) {
-      Alert.alert('Acesso Premium', error?.message || 'Não foi possível enviar o pedido de acesso.');
-    }
-  };
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(aiTickerTranslate, { toValue: -180, duration: 5200, useNativeDriver: true }),
+      Animated.timing(aiTickerTranslate, { toValue: 0, duration: 0, useNativeDriver: true })
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [aiTickerTranslate]);
 
   const openAIConversation = async (id) => {
-    const [{data:conversation,error:conversationError},{data,error}] = await Promise.all([
-      supabase.from('konecta_ai_chat_conversations').select('metadata').eq('id',id).eq('user_id',session.user.id).maybeSingle(),
-      supabase.from('konecta_ai_chat_messages').select('id, role, content, created_at').eq('conversation_id', id)
-        .eq('user_id', session.user.id).order('created_at', { ascending: true }).limit(100)
-    ]);
-    if (conversationError) return setAiError(conversationError.message);
+    const { data, error } = await supabase.from('konecta_ai_chat_messages')
+      .select('id, role, content, created_at').eq('conversation_id', id)
+      .eq('user_id', session.user.id).order('created_at', { ascending: true }).limit(100);
     if (error) return setAiError(error.message);
-    const agentKey=conversation?.metadata?.agent_key||'core';
-    if (aiAgents.some(agent=>agent.agent_key===agentKey&&agent.has_access)) setSelectedAiAgent(agentKey);
-    else setSelectedAiAgent('core');
     setAiConversationId(id); setAiMessages(data || []); setAiError('');
   };
 
@@ -1863,7 +1830,7 @@ function AppContent() {
         body: JSON.stringify({
           message: prompt || 'Analisa a imagem anexada e descreve o que observas.',
           conversation_id: aiConversationId,
-          agent_key: selectedAiAgent || 'core',
+          agent_key: 'core',
           image: null,
           attachment: outgoingImage ? await (async () => {
             const binary = await fetch(outgoingImage.uri).then(r => r.arrayBuffer());
@@ -2613,7 +2580,7 @@ function AppContent() {
         </> : <Text style={styles.empty}>Seleciona um comentário para ver a conversa.</Text>}
       </View>}
       {tab === 'Explorar' && <View style={[styles.page,{minHeight:0}]}>
-        <Text style={styles.sectionTitle}>Explorar</Text>
+        {exploreTabsVisible ? <Text style={styles.sectionTitle}>Explorar</Text> : null}
 
         {/* Separadores fixos: altura limitada e scroll apenas na horizontal. */}
         <ScrollView
@@ -2639,7 +2606,7 @@ function AppContent() {
         </ScrollView>
 
         {/* Pesquisa permanece fixa entre os separadores e os resultados. */}
-        <View style={[styles.searchRow,{height:52,flexGrow:0,flexShrink:0,marginTop:4,marginBottom:8}]}>
+        {exploreTabsVisible ? <View style={[styles.searchRow,{height:52,flexGrow:0,flexShrink:0,marginTop:4,marginBottom:8}]}>
           <TextInput
             style={[styles.input,styles.searchInput,{height:44,minHeight:44,paddingVertical:0,marginBottom:0}]}
             value={exploreQuery}
@@ -2655,7 +2622,7 @@ function AppContent() {
           >
             <Text style={styles.searchButtonText}>Pesquisar</Text>
           </Pressable>
-        </View>
+        </View> : null}
 
         {/* Apenas esta área cresce e desloca-se verticalmente. */}
         <View style={{flex:1,minHeight:0}}>
@@ -2667,15 +2634,18 @@ function AppContent() {
             <FlatList
               key={exploreCategory==='Vídeos'?'explore-videos':exploreCategory==='Publicações'?'explore-publications':'explore-list'}
               style={{flex:1,minHeight:0}}
-              onScroll={handleMainScroll}
+              onScroll={event=>{
+                const y=Math.max(0,event.nativeEvent.contentOffset.y||0);
+                if(y<12){setExploreTabsVisible(true);}
+                else if(y>exploreLastY.current+5){setExploreTabsVisible(false);}
+                exploreLastY.current=y;
+              }}
               scrollEventThrottle={16}
               data={exploreItems}
-              numColumns={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?3:1}
+              numColumns={1}
               keyExtractor={item=>String(item.id||item.user_id)}
               contentContainerStyle={{paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
-              columnWrapperStyle={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{gap:4}:undefined}
-              onScroll={handleMainScroll}
-              scrollEventThrottle={16}
+              columnWrapperStyle={undefined}
               keyboardShouldPersistTaps="handled"
               ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>}
               renderItem={({item})=>(
@@ -2688,10 +2658,10 @@ function AppContent() {
                     else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
                     else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
                   }}
-                  style={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{flex:1,marginBottom:4,minWidth:0}:styles.personRow}
+                  style={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{flex:1,marginBottom:16,minWidth:0,marginHorizontal:4}:styles.personRow}
                 >
                   {exploreCategory==='Vídeos'||exploreCategory==='Publicações'?(
-                    <View style={{width:'100%',aspectRatio:0.78,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:5}}>
+                    <View style={{width:'100%',aspectRatio:1.38,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:14,borderWidth:1,borderColor:COLORS.line}}>
                       {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
                       {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
                       {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.48)',paddingHorizontal:5,paddingVertical:4,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
@@ -3005,23 +2975,7 @@ function AppContent() {
           <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
           <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
         </View>
-        <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View>
-        {aiAgents.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:58,flexGrow:0,marginBottom:10}} contentContainerStyle={{gap:8,alignItems:'center',paddingVertical:5}}>
-          {aiAgents.map(agent => <Pressable key={agent.agent_key} onPress={() => {
-            if (!agent.has_access) {
-              void requestAiAgentAccess(agent);
-              return;
-            }
-            if (selectedAiAgent !== agent.agent_key) {
-              setAiConversationId(null);
-              setAiMessages([]);
-            }
-            setSelectedAiAgent(agent.agent_key);
-            setAiError('');
-          }} style={{paddingHorizontal:13,paddingVertical:9,borderRadius:18,borderWidth:1,borderColor:selectedAiAgent===agent.agent_key?COLORS.primary:COLORS.line,backgroundColor:selectedAiAgent===agent.agent_key?COLORS.primarySoft:COLORS.white}}>
-            <Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:selectedAiAgent===agent.agent_key?COLORS.primary:COLORS.text}}>{agent.name}{agent.premium_required&&!agent.has_access?' · Premium':''}</Text>
-          </Pressable>)}
-        </ScrollView> : null}
+        {aiMessages.length === 0 ? <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View> : null}
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
         {aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
@@ -3034,6 +2988,7 @@ function AppContent() {
           {aiConversations.map(c => <Pressable key={c.id} style={styles.personRow} onPress={() => openAIConversation(c.id)}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.refresh}>Abrir ›</Text></Pressable>)}
         </ScrollView> : <FlatList ref={aiListRef} style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:10}} keyboardShouldPersistTaps="handled" onContentSizeChange={() => aiListRef.current?.scrollToEnd({ animated: true })} renderItem={({item}) => <View style={[styles.aiBubble,item.role === 'user' ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.role === 'user' && {color:COLORS.white}]}>{item.content || (aiBusy ? 'A pensar…' : '')}{item.role === 'assistant' && aiBusy && item.id===aiMessages[aiMessages.length-1]?.id ? ' ▍' : ''}</Text></View>}/>}
         {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
+        {aiMessages.length > 0 ? <View style={{height:25,overflow:'hidden',justifyContent:'center',backgroundColor:COLORS.primarySoft,borderRadius:8,marginBottom:7}}><Animated.View style={{transform:[{translateX:aiTickerTranslate}],alignSelf:'flex-start'}}><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.primary}}>KONECTA AI  ·  Quota mensal: 2.000 Kz  ·  Assistente único  ·  Histórico guardado</Text></Animated.View></View> : null}
         <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Paperclip size={19} color={COLORS.navy}/></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}>{aiBusy?<ActivityIndicator color={COLORS.white} size="small"/>:<Send size={18} color={COLORS.white}/> }</Pressable></View>
       </View>}
       {tab === 'Vídeos' && <View style={styles.videoPage}>
