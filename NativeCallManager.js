@@ -7,6 +7,7 @@ import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks, reg
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from './nativeSupabase';
 import { theme } from './src/theme/theme';
+import KonectaIcon from './NativeIcon';
 
 const COLORS = { ...theme.colors, navy:theme.colors.navy, gold:theme.colors.primaryDark, white:theme.colors.white, muted:theme.colors.callMuted, red:theme.colors.danger };
 const TERMINAL = ['ended', 'rejected', 'missed', 'cancelled'];
