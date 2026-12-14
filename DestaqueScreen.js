@@ -64,6 +64,7 @@ const s = StyleSheet.create({
 
 export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic, onOpenAuthor }) {
   const [items,setItems]=useState([]);
+  const [showcaseVideos,setShowcaseVideos]=useState([]);
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
   const [metrics,setMetrics]=useState({});
@@ -87,14 +88,16 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
         .limit(60);
       if(pinError)throw pinError;
       const pins=(pinRows||[]).filter(pin=>String(pin.content_type||'').toLowerCase()!=='reel'&&!String(pin.route||pin.link_url||'').startsWith('/r/'));
-      if(!pins.length){setItems([]);setMetrics({});return;}
+      if(!pins.length){setItems([]);setMetrics({});}
+      
 
       const postIds=[...new Set(pins.map(p=>p.post_id||p.content_id).filter(Boolean).map(String))];
       const videoIds=[...new Set(pins.map(p=>p.video_id).filter(Boolean).map(String))];
-      const [postsRes,mediaRes,videosRes,reactionsRes,commentsRes,pinMediaRes]=await Promise.all([
+      const [postsRes,mediaRes,videosRes,showcaseVideosRes,reactionsRes,commentsRes,pinMediaRes]=await Promise.all([
         postIds.length?supabase.from('posts').select('id,body,author_id,created_at,music_track_id,community_id').in('id',postIds):Promise.resolve({data:[]}),
         postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
         postIds.length||videoIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').or([postIds.length?'post_id.in.('+postIds.join(',')+')':null,videoIds.length?'id.in.('+videoIds.join(',')+')':null].filter(Boolean).join(',')):Promise.resolve({data:[]}),
+        supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').not('video_url','is',null).order('created_at',{ascending:false}).limit(40),
         postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[]}),
         postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
         supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pins.map(p=>'pin_media:'+p.id))
@@ -103,8 +106,8 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       const mediaByPost={};(mediaRes.data||[]).forEach(m=>{if(!mediaByPost[m.post_id])mediaByPost[m.post_id]=[];mediaByPost[m.post_id].push(m);});
       const videosByPost={};const videosById={};(videosRes.data||[]).forEach(v=>{if(v.post_id)videosByPost[String(v.post_id)]=v;videosById[String(v.id)]=v;});
       const pinMedia={};(pinMediaRes.data||[]).forEach(row=>{const id=String(row.announcement_key||'').replace(/^pin_media:/,'');let parsed={};try{parsed=typeof row.body==='string'?JSON.parse(row.body):{};}catch{}pinMedia[id]=parsed.image_url||row.action_url||null;});
-      const authorIds=[...new Set([...(postsRes.data||[]).map(p=>p.author_id),...(videosRes.data||[]).map(v=>v.author_id)].filter(Boolean))];
-      const trackIds=[...new Set([...(postsRes.data||[]).map(p=>p.music_track_id),...(videosRes.data||[]).map(v=>v.music_track_id)].filter(Boolean))];
+      const authorIds=[...new Set([...(postsRes.data||[]).map(p=>p.author_id),...(videosRes.data||[]).map(v=>v.author_id),...(showcaseVideosRes.data||[]).map(v=>v.author_id)].filter(Boolean))];
+      const trackIds=[...new Set([...(postsRes.data||[]).map(p=>p.music_track_id),...(videosRes.data||[]).map(v=>v.music_track_id),...(showcaseVideosRes.data||[]).map(v=>v.music_track_id)].filter(Boolean))];
       const [profilesRes,tracksRes]=await Promise.all([
         authorIds.length?supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):Promise.resolve({data:[]}),
         trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]})
@@ -138,11 +141,23 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
           music_track:track,category_resolved:resolved,content_type:raw,
           _post:post,_video:video};
       });
+      const randomVideoItems=(showcaseVideosRes.data||[])
+        .filter(video=>video.video_url)
+        .map(video=>({
+          id:'showcase-video:'+video.id,video_id:video.id,post_id:video.post_id||null,author_id:video.author_id||null,
+          video_url:video.video_url,display_image_url:video.thumbnail_url||null,category_resolved:'Vídeos',
+          author_name:profiles[video.author_id]?.display_name||profiles[video.author_id]?.username||'KONECTA',
+          author_avatar:profiles[video.author_id]?.avatar_url||null,
+          body:'',title:null,created_at:video.created_at,_video:video,
+          music_track:tracks[video.music_track_id]||null
+        }));
+      setShowcaseVideos(randomVideoItems);
       setItems(hydrated);
       setMetrics(counts);
     } catch(error) {
       console.warn('[KONECTA Destaques] falha ao carregar:', error?.message || error);
       setItems([]);
+      setShowcaseVideos([]);
       setMetrics({});
     } finally {setLoading(false);}
   };
@@ -152,13 +167,9 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       .filter(item => item.post_id && item.category_resolved !== 'Vídeos' && (item.display_image_url || item.body || item.title))
       .sort((a,b) => (metrics[b.post_id]?.likes || 0) - (metrics[a.post_id]?.likes || 0))
       .slice(0,5);
-    const pinnedVideos = items
-      .filter(item => item.video_url || item.category_resolved === 'Vídeos')
-      .slice()
-      .sort(() => Math.random() - 0.5)
-      .slice(0,5);
-    return [...pinnedPosts, ...pinnedVideos];
-  }, [items, metrics]);
+    const randomVideos = showcaseVideos.slice().sort(() => Math.random() - 0.5).slice(0,5);
+    return [...pinnedPosts, ...randomVideos];
+  }, [items, metrics, showcaseVideos]);
   const [showcaseIndex,setShowcaseIndex]=useState(0);
   const showcaseTurn = useRef(new Animated.Value(0)).current;
   const activeShowcase = showcaseItems.length ? showcaseItems[showcaseIndex % showcaseItems.length] : null;
