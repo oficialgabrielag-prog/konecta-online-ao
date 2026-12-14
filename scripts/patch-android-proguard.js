@@ -48,13 +48,12 @@ if (!fs.existsSync(rnSettingsFile)) {
 }
 
 const rnSettings = fs.readFileSync(rnSettingsFile, 'utf8');
-const foojayDeclaration = /^[\t ]*id\(\s*["']org\.gradle\.toolchains\.foojay-resolver-convention["']\s*\)[^\r\n]*(?:\r?\n|$)/gm;
+const foojayDeclaration = /id\\(\\s*["']org\\.gradle\\.toolchains\\.foojay-resolver-convention["']\\s*\\)(?:\\s*\\.version\\s*\\([^)]*\\)|\\s+version\\s+["'][^"']+["'])?/g;
 const hasFoojayReference = /org\.gradle\.toolchains\.foojay-resolver-convention/.test(rnSettings);
 
-if (foojayDeclaration.test(rnSettings)) {
-  foojayDeclaration.lastIndex = 0;
-  const patched = rnSettings.replace(foojayDeclaration, '');
-  fs.writeFileSync(rnSettingsFile, patched);
+const patchedSettings = rnSettings.replace(foojayDeclaration, '');
+if (patchedSettings !== rnSettings) {
+  fs.writeFileSync(rnSettingsFile, patchedSettings);
   console.log('[KONECTA] Disabled optional Foojay auto-provisioner; CI uses installed JDK 17.');
 } else if (hasFoojayReference) {
   throw new Error('[KONECTA] Foojay plugin reference has an unsupported format; refusing to alter React Native Gradle settings.');
