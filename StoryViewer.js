@@ -17,6 +17,7 @@ export default function StoryViewer({
   onLike,
   onReply,
   onShare,
+  backgroundAudioPlayer,
 }) {
   const audioPlayer = useAudioPlayer(null, { updateInterval: 250 });
   const audioStatus = useAudioPlayerStatus(audioPlayer);
@@ -25,6 +26,8 @@ export default function StoryViewer({
 
   useEffect(() => {
     let active = true;
+    // A Story takes audio focus so global music cannot overlap and echo.
+    try { backgroundAudioPlayer?.pause(); } catch {}
     if (!story || !musicUri) {
       try { audioPlayer.pause(); } catch {}
       return () => { active = false; };
@@ -42,7 +45,7 @@ export default function StoryViewer({
       active = false;
       try { audioPlayer.pause(); } catch {}
     };
-  }, [story?.id, musicUri, audioPlayer]);
+  }, [story?.id, musicUri, audioPlayer, backgroundAudioPlayer]);
 
   useEffect(() => {
     if (!story || !musicUri || !audioStatus.playing) return;
