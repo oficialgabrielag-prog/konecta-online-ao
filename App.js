@@ -518,6 +518,7 @@ function AppContent() {
   const [videoHeartBurst, setVideoHeartBurst] = useState(0);
   const [videoInlineComments, setVideoInlineComments] = useState([]);
   const [aiConversations, setAiConversations] = useState([]);
+  const [aiHistoryOpen, setAiHistoryOpen] = useState(false);
   const aiTickerTranslate = useRef(new Animated.Value(0)).current;
   const [aiConversationId, setAiConversationId] = useState(null);
   const [aiMessages, setAiMessages] = useState([]);
@@ -1794,7 +1795,7 @@ function AppContent() {
       .select('id, role, content, created_at').eq('conversation_id', id)
       .eq('user_id', session.user.id).order('created_at', { ascending: true }).limit(100);
     if (error) return setAiError(error.message);
-    setAiConversationId(id); setAiMessages(data || []); setAiError('');
+    setAiConversationId(id); setAiMessages(data || []); setAiError(''); setAiHistoryOpen(false);
   };
 
   const pickAIImage = async () => {
@@ -2964,14 +2965,14 @@ function AppContent() {
           <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
           <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
           <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-            <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Histórico</Text></Pressable>
-            <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
+            <Pressable onPress={() => { setAiHistoryOpen(true); loadAIConversations(); }}><Text style={styles.refresh}>Histórico</Text></Pressable>
+            <Pressable onPress={() => { setAiHistoryOpen(false); setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
           </View>
         </View>
         {aiMessages.length === 0 ? <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View> : null}
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
-        {aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
+        {aiHistoryOpen ? <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12}}><Text style={styles.commentsTitle}>Histórico de conversas</Text></ScrollView> : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
           <View style={styles.aiWelcomeLogo}><Text style={styles.aiWelcomeK}>K</Text></View>
           <Text style={styles.aiWelcomeTitle}>Olá! Sou a KONECTA AI.</Text>
           <Text style={styles.aiWelcomeText}>Como posso ajudar-te hoje?</Text>
