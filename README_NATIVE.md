@@ -39,3 +39,16 @@ The Android CI now uses the runner's preinstalled SDK and installs only the requ
 Android compilation now uses setup-android v4 with the required SDK, NDK and CMake packages.
 
 Navigation audit: the bottom-bar `Stories` entry maps to the `Histórias` screen state, matching the stories loader and screen renderer.
+
+
+## Evolução de experiência nativa — 14/12/2026
+
+- Corrigida a duplicação de áudio nos Stories: a reprodução fica sob controlo do único player do visualizador.
+- O áudio de vídeos é interrompido ao sair da respetiva página.
+- Chat KONECTA AI simplificado para um único assistente, com histórico acessível e aviso de quota após iniciar a conversa.
+- Explorar passa a apresentar publicações e vídeos em cartões verticais maiores, com pesquisa recolhível durante a deslocação.
+- Respostas e Chat AI usam gestão de teclado; Android passa a redimensionar a janela quando o teclado abre.
+- Notificações incluem filtros de lidas/não lidas e atalho para ativação push.
+- Adicionada migração SQL aditiva para permitir ao administrador retirar uma publicação de Destaque sem eliminar a publicação. Esta migração ainda precisa de ser aplicada no Supabase antes de o botão funcionar em produção.
+
+A compilação e os testes Android desta evolução são executados pelo workflow de validação nativa.
