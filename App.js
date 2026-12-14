@@ -358,6 +358,44 @@ function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,on
 }
 
 
+function DonationTicker() {
+  const [visible, setVisible] = useState(false);
+  const translateX = useRef(new Animated.Value(380)).current;
+
+  useEffect(() => {
+    let mounted = true;
+    const showDonation = () => {
+      if (!mounted) return;
+      setVisible(true);
+      translateX.setValue(380);
+      Animated.timing(translateX, {
+        toValue: -420,
+        duration: 9000,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished && mounted) setVisible(false);
+      });
+    };
+    const interval = setInterval(showDonation, 7 * 60 * 1000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+      translateX.stopAnimation();
+    };
+  }, [translateX]);
+
+  if (!visible) return null;
+  return (
+    <View style={{height:25,marginTop:6,marginBottom:2,overflow:'hidden',justifyContent:'center',borderRadius:8,backgroundColor:'#EAF2FF',borderWidth:1,borderColor:'#D7E6FA'}}>
+      <Animated.View style={{transform:[{translateX}],alignSelf:'flex-start'}}>
+        <Text numberOfLines={1} style={{fontSize:11,fontWeight:'900',color:COLORS.primary,paddingHorizontal:8}}>
+          Doe para a KONECTA · Express: +244 978 484 44 · O teu apoio ajuda a manter a plataforma viva.
+        </Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 function AppContent() {
   const [fontsLoaded, fontsError] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
@@ -3150,7 +3188,7 @@ function AppContent() {
             <Pressable onPress={() => { setAiHistoryOpen(false); setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
           </View>
         </View>
-        {aiMessages.length === 0 ? <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View> : null}
+
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
         <Modal visible={aiHistoryOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setAiHistoryOpen(false)}>
@@ -3185,6 +3223,11 @@ function AppContent() {
         {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
         {aiMessages.length > 0 ? <View style={{height:25,overflow:'hidden',justifyContent:'center',backgroundColor:COLORS.primarySoft,borderRadius:8,marginBottom:7}}><Animated.View style={{transform:[{translateX:aiTickerTranslate}],alignSelf:'flex-start'}}><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.primary}}>KONECTA AI  ·  Quota mensal: 2.000 Kz  ·  Assistente único  ·  Histórico guardado</Text></Animated.View></View> : null}
         <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Paperclip size={19} color={COLORS.navy}/></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}>{aiBusy?<ActivityIndicator color={COLORS.white} size="small"/>:<Send size={18} color={COLORS.white}/> }</Pressable></View>
+        <View style={styles.aiPaymentFooter}>
+          <Text style={styles.aiPaymentTitle}>KONECTA AI · Taxa inicial 500 Kz · Mensalidade 2.000 Kz</Text>
+          <Text style={styles.aiPaymentText}>Pagamento por Express ou Unitel Money: +244 976 848 444</Text>
+        </View>
+        <DonationTicker />
       </KeyboardAvoidingView>}
       {tab === 'Vídeos' && <View style={styles.videoPage}>
         <View style={[styles.feedHeader,{alignItems:'center',marginBottom:8}]}><View style={{flexDirection:'row',alignItems:'center',gap:9,flex:1}}><Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início" style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><ChevronLeft size={20} color={COLORS.primary}/></Pressable><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Descobre histórias em vídeo da comunidade</Text></View></View><Pressable onPress={loadVideos}><View style={{flexDirection:'row',alignItems:'center',gap:5,padding:8}}><RefreshCw size={15} color={COLORS.primary}/><Text style={styles.refresh}>Atualizar</Text></View></Pressable></View>
@@ -3680,6 +3723,9 @@ const styles = StyleSheet.create({
   ,aiLogoText:{fontSize:24,fontWeight:'900',color:COLORS.white}
   ,aiTitle:{fontSize:17,fontWeight:'900',color:COLORS.primaryDark}
   ,aiSubtitle:{fontSize:11,color:COLORS.success,marginTop:2}
+  ,aiPaymentFooter:{marginTop:6,paddingHorizontal:9,paddingVertical:7,borderRadius:9,backgroundColor:'#F1F6FF',borderWidth:1,borderColor:'#DFEAF8'}
+  ,aiPaymentTitle:{fontSize:10,fontWeight:'900',color:COLORS.primaryDark,textAlign:'center'}
+  ,aiPaymentText:{fontSize:10,color:COLORS.text,textAlign:'center',marginTop:3}
   ,aiFeeBox:{marginTop:10,borderWidth:1,borderColor:COLORS.primarySoft,backgroundColor:COLORS.primarySoft,borderRadius:14,padding:12}
   ,aiFeeTitle:{fontSize:14,fontWeight:'900',color:COLORS.primary}
   ,aiFeeText:{fontSize:12,color:COLORS.text,marginTop:4}
