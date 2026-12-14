@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
 
@@ -21,6 +21,8 @@ export default function VideoFeedPlayer({
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [playerStatus, setPlayerStatus] = useState('loading');
+  const [playbackError, setPlaybackError] = useState('');
   const audioPrepared = useRef(false);
   const lastMusicLoopAt = useRef(0);
   const hasMusic = Boolean((musicTrack?.audio_url || musicTrack?.music_url) && audioPlayer);
@@ -34,6 +36,36 @@ export default function VideoFeedPlayer({
     if (videoStartMs > 0) instance.seekTo(videoStartMs / 1000);
     instance.play();
   });
+
+  useEffect(() => {
+    if (!uri) {
+      setPlaybackError('Este vídeo não tem um endereço de reprodução válido.');
+      setPlayerStatus('error');
+      return undefined;
+    }
+    setPlayerStatus(player.status || 'loading');
+    const statusSub = player.addListener('statusChange', event => {
+      const status = event?.status || 'loading';
+      setPlayerStatus(status);
+      if (status === 'readyToPlay') setPlaybackError('');
+      if (status === 'error') setPlaybackError(event?.error?.message || 'Não foi possível abrir este vídeo. Verifica a ligação e tenta novamente.');
+    });
+    return () => statusSub.remove();
+  }, [player, uri]);
+
+  const retryVideo = async () => {
+    if (!uri) return;
+    setPlaybackError('');
+    setPlayerStatus('loading');
+    try {
+      await player.replace(uri);
+      player.currentTime = Math.max(0, Number(videoStartMs || 0) / 1000);
+      player.play();
+    } catch (error) {
+      setPlaybackError(error?.message || 'Não foi possível carregar o vídeo novamente.');
+      setPlayerStatus('error');
+    }
+  };
 
   useEffect(() => {
     if (!uri) return undefined;
@@ -183,6 +215,21 @@ export default function VideoFeedPlayer({
     <View style={{ flex: fullscreen ? 1 : undefined, width: '100%', backgroundColor: '#05070B', justifyContent: 'center' }}>
       <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
         <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls={false} surfaceType="textureView" />
+        {playerStatus !== 'readyToPlay' && !playbackError ? (
+          <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '44%', alignItems: 'center', gap: 9 }}>
+            <ActivityIndicator color="#FFFFFF" size="large" />
+            <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 12, fontWeight: '700' }}>A preparar o vídeo…</Text>
+          </View>
+        ) : null}
+        {!!playbackError ? (
+          <View style={{ position: 'absolute', left: 24, right: 24, top: '35%', alignItems: 'center', padding: 18, borderRadius: 16, backgroundColor: 'rgba(8,15,28,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
+            <KonectaIcon name="refresh" size={25} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 10 }}>{playbackError}</Text>
+            <Pressable onPress={retryVideo} accessibilityRole="button" style={{ marginTop: 14, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: BLUE }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>Tentar novamente</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {!playing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '45%', width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><KonectaIcon name="play" size={28} color="#FFFFFF" /></View> : null}
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.32)' }}>
           <View style={{ width: (progress * 100) + '%', height: 3, backgroundColor: BLUE }} />
