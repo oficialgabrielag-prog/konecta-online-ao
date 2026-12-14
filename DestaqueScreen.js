@@ -9,6 +9,7 @@ const Play = props => <KonectaIcon name="play" {...props} />;
 const Heart = props => <KonectaIcon name="heart" {...props} />;
 const MessageCircle = props => <KonectaIcon name="messages" {...props} />;
 const Share2 = props => <KonectaIcon name="share" {...props} />;
+const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
 
 function NativeHighlightVideo({uri}) {
   const [playing,setPlaying]=useState(false);
@@ -28,6 +29,9 @@ function NativeHighlightVideo({uri}) {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
+  backRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  backButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, backgroundColor: '#EEF5FF' },
+  backText: { color: '#1877F2', fontSize: 13, fontWeight: '800' },
   promoHero: { backgroundColor: '#1877F2', borderRadius: 18, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17, marginBottom: 15, overflow: 'hidden' },
   promoHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   promoEyebrow: { color: 'rgba(255,255,255,0.86)', fontSize: 10, fontWeight: '800', letterSpacing: 1.15 },
@@ -211,6 +215,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   };
 
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
+    <View style={s.backRow}><Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={s.backButton}><ChevronLeft size={19} color="#1877F2"/><Text style={s.backText}>Voltar</Text></Pressable></View>
     <Animated.View style={[s.promoHero,{opacity:heroEntrance,transform:[{translateY:heroEntrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]}>
       <View style={s.promoHeroTop}>
         <Text style={s.promoEyebrow}>KONECTA  /  VITRINE</Text>
