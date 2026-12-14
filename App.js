@@ -508,6 +508,7 @@ function AppContent() {
     previousMainScrollY.current = 0;
     headerTranslateY.setValue(0);
     setHeaderScrolled(false);
+    if (tab === 'Vídeos') { setVideoSearchVisible(true); videoPreviousScrollY.current = 0; }
   }, [tab, headerTranslateY]);
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
@@ -2993,7 +2994,7 @@ function AppContent() {
         <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Paperclip size={19} color={COLORS.navy}/></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}>{aiBusy?<ActivityIndicator color={COLORS.white} size="small"/>:<Send size={18} color={COLORS.white}/> }</Pressable></View>
       </KeyboardAvoidingView>}
       {tab === 'Vídeos' && <View style={styles.videoPage}>
-        <View style={styles.feedHeader}><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Vídeos da comunidade KONECTA</Text></View><Pressable onPress={loadVideos}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><RefreshCw size={15} color={COLORS.primary}/><Text style={styles.refresh}>Atualizar</Text></View></Pressable></View>
+        <View style={[styles.feedHeader,{alignItems:'center',marginBottom:8}]}><View style={{flexDirection:'row',alignItems:'center',gap:9,flex:1}}><Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início" style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><ChevronLeft size={20} color={COLORS.primary}/></Pressable><View><Text style={styles.sectionTitle}>Vídeos</Text><Text style={styles.videoSubheading}>Descobre histórias em vídeo da comunidade</Text></View></View><Pressable onPress={loadVideos}><View style={{flexDirection:'row',alignItems:'center',gap:5,padding:8}}><RefreshCw size={15} color={COLORS.primary}/><Text style={styles.refresh}>Atualizar</Text></View></Pressable></View>
         <Modal visible={!!selectedVideo} animationType="fade" presentationStyle="fullScreen" onRequestClose={()=>setSelectedVideo(null)}>
           <StatusBar hidden/>
           {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070b'}}>
@@ -3887,17 +3888,17 @@ const styles = StyleSheet.create({
   videoFilterActive:{backgroundColor:COLORS.primary},
   videoFilterText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
   videoFilterTextActive:{color:COLORS.white},
-  videoFeedItem:{paddingBottom:16,marginBottom:14,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
+  videoFeedItem:{padding:12,marginBottom:18,backgroundColor:COLORS.white,borderRadius:19,borderWidth:1,borderColor:'#E5EDF8',elevation:2,shadowColor:'#123B83',shadowOpacity:0.06,shadowRadius:10,shadowOffset:{width:0,height:4}},
   videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
   videoAuthorName:{fontSize:14,fontWeight:'900',color:COLORS.navy},
   videoAuthorHandle:{fontSize:11,color:COLORS.primary,marginTop:3},
-  videoThumbWrap:{width:'100%',aspectRatio:16/9,position:'relative',backgroundColor:COLORS.primarySoft,overflow:'hidden',borderRadius:10},
+  videoThumbWrap:{width:'100%',aspectRatio:0.92,position:'relative',backgroundColor:'#DCEBFF',overflow:'hidden',borderRadius:15},
   videoThumb:{width:'100%',height:'100%'},
   videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.primarySoft},
   videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:COLORS.primary,letterSpacing:1},
-  videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'},
+  videoPlayCircle:{position:'absolute',top:'42%',left:'42%',width:58,height:58,borderRadius:29,backgroundColor:'rgba(24,119,242,0.94)',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'rgba(255,255,255,0.92)',elevation:6},
   videoPlayGlyph:{fontSize:25,color:COLORS.primary,marginLeft:3},
-  videoTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy,marginTop:10,lineHeight:21},
+  videoTitle:{fontSize:16,fontWeight:'900',color:COLORS.navy,marginTop:12,marginBottom:4,lineHeight:23},
   videoViews:{fontSize:11,color:COLORS.primary,marginTop:4},
   videoActions:{flexDirection:'row',alignItems:'center',gap:23,marginTop:12},
   videoAction:{flexDirection:'row',alignItems:'center',gap:6},
