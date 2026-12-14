@@ -4,6 +4,7 @@ import KonectaIcon from './NativeIcon';
 import { fonts } from './src/theme/theme';
 
 const BLUE = '#1877F2';
+const LINE = '#E4E6EB';
 
 export default function NativeHeader({
   unreadNotifications = 0,
@@ -64,21 +65,21 @@ export default function NativeHeader({
 }
 
 const styles = StyleSheet.create({
-  screenContainer: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E4ECF7', elevation: 4, zIndex: 30 },
+  screenContainer: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: LINE, elevation: 1, zIndex: 30 },
   screenBack: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#EAF3FF' },
   screenTitle: { flex: 1, marginLeft: 10, color: BLUE, fontFamily: fonts.extrabold, fontSize: 17 },
   screenSpacer: { width: 44 },
-  container: { width: '100%', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E4ECF7', elevation: 8, zIndex: 30 },
+  container: { width: '100%', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: LINE, elevation: 2, zIndex: 30 },
   topRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 15, paddingTop: 3 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: { width: 30, height: 30, borderRadius: 9, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
   brandMarkText: { color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 19, lineHeight: 23 },
   logo: { color: BLUE, fontFamily: fonts.extrabold, fontSize: 20, letterSpacing: 0.1 },
   menuButton: { width: 44, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-  bottomRow: { minHeight: 61, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 3, paddingBottom: 4 },
-  item: { flex: 1, minWidth: 0, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  iconWrap: { width: 30, height: 29, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  label: { color: BLUE, fontFamily: fonts.semibold, fontSize: 9, textAlign: 'center', letterSpacing: -0.15 },
+  bottomRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 4, paddingBottom: 3 },
+  item: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  iconWrap: { width: 34, height: 32, borderRadius: 16, backgroundColor: '#F0F2F5', alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  label: { color: '#65676B', fontFamily: fonts.medium, fontSize: 10, textAlign: 'center', letterSpacing: 0 },
   badge: { position: 'absolute', top: -4, right: -8, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E53935', borderWidth: 1, borderColor: '#FFFFFF' },
   badgeText: { color: '#FFFFFF', fontSize: 8, fontFamily: fonts.bold },
 });
