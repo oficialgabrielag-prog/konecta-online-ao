@@ -2707,18 +2707,6 @@ function AppContent() {
         <Text style={styles.processingCopy}>A preparar e enviar a tua publicação para a comunidade.</Text>
         <View style={styles.processingNotice}><ShieldCheck size={25} color={COLORS.primary}/><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
       </View>}
-      {tab === 'Notificações' && <View style={styles.page}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Notificações</Text><Pressable onPress={loadNotifications}><Text style={styles.refresh}>Atualizar</Text></Pressable></View><View style={styles.pushPanel}><Text style={styles.date}>{pushStatus}</Text><Action title={pushBusy ? 'A ativar…' : 'Ativar push neste dispositivo'} secondary onPress={activateNativePush} disabled={pushBusy}/></View>
-        {notificationsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
-          <FlatList data={notifications} keyExtractor={item => String(item.id)} contentContainerStyle={{paddingBottom:24}}
-            ListEmptyComponent={<Text style={styles.empty}>Não tens notificações neste momento.</Text>}
-            renderItem={({item}) => <Pressable onPress={() => markNotificationRead(item)} style={[styles.notification, !item.read_at && styles.notificationUnread]}>
-              <View style={styles.notificationDot}>{item.read_at ? <Check size={16} color={COLORS.success}/> : <Circle size={9} color={COLORS.primary} fill={COLORS.primary}/>}</View>
-              <View style={{flex:1}}><Text style={styles.notificationTitle}>{item.title || 'Notificação KONECTA'}</Text><Text style={styles.notificationBody}>{item.body || 'Tens uma nova atualização.'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text></View>
-              {!item.read_at ? <Text style={styles.unreadLabel}>NOVA</Text> : null}
-            </Pressable>}
-          />}
-      </View>}
       {tab === 'Mensagens' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
         {activeConversation ? <>
           <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}}>
