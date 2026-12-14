@@ -48,7 +48,7 @@ if (!fs.existsSync(rnSettingsFile)) {
 }
 
 const rnSettings = fs.readFileSync(rnSettingsFile, 'utf8');
-const foojayDeclaration = /id\\(\\s*["']org\\.gradle\\.toolchains\\.foojay-resolver-convention["']\\s*\\)(?:\\s*\\.version\\s*\\([^)]*\\)|\\s+version\\s+["'][^"']+["'])?/g;
+const foojayDeclaration = /id\(\s*["']org\.gradle\.toolchains\.foojay-resolver-convention["']\s*\)(?:\s*\.version\s*\([^)]*\)|\s+version\s+["'][^"']+["'])?/g;
 const hasFoojayReference = /org\.gradle\.toolchains\.foojay-resolver-convention/.test(rnSettings);
 
 const patchedSettings = rnSettings.replace(foojayDeclaration, '');
