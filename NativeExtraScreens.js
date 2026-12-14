@@ -59,7 +59,7 @@ function Button({ title, onPress, disabled }) {
   return <Pressable onPress={onPress} disabled={disabled} style={[s.button,disabled && {opacity:.5}]}><Text style={s.buttonText}>{title}</Text></Pressable>;
 }
 
-export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOut }) {
+export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOut, onPushToggle }) {
   const [settings,setSettings] = useState({language:'pt',timezone:'Africa/Luanda',email_notifications:true,push_notifications:true});
   const [visibility,setVisibility] = useState('public');
   const [profile,setProfile] = useState({display_name:'',username:'',bio:''});
@@ -126,7 +126,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
         <Line label="Perfil público" description="Quando desligado, o perfil fica privado." value={visibility==='public'} onValueChange={v=>saveVisibility(v?'public':'private')}/>
       </Section>
       <Section title="Notificações">
-        <Line label="Notificações push" description="Recebe alertas neste telemóvel." value={settings.push_notifications} onValueChange={v=>saveSettings({push_notifications:v})}/>
+        <Line label="Notificações push" description="Recebe alertas neste telemóvel." value={settings.push_notifications} onValueChange={async v=>{if(onPushToggle){const ok=await onPushToggle(v);if(!ok)return;}await saveSettings({push_notifications:v});}}/>
         <Line label="Notificações por e-mail" description="Recebe comunicados importantes por e-mail." value={settings.email_notifications} onValueChange={v=>saveSettings({email_notifications:v})}/>
       </Section>
       <Section title="Segurança">
