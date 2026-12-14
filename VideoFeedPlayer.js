@@ -174,7 +174,7 @@ export default function VideoFeedPlayer({
       </Pressable>
       <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.28)' } : { height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 }}>
         <Pressable onPress={togglePlayback} hitSlop={10}><KonectaIcon name={playing ? 'pause' : 'play'} size={20} color="#FFFFFF" /></Pressable>
-        <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}}><KonectaIcon name={muted ? 'volume-off' : 'volume'} size={20} color="#FFFFFF" /></Pressable>
+        <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}}><KonectaIcon name="volume" size={20} color="#FFFFFF" /></Pressable>
       </View>
     </View>
   );
