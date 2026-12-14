@@ -310,7 +310,7 @@ export default function NativeCallManager({ userId }) {
             <Text style={styles.muted}>{incoming.call.call_type === 'video' ? 'Videochamada recebida' : 'Chamada de voz recebida'}</Text>
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <View style={styles.actions}>
-              <Pressable style={[styles.action, styles.reject]} onPress={rejectCall}><Text style={styles.actionText}>Recusar</Text></Pressable>
+              <Pressable style={[styles.action, styles.reject]} onPress={rejectCall}><Text style={[styles.actionText,{color:'#FFFFFF'}]}>Recusar</Text></Pressable>
               <Pressable style={[styles.action, styles.accept]} onPress={acceptCall}><Text style={styles.actionText}>Atender</Text></Pressable>
             </View>
           </View>
@@ -348,7 +348,7 @@ export default function NativeCallManager({ userId }) {
             <View style={styles.actions}>
               <Pressable style={[styles.action, muted && styles.selected]} onPress={toggleMute} disabled={!connected}><Text style={styles.actionText}>{muted ? 'Ativar som' : 'Silenciar'}</Text></Pressable>
               {callType === 'video' ? <Pressable style={[styles.action, !cameraOn && styles.selected]} onPress={toggleCamera} disabled={!connected}><Text style={styles.actionText}>{cameraOn ? 'Desligar câmara' : 'Ligar câmara'}</Text></Pressable> : null}
-              <Pressable style={[styles.action, styles.reject]} onPress={endCall}><Text style={styles.actionText}>Terminar</Text></Pressable>
+              <Pressable style={[styles.action, styles.reject]} onPress={endCall}><Text style={[styles.actionText,{color:'#FFFFFF'}]}>Terminar</Text></Pressable>
             </View>
           </View>
         </View>
