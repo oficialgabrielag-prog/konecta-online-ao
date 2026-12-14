@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator, Alert, Animated, AppState, FlatList, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
+  ActivityIndicator, Alert, Animated, AppState, BackHandler, FlatList, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, StatusBar, StyleSheet, Modal, PanResponder,
   Text as NativeText, TextInput as NativeTextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
@@ -2601,7 +2601,39 @@ function AppContent() {
     </SafeAreaView>
   );
 
-  const swipeBackResponder = PanResponder.create({onMoveShouldSetPanResponder:(_event,g)=>g.x0<26&&g.dx>52&&Math.abs(g.dx)>Math.abs(g.dy)*1.5,onPanResponderRelease:(_event,g)=>{if(g.dx<105)return;if(selectedStory){setSelectedStory(null);return;}if(tab==='Criar'){setTab('Início');return;}if(tab==='Respostas'){setTab('Comentários');setSelectedCommentThread(null);return;}if(tab==='Comentários'){setTab(postCommentsReturnTab||'Início');setExpandedPostId(null);setCommentReplyTo(null);return;}if(selectedVideo){setSelectedVideo(null);return;}if(activeConversation){setActiveConversation(null);return;}if(tab==='Perfil Público'){setTab(publicProfileReturnTab||'Início');return;}if(tab==='Detalhes'&&selectedEntity){setTab(selectedEntity.returnTab||'Mais');setSelectedEntity(null);return;}if(tab!=='Início')setTab('Início');}});
+  const swipeBackResponder = PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) => {
+      const horizontal = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.45;
+      if (!horizontal) return false;
+      if (activeConversation) return gesture.dx < -55;
+      if (tab === 'Destaques') return gesture.dx > 55;
+      return gesture.x0 < 26 && gesture.dx > 55;
+    },
+    onPanResponderRelease: (_event, gesture) => {
+      if (activeConversation && gesture.dx < -90) {
+        setActiveConversation(null);
+        setConversationMenuOpen(false);
+        return;
+      }
+      if (tab === 'Destaques' && gesture.dx > 90) {
+        setTab('Início');
+        return;
+      }
+      if (gesture.dx < 105 || gesture.x0 >= 26) return;
+      if (selectedStory) { setSelectedStory(null); return; }
+      if (tab === 'Criar') { setTab('Início'); return; }
+      if (tab === 'Respostas') { setTab('Comentários'); setSelectedCommentThread(null); return; }
+      if (tab === 'Comentários') { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); return; }
+      if (selectedVideo) { setSelectedVideo(null); return; }
+      if (tab === 'Perfil Público') { setTab(publicProfileReturnTab || 'Início'); return; }
+      if (tab === 'Detalhes' && selectedEntity) { setTab(selectedEntity.returnTab || 'Mais'); setSelectedEntity(null); return; }
+      if (tab === 'Início') {
+        if (Platform.OS === 'android') BackHandler.exitApp();
+        return;
+      }
+      setTab('Início');
+    }
+  });
   const storySwipeResponder = PanResponder.create({
     onMoveShouldSetPanResponder:(_event,g)=>!!selectedStory&&Math.abs(g.dx)>35&&Math.abs(g.dx)>Math.abs(g.dy)*1.35,
     onPanResponderRelease:(_event,g)=>{
