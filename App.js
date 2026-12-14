@@ -2442,6 +2442,7 @@ function AppContent() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
+      {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
       {['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
         <View style={{zIndex:30,elevation:12}}>
         <NativeHeader
