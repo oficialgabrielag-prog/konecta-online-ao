@@ -1,22 +1,22 @@
 export const colors = {
-  // Identidade KONECTA: azul-marinho, branco e azul vivo como acento.
+  // Identidade KONECTA: azul Facebook, branco e amarelo apenas como detalhe.
   primary: '#1877F2',
   primaryDark: '#1664CC',
   navy: '#1877F2',
-  background: '#F4F7FB',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
-  text: '#15263D',
-  muted: '#66758A',
-  border: '#E2EAF3',
+  text: '#1C1E21',
+  muted: '#65676B',
+  border: '#E4E6EB',
   danger: '#D9435F',
   statusBar: '#1877F2',
   white: '#FFFFFF',
   black: '#071629',
   primarySoft: '#EAF3FF',
   primaryTint: '#D7E8FF',
-  surfaceSoft: '#F7FAFD',
-  borderSoft: '#EDF2F7',
-  textSubtle: '#8291A5',
+  surfaceSoft: '#F7F8FA',
+  borderSoft: '#E4E6EB',
+  textSubtle: '#8A8D91',
   dangerSoft: '#FCECEF',
   warning: '#946B16',
   warningSoft: '#FFF6DE',
@@ -30,11 +30,11 @@ export const radius = { base: 14, full: 999 } as const;
 
 export const shadow = {
   card: {
-    shadowColor: colors.navy,
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
+    shadowColor: '#1C1E21',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    elevation: 3,
   },
 } as const;
 
