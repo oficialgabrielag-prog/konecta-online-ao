@@ -519,6 +519,9 @@ function AppContent() {
   const [videoInlineComments, setVideoInlineComments] = useState([]);
   const [aiConversations, setAiConversations] = useState([]);
   const [aiHistoryOpen, setAiHistoryOpen] = useState(false);
+  const [aiHistoryLoading, setAiHistoryLoading] = useState(false);
+  const [videoSearchVisible, setVideoSearchVisible] = useState(true);
+  const videoPreviousScrollY = useRef(0);
   const aiTickerTranslate = useRef(new Animated.Value(0)).current;
   const [aiConversationId, setAiConversationId] = useState(null);
   const [aiMessages, setAiMessages] = useState([]);
@@ -1770,10 +1773,14 @@ function AppContent() {
 
   const loadAIConversations = async () => {
     if (!session?.user?.id) return;
-    const { data, error } = await supabase.from('konecta_ai_chat_conversations')
-      .select('id, title, last_message_at').eq('user_id', session.user.id)
-      .order('last_message_at', { ascending: false }).limit(20);
-    if (error) setAiError(error.message); else setAiConversations(data || []);
+    setAiHistoryLoading(true);
+    try {
+      const { data, error } = await supabase.from('konecta_ai_chat_conversations')
+        .select('id, title, last_message_at').eq('user_id', session.user.id)
+        .order('last_message_at', { ascending: false }).limit(30);
+      if (error) setAiError('Não foi possível carregar o histórico: ' + error.message);
+      else setAiConversations(data || []);
+    } finally { setAiHistoryLoading(false); }
   };
 
   const loadAIStatus = async () => {
@@ -2412,7 +2419,7 @@ function AppContent() {
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
-      {!(tab === 'Histórias' && selectedStory) && (
+      {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
         <View style={{zIndex:30,elevation:12}}>
         <NativeHeader
           title="KONECTA"
@@ -2965,14 +2972,14 @@ function AppContent() {
           <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
           <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
           <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-            <Pressable onPress={() => { setAiHistoryOpen(true); loadAIConversations(); }}><Text style={styles.refresh}>Histórico</Text></Pressable>
+            <Pressable onPress={async () => { setAiHistoryOpen(true); setAiError(''); await loadAIConversations(); }} accessibilityRole="button" accessibilityLabel="Abrir histórico de conversas"><Text style={styles.refresh}>Histórico</Text></Pressable>
             <Pressable onPress={() => { setAiHistoryOpen(false); setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
           </View>
         </View>
         {aiMessages.length === 0 ? <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View> : null}
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
-        {aiHistoryOpen ? <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12}}><Text style={styles.commentsTitle}>Histórico de conversas</Text>{aiConversations.length ? aiConversations.map(c => <Pressable key={c.id} style={styles.personRow} onPress={() => openAIConversation(c.id)}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.refresh}>Abrir ›</Text></Pressable>) : <Text style={styles.empty}>Ainda não existem conversas guardadas.</Text>}</ScrollView> : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
+        {aiHistoryOpen ? <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12,paddingHorizontal:4}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><Text style={styles.commentsTitle}>Histórico de conversas</Text><Pressable onPress={() => { setAiHistoryOpen(false); }}><Text style={styles.refresh}>Fechar</Text></Pressable></View>{aiHistoryLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : aiConversations.length ? aiConversations.map(c => <Pressable key={c.id} style={[styles.personRow,{backgroundColor:COLORS.white,borderRadius:14,padding:14}]} onPress={() => openAIConversation(c.id)}><View style={{flex:1}}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.date}>{c.last_message_at ? new Date(c.last_message_at).toLocaleString('pt-PT') : 'Conversa guardada'}</Text></View><Text style={styles.refresh}>Abrir ›</Text></Pressable>) : <Text style={styles.empty}>Ainda não existem conversas guardadas nesta conta.</Text>}</ScrollView> : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
           <View style={styles.aiWelcomeLogo}><Text style={styles.aiWelcomeK}>K</Text></View>
           <Text style={styles.aiWelcomeTitle}>Olá! Sou a KONECTA AI.</Text>
           <Text style={styles.aiWelcomeText}>Como posso ajudar-te hoje?</Text>
@@ -3030,7 +3037,7 @@ function AppContent() {
             <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
           </View></View>
         </Modal>
-          <TextInput style={styles.input} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor={COLORS.muted}/>
+          {videoSearchVisible ? <View style={{paddingHorizontal:2,marginBottom:4}}><TextInput style={[styles.input,{borderRadius:22,marginBottom:7,backgroundColor:COLORS.white}]} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor={COLORS.muted}/></View> : <Pressable onPress={() => setVideoSearchVisible(true)} style={{height:40,marginBottom:5,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:13,borderRadius:20,backgroundColor:COLORS.primarySoft}}><Search size={17} color={COLORS.primary}/><Text style={{fontSize:12,fontWeight:'800',color:COLORS.primary}}>Pesquisar vídeos e criadores</Text></Pressable>}
           <ChipRow items={['Todos','Seguindo','Mais recentes','Com música']} value={videoFilter} onChange={setVideoFilter}/>
           {videosLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : <FlatList
             data={videos.filter(v => {
@@ -3041,7 +3048,7 @@ function AppContent() {
               return matches && followed && music;
             }).sort((a,b)=>videoFilter==='Mais recentes'?new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime():0)}
             keyExtractor={v=>v.id}
-            onScroll={handleMainScroll}
+            onScroll={event => { handleMainScroll(event); const y=Math.max(0,event.nativeEvent.contentOffset.y||0); const previous=videoPreviousScrollY.current; if(y>previous+3&&y>28)setVideoSearchVisible(false); else if(y<previous-3||y<12)setVideoSearchVisible(true); videoPreviousScrollY.current=y; }}
             scrollEventThrottle={16}
             contentContainerStyle={{paddingBottom:28}}
             ListEmptyComponent={<Text style={styles.empty}>{videoFilter==='Seguindo'?'Ainda não há vídeos de pessoas que segues.':'Ainda não há vídeos publicados.'}</Text>}
