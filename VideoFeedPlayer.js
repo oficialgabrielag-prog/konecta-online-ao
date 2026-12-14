@@ -163,6 +163,22 @@ export default function VideoFeedPlayer({
     setMuted(next);
   };
 
+  const seekBy = async (seconds) => {
+    try {
+      const minimum = Math.max(0, Number(videoStartMs || 0) / 1000);
+      const maximum = videoEndMs > videoStartMs ? videoEndMs / 1000 : Math.max(minimum, Number(player.duration || 0));
+      const next = Math.max(minimum, Math.min(maximum || Number(player.duration || 0), Number(player.currentTime || 0) + seconds));
+      await player.seekTo(next);
+      if (hasMusic && audioPlayer && audioPrepared.current) {
+        const musicTime = Math.max(musicStartMs / 1000, musicStartMs / 1000 + (next - minimum));
+        await audioPlayer.seekTo(musicTime);
+        if (player.playing) await audioPlayer.play();
+      }
+    } catch (error) {
+      console.warn('[KONECTA VideoFeedPlayer] seek:', error?.message || error);
+    }
+  };
+
   return (
     <View style={{ flex: fullscreen ? 1 : undefined, width: '100%', backgroundColor: '#05070B', justifyContent: 'center' }}>
       <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
@@ -172,9 +188,11 @@ export default function VideoFeedPlayer({
           <View style={{ width: (progress * 100) + '%', height: 3, backgroundColor: BLUE }} />
         </View>
       </Pressable>
-      <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.28)' } : { height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 }}>
-        <Pressable onPress={togglePlayback} hitSlop={10}><KonectaIcon name={playing ? 'pause' : 'play'} size={20} color="#FFFFFF" /></Pressable>
-        <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}}><KonectaIcon name="volume" size={20} color="#FFFFFF" /></Pressable>
+      <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.48)', borderRadius: 24, marginHorizontal: 14 } : { height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, backgroundColor: '#101828' }}>
+        <Pressable onPress={togglePlayback} hitSlop={10} accessibilityRole="button" accessibilityLabel={playing ? 'Pausar vídeo' : 'Reproduzir vídeo'}><KonectaIcon name={playing ? 'pause' : 'play'} size={20} color="#FFFFFF" /></Pressable>
+        <Pressable onPress={() => seekBy(-10)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Recuar 10 segundos" style={{paddingHorizontal:12,paddingVertical:7,borderRadius:16,backgroundColor:'rgba(255,255,255,0.14)'}}><View><KonectaIcon name="rewind" size={16} color="#FFFFFF"/><View style={{position:'absolute',left:1,right:1,top:5,alignItems:'center'}}><View style={{backgroundColor:'#FFFFFF',borderRadius:3,paddingHorizontal:2}}><KonectaIcon name="minus" size={7} color="#101828"/></View></View></View></Pressable>
+        <Pressable onPress={() => seekBy(10)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Avançar 10 segundos" style={{paddingHorizontal:12,paddingVertical:7,borderRadius:16,backgroundColor:'rgba(255,255,255,0.14)'}}><View><KonectaIcon name="fast-forward" size={16} color="#FFFFFF"/><View style={{position:'absolute',left:1,right:1,top:5,alignItems:'center'}}><View style={{backgroundColor:'#FFFFFF',borderRadius:3,paddingHorizontal:2}}><KonectaIcon name="plus" size={7} color="#101828"/></View></View></View></Pressable>
+        <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}} accessibilityRole="button" accessibilityLabel={muted ? 'Ativar áudio original' : 'Silenciar áudio original'}><KonectaIcon name="volume" size={20} color="#FFFFFF" /></Pressable>
       </View>
     </View>
   );
