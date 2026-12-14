@@ -61,31 +61,50 @@ if (patchedSettings !== rnSettings) {
   console.log('[KONECTA] Foojay resolver is not declared; no toolchain patch needed.');
 }
 
-// The ktfmt Gradle plugin is a formatting-only development dependency of
-// React Native's included Gradle build. It is not required to compile the app,
-// and its transitive Kotlin artifacts can be unavailable from the CI mirrors.
-// Remove only its plugin application from the installed RN Gradle plugin.
-const rnBuildFile = path.join(
+// ktfmt is a formatting-only plugin in React Native's included Gradle build.
+// RN 0.88 applies it through a version-catalog alias in the root and subprojects.
+// It pulls formatter-only Kotlin artifacts that are not needed to compile the app.
+// Remove only ktfmt plugin aliases from those build scripts; leave all Kotlin,
+// Android and React Native compilation plugins intact.
+const rnGradlePluginDir = path.join(
   __dirname,
   '..',
   'node_modules',
   '@react-native',
-  'gradle-plugin',
-  'build.gradle.kts'
+  'gradle-plugin'
 );
 
-if (!fs.existsSync(rnBuildFile)) {
-  throw new Error('[KONECTA] React Native Gradle plugin build file not found; cannot apply verified ktfmt CI compatibility patch.');
+if (!fs.existsSync(rnGradlePluginDir)) {
+  throw new Error('[KONECTA] React Native Gradle plugin directory not found; cannot apply ktfmt CI compatibility patch.');
 }
 
-const rnBuild = fs.readFileSync(rnBuildFile, 'utf8');
-const ktfmtPluginLine = /^\s*id\(\s*["']com\.ncorti\.ktfmt\.gradle["']\s*\)(?:\s+version\s+["'][^"']+["'])?\s*;?\s*$/gm;
-const patchedRnBuild = rnBuild.replace(ktfmtPluginLine, '');
-if (patchedRnBuild !== rnBuild) {
-  fs.writeFileSync(rnBuildFile, patchedRnBuild);
-  console.log('[KONECTA] Disabled optional ktfmt formatter plugin in React Native Gradle build.');
-} else if (/com\.ncorti\.ktfmt\.gradle/.test(rnBuild)) {
-  throw new Error('[KONECTA] ktfmt plugin reference has an unsupported format; refusing to alter React Native Gradle build.');
+function removeKtfmtAliases(directory) {
+  let changedFiles = 0;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      changedFiles += removeKtfmtAliases(fullPath);
+      continue;
+    }
+    if (!entry.isFile() || !entry.name.endsWith('.gradle.kts')) continue;
+
+    const source = fs.readFileSync(fullPath, 'utf8');
+    // Match version-catalog plugin aliases, with optional .apply(true/false),
+    // whether the alias occupies its own line or shares a plugins block line.
+    const aliasPattern = /alias\\(\\s*libs\\.plugins\\.ktfmt\\s*\\)(?:\\.apply\\(\\s*(?:true|false)\\s*\\))?/g;
+    const updated = source.replace(aliasPattern, '');
+    if (updated !== source) {
+      fs.writeFileSync(fullPath, updated);
+      changedFiles += 1;
+      console.log('[KONECTA] Removed optional ktfmt alias from ' + path.relative(rnGradlePluginDir, fullPath) + '.');
+    }
+  }
+  return changedFiles;
+}
+
+const ktfmtFilesChanged = removeKtfmtAliases(rnGradlePluginDir);
+if (ktfmtFilesChanged === 0) {
+  console.log('[KONECTA] No ktfmt aliases found in React Native Gradle build; no formatter patch needed.');
 } else {
-  console.log('[KONECTA] ktfmt formatter plugin is not applied; no patch needed.');
+  console.log('[KONECTA] Disabled optional ktfmt formatting plugin in ' + ktfmtFilesChanged + ' React Native Gradle build file(s).');
 }
