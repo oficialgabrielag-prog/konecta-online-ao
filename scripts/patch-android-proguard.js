@@ -30,11 +30,10 @@ if (!fs.existsSync(gradleFile)) {
   }
 }
 
-// The Android CI image installs and selects Temurin JDK 17 before Gradle.
-// The Foojay settings plugin only provisions a JDK when no matching local
-// toolchain is available. Its marker is hosted on the Gradle Plugin Portal;
-// avoiding that optional resolver makes the build independent of transient
-// Plugin Portal resolution failures without changing app/runtime code.
+// CI installs Temurin JDK 17 before Gradle. The Foojay settings plugin is
+// optional when that local toolchain is already available. Remove only the
+// declaration for this exact plugin ID, regardless of its pinned version or
+// minor Kotlin-DSL formatting, so CI does not depend on external resolution.
 const rnSettingsFile = path.join(
   __dirname,
   '..',
@@ -49,13 +48,16 @@ if (!fs.existsSync(rnSettingsFile)) {
 }
 
 const rnSettings = fs.readFileSync(rnSettingsFile, 'utf8');
-const foojayLine = /^\s*id\(["']org\.gradle\.toolchains\.foojay-resolver-convention["']\)\.version\(["']1\.0\.0["']\)\s*\r?\n/m;
+const foojayDeclaration = /^[\\t ]*id\\(\\s*["']org\\.gradle\\.toolchains\\.foojay-resolver-convention["']\\s*\\)[^\\r\\n]*(?:\\r?\\n|$)/gm;
+const hasFoojayReference = /org\\.gradle\\.toolchains\\.foojay-resolver-convention/.test(rnSettings);
 
-if (foojayLine.test(rnSettings)) {
-  fs.writeFileSync(rnSettingsFile, rnSettings.replace(foojayLine, ''));
+if (foojayDeclaration.test(rnSettings)) {
+  foojayDeclaration.lastIndex = 0;
+  const patched = rnSettings.replace(foojayDeclaration, '');
+  fs.writeFileSync(rnSettingsFile, patched);
   console.log('[KONECTA] Disabled optional Foojay auto-provisioner; CI uses installed JDK 17.');
-} else if (/foojay-resolver-convention/.test(rnSettings)) {
-  throw new Error('[KONECTA] Unexpected Foojay plugin declaration; refusing an unverified Gradle patch.');
+} else if (hasFoojayReference) {
+  throw new Error('[KONECTA] Foojay plugin reference has an unsupported format; refusing to alter React Native Gradle settings.');
 } else {
   console.log('[KONECTA] Foojay resolver is not declared; no toolchain patch needed.');
 }
