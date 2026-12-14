@@ -2443,11 +2443,13 @@ function AppContent() {
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
-      {['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
+      {!(tab === 'Histórias' && selectedStory) && (
         <View style={{zIndex:30,elevation:12}}>
         <NativeHeader
           title="KONECTA"
           isMainScreen
+          fullScreen={!['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab)}
+          screenTitle={tab}
           onBack={() => { if (selectedEntity) { setTab(selectedEntity.returnTab || 'Mais'); setSelectedEntity(null); } else if (publicProfileId) { setTab(publicProfileReturnTab || 'Início'); setPublicProfileId(null); } else setTab('Início'); }}
           scrolled={tab !== 'Início' || headerScrolled}
           menuActive={tab === 'Mais'}
