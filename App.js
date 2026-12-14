@@ -2974,7 +2974,10 @@ function AppContent() {
           <Pressable onPress={() => setTab('Mais')} style={styles.aiBack}><ChevronLeft size={21} color={COLORS.text}/></Pressable>
           <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
           <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
-          <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
+          <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+            <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Histórico</Text></Pressable>
+            <Pressable onPress={() => { setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
+          </View>
         </View>
         {aiMessages.length === 0 ? <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View> : null}
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
