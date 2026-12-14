@@ -1269,25 +1269,13 @@ function AppContent() {
     if (musicStatus.playing && activeMusicTrack?._clipEndMs && musicStatus.currentTime * 1000 >= activeMusicTrack._clipEndMs) musicPlayer.pause();
   }, [musicStatus.currentTime, musicStatus.playing, activeMusicTrack?._clipEndMs]);
   useEffect(() => {
+    // O VideoFeedPlayer é o único responsável pelo áudio do vídeo aberto.
+    // Evita que a página e o player façam replace/seek/play simultaneamente no mesmo AudioPlayer.
     if (!selectedVideo || tab !== 'Vídeos') {
       try { musicPlayer.pause(); musicPlayer.loop = false; } catch {}
-      return;
+      setActiveMusicTrack(null);
     }
-    const track=selectedVideo?.music_track;
-    if(track?.audio_url){
-      try{
-        setActiveMusicTrack(track);
-        musicPlayer.loop=true;
-        musicPlayer.volume=Math.max(0,Math.min(1,Number(selectedVideo?.music_volume ?? 0.8)));
-        musicPlayer.replace({uri:track.audio_url,name:[track.title,track.artist].filter(Boolean).join(' — ')||'KONECTA Music'});
-        Promise.resolve(musicPlayer.seekTo(Math.max(0,Number(selectedVideo?.music_start_ms||0)/1000))).then(()=>musicPlayer.play()).catch(()=>{});
-        console.info('[KONECTA MediaSync] load video music', { videoId:selectedVideo?.id, trackId:track.id });
-      }catch(error){console.warn('KONECTA vídeo/áudio:',error?.message||error);}
-    }else{
-      try{musicPlayer.pause();musicPlayer.loop=false;}catch{}
-      if(selectedVideo) setActiveMusicTrack(null);
-    }
-  },[selectedVideo?.id,selectedVideo?.music_track?.audio_url,tab]);
+  }, [selectedVideo?.id, tab]);
 
   const loadBooks = async (term = bookSearch) => {
     setBooksLoading(true);
