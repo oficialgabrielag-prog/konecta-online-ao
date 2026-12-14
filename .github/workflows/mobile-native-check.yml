@@ -24,7 +24,7 @@ on:
       - 'eas.json'
       - '.github/workflows/mobile-native-check.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -194,3 +194,29 @@ jobs:
             android-smoke-activities.txt
           if-no-files-found: ignore
           retention-days: 7
+
+  publish-android-release:
+    needs: smoke-test-android
+    if: github.event_name == 'push' && github.ref == 'refs/heads/konecta-full-experience-evolution-2026-12-14'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: konecta-android-apks
+          path: apks
+      - name: Publish public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -s apks/app-universal-release.apk
+          test -s apks/app-arm64-v8a-release.apk
+          mv apks/app-universal-release.apk apks/KONECTA-Universal.apk
+          mv apks/app-arm64-v8a-release.apk apks/KONECTA-ARM64.apk
+          gh release create "android-${GITHUB_RUN_NUMBER}" \
+            apks/KONECTA-Universal.apk apks/KONECTA-ARM64.apk \
+            --title "KONECTA Android ${GITHUB_RUN_NUMBER}" \
+            --notes "Versões Android oficiais da KONECTA. APK Universal e ARM64. Build validado e testado pelo GitHub Actions."
