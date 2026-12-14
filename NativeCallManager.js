@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, DeviceEventEmitter, Image, Pressable, StatusBar,
+  ActivityIndicator, Alert, DeviceEventEmitter, Image, ImageBackground, Pressable, StatusBar,
   StyleSheet, Text, View
 } from 'react-native';
 import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks, registerGlobals } from '@livekit/react-native';
@@ -318,38 +318,51 @@ export default function NativeCallManager({ userId }) {
       ) : null}
 
       {active ? (
-        <View style={[styles.overlay, callType === 'video' && styles.videoOverlay]}>
-          <View style={[styles.callCard, callType === 'video' && styles.videoCallCard]}>
-            <Text style={styles.eyebrow}>KONECTA · {callType === 'video' ? 'VIDEOCHAMADA' : 'CHAMADA DE VOZ'}</Text>
-            {credentials && room ? (
+        <View style={styles.fullscreenCall}>
+          <View style={StyleSheet.absoluteFill}>
+            {callType === 'video' && credentials && room ? (
               <LiveKitRoom
                 room={room}
                 serverUrl={credentials.serverUrl}
                 token={credentials.token}
                 connect={true}
                 audio={true}
-                video={callType === 'video'}
+                video={true}
                 onConnected={() => { setConnected(true); void markJoined(); }}
                 onDisconnected={() => setConnected(false)}
                 onError={(e) => setError(e?.message || 'Erro na ligação LiveKit.')}
                 onMediaDeviceFailure={(e) => setError(e?.message || 'Permissão de câmara ou microfone indisponível.')}
               >
-                <RoomMedia callType={callType} />
+                <RoomMedia callType="video" />
               </LiveKitRoom>
+            ) : callType === 'voice' ? (
+              <ImageBackground source={avatar ? { uri: avatar } : undefined} resizeMode="cover" style={styles.voiceBackdrop}>
+                {!avatar ? <View style={styles.voiceFallback}><Text style={styles.voiceInitial}>{displayName.slice(0,1).toUpperCase()}</Text></View> : null}
+                <View style={styles.voiceScrim} />
+              </ImageBackground>
             ) : (
-              <View style={styles.connecting}>
-                {avatar ? <Image source={{ uri: avatar }} style={styles.avatar} /> : <View style={styles.avatar}><Text style={styles.avatarText}>{displayName.slice(0, 1).toUpperCase()}</Text></View>}
-                <ActivityIndicator color={COLORS.gold} size="large" />
-              </View>
+              <View style={styles.videoWaiting}><ActivityIndicator color="#FFFFFF" size="large"/><Text style={styles.videoWaiting}>A preparar a videochamada…</Text></View>
             )}
-            {credentials && callType !== 'video' ? (avatar ? <Image source={{uri:avatar}} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{displayName.slice(0,1).toUpperCase()}</Text></View>) : null}
+          </View>
+          {callType === 'video' && credentials && room ? null : null}
+          <View style={styles.callTopOverlay}>
+            <Text style={styles.eyebrow}>KONECTA · {callType === 'video' ? 'VIDEOCHAMADA' : 'CHAMADA DE VOZ'}</Text>
+            {callType === 'video' && !connected ? <Text style={styles.muted}>A ligar à câmara…</Text> : null}
+          </View>
+          <View style={styles.callBottomOverlay}>
             <Text style={styles.name}>{displayName}</Text>
             <Text style={styles.muted}>{error || (connecting ? 'A ligar…' : !connected ? 'A estabelecer ligação segura…' : remoteJoined ? 'Ligado · chamada em curso' : 'Ligado · à espera da outra pessoa…')}</Text>
             <Text style={styles.duration}>{startedAt ? duration : '— — : — —'}</Text>
-            <View style={styles.actions}>
-              <Pressable style={[styles.action, muted && styles.selected]} onPress={toggleMute} disabled={!connected}><Text style={styles.actionText}>{muted ? 'Ativar som' : 'Silenciar'}</Text></Pressable>
-              {callType === 'video' ? <Pressable style={[styles.action, !cameraOn && styles.selected]} onPress={toggleCamera} disabled={!connected}><Text style={styles.actionText}>{cameraOn ? 'Desligar câmara' : 'Ligar câmara'}</Text></Pressable> : null}
-              <Pressable style={[styles.action, styles.reject]} onPress={endCall}><Text style={[styles.actionText,{color:'#FFFFFF'}]}>Terminar</Text></Pressable>
+            <View style={styles.roundActions}>
+              <Pressable style={[styles.roundAction, muted && styles.roundActionSelected]} onPress={toggleMute} disabled={!connected} accessibilityLabel={muted ? 'Ativar microfone' : 'Silenciar microfone'}>
+                <Text style={styles.roundActionIcon}>{muted ? '🔇' : '🎙️'}</Text><Text style={styles.roundActionLabel}>{muted ? 'Ativar som' : 'Microfone'}</Text>
+              </Pressable>
+              {callType === 'video' ? <Pressable style={[styles.roundAction, !cameraOn && styles.roundActionSelected]} onPress={toggleCamera} disabled={!connected} accessibilityLabel={cameraOn ? 'Desligar câmara' : 'Ligar câmara'}>
+                <Text style={styles.roundActionIcon}>{cameraOn ? '📹' : '🚫'}</Text><Text style={styles.roundActionLabel}>{cameraOn ? 'Câmara' : 'Ligar câmara'}</Text>
+              </Pressable> : null}
+              <Pressable style={[styles.roundAction, styles.endRoundAction]} onPress={endCall} accessibilityLabel="Terminar chamada">
+                <Text style={styles.roundActionIcon}>📞</Text><Text style={styles.roundActionLabel}>Encerrar</Text>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -368,9 +381,22 @@ const styles = StyleSheet.create({
   muted: { color: 'rgba(255,255,255,0.82)', fontSize: 13, marginTop: 8, textAlign: 'center' },
   error: { color: COLORS.dangerSoft, marginTop: 10, textAlign: 'center' },
   connecting: { minHeight: 170, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  fullscreenCall: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, elevation: 40, backgroundColor: '#050914', justifyContent: 'space-between' },
+  voiceBackdrop: { flex: 1, width: '100%', height: '100%', backgroundColor: '#0B1B46', justifyContent: 'center', alignItems: 'center' },
+  voiceFallback: { width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  voiceInitial: { color: '#FFFFFF', fontSize: 82, fontWeight: '900' },
+  voiceScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(2,8,23,0.42)' },
+  callTopOverlay: { position: 'absolute', top: 46, left: 20, right: 20, alignItems: 'center', zIndex: 5 },
+  callBottomOverlay: { position: 'absolute', bottom: 28, left: 14, right: 14, alignItems: 'center', zIndex: 6, paddingTop: 34, paddingBottom: 18, borderRadius: 28, backgroundColor: 'rgba(2,8,23,0.56)' },
+  roundActions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18, marginTop: 22 },
+  roundAction: { minWidth: 76, minHeight: 76, paddingHorizontal: 12, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  roundActionSelected: { backgroundColor: 'rgba(7,63,150,0.92)' },
+  roundActionIcon: { fontSize: 24, color: '#FFFFFF' },
+  roundActionLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+  endRoundAction: { backgroundColor: '#DC2626', borderColor: '#FCA5A5' },
   videoOverlay: { padding: 0, justifyContent: 'stretch' },
   videoCallCard: { width: '100%', maxWidth: '100%', height: '100%', flex: 1, borderRadius: 0, paddingTop: 42, paddingHorizontal: 18, paddingBottom: 28, justifyContent: 'flex-start', backgroundColor: '#050914', borderWidth: 0 },
-  videoStage: { flex: 1, width: '100%', minHeight: 220, marginTop: 10, marginBottom: 14, position: 'relative', overflow: 'hidden', borderRadius: 18, backgroundColor: '#050914' },
+  videoStage: { flex: 1, width: '100%', height: '100%', minHeight: '100%', position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', backgroundColor: '#050914' },
   remoteVideo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', backgroundColor: '#050914' },
   localVideoFrame: { position: 'absolute', top: 14, right: 14, width: 108, height: 158, borderRadius: 15, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', backgroundColor: '#172033', elevation: 8 },
   localVideo: { width: '100%', height: '100%' },
