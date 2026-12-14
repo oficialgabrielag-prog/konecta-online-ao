@@ -164,7 +164,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   useEffect(()=>{loadHighlights();},[supabase,userId]);
   const showcaseItems = useMemo(() => {
     const pinnedPosts = items
-      .filter(item => item.post_id && item.category_resolved !== 'Vídeos' && (item.display_image_url || item.body || item.title))
+      .filter(item => item.post_id && item.category_resolved !== 'Vídeos' && !!item.display_image_url)
       .sort((a,b) => (metrics[b.post_id]?.likes || 0) - (metrics[a.post_id]?.likes || 0))
       .slice(0,5);
     const randomVideos = showcaseVideos.slice().sort(() => Math.random() - 0.5).slice(0,5);
