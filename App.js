@@ -1245,6 +1245,23 @@ function AppContent() {
     }
   };
 
+  useEffect(() => {
+    if (selectedStory || tab !== 'Início' || !feedAutoMusicPostRef.current) return;
+    const post = posts.find(item => String(item.id) === String(feedAutoMusicPostRef.current));
+    const track = post?.music_track;
+    if (!track?.audio_url) return;
+    try {
+      musicPlayer.pause();
+      musicPlayer.loop = false;
+      musicPlayer.volume = Math.max(0, Math.min(1, Number(post.music_volume ?? 0.8)));
+      musicPlayer.replace({ uri: track.audio_url, name: [track.title, track.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
+      Promise.resolve(musicPlayer.seekTo(Math.max(0, Number(post.music_start_ms || 0)) / 1000))
+        .then(() => { if (!selectedStory && tab === 'Início') musicPlayer.play(); })
+        .catch(error => console.warn('[KONECTA Feed Music] resume after Story:', error?.message || error));
+      setActiveMusicTrack(track);
+    } catch (error) { console.warn('[KONECTA Feed Music] resume after Story:', error?.message || error); }
+  }, [selectedStory]);
+
   useEffect(() => { if (session && tab === 'Música') loadMusicLibrary(); }, [session, tab]);
   useEffect(() => { AsyncStorage.getItem('konecta_music_favorites').then(raw => { if (raw) setMusicFavorites(JSON.parse(raw)); }).catch(() => {}); }, []);
   const toggleMusicFavorite = (trackId) => setMusicFavorites(current => { const next = current.includes(trackId) ? current.filter(id => id !== trackId) : [...current, trackId]; AsyncStorage.setItem('konecta_music_favorites', JSON.stringify(next)).catch(() => {}); return next; });
