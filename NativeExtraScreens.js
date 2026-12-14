@@ -146,18 +146,20 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   </ScrollView>;
 }
 
-export function NativeNotificationsScreen({ notifications=[], loading=false, onRefresh, onRead, onMarkAllRead, onBack }) {
+export function NativeNotificationsScreen({ notifications=[], loading=false, onRefresh, onRead, onMarkAllRead, onActivatePush, pushBusy=false, pushStatus='', onBack }) {
   const [filter,setFilter]=useState('Todas');
   const unread=notifications.filter(n=>!n.read_at).length;
-  const visible=notifications.filter(n=>filter==='Todas'||!n.read_at);
+  const visible=notifications.filter(n=>filter==='Todas'||(filter==='Não lidas'&&!n.read_at)||(filter==='Lidas'&&!!n.read_at));
   const dateLabel=value=>{if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toLocaleString('pt-PT',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});};
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <Header title="Notificações" subtitle={unread?unread+' por ler':'Estás em dia com as tuas notificações.'} onBack={onBack}/>
     <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
-      {['Todas','Não lidas'].map(item=><Pressable key={item} onPress={()=>setFilter(item)} style={{paddingHorizontal:15,paddingVertical:9,borderRadius:22,backgroundColor:filter===item?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'800',color:filter===item?C.white:C.ink}}>{item}</Text></Pressable>)}
+      {['Todas','Não lidas','Lidas'].map(item=><Pressable key={item} onPress={()=>setFilter(item)} style={{paddingHorizontal:13,paddingVertical:9,borderRadius:22,backgroundColor:filter===item?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'800',color:filter===item?C.white:C.ink}}>{item}</Text></Pressable>)}
       <View style={{flex:1}}/>
+      <Pressable onPress={onActivatePush} disabled={pushBusy} accessibilityRole="button" accessibilityLabel="Ativar notificações push" style={{width:40,height:40,borderRadius:20,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center',opacity:pushBusy?0.55:1}}><Bell size={19} color={C.blue}/></Pressable>
       <Pressable onPress={onRefresh}><Text style={{color:C.blue,fontWeight:'800',padding:8}}>Atualizar</Text></Pressable>
     </View>
+    {!!pushStatus&&<Text style={{fontSize:11,color:C.muted,marginBottom:8}}>{pushStatus}</Text>}
     {!!unread&&<Pressable onPress={onMarkAllRead} style={{alignSelf:'flex-end',paddingVertical:8}}><Text style={{color:C.blue,fontWeight:'700'}}>Marcar todas como lidas</Text></Pressable>}
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=><Pressable key={String(item.id)} onPress={()=>onRead?.(item)} style={{paddingVertical:15,borderBottomWidth:1,borderBottomColor:C.line,flexDirection:'row',gap:11,alignItems:'flex-start'}}>
       <View style={{width:40,height:40,borderRadius:20,backgroundColor:item.read_at?C.soft:C.primarySoft,alignItems:'center',justifyContent:'center'}}>{String(item.notification_type||'').toLowerCase().includes('like')?<Heart size={18} color={C.blue}/>:String(item.notification_type||'').toLowerCase().includes('comment')?<MessageCircle size={18} color={C.blue}/>:<Bell size={18} color={C.blue}/> }</View>
