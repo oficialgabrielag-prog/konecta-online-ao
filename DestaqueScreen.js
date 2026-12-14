@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
 import { theme } from './src/theme/theme';
@@ -28,6 +28,13 @@ function NativeHighlightVideo({uri}) {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
+  promoHero: { backgroundColor: '#1877F2', borderRadius: 18, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17, marginBottom: 15, overflow: 'hidden' },
+  promoHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
+  promoEyebrow: { color: 'rgba(255,255,255,0.86)', fontSize: 10, fontWeight: '800', letterSpacing: 1.15 },
+  promoMark: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F7C948', alignItems: 'center', justifyContent: 'center' },
+  promoTitle: { color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.65, maxWidth: 260 },
+  promoCopy: { color: 'rgba(255,255,255,0.9)', fontSize: 13, lineHeight: 19, marginTop: 7, maxWidth: 285 },
+  promoRule: { width: 34, height: 3, borderRadius: 2, backgroundColor: '#F7C948', marginTop: 14 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 42 },
   lineTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   note: { fontSize: 13, color: C.muted, lineHeight: 20, marginBottom: 6 },
@@ -46,6 +53,11 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
   const [metrics,setMetrics]=useState({});
+  const heroEntrance = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(heroEntrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
+    return () => heroEntrance.stopAnimation();
+  }, [heroEntrance]);
   const categories=['Todos','Fotos','Música','Vídeos','Comunidades','Eventos'];
 
   const loadHighlights=async()=>{
@@ -138,7 +150,15 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   };
 
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <Text style={{fontSize:22,fontWeight:"900",color:C.ink,marginBottom:12}}>Destaques</Text>
+    <Animated.View style={[s.promoHero,{opacity:heroEntrance,transform:[{translateY:heroEntrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]}>
+      <View style={s.promoHeroTop}>
+        <Text style={s.promoEyebrow}>KONECTA  /  VITRINE</Text>
+        <View style={s.promoMark}><Text style={{fontSize:22,color:'#173B69'}}>★</Text></View>
+      </View>
+      <Text style={s.promoTitle}>Ideias que merecem ser vistas.</Text>
+      <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
+      <View style={s.promoRule}/>
+    </Animated.View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
       {categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label}</Text></Pressable>)}
     </ScrollView>
