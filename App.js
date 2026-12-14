@@ -2972,7 +2972,7 @@ function AppContent() {
         {aiMessages.length === 0 ? <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View> : null}
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
-        {aiHistoryOpen ? <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12}}><Text style={styles.commentsTitle}>Histórico de conversas</Text></ScrollView> : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
+        {aiHistoryOpen ? <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12}}><Text style={styles.commentsTitle}>Histórico de conversas</Text>{aiConversations.length ? aiConversations.map(c => <Pressable key={c.id} style={styles.personRow} onPress={() => openAIConversation(c.id)}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.refresh}>Abrir ›</Text></Pressable>) : <Text style={styles.empty}>Ainda não existem conversas guardadas.</Text>}</ScrollView> : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
           <View style={styles.aiWelcomeLogo}><Text style={styles.aiWelcomeK}>K</Text></View>
           <Text style={styles.aiWelcomeTitle}>Olá! Sou a KONECTA AI.</Text>
           <Text style={styles.aiWelcomeText}>Como posso ajudar-te hoje?</Text>
