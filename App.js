@@ -2792,7 +2792,13 @@ function AppContent() {
             </View>
           </View>
         </> : <>
-          <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Mensagens</Text><Pressable onPress={loadConversations}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+          <View style={[styles.feedHeader,{alignItems:'center',gap:10}]}>
+            <Pressable onPress={() => setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início" style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
+              <ChevronLeft size={21} color={COLORS.primary}/>
+            </Pressable>
+            <Text style={[styles.sectionTitle,{flex:1}]}>Mensagens</Text>
+            <Pressable onPress={loadConversations} accessibilityRole="button" accessibilityLabel="Atualizar conversas"><Text style={styles.refresh}>Atualizar</Text></Pressable>
+          </View>
           <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:COLORS.surfaceSoft,borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:COLORS.navy}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor={COLORS.muted}/>
           <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}}>
             <View style={{width:52,height:52,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:COLORS.white}}>K</Text><Sparkles size={11} color={COLORS.warning}/></View>
