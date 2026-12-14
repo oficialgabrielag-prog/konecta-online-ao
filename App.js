@@ -3039,7 +3039,27 @@ function AppContent() {
         {aiMessages.length === 0 ? <View style={styles.aiFeeBox}><Text style={styles.aiFeeTitle}>Taxa inicial: 500 Kz</Text><Text style={styles.aiFeeText}>Xpress ou Unitel Money · +244 976 848 444</Text></View> : null}
         {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
         {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
-        {aiHistoryOpen ? <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12,paddingHorizontal:4}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><Text style={styles.commentsTitle}>Histórico de conversas</Text><Pressable onPress={() => { setAiHistoryOpen(false); }}><Text style={styles.refresh}>Fechar</Text></Pressable></View>{aiHistoryLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : aiConversations.length ? aiConversations.map(c => <Pressable key={c.id} style={[styles.personRow,{backgroundColor:COLORS.white,borderRadius:14,padding:14}]} onPress={() => openAIConversation(c.id)}><View style={{flex:1}}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.date}>{c.last_message_at ? new Date(c.last_message_at).toLocaleString('pt-PT') : 'Conversa guardada'}</Text></View><Text style={styles.refresh}>Abrir ›</Text></Pressable>) : <Text style={styles.empty}>Ainda não existem conversas guardadas nesta conta.</Text>}</ScrollView> : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
+        <Modal visible={aiHistoryOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setAiHistoryOpen(false)}>
+          <SafeAreaView style={{flex:1,backgroundColor:'#F5F8FF'}}>
+            <View style={{minHeight:62,flexDirection:'row',alignItems:'center',paddingHorizontal:16,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#E2EBF8'}}>
+              <Pressable onPress={() => setAiHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Fechar histórico" style={{width:42,height:42,borderRadius:21,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}><ChevronLeft size={22} color={COLORS.primary}/></Pressable>
+              <View style={{flex:1,marginLeft:10}}><Text style={{fontSize:18,fontWeight:'900',color:COLORS.navy}}>Histórico da KONECTA AI</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:2}}>As tuas conversas guardadas</Text></View>
+              <Pressable onPress={async () => { setAiError(''); await loadAIConversations(); }} accessibilityRole="button" accessibilityLabel="Atualizar histórico" style={{padding:10}}><RefreshCw size={19} color={COLORS.primary}/></Pressable>
+            </View>
+            {aiHistoryLoading ? <View style={{flex:1,alignItems:'center',justifyContent:'center'}}><ActivityIndicator size="large" color={COLORS.primary}/><Text style={{color:COLORS.muted,marginTop:10}}>A carregar conversas…</Text></View> :
+              <FlatList data={aiConversations} keyExtractor={item=>String(item.id)} contentContainerStyle={{padding:14,paddingBottom:30,flexGrow:aiConversations.length===0?1:0}}
+                ListEmptyComponent={<View style={{flex:1,alignItems:'center',justifyContent:'center',paddingTop:70}}><View style={{width:64,height:64,borderRadius:32,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',marginBottom:14}}><Text style={{fontSize:27,color:COLORS.primary,fontWeight:'900'}}>K</Text></View><Text style={{fontSize:15,fontWeight:'800',color:COLORS.navy}}>Ainda sem conversas guardadas</Text><Text style={{fontSize:12,color:COLORS.muted,textAlign:'center',marginTop:6}}>As conversas iniciadas nesta conta aparecerão aqui.</Text></View>}
+                renderItem={({item})=><Pressable onPress={() => openAIConversation(item.id)} style={{backgroundColor:'#FFFFFF',borderRadius:16,padding:15,marginBottom:10,borderWidth:1,borderColor:'#E4ECF7',flexDirection:'row',alignItems:'center',gap:12}}>
+                  <View style={{width:40,height:40,borderRadius:13,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,fontWeight:'900',color:COLORS.primary}}>K</Text></View>
+                  <View style={{flex:1}}><Text style={{fontSize:14,fontWeight:'800',color:COLORS.navy}} numberOfLines={2}>{item.title || 'Conversa anterior'}</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:4}}>{item.last_message_at ? new Date(item.last_message_at).toLocaleString('pt-PT') : 'Conversa guardada'}</Text></View>
+                  <ChevronLeft size={18} color={COLORS.primary} style={{transform:[{rotate:'180deg'}]}}/>
+                </Pressable>}
+              />
+            }
+            {aiError ? <Text style={{color:COLORS.danger,padding:14}}>{aiError}</Text> : null}
+          </SafeAreaView>
+        </Modal>
+        {aiHistoryOpen ? null : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
           <View style={styles.aiWelcomeLogo}><Text style={styles.aiWelcomeK}>K</Text></View>
           <Text style={styles.aiWelcomeTitle}>Olá! Sou a KONECTA AI.</Text>
           <Text style={styles.aiWelcomeText}>Como posso ajudar-te hoje?</Text>
