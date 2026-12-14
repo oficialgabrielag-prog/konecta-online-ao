@@ -342,6 +342,7 @@ export default function NativeCallManager({ userId }) {
                 <ActivityIndicator color={COLORS.gold} size="large" />
               </View>
             )}
+            {credentials && callType !== 'video' ? (avatar ? <Image source={{uri:avatar}} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{displayName.slice(0,1).toUpperCase()}</Text></View>) : null}
             <Text style={styles.name}>{displayName}</Text>
             <Text style={styles.muted}>{error || (connecting ? 'A ligar…' : !connected ? 'A estabelecer ligação segura…' : remoteJoined ? 'Ligado · chamada em curso' : 'Ligado · à espera da outra pessoa…')}</Text>
             <Text style={styles.duration}>{startedAt ? duration : '— — : — —'}</Text>
