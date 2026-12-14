@@ -453,6 +453,8 @@ function AppContent() {
   const [callHistoryFilter, setCallHistoryFilter] = useState('Todas');
   const [postReactions, setPostReactions] = useState({});
   const [postImageRatios, setPostImageRatios] = useState({});
+  const feedPostLayoutsRef = useRef({});
+  const activeFeedMusicPostRef = useRef(null);
   const [expandedPostId, setExpandedPostId] = useState(null);
   const [postCommentsReturnTab, setPostCommentsReturnTab] = useState('Início');
   const [expandedPostSnapshot, setExpandedPostSnapshot] = useState(null);
@@ -1198,6 +1200,44 @@ function AppContent() {
       Alert.alert('Música', error?.message || 'Não foi possível reproduzir esta faixa.');
     }
   };
+
+  const handleFeedMusicScroll = (feedKey, event) => {
+    handleMainScroll(event);
+    const offset = Math.max(0, Number(event.nativeEvent.contentOffset.y || 0));
+    const viewport = Math.max(1, Number(event.nativeEvent.layoutMeasurement?.height || 1));
+    const center = offset + viewport * 0.52;
+    const visible = posts.filter(post => !post.video_url).map(post => {
+      const layout = feedPostLayoutsRef.current[feedKey + ':' + post.id];
+      if (!layout) return null;
+      const top = Number(layout.y || 0);
+      const bottom = top + Number(layout.height || 0);
+      if (bottom <= offset || top >= offset + viewport) return null;
+      return { post, distance: Math.abs(top + (bottom - top) / 2 - center) };
+    }).filter(Boolean).sort((a,b) => a.distance - b.distance);
+    const activePost = visible[0]?.post || null;
+    if (!activePost?.music_track?.audio_url) {
+      if (activeFeedMusicPostRef.current !== null) {
+        activeFeedMusicPostRef.current = null;
+        try { musicPlayer.pause(); } catch {}
+        setActiveMusicTrack(null);
+      }
+      return;
+    }
+    const nextId = String(activePost.id);
+    if (activeFeedMusicPostRef.current === nextId) return;
+    activeFeedMusicPostRef.current = nextId;
+    void openMusicTrack(activePost.music_track, {
+      startMs: activePost.music_start_ms || 0,
+      endMs: activePost.music_end_ms || null,
+      volume: activePost.music_volume ?? 0.8
+    });
+  };
+
+  useEffect(() => {
+    if (tab === 'Início' || tab === 'Feed') return;
+    activeFeedMusicPostRef.current = null;
+    try { musicPlayer.pause(); } catch {}
+  }, [tab, musicPlayer]);
 
   useEffect(() => { if (session && tab === 'Música') loadMusicLibrary(); }, [session, tab]);
   useEffect(() => { AsyncStorage.getItem('konecta_music_favorites').then(raw => { if (raw) setMusicFavorites(JSON.parse(raw)); }).catch(() => {}); }, []);
@@ -2419,7 +2459,7 @@ function AppContent() {
         contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
-        onScroll={handleMainScroll} scrollEventThrottle={16}
+        onScroll={event=>handleFeedMusicScroll('home',event)} scrollEventThrottle={16}
       >
         <FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
           showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}
@@ -2445,7 +2485,7 @@ function AppContent() {
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map(item => {
             const profile = profiles[item.author_id] || {};
-            return <HomePostEntrance key={String(item.id)}><View style={styles.homePost}>
+            return <HomePostEntrance key={String(item.id)}><View style={styles.homePost} onLayout={event=>{const {y,height}=event.nativeEvent.layout;feedPostLayoutsRef.current['home:'+item.id]={y,height};}}>
               <View style={styles.postHead}>
                 <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing]}/> : <View style={[styles.avatar,styles.homeAvatarRing]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
@@ -2464,11 +2504,11 @@ function AppContent() {
             </View></HomePostEntrance>;
           })}
       </ScrollView>}
-      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
+      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={event=>handleFeedMusicScroll('feed',event)} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
-          posts.filter(item=>!item.video_url).map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
+          posts.filter(item=>!item.video_url).map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post} onLayout={event=>{const {y,height}=event.nativeEvent.layout;feedPostLayoutsRef.current['feed:'+item.id]={y,height};}}>
             <View style={styles.postHead}>
               {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
