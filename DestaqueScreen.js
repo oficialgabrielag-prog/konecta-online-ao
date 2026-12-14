@@ -100,7 +100,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
         supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').not('video_url','is',null).order('created_at',{ascending:false}).limit(40),
         postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[]}),
         postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
-        supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pins.map(p=>'pin_media:'+p.id))
+        pins.length?supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pins.map(p=>'pin_media:'+p.id)):Promise.resolve({data:[]})
       ]);
       const postsById={};(postsRes.data||[]).forEach(p=>postsById[String(p.id)]=p);
       const mediaByPost={};(mediaRes.data||[]).forEach(m=>{if(!mediaByPost[m.post_id])mediaByPost[m.post_id]=[];mediaByPost[m.post_id].push(m);});
