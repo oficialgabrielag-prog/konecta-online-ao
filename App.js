@@ -2169,7 +2169,7 @@ function AppContent() {
     if (!session?.user?.id) return;
     setNotificationsLoading(true);
     const [normal, admin] = await Promise.all([
-      supabase.from('notifications').select('id, title, body, actor_id, target_type, target_id, action_url, read_at, notification_type, created_at')
+      supabase.from('notifications').select('id, title, body, actor_id, target_type, target_id, read_at, notification_type, created_at')
         .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(30),
       supabase.from('admin_message_recipients')
         .select('id, message_id, notification_id, read_at, created_at, admin_messages(id, sender_id, title, body, category, action_url, created_at)')
