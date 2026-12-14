@@ -1,0 +1,35 @@
+export const MENU = [
+  { title: 'Comunicação', items: [
+    { id: 'messages', label: 'Mensagens', nativeTarget: 'Mensagens' },
+    { id: 'stories', label: 'Stories', nativeTarget: 'Histórias' },
+  ]},
+  { title: 'Inteligência', items: [
+    { id: 'ai', label: 'KONECTA AI', nativeTarget: 'KONECTA AI' },
+  ]},
+  { title: 'Descoberta', items: [
+    { id: 'highlights', label: 'Destaques', nativeTarget: 'Destaques' },
+    { id: 'search', label: 'Pesquisas', nativeTarget: 'Explorar' },
+    { id: 'profiles', label: 'Perfis', nativeTarget: 'Explorar' },
+    { id: 'explore', label: 'Explorar conteúdos', nativeTarget: 'Explorar' },
+    { id: 'ideas', label: 'Ideias', nativeTarget: 'Explorar' },
+    { id: 'videos', label: 'Vídeos', nativeTarget: 'Vídeos' },
+  ]},
+  { title: 'Conhecimento & Oportunidades', items: [
+    { id: 'library', label: 'Biblioteca', nativeTarget: 'Biblioteca' },
+    { id: 'projects', label: 'Projectos', nativeTarget: 'Projetos' },
+    { id: 'events', label: 'Eventos', nativeTarget: 'Eventos' },
+    { id: 'challenges', label: 'Desafios', nativeTarget: 'Desafios' },
+  ]},
+  { title: 'Rede & Organizações', items: [
+    { id: 'community', label: 'Comunidades', nativeTarget: 'Comunidades' },
+    { id: 'organizations', label: 'Organizações', nativeTarget: 'Organizações' },
+  ]},
+  { title: 'Conta & Serviços', items: [
+    { id: 'plans', label: 'Planos KONECTA', nativeTarget: 'Planos' },
+    { id: 'verification', label: 'Selo de Verificação', requiresAuth: true, nativeTarget: 'Verificação' },
+    { id: 'settings', label: 'Configurações', requiresAuth: true, nativeTarget: 'Definições' },
+    { id: 'help', label: 'Ajuda & Suporte', nativeTarget: 'Ajuda e suporte' },
+    { id: 'policy-center', label: 'Políticas & Privacidade', nativeTarget: 'Centro de políticas' },
+    { id: 'admin', label: 'Painel de Administração', requiresAuth: true, adminOnly: true, nativeTarget: 'Admin' },
+  ]},
+];

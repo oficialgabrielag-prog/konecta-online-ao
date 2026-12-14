@@ -528,3 +528,30 @@ p {
   color: #2879e8;
 }
 
+
+/* Cabeçalho translúcido da KONECTA */
+body,
+#root {
+  background: #EAF6FF;
+}
+
+.konecta-header {
+  position: sticky !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 999 !important;
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  backdrop-filter: blur(0);
+  -webkit-backdrop-filter: blur(0);
+  transition: background .25s ease, backdrop-filter .25s ease, box-shadow .25s ease;
+}
+
+.konecta-header.scrolled {
+  background: rgba(255, 255, 255, .88) !important;
+  border-bottom-color: rgba(228, 230, 235, .7) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
+}

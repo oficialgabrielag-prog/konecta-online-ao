@@ -64,9 +64,17 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { t } = useT();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [headerScrolled, setHeaderScrolled] = useState(false);
   const menuPanelRef = useRef<HTMLDivElement>(null);
 
   useHideBottomNav('header-mobile-menu', menuOpen);
+
+  useEffect(() => {
+    const updateHeaderState = () => setHeaderScrolled(window.scrollY > 10);
+    updateHeaderState();
+    window.addEventListener('scroll', updateHeaderState, { passive: true });
+    return () => window.removeEventListener('scroll', updateHeaderState);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -132,7 +140,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       <header
-        className={`app-header pt-safe bg-white border-b border-[#E4E6EB] sticky top-0 z-50 transition-transform duration-300 ease-in-out ${
+        className={`app-header konecta-header pt-safe border-b border-[#E4E6EB] sticky top-0 z-50 transition-all duration-300 ease-in-out ${headerScrolled ? 'scrolled' : ''} ${
           !isVisible ? '-translate-y-full' : 'translate-y-0'
         } ${
           hideOnMobile ? 'hidden lg:block' : 'block'

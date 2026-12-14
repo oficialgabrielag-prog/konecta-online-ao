@@ -309,6 +309,19 @@ export default function FullScreenVideoPlayer({
               audioRef.current?.pause();
               setPaused(true);
             }}
+            onTimeUpdate={() => {
+              const player = videoRef.current;
+              const audio = audioRef.current;
+              if (!player || !audio || !resolvedAudioUrl || audio.paused) return;
+              const drift = Math.abs(audio.currentTime - player.currentTime);
+              if (drift > 0.22) audio.currentTime = player.currentTime;
+              if (audio.playbackRate !== player.playbackRate) audio.playbackRate = player.playbackRate;
+            }}
+            onSeeking={() => {
+              const player = videoRef.current;
+              const audio = audioRef.current;
+              if (player && audio && resolvedAudioUrl) audio.currentTime = player.currentTime;
+            }}
           />
         </div>
 
@@ -464,9 +477,7 @@ export default function FullScreenVideoPlayer({
           vertical={true}
           onLike={() => onLike?.(video)}
           onComment={() => {
-            videoRef.current?.pause();
-            audioRef.current?.pause();
-            setPaused(true);
+            // Mantém o vídeo e a faixa musical a tocar por baixo do modal de comentários.
             onComment?.(video);
           }}
           onShare={() => onShare?.(video)}
