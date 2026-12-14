@@ -15,6 +15,9 @@ export default function NativeHeader({
   onMessages,
   onNotifications,
   onSearch,
+  fullScreen = false,
+  screenTitle = 'KONECTA',
+  onBack,
 }) {
   const Action = ({ name, label, onPress, badge = 0 }) => (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.item} hitSlop={5}>
@@ -25,6 +28,18 @@ export default function NativeHeader({
       <Text numberOfLines={1} style={styles.label}>{label}</Text>
     </Pressable>
   );
+
+  if (fullScreen) {
+    return (
+      <View style={styles.screenContainer}>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.screenBack}>
+          <KonectaIcon name="back" size={22} color={BLUE} />
+        </Pressable>
+        <Text numberOfLines={1} style={styles.screenTitle}>{screenTitle}</Text>
+        <View style={styles.screenSpacer} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -49,6 +64,10 @@ export default function NativeHeader({
 }
 
 const styles = StyleSheet.create({
+  screenContainer: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E4ECF7', elevation: 4, zIndex: 30 },
+  screenBack: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#EAF3FF' },
+  screenTitle: { flex: 1, marginLeft: 10, color: BLUE, fontFamily: fonts.extrabold, fontSize: 17 },
+  screenSpacer: { width: 44 },
   container: { width: '100%', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E4ECF7', elevation: 8, zIndex: 30 },
   topRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 15, paddingTop: 3 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
