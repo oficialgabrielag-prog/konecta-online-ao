@@ -60,3 +60,32 @@ if (patchedSettings !== rnSettings) {
 } else {
   console.log('[KONECTA] Foojay resolver is not declared; no toolchain patch needed.');
 }
+
+// The ktfmt Gradle plugin is a formatting-only development dependency of
+// React Native's included Gradle build. It is not required to compile the app,
+// and its transitive Kotlin artifacts can be unavailable from the CI mirrors.
+// Remove only its plugin application from the installed RN Gradle plugin.
+const rnBuildFile = path.join(
+  __dirname,
+  '..',
+  'node_modules',
+  '@react-native',
+  'gradle-plugin',
+  'build.gradle.kts'
+);
+
+if (!fs.existsSync(rnBuildFile)) {
+  throw new Error('[KONECTA] React Native Gradle plugin build file not found; cannot apply verified ktfmt CI compatibility patch.');
+}
+
+const rnBuild = fs.readFileSync(rnBuildFile, 'utf8');
+const ktfmtPluginLine = /^\s*id\(\s*["']com\.ncorti\.ktfmt\.gradle["']\s*\)(?:\s+version\s+["'][^"']+["'])?\s*;?\s*$/gm;
+const patchedRnBuild = rnBuild.replace(ktfmtPluginLine, '');
+if (patchedRnBuild !== rnBuild) {
+  fs.writeFileSync(rnBuildFile, patchedRnBuild);
+  console.log('[KONECTA] Disabled optional ktfmt formatter plugin in React Native Gradle build.');
+} else if (/com\.ncorti\.ktfmt\.gradle/.test(rnBuild)) {
+  throw new Error('[KONECTA] ktfmt plugin reference has an unsupported format; refusing to alter React Native Gradle build.');
+} else {
+  console.log('[KONECTA] ktfmt formatter plugin is not applied; no patch needed.');
+}
