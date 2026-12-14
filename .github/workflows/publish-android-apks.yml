@@ -1,0 +1,34 @@
+name: Publish KONECTA Android APKs
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-android-apks.yml"
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download validated APK build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: "49236036835"
+        run: |
+          gh run download "$SOURCE_RUN_ID" --repo "${GITHUB_REPOSITORY}" --name "konecta-android-apks" --dir ./apk-artifact
+          find ./apk-artifact -type f -name '*.apk' -print
+      - name: Publish public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$(find ./apk-artifact -type f -name 'app-universal-release.apk' -print -quit)"
+          gh release create "v2.7.0-test" \
+            ./apk-artifact/app-universal-release.apk#KONECTA-Android-Universal.apk \
+            ./apk-artifact/app-arm64-v8a-release.apk#KONECTA-Android-ARM64.apk \
+            ./apk-artifact/app-armeabi-v7a-release.apk#KONECTA-Android-ARMv7.apk \
+            ./apk-artifact/app-x86_64-release.apk#KONECTA-Android-x86_64.apk \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "KONECTA Android 2.7.0 — versão de teste" \
+            --notes "APK público de teste do KONECTA. Universal recomendado para a maioria dos dispositivos Android. Esta compilação passou a validação de build e assinatura; o teste automatizado em emulador não foi concluído porque o ambiente CI não disponibilizou aceleração de hardware." \
+            --prerelease
