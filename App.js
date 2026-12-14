@@ -1239,6 +1239,20 @@ function AppContent() {
     try { musicPlayer.pause(); } catch {}
   }, [tab, musicPlayer]);
 
+  useEffect(() => {
+    if (tab !== 'Início' && tab !== 'Feed') return;
+    const firstPost = posts.find(post => !post.video_url);
+    if (!firstPost?.music_track?.audio_url) return;
+    const id = String(firstPost.id);
+    if (activeFeedMusicPostRef.current === id) return;
+    activeFeedMusicPostRef.current = id;
+    void openMusicTrack(firstPost.music_track, {
+      startMs: firstPost.music_start_ms || 0,
+      endMs: firstPost.music_end_ms || null,
+      volume: firstPost.music_volume ?? 0.8
+    });
+  }, [tab, posts]);
+
   useEffect(() => { if (session && tab === 'Música') loadMusicLibrary(); }, [session, tab]);
   useEffect(() => { AsyncStorage.getItem('konecta_music_favorites').then(raw => { if (raw) setMusicFavorites(JSON.parse(raw)); }).catch(() => {}); }, []);
   const toggleMusicFavorite = (trackId) => setMusicFavorites(current => { const next = current.includes(trackId) ? current.filter(id => id !== trackId) : [...current, trackId]; AsyncStorage.setItem('konecta_music_favorites', JSON.stringify(next)).catch(() => {}); return next; });
