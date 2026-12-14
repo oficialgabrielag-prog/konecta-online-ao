@@ -15,12 +15,12 @@ const right = [
 ];
 
 function NavTab({ item, active, color, unread, onPress }) {
-  const scale = useRef(new Animated.Value(active ? 1.05 : 1)).current;
+  const scale = useRef(new Animated.Value(active ? 1.02 : 1)).current;
   useEffect(() => {
     Animated.spring(scale, {
-      toValue: active ? 1.05 : 1,
-      speed: 22,
-      bounciness: 5,
+      toValue: active ? 1.02 : 1,
+      speed: 24,
+      bounciness: 2,
       useNativeDriver: true,
     }).start();
   }, [active, scale]);
@@ -77,15 +77,15 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 const styles = StyleSheet.create({
   container: { backgroundColor: colors.surface },
   topHairline: { height: 1, backgroundColor: colors.border },
-  row: { height: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
-  tab: { flex: 1, minWidth: 0, height: 66, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  iconPill: { minWidth: 42, height: 34, paddingHorizontal: 10, borderRadius: 17, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  row: { height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
+  tab: { flex: 1, minWidth: 0, height: 62, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  iconPill: { minWidth: 40, height: 32, paddingHorizontal: 9, borderRadius: 16, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   iconPillActive: { backgroundColor: colors.primarySoft },
-  activeMark: { width: 5, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
+  activeMark: { width: 5, height: 2, borderRadius: 1, backgroundColor: 'transparent' },
   activeMarkVisible: { width: 17, backgroundColor: colors.primary },
   unreadDot: { position: 'absolute', top: 1, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
-  label: { fontSize: 10.5, maxWidth: 72, textAlign: 'center', letterSpacing: 0.1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 72, gap: 1 },
-  createButton: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: colors.primary, shadowOpacity: 0.25, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 5, marginTop: -15 },
-  createLabel: { fontSize: 10.5, color: colors.primaryDark, fontFamily: fonts.bold },
+  label: { fontSize: 10, maxWidth: 72, textAlign: 'center', letterSpacing: 0, },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 66, gap: 1 },
+  createButton: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: '#1C1E21', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2, marginTop: -10 },
+  createLabel: { fontSize: 10, color: colors.muted, fontFamily: fonts.semibold },
 });
