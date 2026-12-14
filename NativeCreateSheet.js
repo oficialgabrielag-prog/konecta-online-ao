@@ -58,16 +58,16 @@ export default function NativeCreateSheet({ visible, onClose, onSelectAction }) 
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.backdrop },
-  sheet: { width: '100%', maxHeight: '82%', backgroundColor: colors.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 20, paddingTop: 11 },
+  sheet: { width: '100%', maxHeight: '82%', backgroundColor: colors.surface, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 20, paddingTop: 11 },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: 'center', marginBottom: 14 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   title: { fontSize: 16, fontFamily: fonts.bold, color: colors.text },
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-  action: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 9, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.background },
+  action: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 7, borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: colors.background },
   actionDisabled: { opacity: 0.58 },
-  icon: { width: 43, height: 43, borderRadius: 22, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#F0F2F5', alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1 },
-  actionTitle: { fontSize: 13, fontFamily: fonts.bold, color: colors.text },
-  description: { fontSize: 11, fontFamily: fonts.regular, color: colors.muted, lineHeight: 16, marginTop: 2 },
+  actionTitle: { fontSize: 14, fontFamily: fonts.semibold, color: colors.text },
+  description: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted, lineHeight: 17, marginTop: 2 },
   pending: { fontSize: 10, fontFamily: fonts.semibold, color: colors.primaryDark, marginTop: 3 },
 });
