@@ -4,7 +4,7 @@ concurrency:
   cancel-in-progress: true
 on:
   push:
-    branches: [mobile-native-integration]
+    branches: [mobile-native-integration, 'native-*']
     paths-ignore:
       - 'package-lock.json'
   workflow_dispatch:
