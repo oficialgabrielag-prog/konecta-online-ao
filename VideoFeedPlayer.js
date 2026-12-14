@@ -59,7 +59,7 @@ export default function VideoFeedPlayer({
     setPlayerStatus('loading');
     try {
       await player.replace(uri);
-      player.currentTime = Math.max(0, Number(videoStartMs || 0) / 1000);
+      await player.seekTo(Math.max(0, Number(videoStartMs || 0) / 1000));
       player.play();
     } catch (error) {
       setPlaybackError(error?.message || 'Não foi possível carregar o vídeo novamente.');
