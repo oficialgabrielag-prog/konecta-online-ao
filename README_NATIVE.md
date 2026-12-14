@@ -52,3 +52,6 @@ Navigation audit: the bottom-bar `Stories` entry maps to the `Histórias` screen
 - Adicionada migração SQL aditiva para permitir ao administrador retirar uma publicação de Destaque sem eliminar a publicação. Esta migração ainda precisa de ser aplicada no Supabase antes de o botão funcionar em produção.
 
 A compilação e os testes Android desta evolução são executados pelo workflow de validação nativa.
+
+- Feed de fotografias: a primeira faixa do primeiro post com música inicia automaticamente; ao mudar o post visível, a reprodução anterior é interrompida e o player segue o item ativo.
+- Chat de mensagens também usa KeyboardAvoidingView, além de Respostas e KONECTA AI.
