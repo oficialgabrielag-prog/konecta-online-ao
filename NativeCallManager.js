@@ -343,7 +343,7 @@ export default function NativeCallManager({ userId }) {
               </View>
             )}
             <Text style={styles.name}>{displayName}</Text>
-            <Text style={styles.muted}>{error || (connecting ? 'A ligar…' : !connected ? 'A aguardar ligação…' : startedAt ? 'Chamada em curso' : 'À espera do outro participante…')}</Text>
+            <Text style={styles.muted}>{error || (connecting ? 'A ligar…' : !connected ? 'A estabelecer ligação segura…' : remoteJoined ? 'Ligado · chamada em curso' : 'Ligado · à espera da outra pessoa…')}</Text>
             <Text style={styles.duration}>{startedAt ? duration : '— — : — —'}</Text>
             <View style={styles.actions}>
               <Pressable style={[styles.action, muted && styles.selected]} onPress={toggleMute} disabled={!connected}><Text style={styles.actionText}>{muted ? 'Ativar som' : 'Silenciar'}</Text></Pressable>
