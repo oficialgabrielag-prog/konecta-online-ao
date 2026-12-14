@@ -487,6 +487,8 @@ function AppContent() {
   const [headerScrolled, setHeaderScrolled] = useState(false);
   const headerTranslateY = useRef(new Animated.Value(0)).current;
   const previousMainScrollY = useRef(0);
+  const homePostLayoutsRef = useRef({});
+  const feedAutoMusicPostRef = useRef(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardVisible(true));
@@ -503,12 +505,45 @@ function AppContent() {
       Animated.timing(headerTranslateY, { toValue: -58, duration: 170, useNativeDriver: true }).start();
     }
     previousMainScrollY.current = y;
+
+    // Só a publicação que ocupa o centro da área visível pode reproduzir música.
+    if (tab === 'Início') {
+      const viewportHeight = Number(event.nativeEvent.layoutMeasurement?.height || 680);
+      const focusY = y + viewportHeight * 0.52;
+      const visible = Object.entries(homePostLayoutsRef.current)
+        .map(([id, box]) => ({ id, ...box, distance: Math.abs((box.y + box.height / 2) - focusY) }))
+        .filter(box => box.y < y + viewportHeight && box.y + box.height > y)
+        .sort((a, b) => a.distance - b.distance)[0];
+      const nextPost = visible ? posts.find(post => String(post.id) === String(visible.id)) : null;
+      const nextTrack = nextPost?.music_track;
+      if (nextTrack?.audio_url && feedAutoMusicPostRef.current !== nextPost.id) {
+        feedAutoMusicPostRef.current = nextPost.id;
+        try {
+          musicPlayer.pause();
+          musicPlayer.loop = false;
+          musicPlayer.volume = Math.max(0, Math.min(1, Number(nextPost.music_volume ?? 0.8)));
+          musicPlayer.replace({ uri: nextTrack.audio_url, name: [nextTrack.title, nextTrack.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
+          Promise.resolve(musicPlayer.seekTo(Math.max(0, Number(nextPost.music_start_ms || 0)) / 1000))
+            .then(() => { if (tab === 'Início' && feedAutoMusicPostRef.current === nextPost.id) musicPlayer.play(); })
+            .catch(error => console.warn('[KONECTA Feed Music] playback:', error?.message || error));
+          setActiveMusicTrack(nextTrack);
+        } catch (error) { console.warn('[KONECTA Feed Music] init:', error?.message || error); }
+      } else if (!nextTrack?.audio_url && feedAutoMusicPostRef.current !== null) {
+        feedAutoMusicPostRef.current = null;
+        try { musicPlayer.pause(); } catch {}
+        setActiveMusicTrack(null);
+      }
+    }
   };
   useEffect(() => {
     previousMainScrollY.current = 0;
     headerTranslateY.setValue(0);
     setHeaderScrolled(false);
     if (tab === 'Vídeos') { setVideoSearchVisible(true); videoPreviousScrollY.current = 0; }
+    if (tab !== 'Início' && feedAutoMusicPostRef.current !== null) {
+      feedAutoMusicPostRef.current = null;
+      try { musicPlayer.pause(); } catch {}
+    }
   }, [tab, headerTranslateY]);
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
@@ -2475,7 +2510,7 @@ function AppContent() {
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map(item => {
             const profile = profiles[item.author_id] || {};
-            return <HomePostEntrance key={String(item.id)}><View style={styles.homePost}>
+            return <HomePostEntrance key={String(item.id)}><View style={styles.homePost} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}>
               <View style={styles.postHead}>
                 <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing]}/> : <View style={[styles.avatar,styles.homeAvatarRing]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
