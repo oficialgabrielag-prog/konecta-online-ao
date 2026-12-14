@@ -311,7 +311,7 @@ export default function NativeCallManager({ userId }) {
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <View style={styles.actions}>
               <Pressable style={[styles.action, styles.reject]} onPress={rejectCall}><Text style={[styles.actionText,{color:'#FFFFFF'}]}>Recusar</Text></Pressable>
-              <Pressable style={[styles.action, styles.accept]} onPress={acceptCall}><Text style={styles.actionText}>Atender</Text></Pressable>
+              <Pressable style={[styles.action, styles.accept]} onPress={acceptCall}><Text style={[styles.actionText,{color:'#FFFFFF'}]}>Atender</Text></Pressable>
             </View>
           </View>
         </View>
