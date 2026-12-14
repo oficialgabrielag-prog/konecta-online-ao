@@ -457,6 +457,7 @@ function AppContent() {
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [pushDeviceToken, setPushDeviceToken] = useState(null);
   const [pushStatus, setPushStatus] = useState('Notificações push ainda não ativadas neste dispositivo.');
   const [isAdmin, setIsAdmin] = useState(false);
   const [moderationItems, setModerationItems] = useState([]);
@@ -2081,11 +2082,16 @@ function AppContent() {
         ]);
       }
       const existing = await Notifications.getPermissionsAsync();
-      const permission = existing.status === 'granted' ? existing : await Notifications.requestPermissionsAsync();
-      if (permission.status !== 'granted') throw new Error('A permissão de notificações não foi concedida.');
+      const permission = existing.status === 'granted' ? existing : (existing.canAskAgain === false ? existing : await Notifications.requestPermissionsAsync());
+      if (permission.status !== 'granted') {
+        setPushStatus(permission.canAskAgain === false ? 'As notificações estão bloqueadas nas definições do Android. Abre as definições do dispositivo para permitir.' : 'A autorização de notificações ainda não foi concedida.');
+        if (!silent && permission.canAskAgain === false) Alert.alert('Permissão bloqueada','Ativa as notificações da KONECTA nas definições do dispositivo.',[{text:'Agora não',style:'cancel'},{text:'Abrir definições',onPress:()=>Linking.openSettings()}]);
+        return false;
+      }
       const projectId = Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId;
       if (!projectId) throw new Error('Falta associar esta aplicação a um projeto EAS. O token push só pode ser emitido depois dessa configuração.');
       const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+      setPushDeviceToken(token);
       const platform = Platform.OS === 'ios' ? 'ios' : 'android';
       const { data: existingDevice, error: lookupError } = await supabase.from('push_devices')
         .select('id').eq('user_id', session.user.id).eq('platform', platform).eq('device_token', token).maybeSingle();
@@ -2097,10 +2103,22 @@ function AppContent() {
       if (result.error) throw result.error;
       setPushStatus('Notificações push ativadas neste dispositivo.');
       if (!silent) Alert.alert('Notificações ativadas', 'Este dispositivo já está registado para receber avisos da KONECTA.');
+      return true;
     } catch (error) {
       setPushStatus(error?.message || 'Não foi possível ativar notificações push.');
       if (!silent) Alert.alert('Notificações push', error?.message || 'Não foi possível ativar.');
+      return false;
     } finally { setPushBusy(false); }
+  };
+
+  const deactivateNativePush = async () => {
+    if (pushDeviceToken && session?.user?.id) {
+      const { error } = await supabase.from('push_devices').update({ enabled:false, last_seen_at:new Date().toISOString() })
+        .eq('user_id',session.user.id).eq('device_token',pushDeviceToken);
+      if (error) { Alert.alert('Notificações',error.message); return false; }
+    }
+    setPushStatus('Notificações push desativadas neste dispositivo.');
+    return true;
   };
 
   useEffect(() => {
@@ -2152,6 +2170,16 @@ function AppContent() {
     setNotifications([...items, ...adminItems].sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
     setNotificationsLoading(false);
   };
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    const channel = supabase.channel('native-notifications-' + userId)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+userId},()=>{void loadNotifications();})
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_message_recipients',filter:'recipient_id=eq.'+userId},()=>{void loadNotifications();})
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  },[session?.user?.id]);
 
   const markNotificationRead = async (item) => {
     const now = new Date().toISOString();
@@ -3436,7 +3464,7 @@ function AppContent() {
       {tab === 'Centro de políticas' && <NativePolicyCenterScreen onBack={() => setTab('Mais')} />}
       {tab === 'Planos' && <NativePlansScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Desafios' && <NativeChallengesScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
-      {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} email={session.user.email} onBack={() => setTab('Mais')} onSignOut={() => Alert.alert('Terminar sessão?','Vais sair da tua conta KONECTA.',[{text:'Cancelar',style:'cancel'},{text:'Sair',style:'destructive',onPress:()=>supabase.auth.signOut()}])} />}
+      {tab === 'Definições' && <NativeSettingsScreen supabase={supabase} userId={session.user.id} email={session.user.email} onPushToggle={async enabled => enabled ? await activateNativePush(false) : await deactivateNativePush()} onBack={() => setTab('Mais')} onSignOut={() => Alert.alert('Terminar sessão?','Vais sair da tua conta KONECTA.',[{text:'Cancelar',style:'cancel'},{text:'Sair',style:'destructive',onPress:()=>supabase.auth.signOut()}])} />}
       {tab === 'Notificações' && <NativeNotificationsScreen notifications={notifications} loading={notificationsLoading} onRefresh={loadNotifications} onRead={openNotification} onMarkAllRead={markAllNotificationsRead} onActivatePush={()=>activateNativePush(false)} pushBusy={pushBusy} pushStatus={pushStatus} onBack={() => setTab('Mais')} />}
       {tab === 'Verificação' && <NativeVerificationScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Destaques' && <DestaqueScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} onPlayMusic={track=>openMusicTrack(track)} onOpenAuthor={authorId=>openPublicProfile(authorId)} onLike={togglePostLike} onComment={item=>{const postId=item.post_id||item.content_id;if(postId)loadPostComments(postId,{post:{id:postId,body:item.title||item.summary||'',author_id:item.author_id||null,created_at:item.created_at||null,media:item.display_image_url?[{media_type:'image',media_url:item.display_image_url}]:[]}});}} onShare={item=>openInternalShare({type:'post',id:item.post_id||item.content_id,title:item.title||'Conteúdo em destaque'})} onOpenPin={async item=>{
