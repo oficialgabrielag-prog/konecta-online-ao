@@ -66,8 +66,21 @@ jobs:
           from pathlib import Path
           p = Path('android/settings.gradle')
           s = p.read_text()
-          # Expo prebuild may already provide pluginManagement. Only add the
-          # repository inside its existing repositories block; never duplicate it.
+          # Resolve Kotlin's plugin ID directly to its implementation module,
+          # avoiding reliance on the plugin-marker artifact in CI.
+          if 'resolutionStrategy' not in s and 'pluginManagement {' in s:
+              s = s.replace(
+                  'pluginManagement {',
+                  '''pluginManagement {
+              resolutionStrategy {
+                  eachPlugin {
+                      if (requested.id.id == 'org.jetbrains.kotlin.jvm') {
+                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:\${requested.version}")
+                      }
+                  }
+              }''',
+                  1
+              )
           if 'gradlePluginPortal()' not in s:
               marker = 'repositories {'
               if marker in s:
