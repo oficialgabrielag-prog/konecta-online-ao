@@ -746,7 +746,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     </>}
           <Modal visible={entityStickerPickerOpen} transparent animationType="slide" onRequestClose={()=>setEntityStickerPickerOpen(false)}>
         <View style={{flex:1,backgroundColor:'rgba(10,20,35,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:'#fff',borderTopLeftRadius:18,borderTopRightRadius:18,padding:15,maxHeight:'70%'}}>
-          <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><View><Text style={s.sectionTitle}>Loja de Stickers</Text><Text style={s.note}>Seleciona um sticker para a conversa.</Text></View><Pressable onPress={()=>setEntityStickerPickerOpen(false)}><Text style={{fontSize:23,color:BLUE}}>×</Text></Pressable></View>
+          <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><View><Text style={s.sectionTitle}>Loja de Stickers</Text><Text style={s.note}>Seleciona um sticker para a conversa.</Text></View><Pressable onPress={()=>setEntityStickerPickerOpen(false)}><Text style={{fontSize:23,color:C.blue}}>×</Text></Pressable></View>
           <ScrollView contentContainerStyle={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{entityStickers.map(item=><Pressable key={item.id} onPress={()=>{setSelectedEntitySticker(item);setEntityStickerPickerOpen(false);}} style={{width:'30%',padding:7,borderRadius:10,borderWidth:1,borderColor:'#DCE8F7',alignItems:'center'}}><Image source={{uri:item.image_url}} style={{width:70,height:70,resizeMode:'contain'}}/><Text numberOfLines={1} style={{fontSize:10,color:'#183354',fontWeight:'800'}}>{item.name}</Text></Pressable>)}</ScrollView>
         </View></View>
       </Modal>
