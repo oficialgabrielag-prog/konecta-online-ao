@@ -3525,7 +3525,8 @@ function AppContent() {
         Alert.alert('Destaques','Este destaque ainda não tem uma publicação ou vídeo associado.');
       }} />}
       {tab === 'AdminVerificação' && isAdmin && <NativeVerificationAdminScreen supabase={supabase}/>}
-      {tab === 'AdminStickers' && isAdmin && <NativeStickerStudio supabase={supabase} userId={session?.user?.id} onBack={()=>setTab('Admin')}/>}\n      {tab === 'Stickers' && <NativeStickerStore
+      {tab === 'AdminStickers' && isAdmin && <NativeStickerStudio supabase={supabase} userId={session?.user?.id} onBack={()=>setTab('Admin')}/>}
+      {tab === 'Stickers' && <NativeStickerStore
         supabase={supabase}
         userId={session?.user?.id}
         onBack={() => setTab('Mensagens')}
