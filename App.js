@@ -431,6 +431,10 @@ function AppContent() {
   const [shareItem, setShareItem] = useState(null);
   const [shareSending, setShareSending] = useState(false);
   const [posts, setPosts] = useState([]);
+  const [feedHasMore, setFeedHasMore] = useState(true);
+  const [feedLoadingMore, setFeedLoadingMore] = useState(false);
+  const feedCursorRef = useRef(null);
+  const feedLoadingMoreRef = useRef(false);
   const [postOptionsPost, setPostOptionsPost] = useState(null);
   const [profiles, setProfiles] = useState({});
   const [loading, setLoading] = useState(false);
@@ -490,6 +494,10 @@ function AppContent() {
   const [exploreQuery, setExploreQuery] = useState('');
   const [exploreCategory, setExploreCategory] = useState('Publicações');
   const [exploreItems, setExploreItems] = useState([]);
+  const [exploreHasMore, setExploreHasMore] = useState(false);
+  const [exploreLoadingMore, setExploreLoadingMore] = useState(false);
+  const exploreCursorRef = useRef(null);
+  const exploreLoadingMoreRef = useRef(false);
   const [people, setPeople] = useState([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [peopleNearbyOnly, setPeopleNearbyOnly] = useState(false);
@@ -807,6 +815,9 @@ function AppContent() {
         cached = raw ? JSON.parse(raw) : null;
         if (cached?.posts) {
           setPosts(cached.posts);
+          const cachedTail = cached.posts[cached.posts.length - 1];
+          feedCursorRef.current = cachedTail?.created_at && cachedTail?.id ? { created_at: cachedTail.created_at, id: cachedTail.id } : null;
+          setFeedHasMore((cached.posts || []).length >= 15);
           setProfiles(cached.profiles || {});
           setPostReactions(cached.reactions || {});
         }
@@ -816,17 +827,22 @@ function AppContent() {
         }
       } catch (_) { cached = null; }
     }
+    if (force) { feedCursorRef.current = null; setFeedHasMore(true); }
     setLoading(true);
     const { data, error } = await supabase.from('posts')
       .select('id, body, author_id, community_id, created_at, status, music_track_id, music_start_ms, music_end_ms, music_volume, is_product, product_price, product_currency, product_phone')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(15);
     if (error) {
       if (!cached?.posts) setPosts([]);
       Alert.alert('Feed', cached?.posts?.length ? 'Sem ligação. A mostrar as publicações guardadas.' : error.message);
     } else {
       const rows = data || [];
+      const tail = rows[rows.length - 1];
+      feedCursorRef.current = tail?.created_at && tail?.id ? { created_at: tail.created_at, id: tail.id } : null;
+      setFeedHasMore(rows.length === 15);
       const ids = rows.map(p => p.id).filter(Boolean);
       const trackIds = [...new Set(rows.map(p => p.music_track_id).filter(Boolean))];
       const [mediaResult, videoResult, musicResult] = await Promise.all([
@@ -862,6 +878,32 @@ function AppContent() {
       if (cacheKey) AsyncStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: mapped, profiles: profileMap, reactions: reactionMap })).catch(() => {});
     }
     setLoading(false);
+  };
+
+  const loadNextFeed = async () => {
+    if (!session?.user?.id || !feedHasMore || feedLoadingMoreRef.current || !feedCursorRef.current) return;
+    feedLoadingMoreRef.current = true; setFeedLoadingMore(true);
+    const cursor = feedCursorRef.current;
+    try {
+      const {data,error} = await supabase.from('posts').select('id, body, author_id, community_id, created_at, status, music_track_id, music_start_ms, music_end_ms, music_volume, is_product, product_price, product_currency, product_phone')
+        .eq('status','published').or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
+        .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(15);
+      if(error) throw error; const rows=data||[]; if(!rows.length){setFeedHasMore(false);return;}
+      const tail=rows[rows.length-1];feedCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setFeedHasMore(rows.length===15);
+      const ids=rows.map(p=>p.id).filter(Boolean),trackIds=[...new Set(rows.map(p=>p.music_track_id).filter(Boolean))];
+      const [mr,vr,mur]=await Promise.all([
+        ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).eq('media_type','image').order('position',{ascending:true}):Promise.resolve({data:[]}),
+        ids.length?supabase.from('videos').select('post_id,video_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
+        trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]})
+      ]);
+      const im={},vm={},mm={};(mr.data||[]).forEach(x=>{if(!im[x.post_id])im[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>vm[x.post_id]=x.video_url);(mur.data||[]).forEach(x=>mm[x.id]=x);
+      const mapped=rows.map(p=>({...p,image_url:im[p.id]||null,video_url:vm[p.id]||null,music_track:mm[p.music_track_id]||null}));
+      const reactions={};if(ids.length){const {data}=await supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids);(data||[]).forEach(x=>{if(!reactions[x.post_id])reactions[x.post_id]={count:0,liked:false};reactions[x.post_id].count++;if(x.user_id===session.user.id)reactions[x.post_id].liked=true;});}
+      const authorIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))],authorMap={};if(authorIds.length){const res=await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds);(res.data||[]).forEach(x=>authorMap[x.user_id]=x);}
+      setProfiles(current=>({...current,...authorMap}));setPostReactions(current=>({...current,...reactions}));
+      setPosts(current=>{const seen=new Set(current.map(x=>String(x.id)));const merged=[...current,...mapped.filter(x=>!seen.has(String(x.id)))];AsyncStorage.setItem('konecta_feed_v3_'+session.user.id,JSON.stringify({savedAt:Date.now(),posts:merged,profiles:{...profiles,...authorMap},reactions:{...postReactions,...reactions}})).catch(()=>{});return merged;});
+    }catch(error){console.warn('[KONECTA Feed] Próxima página:',error?.message||error);}
+    finally{feedLoadingMoreRef.current=false;setFeedLoadingMore(false);}
   };
 
   useEffect(() => { if (session) { loadFeed(); loadMyProfile(); } }, [session]);
@@ -979,7 +1021,7 @@ function AppContent() {
 
   const loadExploreCategory = async (category = exploreCategory, term = exploreQuery, useNearby = peopleNearbyOnly) => {
     if (!session?.user?.id) return;
-    setExploreCategory(category);setExploreTabsVisible(true);exploreLastY.current=0;
+    setExploreCategory(category);setExploreTabsVisible(true);exploreLastY.current=0;exploreCursorRef.current=null;setExploreHasMore(false);
     setPeopleLoading(true);
     const clean = String(term || '').trim().replace(/[%,()]/g, '');
     try {
@@ -999,9 +1041,10 @@ function AppContent() {
         const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
         setFollowingIds((follows || []).map(x=>x.following_id));
       } else if (category === 'Publicações') {
-        const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published').order('created_at',{ascending:false}).limit(40);
+        const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
         if(result.error)throw result.error;
-        const ids=(result.data||[]).map(x=>x.id);
+        const initialRows=result.data||[],tail=initialRows[initialRows.length-1];exploreCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setExploreHasMore(initialRows.length===40);
+        const ids=initialRows.map(x=>x.id);
         const [mediaRes,videoRes,reactionRes,commentRes]=await Promise.all([
           ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
           ids.length?supabase.from('videos').select('post_id,video_url,thumbnail_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
@@ -1054,6 +1097,30 @@ function AppContent() {
       Alert.alert('Explorar',error?.message||'Não foi possível carregar os conteúdos.');
       setExploreItems([]);
     } finally { setPeopleLoading(false); }
+  };
+
+  const loadMoreExplorePublications = async () => {
+    if(exploreCategory!=='Publicações'||!exploreHasMore||exploreLoadingMoreRef.current||!exploreCursorRef.current)return;
+    exploreLoadingMoreRef.current=true;setExploreLoadingMore(true);const cursor=exploreCursorRef.current;
+    try{
+      const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published')
+        .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
+        .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
+      if(result.error)throw result.error;const rows=result.data||[];if(!rows.length){setExploreHasMore(false);return;}
+      const tail=rows[rows.length-1];exploreCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setExploreHasMore(rows.length===40);
+      const ids=rows.map(x=>x.id);
+      const [mr,vr,rr,cr]=await Promise.all([
+        ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
+        ids.length?supabase.from('videos').select('post_id,video_url,thumbnail_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
+        ids.length?supabase.from('post_reactions').select('post_id').in('post_id',ids):Promise.resolve({data:[]}),
+        ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
+      ]);
+      const media={},videosMap={},likes={},comments={};(mr.data||[]).forEach(x=>{if(x.media_type==='image'&&!media[x.post_id])media[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>videosMap[x.post_id]=x);(rr.data||[]).forEach(x=>likes[x.post_id]=(likes[x.post_id]||0)+1);(cr.data||[]).forEach(x=>comments[x.post_id]=(comments[x.post_id]||0)+1);
+      const authorIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))],authors={};if(authorIds.length){const p=await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds);(p.data||[]).forEach(x=>authors[x.user_id]=x);}
+      const mapped=rows.map(x=>{const v=videosMap[x.id]||null;return {...x,image_url:media[x.id]||null,video_url:v?.video_url||null,thumbnail_url:v?.thumbnail_url||media[x.id]||null,isVideo:!!v?.video_url,likes_count:likes[x.id]||0,comments_count:comments[x.id]||0,author:authors[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authors[x.author_id]?.display_name||'Membro KONECTA'});});
+      setExploreItems(current=>{const seen=new Set(current.map(x=>String(x.id||x.user_id)));return [...current,...mapped.filter(x=>!seen.has(String(x.id||x.user_id)))];});
+    }catch(error){console.warn('[KONECTA Explorar] Próxima página:',error?.message||error);}
+    finally{exploreLoadingMoreRef.current=false;setExploreLoadingMore(false);}
   };
 
   useEffect(() => { if (session && tab === 'Explorar') loadExploreCategory(exploreCategory,''); }, [session, tab]);
@@ -2776,7 +2843,7 @@ function AppContent() {
         contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
-        onScroll={handleMainScroll} scrollEventThrottle={16}
+        onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16}
       >
         <FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
           showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}
@@ -2847,7 +2914,7 @@ function AppContent() {
           })}
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
-      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
+      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
@@ -3008,6 +3075,9 @@ function AppContent() {
                 exploreLastY.current=y;
               }}
               scrollEventThrottle={16}
+              onEndReached={loadMoreExplorePublications}
+              onEndReachedThreshold={0.55}
+              ListFooterComponent={exploreLoadingMore?<ActivityIndicator color={COLORS.primary} style={{paddingVertical:18}}/>:null}
               data={exploreItems}
               numColumns={1}
               keyExtractor={item=>String(item.id||item.user_id)}
