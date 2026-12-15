@@ -728,7 +728,7 @@ function AppContent() {
       if (route.type === 'story' && route.params?.id) {
         const {data} = await supabase.from('stories').select('id,author_id,caption,photo_url,created_at,expires_at').eq('id',route.params.id).maybeSingle();
         if (active && data) {
-          const {data:author} = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',data.author_id).maybeSingle();
+          const {data:author} = await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',data.author_id).maybeSingle();
           const story={...data,author:author||{}};
           setStories(current=>[story,...current.filter(item=>item.id!==story.id)]);
           setSelectedStory(story);
@@ -799,7 +799,7 @@ function AppContent() {
   }, []);
 
   const loadFeed = async (force = false) => {
-    const cacheKey = session?.user?.id ? 'konecta_feed_v2_' + session.user.id : null;
+    const cacheKey = session?.user?.id ? 'konecta_feed_v3_' + session.user.id : null;
     let cached = null;
     if (cacheKey) {
       try {
@@ -855,7 +855,7 @@ function AppContent() {
       const authorIds = [...new Set(rows.map(p => p.author_id).filter(Boolean))];
       const profileMap = {};
       if (authorIds.length) {
-        const result = await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds);
+        const result = await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', authorIds);
         (result.data || []).forEach(p => { profileMap[p.user_id] = p; });
       }
       setProfiles(profileMap);
@@ -985,7 +985,7 @@ function AppContent() {
     try {
       let rows = [];
       if (category === 'Pessoas') {
-        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality').neq('user_id', session.user.id).eq('visibility','public').order('display_name').limit(60);
+        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality, is_verified').neq('user_id', session.user.id).eq('visibility','public').order('display_name').limit(60);
         if (useNearby) {
           if (myProfile?.municipality) q = q.eq('municipality', myProfile.municipality);
           else if (myProfile?.province) q = q.eq('province', myProfile.province);
@@ -1014,7 +1014,7 @@ function AppContent() {
         (reactionRes.data||[]).forEach(row=>{reactionCounts[row.post_id]=(reactionCounts[row.post_id]||0)+1;});
         (commentRes.data||[]).forEach(row=>{commentCounts[row.post_id]=(commentCounts[row.post_id]||0)+1;});
         const authorIds=[...new Set((result.data||[]).map(x=>x.author_id).filter(Boolean))];
-        const authorRes=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):{data:[]};
+        const authorRes=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',authorIds):{data:[]};
         const authorMap={};(authorRes.data||[]).forEach(x=>authorMap[x.user_id]=x);
         rows=(result.data||[]).map(x=>{const video=videoMap[x.id]||null;return {...x,image_url:mediaMap[x.id]||null,video_url:video?.video_url||null,thumbnail_url:video?.thumbnail_url||mediaMap[x.id]||null,isVideo:!!video?.video_url,likes_count:reactionCounts[x.id]||0,comments_count:commentCounts[x.id]||0,author:authorMap[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authorMap[x.author_id]?.display_name||'Membro KONECTA'};});
       } else if (category === 'Ideias') {
@@ -1026,7 +1026,7 @@ function AppContent() {
         if (result.error) throw result.error;
         rows = result.data || [];
         const ids=[...new Set(rows.map(x=>x.author_id).filter(Boolean))];
-        const prof=ids.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids):{data:[]};
+        const prof=ids.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',ids):{data:[]};
         const map={};(prof.data||[]).forEach(x=>map[x.user_id]=x);
         const postsIds=[...new Set(rows.map(x=>x.post_id).filter(Boolean))];
         const postRes=postsIds.length?await supabase.from('posts').select('id,body').in('id',postsIds):{data:[]};
@@ -1071,7 +1071,7 @@ function AppContent() {
       .in('id', ids).order('updated_at', { ascending: false });
     if (error) { Alert.alert('Mensagens', error.message); return; }
     const otherIds = [...new Set((convs || []).flatMap(c => (c.conversation_members || []).map(m => m.user_id)).filter(id => id !== session.user.id))];
-    const { data: profs } = otherIds.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', otherIds) : { data: [] };
+    const { data: profs } = otherIds.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', otherIds) : { data: [] };
     const pmap = {};
     (profs || []).forEach(p => { pmap[p.user_id] = p; });
     const mapped = await Promise.all((convs || []).map(async c => {
@@ -1139,7 +1139,7 @@ function AppContent() {
     }
     if (!conv) return Alert.alert('Mensagens', 'Não foi possível iniciar a conversa. Verifica as permissões de mensagens.');
     let person = people.find(p => p.user_id === targetId) || {};
-    if (!person.user_id) { const {data: profile} = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',targetId).maybeSingle(); person = profile || {}; }
+    if (!person.user_id) { const {data: profile} = await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',targetId).maybeSingle(); person = profile || {}; }
     const entry = { ...conv, otherId: targetId, person };
     setTab('Mensagens');
     await loadMessages(entry);
@@ -1256,7 +1256,7 @@ function AppContent() {
         ? (participantMap[row.id] || []).find(id => id !== userId)
         : row.caller_id).filter(Boolean))];
       const { data: peers, error: peersError } = peerIds.length
-        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', peerIds)
+        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', peerIds)
         : { data: [], error: null };
       if (peersError) throw peersError;
       const peerMap = {};
@@ -1383,7 +1383,7 @@ function AppContent() {
       const rows = data || [];
       const q = term.trim().toLowerCase();
       const authorIds = [...new Set(rows.map(b => b.author_id).filter(Boolean))];
-      const { data: authors } = authorIds.length ? await supabase.from('profiles').select('user_id, display_name, username').in('user_id', authorIds) : { data: [] };
+      const { data: authors } = authorIds.length ? await supabase.from('profiles').select('user_id, display_name, username, is_verified').in('user_id', authorIds) : { data: [] };
       const map = {};
       (authors || []).forEach(a => { map[a.user_id] = a; });
       const mapped = rows.map(b => ({
@@ -1438,7 +1438,7 @@ function AppContent() {
       });
       const authorIds = [...new Set(visibleRows.map(v => v.author_id).filter(Boolean))];
       const authorsResult = authorIds.length
-        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', authorIds)
+        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', authorIds)
         : {data:[]};
       const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
       const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
@@ -1479,7 +1479,7 @@ function AppContent() {
       const rows = data || [];
       const authorIds = [...new Set(rows.map(row => row.author_id).filter(Boolean))];
       const { data: profilesData } = authorIds.length
-        ? await supabase.from('profiles').select('user_id, display_name, username').in('user_id', authorIds)
+        ? await supabase.from('profiles').select('user_id, display_name, username, is_verified').in('user_id', authorIds)
         : { data: [] };
       const profileMap = {};
       (profilesData || []).forEach(profile => { profileMap[profile.user_id] = profile; });
@@ -1524,7 +1524,7 @@ function AppContent() {
     else {
       const rows = data || [];
       const ids = [...new Set(rows.map(x => x.author_id).filter(Boolean))];
-      const { data: authors } = ids.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url').in('user_id', ids) : { data: [] };
+      const { data: authors } = ids.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', ids) : { data: [] };
       const map = {}; (authors || []).forEach(p => { map[p.user_id] = p; });
       const trackIds = [...new Set(rows.map(x => x.music_track_id).filter(Boolean))];
       const trackResult = trackIds.length ? await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url,duration_ms').in('id', trackIds) : {data:[]};
@@ -1690,7 +1690,7 @@ function AppContent() {
       const rows = data || [];
       const ids = [...new Set(rows.map(e => e.organizer_id).filter(Boolean))];
       const { data: profs } = ids.length
-        ? await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id', ids)
+        ? await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id', ids)
         : { data: [] };
       const map = {};
       (profs || []).forEach(p => { map[p.user_id] = p; });
@@ -1754,7 +1754,7 @@ function AppContent() {
       const rows = data || [];
       const ids = [...new Set(rows.map(p => p.owner_id).filter(Boolean))];
       const { data: profs } = ids.length
-        ? await supabase.from('profiles').select('user_id,display_name,username').in('user_id', ids)
+        ? await supabase.from('profiles').select('user_id,display_name,username, is_verified').in('user_id', ids)
         : { data: [] };
       const map = {};
       (profs || []).forEach(p => { map[p.user_id] = p; });
@@ -2269,7 +2269,7 @@ function AppContent() {
           const [postRes, trackRes, authorRes] = await Promise.all([
             video.post_id ? supabase.from('posts').select('id,body').eq('id', video.post_id).maybeSingle() : Promise.resolve({data:null}),
             video.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id', video.music_track_id).maybeSingle() : Promise.resolve({data:null}),
-            video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id', video.author_id).maybeSingle() : Promise.resolve({data:null})
+            video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id', video.author_id).maybeSingle() : Promise.resolve({data:null})
           ]);
           setSelectedVideo({...video,caption:postRes.data?.body || '',music_track:trackRes.data || null,author:authorRes.data || {}});
           setTab('Vídeos');
@@ -2295,7 +2295,7 @@ function AppContent() {
             const video = videoRes.data;
             const [track, author] = await Promise.all([
               video.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',video.music_track_id).maybeSingle() : Promise.resolve({data:trackRes.data}),
-              video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',video.author_id).maybeSingle() : Promise.resolve({data:null})
+              video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',video.author_id).maybeSingle() : Promise.resolve({data:null})
             ]);
             setSelectedVideo({...video,caption:post.body || '',music_track:track.data || trackRes.data || null,author:author.data || {}});
             setTab('Vídeos');
@@ -2318,7 +2318,7 @@ function AppContent() {
       if (!story) {
         const { data } = await supabase.from('stories').select('id,author_id,caption,photo_url,storage_provider,storage_key,music_track_id,music_url,music_title,music_start_ms,music_end_ms,music_volume,created_at,expires_at').eq('id',route.params.id).maybeSingle();
         if (data) {
-          const { data: author } = await supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',data.author_id).maybeSingle();
+          const { data: author } = await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',data.author_id).maybeSingle();
           story = {...data,author:author || {},photo_url:await resolveStoryPhotoUrl(data)};
         }
       }
@@ -2443,7 +2443,7 @@ function AppContent() {
     const {data,error}=await supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(100);
     if(error)Alert.alert('Comentários',error.message);
     const rows=data||[];const authorIds=[...new Set(rows.map(row=>row.author_id).filter(Boolean))];
-    const fetched=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):{data:[]};
+    const fetched=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',authorIds):{data:[]};
     const map={};(fetched.data||[]).forEach(profile=>{map[profile.user_id]=profile;});
     const stickerResult=rows.length?await supabase.from('comment_sticker_attachments').select('comment_id,stickers(id,name,image_url)').eq('comment_type','post').in('comment_id',rows.map(row=>row.id)):{data:[],error:null};
     if(stickerResult.error)console.warn('[KONECTA comment stickers]',stickerResult.error.message);
@@ -2831,7 +2831,7 @@ function AppContent() {
               <View style={styles.postHead}>
                 <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/> : <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
-                  <Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <BadgeCheck size={15} color={COLORS.primary} fill={COLORS.primary}/> : null}</Pressable>
+                  <Pressable onPress={()=>openPublicProfile(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start'}}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <BadgeCheck size={15} color={COLORS.primary} fill={COLORS.primary}/> : null}</Pressable>
                   <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.date}>{item.created_at ? formatRelativeTime(item.created_at) : 'agora'}</Text><Text style={styles.date}>·</Text><Globe size={11} color={COLORS.muted}/></View>
                 </View>
                 <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
@@ -3593,7 +3593,7 @@ function AppContent() {
           const [postRes,trackRes,authorRes]=await Promise.all([
             data.post_id?supabase.from('posts').select('id,body,music_track_id').eq('id',data.post_id).maybeSingle():Promise.resolve({data:null}),
             data.music_track_id?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',data.music_track_id).maybeSingle():Promise.resolve({data:null}),
-            data.author_id?supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',data.author_id).maybeSingle():Promise.resolve({data:null})
+            data.author_id?supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',data.author_id).maybeSingle():Promise.resolve({data:null})
           ]);
           setSelectedVideo({...data,caption:postRes.data?.body||'',music_track:trackRes.data||null,author:authorRes.data||{}});setTab('Vídeos');return;
         }
@@ -3605,7 +3605,7 @@ function AppContent() {
             supabase.from('post_media').select('post_id,media_url,media_type,position').eq('post_id',post.id).order('position',{ascending:true}),
             supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('post_id',post.id).eq('status','published').maybeSingle(),
             post.music_track_id?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',post.music_track_id).maybeSingle():Promise.resolve({data:null}),
-            post.author_id?supabase.from('profiles').select('user_id,display_name,username,avatar_url').eq('user_id',post.author_id).maybeSingle():Promise.resolve({data:null})
+            post.author_id?supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',post.author_id).maybeSingle():Promise.resolve({data:null})
           ]);
           if(videoRes.data){setSelectedVideo({...videoRes.data,caption:post.body||'',music_track:trackRes.data||null,author:authorRes.data||{}});setTab('Vídeos');return;}
           const image=mediaRes.data?.find(m=>m.media_type==='image')?.media_url||item.image_url||item.media_url;
