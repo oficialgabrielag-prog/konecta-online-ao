@@ -476,6 +476,7 @@ function normalizeRegistrationBirthDate(value) {
     if (first > 12 && second <= 12) { day = first; month = second; }
     else if (second > 12 && first <= 12) { month = first; day = second; }
     else if (yearIndex === 0) { month = first; day = second; }
+    else if (yearIndex === 2 && raw.includes('-') && !raw.includes('/') && !raw.includes('.')) { month = first; day = second; }
     else { day = first; month = second; }
   } else {
     const digits = raw.replace(/\D/g, '');
