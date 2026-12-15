@@ -2,6 +2,7 @@ import React,{useCallback,useEffect,useState} from 'react';
 import {ActivityIndicator,Alert,Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import KonectaIcon from './NativeIcon';
+import { KONECTA_STICKER_CATALOG } from './KONECTAStickerCatalog';
 
 const BLUE='#1877F2';
 const CATS=['Amor e carinho','Humor','Reações','Apoio','Atitude','Festa','Expressões angolanas','Identidade KONECTA','Amizade','Emoções'];
@@ -48,12 +49,40 @@ export default function NativeStickerStudio({supabase,userId,isAdmin=false,onBac
   try{const url=await upload(stickerFile,'packs/'+selected.id);const pickedName=String(stickerFile.fileName||'').toLowerCase();const pickedExt=pickedName.includes('.')?pickedName.split('.').pop():'';const suppliedMime=String(stickerFile.mimeType||'').toLowerCase();const format=suppliedMime.startsWith('image/')?suppliedMime.split('/').pop():(pickedExt||'png');const {error}=await supabase.from('stickers').insert({pack_id:selected.id,name:stickerName.trim()||'Sticker',image_url:url,format});if(error)throw error;setStickerFile(null);setStickerName('');await load();Alert.alert('Sticker adicionado','Sticker adicionado à coleção. GIF animado mantém a animação quando suportado pelo dispositivo.');}
   catch(e){Alert.alert('Sticker Studio',e.message||'Não foi possível adicionar.');}finally{setBusy(false);}
  };
+ const importKonectaCollection=async()=>{
+  if(!allowed||!userId)return Alert.alert('Sticker Studio','Apenas um administrador autenticado pode importar a coleção.');
+  setBusy(true);
+  try{
+   const packName='KONECTA 39 · Expressões e Comunidade';
+   let {data:pack,error:packError}=await supabase.from('sticker_packs').select('id,name').eq('name',packName).maybeSingle();
+   if(packError)throw packError;
+   if(!pack){
+    const created=await supabase.from('sticker_packs').insert({name:packName,description:'39 stickers vetoriais originais para expressar emoções, amizade, humor e identidade angolana.',category:'KONECTA',is_premium:false,is_published:false,created_by:userId}).select('id,name').single();
+    if(created.error)throw created.error;pack=created.data;
+   }
+   const existing=await supabase.from('stickers').select('name').eq('pack_id',pack.id);
+   if(existing.error)throw existing.error;
+   const known=new Set((existing.data||[]).map(row=>row.name));
+   const missing=KONECTA_STICKER_CATALOG.filter(item=>!known.has(item.name));
+   if(missing.length){
+    const rows=missing.map(item=>({pack_id:pack.id,name:item.name,image_url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.svg),format:'svg',sort_order:KONECTA_STICKER_CATALOG.findIndex(x=>x.name===item.name)}));
+    const inserted=await supabase.from('stickers').insert(rows);
+    if(inserted.error)throw inserted.error;
+   }
+   await load();
+   const refreshed=await supabase.from('sticker_packs').select('*,stickers(id,name,image_url,format)').eq('id',pack.id).single();
+   if(!refreshed.error)setSelected(refreshed.data);
+   Alert.alert('Coleção preparada',missing.length+' stickers adicionados. Revê a coleção e usa Publicar para disponibilizá-la a todos.');
+  }catch(error){Alert.alert('Importação KONECTA',error?.message||'Não foi possível importar a coleção.');}
+  finally{setBusy(false);}
+ };
  const publish=async pack=>{setBusy(true);const {error}=await supabase.from('sticker_packs').update({is_published:!pack.is_published,updated_at:new Date().toISOString()}).eq('id',pack.id);setBusy(false);if(error)Alert.alert('Publicação',error.message);else load();};
  if(checking)return <View style={s.center}><ActivityIndicator color={BLUE}/></View>;
  if(!allowed)return <View style={s.center}><Text style={s.title}>Acesso restrito</Text><Text style={s.muted}>O Sticker Studio está disponível apenas para administradores.</Text><Pressable onPress={onBack} style={s.btn}><Text style={s.btnText}>Voltar</Text></Pressable></View>;
  return <View style={s.page}>
   <View style={s.header}><Pressable onPress={onBack} style={s.back}><KonectaIcon name="back" color={BLUE}/></Pressable><View style={{flex:1}}><Text style={s.title}>KONECTA Sticker Studio</Text><Text style={s.muted}>Criar, organizar e publicar coleções</Text></View><Pressable onPress={load}><KonectaIcon name="refresh" color={BLUE}/></Pressable></View>
   <ScrollView contentContainerStyle={{paddingBottom:30}} keyboardShouldPersistTaps="handled">
+   <View style={s.card}><Text style={s.heading}>Coleção oficial KONECTA</Text><Text style={s.muted}>39 stickers vetoriais originais, organizados por expressão e categoria.</Text><Pressable disabled={busy} onPress={importKonectaCollection} style={[s.btn,{backgroundColor:'#123D78'}]}><Text style={s.btnText}>{busy?'A preparar coleção…':'Importar os 39 stickers KONECTA'}</Text></Pressable></View>
    <View style={s.card}><Text style={s.heading}>Nova coleção</Text><TextInput value={name} onChangeText={setName} placeholder="Nome do pack" style={s.input}/><TextInput value={description} onChangeText={setDescription} placeholder="Descrição da coleção" multiline style={[s.input,{minHeight:68}]}/>
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>{CATS.map(x=><Pressable key={x} onPress={()=>setCategory(x)} style={[s.chip,category===x&&s.chipOn]}><Text style={[s.chipText,category===x&&{color:'#fff'}]}>{x}</Text></Pressable>)}</ScrollView>
     <Pressable onPress={()=>setPremium(v=>!v)} style={s.toggle}><Text style={s.muted}>Coleção premium</Text><Text style={s.heading}>{premium?'Sim':'Não'}</Text></Pressable>
