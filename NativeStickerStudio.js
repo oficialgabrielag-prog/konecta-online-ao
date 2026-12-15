@@ -5,7 +5,7 @@ import KonectaIcon from './NativeIcon';
 
 const BLUE='#1877F2';
 const CATS=['Amor e carinho','Humor','Reações','Apoio','Atitude','Festa','Expressões angolanas','Identidade KONECTA','Amizade','Emoções'];
-export default function NativeStickerStudio({supabase,userId,onBack}){
+export default function NativeStickerStudio({supabase,userId,isAdmin=false,onBack}){
  const [allowed,setAllowed]=useState(false),[checking,setChecking]=useState(true),[packs,setPacks]=useState([]),[loading,setLoading]=useState(true);
  const [name,setName]=useState(''),[description,setDescription]=useState(''),[category,setCategory]=useState(CATS[0]),[premium,setPremium]=useState(false),[cover,setCover]=useState(null),[selected,setSelected]=useState(null),[stickerName,setStickerName]=useState(''),[stickerFile,setStickerFile]=useState(null),[busy,setBusy]=useState(false);
  const load=useCallback(async()=>{
@@ -14,7 +14,7 @@ export default function NativeStickerStudio({supabase,userId,onBack}){
   if(error)Alert.alert('Sticker Studio',error.message);else setPacks(data||[]);
   setLoading(false);
  },[supabase]);
- useEffect(()=>{(async()=>{const {data,error}=await supabase.from('user_roles').select('role').eq('user_id',userId);setAllowed(!error&&(data||[]).some(x=>['admin','super_admin','konecta_admin'].includes(x.role)));setChecking(false);})();},[supabase,userId]);
+ useEffect(()=>{setAllowed(isAdmin===true);setChecking(false);},[isAdmin]);
  useEffect(()=>{if(allowed)load();},[allowed,load]);
  const pick=async(kind)=>{const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();if(!permission.granted)return Alert.alert('Permissão necessária','Autoriza o acesso à galeria.');const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:.9});if(r.canceled||!r.assets?.[0])return;kind==='cover'?setCover(r.assets[0]):setStickerFile(r.assets[0]);};
  const upload=async(asset,folder)=>{
