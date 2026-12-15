@@ -13,7 +13,7 @@ import KonectaIcon from './NativeIcon';
 const COLORS = { ...theme.colors, navy:theme.colors.navy, gold:theme.colors.primaryDark, white:theme.colors.white, muted:theme.colors.callMuted, red:theme.colors.danger };
 const TERMINAL = ['ended', 'rejected', 'missed', 'cancelled'];
 let liveKitGlobalsRegistered = false;
-const KONECTA_RINGTONE = { uri: 'data:audio/wav;base64,${wav_b64}' };
+const KONECTA_RINGTONE = null;
 
 function RoomMedia({ callType }) {
   const tracks = useTracks([Track.Source.Camera]);
