@@ -172,17 +172,21 @@ export default function VideoFeedPlayer({
   }, [player, audioPlayer, hasMusic]);
 
   const togglePlayback = () => {
+    const invoke = (target, method, ...args) => {
+      const fn = target && target[method];
+      if (typeof fn !== 'function') return false;
+      try { fn.apply(target, args); return true; } catch (error) { console.warn('[KONECTA VideoFeedPlayer] '+method+':', error?.message || error); return false; }
+    };
     if (playing) {
-      player.pause();
-      if (hasMusic) audioPlayer?.pause();
+      invoke(player, 'pause');
+      if (hasMusic) invoke(audioPlayer, 'pause');
       return;
     }
-    if (videoEndMs > videoStartMs && (player.currentTime * 1000 < videoStartMs || player.currentTime * 1000 >= videoEndMs)) {
-      player.seekTo(videoStartMs / 1000);
-    }
-    player.play();
-    if (hasMusic && audioPlayer && audioPrepared.current) {
-      const expected = musicStartMs / 1000 + Math.max(0, (player.currentTime || 0) - videoStartMs / 1000);
+    const currentTime = Number(player?.currentTime || 0);
+    if (videoEndMs > videoStartMs && (currentTime * 1000 < videoStartMs || currentTime * 1000 >= videoEndMs)) invoke(player, 'seekTo', videoStartMs / 1000);
+    invoke(player, 'play');
+    if (hasMusic && audioPrepared.current && typeof audioPlayer?.seekTo === 'function' && typeof audioPlayer?.play === 'function') {
+      const expected = musicStartMs / 1000 + Math.max(0, currentTime - videoStartMs / 1000);
       Promise.resolve(audioPlayer.seekTo(expected)).then(() => audioPlayer.play()).catch(error => {
         console.warn('[KONECTA VideoFeedPlayer] manual resume:', error?.message || error);
       });

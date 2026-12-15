@@ -71,6 +71,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const [showcaseVideos,setShowcaseVideos]=useState([]);
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
+  const [viewMode,setViewMode]=useState('normal');
   const [metrics,setMetrics]=useState({});
   const heroEntrance = useRef(new Animated.Value(0)).current;
   const priceTickerX = useRef(new Animated.Value(0)).current;
@@ -86,7 +87,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
     Animated.timing(heroEntrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
     return () => heroEntrance.stopAnimation();
   }, [heroEntrance]);
-  const categories=['Todos','Mais destacados','Fotos','Música','Vídeos','Comunidades','Eventos'];
+  const categories=['Todos','Fotos','Música','Vídeos','Comunidades','Eventos'];
 
   const loadHighlights=async()=>{
     setLoading(true);
@@ -208,7 +209,9 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       {translateX:showcaseTurn.interpolate({inputRange:[-1,0,1],outputRange:[-8,0,8]})}
     ]
   };
-  const visible=category==='Todos'?items:category==='Mais destacados'?items.slice().sort((a,b)=>(Number(b.promotion_priority)||0)-(Number(a.promotion_priority)||0)||(Number(b.priority)||0)-(Number(a.priority)||0)):items.filter(item=>item.category_resolved===category);
+  const normalItems=items.filter(item=>(Number(item.promotion_priority)||0)<=0);
+  const topItems=items.filter(item=>(Number(item.promotion_priority)||0)>0).slice().sort((a,b)=>(Number(b.promotion_priority)||0)-(Number(a.promotion_priority)||0));
+  const visible=viewMode==='top'?topItems:(category==='Todos'?normalItems:normalItems.filter(item=>item.category_resolved===category));
   const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
   const toggleHighlightLike=async(postId)=>{
     if(!userId||!postId)return;
@@ -226,7 +229,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
 
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <View style={s.backRow}><Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={s.backButton}><ChevronLeft size={19} color="#1877F2"/><Text style={s.backText}>Voltar</Text></Pressable></View>
-    <Animated.View style={[s.promoHero,{opacity:heroEntrance,transform:[{translateY:heroEntrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]}>
+    {viewMode==='normal'?<Animated.View style={[s.promoHero,{opacity:heroEntrance,transform:[{translateY:heroEntrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]}>
       <View style={s.promoHeroTop}>
         <Text style={s.promoEyebrow}>KONECTA  /  VITRINE</Text>
         <View style={s.promoMark}><Text style={{fontSize:22,color:'#173B69'}}>★</Text></View>
@@ -234,15 +237,16 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.promoTitle}>Ideias que merecem ser vistas.</Text>
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
       <View style={s.promoRule}/>
-    </Animated.View>
-    <View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:'#EAF3FF',justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:'#D8E8FF'}}>
+    </Animated.View>:<View style={[s.promoHero,{backgroundColor:'#174D89'}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
+    <View style={{flexDirection:'row',gap:8,marginBottom:14}}><Pressable onPress={()=>{setViewMode('normal');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='normal'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='normal'?C.white:C.ink}}>Destaques normais</Text></Pressable><Pressable onPress={()=>{setViewMode('top');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='top'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='top'?C.white:C.ink}}>Mais destacados</Text></Pressable></View>
+    {viewMode==='normal'?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:'#EAF3FF',justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:'#D8E8FF'}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
         {[0,1].map(copy=><View key={copy} style={{flexDirection:'row',alignItems:'center',gap:22,paddingHorizontal:14}}>
           {['1 dia · 500 Kz','2 dias · 1.000 Kz','3 dias · 1.500 Kz','1 semana · 5.000 Kz','3 meses · 20.000 Kz','1 ano · 150.000 Kz'].map(price=><Text key={price} style={{fontSize:12,fontWeight:'900',color:'#1456A0'}}>{price}</Text>)}
         </View>)}
       </Animated.View>
-    </View>
-    <View style={s.showcaseWrap}>
+    </View>:null}
+    {viewMode==='normal'?<View style={s.showcaseWrap}>
       <Text style={s.showcaseHeading}>EM DESTAQUE NA KONECTA</Text>
       {activeShowcase ? <Pressable onPress={()=>onOpenPin?.(activeShowcase)} style={s.showcaseCard}>
         <Animated.View style={[StyleSheet.absoluteFillObject,showcaseTransform]}>
@@ -260,10 +264,10 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
           </View>
         </Animated.View>
       </Pressable> : <View style={s.showcaseEmpty}><Text style={s.note}>Os conteúdos fixados vão aparecer aqui automaticamente.</Text></View>}
-    </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
+    </View>:null}
+    {viewMode==='normal'?<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
       {categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label}</Text></Pressable>)}
-    </ScrollView>
+    </ScrollView>:null}
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=>{
       const postId=item.post_id;
       const metric=metrics[postId]||{likes:0,comments:0,liked:false};

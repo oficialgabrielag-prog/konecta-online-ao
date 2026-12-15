@@ -130,18 +130,24 @@ export default function NativeVideoPreview({
   }, [audioStatus.currentTime, audioStatus.playing, visible, playing, musicTrack?.audio_url, musicStart, musicEnd, videoStart]);
 
   const togglePlayback = () => {
+    const invoke = (target, method, ...args) => {
+      const fn = target && target[method];
+      if (typeof fn !== 'function') return false;
+      try { fn.apply(target, args); return true; } catch (error) { console.warn('[KONECTA preview] '+method+':', error?.message || error); return false; }
+    };
     if (playing) {
-      player.pause();
-      audioPlayer.pause();
+      invoke(player, 'pause');
+      invoke(audioPlayer, 'pause');
       setPlaying(false);
-    } else {
-      if (player.currentTime * 1000 < videoStart || player.currentTime * 1000 >= videoEnd) player.seekTo(videoStart / 1000);
-      player.play();
-      if (musicTrack?.audio_url) {
-        Promise.resolve(audioPlayer.seekTo(musicStart / 1000)).then(() => audioPlayer.play()).catch(() => {});
-      }
-      setPlaying(true);
+      return;
     }
+    const current = Number(player?.currentTime || 0) * 1000;
+    if (current < videoStart || current >= videoEnd) invoke(player, 'seekTo', videoStart / 1000);
+    const started = invoke(player, 'play');
+    if (musicTrack?.audio_url && typeof audioPlayer?.seekTo === 'function' && typeof audioPlayer?.play === 'function') {
+      Promise.resolve(audioPlayer.seekTo(musicStart / 1000)).then(() => audioPlayer.play()).catch(error => console.warn('[KONECTA preview] áudio:', error?.message || error));
+    }
+    setPlaying(started);
   };
 
   const confirm = () => {
