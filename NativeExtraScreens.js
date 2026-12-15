@@ -862,7 +862,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
     setLoading(true);
     try{
       const pRes=await supabase.from('profiles')
-        .select('user_id,display_name,username,bio,avatar_url,cover_url,province,municipality,visibility,created_at')
+        .select('user_id,display_name,username,bio,avatar_url,cover_url,province,municipality,visibility,created_at,is_verified')
         .eq('user_id',profileUserId).maybeSingle();
       if(pRes.error)throw pRes.error;
       const currentProfile=pRes.data||null;
@@ -954,7 +954,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{width:'100%',height:130,borderRadius:14,backgroundColor:C.soft,marginBottom:12}}/>:null}
       <View style={{flexDirection:'row',alignItems:'center',gap:13,marginBottom:14}}>
         {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft}}/>:<View style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-        <View style={{flex:1,minWidth:0}}><Text style={s.lineTitle}>{profile.display_name||profile.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
+        <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={s.lineTitle}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<CheckCircle2 size={16} color={C.blue}/>:null}</View><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
       </View>
       {profile.bio?<Text style={s.note}>{profile.bio}</Text>:null}
       <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10}}>
