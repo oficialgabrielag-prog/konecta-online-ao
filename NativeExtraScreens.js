@@ -250,6 +250,15 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
         </View>)}
         <Text style={s.note}>Até 10 ficheiros. Imagens e PDFs são enviados para um espaço privado, acessível apenas a ti e aos administradores autorizados.</Text>
         <Field label="Justificação" value={explanation} onChangeText={setExplanation} placeholder="Explica a tua identidade pública…" multiline/>
+        <View style={{backgroundColor:'#EAF3FF',borderWidth:1,borderColor:'#CFE1FA',borderRadius:13,padding:13,marginTop:10,marginBottom:12}}>
+          <Text style={{fontSize:13,fontWeight:'900',color:'#17385F',marginBottom:7}}>Dados para pagamento</Text>
+          <Text style={{fontSize:11,color:'#42536A',marginBottom:5}}>Valor: {pricing?Number(pricing.price_amount).toLocaleString('pt-AO')+' '+(pricing.currency==='AOA'?'Kz':pricing.currency)+' · '+pricing.duration_days+' dias':'A confirmar com a KONECTA'}</Text>
+          <Text style={{fontSize:11,color:'#42536A'}}>Titular: António M. J. Ndala</Text>
+          <Text style={{fontSize:11,color:'#42536A'}}>Banco: BAI</Text>
+          <Text style={{fontSize:11,color:'#42536A'}}>Conta / IBAN: 0040 0000 9802 0995 1012 6</Text>
+          <Text style={{fontSize:11,color:'#42536A'}}>Express: +244 976 848 444</Text>
+          <Text style={{fontSize:10,color:'#61748D',marginTop:8,lineHeight:15}}>Confirma o pagamento antes de enviar o pedido. O envio não activa automaticamente o selo; a equipa KONECTA valida o pagamento e analisa a documentação.</Text>
+        </View>
         <Button title={sending?(uploadingDocs?'A enviar documentos…':'A enviar pedido…'):'Enviar pedido com documentos'} onPress={submit} disabled={sending}/></Section>
       <Section title="Os meus pedidos">{requests.length?requests.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{item.requested_name}</Text><Text style={s.note}>Estado: {item.status} · {new Date(item.created_at).toLocaleDateString('pt-PT')}</Text>{!!item.review_note&&<Text style={s.note}>{item.review_note}</Text>}</View>):<Text style={s.note}>Ainda não tens pedidos de verificação.</Text>}</Section>
     </>}
