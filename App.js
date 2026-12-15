@@ -518,6 +518,10 @@ function AppContent() {
   const [storyReactionMap, setStoryReactionMap] = useState({});
   const [storyViewCounts, setStoryViewCounts] = useState({});
   const [commentDraft, setCommentDraft] = useState('');
+  const [commentStickerPickerOpen,setCommentStickerPickerOpen]=useState(false);
+  const [commentStickers,setCommentStickers]=useState([]);
+  const [commentStickersLoading,setCommentStickersLoading]=useState(false);
+  const [selectedCommentSticker,setSelectedCommentSticker]=useState(null);
   const [musicTracks, setMusicTracks] = useState([]);
   const [musicLoading, setMusicLoading] = useState(false);
   const [musicSearch, setMusicSearch] = useState('');
@@ -2424,18 +2428,30 @@ function AppContent() {
     const rows=data||[];const authorIds=[...new Set(rows.map(row=>row.author_id).filter(Boolean))];
     const fetched=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):{data:[]};
     const map={};(fetched.data||[]).forEach(profile=>{map[profile.user_id]=profile;});
-    setPostComments(rows.map(row=>({...row,profiles:map[row.author_id]||{}})));
+    const {data:stickerRows,error:stickerError}=await supabase.from('comment_sticker_attachments').select('comment_id,stickers(id,name,image_url)').eq('comment_type','post').in('comment_id',rows.map(row=>row.id));
+    if(stickerError)console.warn('[KONECTA comment stickers]',stickerError.message);
+    const stickerMap={};(stickerRows||[]).forEach(row=>{stickerMap[row.comment_id]=row.stickers;});
+    setPostComments(rows.map(row=>({...row,profiles:map[row.author_id]||{},sticker:stickerMap[row.id]||null})));
+  };
+
+  const openCommentStickerPicker=async()=>{
+    setCommentStickerPickerOpen(true);setCommentStickersLoading(true);
+    const {data,error}=await supabase.from('sticker_packs').select('id,name,stickers(id,name,image_url,format,sort_order)').eq('is_published',true).order('sort_order',{ascending:true});
+    if(error){Alert.alert('Stickers',error.message);setCommentStickers([]);}else setCommentStickers((data||[]).flatMap(pack=>(pack.stickers||[]).map(sticker=>({...sticker,pack_name:pack.name}))));
+    setCommentStickersLoading(false);
   };
 
   const publishComment = async () => {
     const body = commentDraft.trim();
-    if (!body || !expandedPostId) return;
+    if ((!body&&!selectedCommentSticker) || !expandedPostId) return;
     const { data, error } = await supabase.from('post_comments').insert({
-      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body, status: 'published'
+      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body:body||('Sticker: '+selectedCommentSticker.name), status: 'published'
     }).select('id, post_id, author_id, parent_comment_id, body, created_at').single();
     if (error) return Alert.alert('Comentário', error.message);
-    setPostComments(current => [...current, {...data,profiles:myProfile||{display_name:'Tu'}}]);
-    setCommentDraft('');setCommentReplyTo(null);
+    let sticker=selectedCommentSticker;
+    if(selectedCommentSticker){const {error:stickerError}=await supabase.from('comment_sticker_attachments').insert({comment_type:'post',comment_id:data.id,sticker_id:selectedCommentSticker.id,author_id:session.user.id});if(stickerError){console.warn('[KONECTA comment sticker]',stickerError.message);Alert.alert('Sticker','O comentário foi enviado, mas o sticker não pôde ser anexado.');sticker=null;}}
+    setPostComments(current => [...current, {...data,profiles:myProfile||{display_name:'Tu'},sticker}]);
+    setCommentDraft('');setCommentReplyTo(null);setSelectedCommentSticker(null);
   };
 
   const chooseMedia = async (kind) => {
@@ -2837,13 +2853,13 @@ function AppContent() {
           ListEmptyComponent={<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>}
           renderItem={({item:comment})=>{
             const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);const expanded=!!expandedCommentThreads[comment.id];
-            return <View style={styles.commentItem}><Pressable onPress={()=>openPublicProfile(comment.author_id)}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{comment.body}</LinkifiedText>
+            return <View style={styles.commentItem}><Pressable onPress={()=>openPublicProfile(comment.author_id)}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{comment.body}</LinkifiedText>{comment.sticker?.image_url?<Image source={{uri:comment.sticker.image_url}} style={{width:112,height:112,resizeMode:'contain',marginTop:7}}/>:null}
               <View style={{flexDirection:'row',gap:18,marginTop:7,alignItems:'center'}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Pressable onPress={()=>setExpandedCommentThreads(current=>({...current,[comment.id]:!current[comment.id]}))}><Text style={styles.refresh}>{expanded?'Ocultar respostas':'Ver respostas'} · {replies.length}</Text></Pressable></View>
-              {expanded?replies.map(reply=><View key={reply.id} style={{marginLeft:24,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Pressable onPress={()=>openPublicProfile(reply.author_id)}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>):null}
+              {expanded?replies.map(reply=><View key={reply.id} style={{marginLeft:24,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Pressable onPress={()=>openPublicProfile(reply.author_id)}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text></Pressable><LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText>{reply.sticker?.image_url?<Image source={{uri:reply.sticker.image_url}} style={{width:90,height:90,resizeMode:'contain',marginTop:5}}/>:null}<Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}<Text style={styles.refresh}>Responder</Text></Pressable></View>):null}
               <Text style={styles.date}>{comment.created_at?new Date(comment.created_at).toLocaleString():''}</Text></View>;
           }}
         />
-        <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
+        <View style={styles.commentComposer}><Pressable onPress={openCommentStickerPicker} style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Abrir loja de stickers"><Text style={{fontSize:21}}>☺</Text></Pressable><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}{selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:6,marginBottom:4}}><Text style={{fontSize:11,color:COLORS.primary,fontWeight:'800'}}>Sticker: {selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><Text style={{color:COLORS.danger}}>×</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
       </KeyboardAvoidingView></Modal>}
       {tab === 'Respostas' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
         <View style={styles.feedHeader}>
