@@ -25,13 +25,21 @@ jobs:
         run: |
           npx expo-doctor
           npx expo export --platform android
+      - name: Ensure preview branch exists
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if ! npx eas-cli@latest branch:view preview --json >/dev/null 2>&1; then
+            npx eas-cli@latest branch:create preview --non-interactive
+          fi
       - name: Ensure preview channel exists and targets preview branch
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          if ! npx eas-cli@latest channel:edit preview --branch preview --non-interactive; then
-            npx eas-cli@latest channel:create preview --branch preview --non-interactive
+          if ! npx eas-cli@latest channel:view preview --json >/dev/null 2>&1; then
+            npx eas-cli@latest channel:create preview --non-interactive
           fi
+          npx eas-cli@latest channel:edit preview --branch preview --non-interactive
       - name: Publish OTA update
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
