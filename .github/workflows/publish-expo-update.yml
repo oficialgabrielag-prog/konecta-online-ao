@@ -1,0 +1,35 @@
+name: Publish KONECTA OTA update
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Release note for this OTA update
+        required: true
+        default: KONECTA update
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: konecta-full-experience-evolution-2026-12-14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Validate Android bundle
+        run: |
+          npx expo-doctor
+          npx expo export --platform android
+      - name: Publish to preview channel
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          UPDATE_MESSAGE: ${{ inputs.message }}
+        run: |
+          test -n "$EXPO_TOKEN" || { echo "Missing EXPO_TOKEN repository secret"; exit 1; }
+          npx eas-cli@latest channel:edit preview --branch preview --non-interactive
+          npx eas-cli@latest update --branch preview --message "$UPDATE_MESSAGE" --non-interactive
