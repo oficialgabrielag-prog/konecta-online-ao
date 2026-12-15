@@ -2531,7 +2531,7 @@ function AppContent() {
       updateRegisterField('birthDate', normalizedBirthDate);
     }
     if (registerStep===3 && (!/^\S+@\S+\.\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
-    if (registerStep===4 && (!registerData.country.trim() || !registerData.province.trim())) return Alert.alert('Localização','Indica o país e a província.');
+    if (registerStep===4 && (!registerData.country.trim() || !registerData.province.trim() || !registerData.municipality.trim())) return Alert.alert('Localização','Indica o país, a província e o município.');
     if (registerStep<5) setRegisterStep(value=>value+1);
   };
   const signIn = async () => {
@@ -2871,10 +2871,11 @@ function AppContent() {
             <Text style={styles.authEyebrow}>Passo 4 de 5</Text><Text style={styles.authTitle}>Onde estás?</Text>
             <Text style={styles.fieldLabel}>País</Text><TextInput style={styles.authInput} value={registerData.country} onChangeText={v=>updateRegisterField('country',v)} placeholder="País"/>
             <Text style={styles.fieldLabel}>Província</Text><TextInput style={styles.authInput} value={registerData.province} onChangeText={v=>updateRegisterField('province',v)} placeholder="Província"/>
+            <Text style={styles.fieldLabel}>Município</Text><TextInput style={styles.authInput} value={registerData.municipality} onChangeText={v=>updateRegisterField('municipality',v)} placeholder="Município"/>
             <Action title="Continuar" onPress={nextRegisterStep}/>
           </>:registerStep===5?<>
             <Text style={styles.authEyebrow}>Passo 5 de 5</Text><Text style={styles.authTitle}>Concluir cadastro</Text><Text style={styles.authDescription}>Confirma os teus dados antes de criar a conta.</Text>
-            <View style={styles.registrationSummary}>{[['Utilizador',registerData.username],['Nome completo',registerData.fullName],['Nascimento',registerData.birthDate],['Email',registerData.email],['País',registerData.country],['Província',registerData.province]].map(([label,value])=><View key={label} style={styles.registrationSummaryRow}><Text style={styles.registrationSummaryLabel}>{label}</Text><Text style={styles.registrationSummaryValue}>{value}</Text></View>)}</View>
+            <View style={styles.registrationSummary}>{[['Utilizador',registerData.username],['Nome completo',registerData.fullName],['Nascimento',registerData.birthDate],['Email',registerData.email],['País',registerData.country],['Província',registerData.province],['Município',registerData.municipality]].map(([label,value])=><View key={label} style={styles.registrationSummaryRow}><Text style={styles.registrationSummaryLabel}>{label}</Text><Text style={styles.registrationSummaryValue}>{value}</Text></View>)}</View>
             <Action title={registerBusy?"A criar conta…":"Concluir cadastro"} onPress={signIn} disabled={registerBusy}/>
           </>:registerStep===6?<>
             <Text style={styles.authEyebrow}>Personaliza a tua experiência</Text><Text style={styles.authTitle}>Escolhe o teu idioma</Text><Text style={styles.authDescription}>Podes alterar esta preferência mais tarde.</Text>
