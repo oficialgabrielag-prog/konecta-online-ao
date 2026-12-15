@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {ActivityIndicator,Alert,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {ActivityIndicator,Alert,Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View,Linking} from 'react-native';
 import KonectaIcon from './NativeIcon';
 
 const BLUE='#1877F2';
@@ -14,7 +14,16 @@ export default function NativeVerificationAdminScreen({supabase}){
   const ids=[...new Set((data||[]).map(x=>x.user_id).filter(Boolean))];
   const profiles=ids.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified,verified_until').in('user_id',ids):{data:[]};
   const map={};(profiles.data||[]).forEach(p=>map[p.user_id]=p);
-  setItems((data||[]).map(x=>({...x,profile:map[x.user_id]||{}})));
+  const prepared=await Promise.all((data||[]).map(async x=>{
+   const paths=Array.isArray(x.documentation_urls)?x.documentation_urls:(x.proof_path?[x.proof_path]:[]);
+   const documents=await Promise.all(paths.map(async path=>{
+    if(/^https?:\/\//i.test(path))return {path,url:path};
+    const {data:signed}=await supabase.storage.from('konecta-verification-documents').createSignedUrl(path,3600);
+    return {path,url:signed?.signedUrl||null};
+   }));
+   return {...x,profile:map[x.user_id]||{},documents:documents.filter(d=>d.url)};
+  }));
+  setItems(prepared);
   setLoading(false);
  },[supabase]);
  useEffect(()=>{load();},[load]);
@@ -31,7 +40,7 @@ export default function NativeVerificationAdminScreen({supabase}){
  const card=item=><View key={item.id} style={s.card}>
   <View style={s.row}><View style={{flex:1}}><Text style={s.name}>{item.profile.display_name||item.profile.username||'Utilizador KONECTA'}</Text><Text style={s.muted}>@{item.profile.username||'sem-utilizador'} · {item.requested_name}</Text></View><Text style={[s.status,{color:item.status==='approved'?'#16834A':item.status==='pending'?'#B7791F':'#64748B'}]}>{item.status}</Text></View>
   <Text style={s.body}>{item.explanation||'Sem justificação.'}</Text>
-  {(item.documentation_urls||[]).concat(item.evidence_url?[item.evidence_url]:[]).filter((v,i,a)=>v&&a.indexOf(v)===i).map((url,i)=><Text key={url} style={s.link} onPress={()=>{const {Linking}=require('react-native');Linking.openURL(url).catch(()=>{});}}>Documento {i+1}: {url}</Text>)}
+  {item.documents?.length?<View style={{marginTop:9,flexDirection:'row',flexWrap:'wrap',gap:8}}>{item.documents.map((doc,i)=><Pressable key={doc.path} onPress={()=>Linking.openURL(doc.url).catch(()=>Alert.alert('Documento','Não foi possível abrir este ficheiro.'))} style={{width:116,padding:7,borderRadius:9,backgroundColor:'#F2F7FF',borderWidth:1,borderColor:'#D8E8FF'}}>{/\.(jpe?g|png|webp)$/i.test(doc.path)?<Image source={{uri:doc.url}} style={{width:'100%',height:76,borderRadius:6}} resizeMode="cover"/>:<View style={{height:76,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'900',color:BLUE}}>PDF</Text></View>}<Text style={s.link}>Ver documento {i+1} ↗</Text></Pressable>)}</View>:null}
   <Text style={s.muted}>Recebido: {new Date(item.created_at).toLocaleString('pt-PT')} {item.expires_at?'· Válido até '+new Date(item.expires_at).toLocaleDateString('pt-PT'):''}</Text>
   {item.review_note?<Text style={s.note}>{item.review_note}</Text>:null}
   <View style={s.actions}>
