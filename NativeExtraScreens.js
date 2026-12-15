@@ -181,7 +181,7 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   const load=async()=>{
     const [r,p]=await Promise.all([
       supabase.from('profile_verification_requests').select('id,requested_name,status,created_at,review_note,expires_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(10),
-      supabase.from('verification_pricing').select('price_amount,currency,duration_days').eq('account_type','profile').eq('is_active',true).maybeSingle()
+      supabase.from('verification_pricing').select('price_amount,currency,duration_days').eq('account_type','personal').eq('is_active',true).maybeSingle()
     ]);
     if(r.error)Alert.alert('Verificação',r.error.message);
     setRequests(r.data||[]);setPricing(p.data||null);setLoading(false);
@@ -190,7 +190,7 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   const submit=async()=>{
     if(!name.trim()||!explanation.trim()){Alert.alert('Faltam dados','Indica o nome público e explica por que solicitas a verificação.');return;}
     setSending(true);
-    const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:evidence.trim()||null,explanation:explanation.trim()});
+    const docs=evidence.split(/[\\n,;]+/).map(value=>value.trim()).filter(value=>/^https:\\/\\//i.test(value));\n    const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:docs[0]||null,documentation_urls:docs,explanation:explanation.trim()});
     setSending(false);
     if(error){Alert.alert('Não foi possível enviar',error.message);return;}
     setName('');setEvidence('');setExplanation('');Alert.alert('Pedido enviado','O pedido ficou registado para análise.');setLoading(true);load();
@@ -199,7 +199,7 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
     <Header title="Verificação" subtitle="Solicita a confirmação da autenticidade do teu perfil." onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue}/>:<>
       <Section title="Plano de verificação"><Text style={s.note}>{pricing?pricing.price_amount+' '+pricing.currency+' · '+pricing.duration_days+' dias':'Consulta o painel para conhecer as condições atuais.'}</Text><Text style={s.note}>O envio do pedido não garante aprovação. A equipa KONECTA fará a análise.</Text></Section>
-      <Section title="Novo pedido"><Field label="Nome público" value={name} onChangeText={setName} placeholder="Nome que aparece no perfil"/><Field label="Ligação para prova (opcional)" value={evidence} onChangeText={setEvidence} placeholder="https://…"/><Field label="Justificação" value={explanation} onChangeText={setExplanation} placeholder="Explica a tua identidade pública…" multiline/><Button title={sending?'A enviar…':'Enviar pedido'} onPress={submit} disabled={sending}/></Section>
+      <Section title="Novo pedido"><Field label="Nome público" value={name} onChangeText={setName} placeholder="Nome que aparece no perfil"/><Field label="Documentos e provas (links HTTPS, separados por vírgula)" value={evidence} onChangeText={setEvidence} placeholder="https://documento-1, https://documento-2"/><Field label="Justificação" value={explanation} onChangeText={setExplanation} placeholder="Explica a tua identidade pública…" multiline/><Button title={sending?'A enviar…':'Enviar pedido'} onPress={submit} disabled={sending}/></Section>
       <Section title="Os meus pedidos">{requests.length?requests.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{item.requested_name}</Text><Text style={s.note}>Estado: {item.status} · {new Date(item.created_at).toLocaleDateString('pt-PT')}</Text>{!!item.review_note&&<Text style={s.note}>{item.review_note}</Text>}</View>):<Text style={s.note}>Ainda não tens pedidos de verificação.</Text>}</Section>
     </>}
   </ScrollView>;
