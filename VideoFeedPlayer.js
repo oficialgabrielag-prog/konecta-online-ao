@@ -3,7 +3,7 @@ import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
 
-const BLUE = '#1877F2';
+const BLUE = '#4267B2';
 
 export default function VideoFeedPlayer({
   uri,
