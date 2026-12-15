@@ -162,7 +162,7 @@ export default function NativeVideoPreview({
       <View style={styles.screen}>
         <View style={styles.top}>
           <Pressable onPress={onCancel} style={styles.iconButton}><KonectaIcon name="close" size={22} color="#FFFFFF" /></Pressable>
-          <Text style={styles.title}>Pré-visualização do vídeo</Text>
+          <Text style={styles.title}>KONECTA Studio · Editor de vídeo</Text>
           <View style={{ width: 42 }} />
         </View>
         <View style={styles.playerWrap}>
@@ -190,7 +190,7 @@ export default function NativeVideoPreview({
             <Text style={styles.caption}>Fim da música</Text>
             <NativeMediaSlider value={musicEnd} min={Math.min(musicDuration, musicStart + 1000)} max={musicDuration} onChange={value => setMusicEnd(Math.max(value, musicStart + 1000))} />
           </> : null}
-          <Text style={styles.hint}>Confirma a pré-visualização para enviar o vídeo para publicação. Os dois volumes são independentes.</Text>
+          <Text style={styles.hint}>Pré-visualização em tempo real: ajusta o corte, o som original e a música separadamente. A música é opcional; podes continuar apenas com o áudio original.</Text>
         </ScrollView>
         <View style={styles.footer}>
           <Pressable onPress={onCancel} style={styles.cancel}><Text style={styles.cancelText}>Voltar a editar</Text></Pressable>
