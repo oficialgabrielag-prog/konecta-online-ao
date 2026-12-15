@@ -32,5 +32,6 @@ export const MENU = [
     { id: 'help', label: 'Ajuda & Suporte', nativeTarget: 'Ajuda e suporte' },
     { id: 'policy-center', label: 'Políticas & Privacidade', nativeTarget: 'Centro de políticas' },
     { id: 'admin', label: 'Painel de Administração', requiresAuth: true, adminOnly: true, nativeTarget: 'Admin' },
+    { id: 'verification-admin', label: 'Gestão do selo azul', requiresAuth: true, adminOnly: true, nativeTarget: 'AdminVerificação' },
   ]},
 ];
