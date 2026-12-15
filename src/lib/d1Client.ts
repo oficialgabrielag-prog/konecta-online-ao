@@ -580,23 +580,34 @@ export const d1Client: any = {
 
       let profile = existingProfile;
       if (!profile) {
-        const { data: createdProfile, error: profileInsertError } = await supabase
+        const profilePayload = {
+          user_id: user.id,
+          username,
+          display_name: displayName,
+          bio: 'Membro da comunidade Konecta Angola',
+          province: data.province || 'Luanda',
+          municipality: data.municipality || '',
+          avatar_url: null,
+          cover_url: null,
+          visibility: 'public',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        let { data: createdProfile, error: profileInsertError } = await supabase
           .from('profiles')
-          .insert({
-            user_id: user.id,
-            username,
-            display_name: displayName,
-            bio: 'Membro da comunidade Konecta Angola',
-            province: data.province || 'Luanda',
-            municipality: data.municipality || '',
-            avatar_url: null,
-            cover_url: null,
-            visibility: 'public',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
+          .insert(profilePayload)
           .select()
           .maybeSingle();
+
+        if (profileInsertError?.code === '23505') {
+          const retry = await supabase
+            .from('profiles')
+            .insert({ ...profilePayload, username: `${username}_${user.id.slice(-6)}` })
+            .select()
+            .maybeSingle();
+          createdProfile = retry.data;
+          profileInsertError = retry.error;
+        }
 
         if (profileInsertError || !createdProfile) {
           return { data: null, error: profileInsertError || new Error('Não foi possível criar o perfil da conta.') };
@@ -672,21 +683,36 @@ export const d1Client: any = {
           .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
           .replace(/[^a-z0-9_]/g, '') || `user_${user.id.slice(0, 6)}`;
 
-        const { data: createdProfile } = await supabase
+        const profilePayload = {
+          user_id: user.id,
+          username,
+          display_name: displayName,
+          bio: 'Membro da comunidade Konecta Angola',
+          avatar_url: user.user_metadata?.avatar_url || null,
+          cover_url: null,
+          visibility: 'public',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        let { data: createdProfile, error: profileInsertError } = await supabase
           .from('profiles')
-          .insert({
-            user_id: user.id,
-            username,
-            display_name: displayName,
-            bio: 'Membro da comunidade Konecta Angola',
-            avatar_url: user.user_metadata?.avatar_url || null,
-            cover_url: null,
-            visibility: 'public',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
+          .insert(profilePayload)
           .select()
           .maybeSingle();
+
+        if (profileInsertError?.code === '23505') {
+          const retry = await supabase
+            .from('profiles')
+            .insert({ ...profilePayload, username: `${username}_${user.id.slice(-6)}` })
+            .select()
+            .maybeSingle();
+          createdProfile = retry.data;
+          profileInsertError = retry.error;
+        }
+
+        if (profileInsertError || !createdProfile) {
+          return { data: null, error: profileInsertError || new Error('Não foi possível concluir a criação do perfil.') };
+        }
 
         profile = createdProfile || {
           user_id: user.id,
