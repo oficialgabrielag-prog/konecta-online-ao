@@ -304,9 +304,11 @@ function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,on
   const [reason,setReason]=useState('Conteúdo impróprio');
   const [details,setDetails]=useState('');
   const [busy,setBusy]=useState(false);
+  const [promotionLevels,setPromotionLevels]=useState([]);
   const owns=!!userId&&post?.author_id===userId;
   const canManage=owns||isAdmin;
   useEffect(()=>{if(visible){setStage('menu');setDraft(String(post?.body||''));setDetails('');setReason('Conteúdo impróprio');}},[visible,post?.id]);
+  useEffect(()=>{let active=true;if(visible&&isAdmin){supabase.from('promotion_levels').select('id,name,description,duration_hours,price_amount,currency,priority,badge_label').eq('is_active',true).order('sort_order',{ascending:true}).then(({data,error})=>{if(active){if(error)console.warn('[KONECTA promotion levels]',error.message);setPromotionLevels(data||[]);}});}return()=>{active=false;};},[visible,isAdmin,supabase]);
   const run=async(fn,title)=>{
     if(busy)return;setBusy(true);
     try{const {error}=await fn();if(error)throw error;await onCompleted?.();Alert.alert(title,'A operação foi concluída.');}
@@ -317,7 +319,6 @@ function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,on
     }
     finally{setBusy(false);}
   };
-  const durations=[{label:'1 dia',hours:24},{label:'2 dias',hours:48},{label:'3 dias',hours:72},{label:'4 dias',hours:96},{label:'5 dias',hours:120},{label:'6 dias',hours:144},{label:'7 dias',hours:168}];
   if(!visible||!post)return null;
   const actionButton=(label,onPress,color='#1877F2')=><Pressable disabled={busy} onPress={onPress} style={{minHeight:48,justifyContent:'center',paddingHorizontal:14,borderRadius:10,backgroundColor:'#F3F6FB',marginBottom:8}}><Text style={{fontSize:14,fontWeight:'700',color}}>{label}</Text></Pressable>;
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -351,7 +352,8 @@ function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,on
             {!!post.image_url&&<Image source={{uri:post.image_url}} resizeMode="cover" style={{width:'100%',height:180,borderRadius:12,marginBottom:10,backgroundColor:'#EEF2F6'}}/>}
             {!!post.video_url&&<View style={{marginBottom:10}}><NativePostOptionsVideo uri={post.video_url}/></View>}
             {!!post.body&&<Text numberOfLines={4} style={{fontSize:13,color:'#344054',marginBottom:12}}>{post.body}</Text>}
-            {durations.map(item=>actionButton(item.label,()=>void run(()=>supabase.rpc('konecta_native_pin_post',{p_post_id:post.id,p_duration_hours:item.hours}),'Fixar publicação')))}
+            <Text style={{fontSize:12,color:'#667085',marginBottom:10}}>Escolhe o nível de promoção. A duração e a prioridade são aplicadas automaticamente.</Text>
+            {promotionLevels.length?promotionLevels.map(level=>actionButton(level.name+' · '+Number(level.price_amount).toLocaleString('pt-AO')+' Kz · '+(level.duration_hours>=720?Math.round(level.duration_hours/720)+' meses':level.duration_hours/24+' dias'),()=>void run(()=>supabase.rpc('konecta_native_pin_post',{p_post_id:post.id,p_promotion_level_id:level.id}),'Fixar publicação'))):<Text style={{fontSize:12,color:'#B42318',padding:10}}>Não foi possível carregar os níveis de promoção.</Text>}
           </>}
         </ScrollView>
         {busy?<ActivityIndicator color="#1877F2" style={{marginTop:8}}/>:null}
