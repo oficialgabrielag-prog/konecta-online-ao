@@ -158,6 +158,73 @@ function NativeVideoPlayer({ uri, autoPlay = false }) {
   return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay}/>;
 }
 
+function VerifiedBadge({size=16}) {
+  return <View accessibilityLabel="Conta verificada" style={{width:size,height:size,borderRadius:size/2,backgroundColor:'#1877F2',alignItems:'center',justifyContent:'center'}}>
+    <NativeText style={{color:'#FFFFFF',fontSize:size*0.68,lineHeight:size*0.82,fontWeight:'900'}}>✓</NativeText>
+  </View>;
+}
+
+function FeedRecommendations({supabase,userId,onOpenProfile,onOpenBook}) {
+  const [people,setPeople]=useState([]);
+  const [books,setBooks]=useState([]);
+  const [loading,setLoading]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    const load=async()=>{
+      if(!userId)return;
+      setLoading(true);
+      try{
+        const [followRes,peopleRes,bookRes]=await Promise.all([
+          supabase.from('follows').select('following_id').eq('follower_id',userId).limit(500),
+          supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified,province,municipality').neq('user_id',userId).eq('visibility','public').order('created_at',{ascending:false}).limit(24),
+          supabase.from('author_books').select('id,title,subtitle,cover_url,synopsis,author_id,created_at').eq('publication_status','published').order('created_at',{ascending:false}).limit(12)
+        ]);
+        if(!active)return;
+        if(peopleRes.error)throw peopleRes.error;
+        const followed=new Set((followRes.data||[]).map(x=>String(x.following_id)));
+        setPeople((peopleRes.data||[]).filter(x=>!followed.has(String(x.user_id))).slice(0,8));
+        setBooks(bookRes.error?[]:(bookRes.data||[]).slice(0,8));
+      }catch(error){console.warn('[KONECTA recommendations]',error?.message||error);}
+      finally{if(active)setLoading(false);}
+    };
+    load();
+    return()=>{active=false;};
+  },[supabase,userId]);
+  if(!loading&&!people.length&&!books.length)return null;
+  return <View style={{paddingTop:10,paddingBottom:8,gap:15}}>
+    {people.length>0?<View>
+      <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
+        <NativeText style={{fontSize:15,fontWeight:'900',color:COLORS.navy}}>Pessoas que podes conhecer</NativeText>
+        <NativeText style={{fontSize:10,color:COLORS.primary,fontWeight:'800'}}>KONECTA</NativeText>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:12,gap:10}}>
+        {people.map(person=><Pressable key={person.user_id} onPress={()=>onOpenProfile?.(person.user_id)} style={{width:132,padding:11,borderRadius:15,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF5',alignItems:'center'}}>
+          {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:52,height:52,borderRadius:26,backgroundColor:'#EAF1FA'}}/>:<View style={{width:52,height:52,borderRadius:26,backgroundColor:'#EAF1FA',alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:20,fontWeight:'900',color:COLORS.primary}}>{(person.display_name||person.username||'K').slice(0,1).toUpperCase()}</NativeText></View>}
+          <View style={{flexDirection:'row',alignItems:'center',gap:4,marginTop:8,maxWidth:'100%'}}>
+            <NativeText numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.navy,flexShrink:1}}>{person.display_name||person.username||'Membro KONECTA'}</NativeText>
+            {person.is_verified?<VerifiedBadge size={13}/>:null}
+          </View>
+          <NativeText numberOfLines={1} style={{fontSize:9,color:COLORS.muted,marginTop:3}}>{person.municipality||person.province||'Angola'}</NativeText>
+          <View style={{marginTop:8,paddingHorizontal:12,paddingVertical:6,borderRadius:20,backgroundColor:'#EAF3FF'}}><NativeText style={{fontSize:10,fontWeight:'900',color:COLORS.primary}}>Ver perfil</NativeText></View>
+        </Pressable>)}
+      </ScrollView>
+    </View>:null}
+    {books.length>0?<View>
+      <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
+        <NativeText style={{fontSize:15,fontWeight:'900',color:COLORS.navy}}>Livros recomendados</NativeText>
+        <Pressable onPress={()=>onOpenBook?.(null)}><NativeText style={{fontSize:10,color:COLORS.primary,fontWeight:'800'}}>Biblioteca ›</NativeText></Pressable>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:12,gap:10}}>
+        {books.map(book=><Pressable key={book.id} onPress={()=>onOpenBook?.(book)} style={{width:126,padding:9,borderRadius:14,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF5'}}>
+          {book.cover_url?<Image source={{uri:book.cover_url}} style={{width:'100%',height:116,borderRadius:9,backgroundColor:'#EEF3FA'}} resizeMode="cover"/>:<View style={{width:'100%',height:116,borderRadius:9,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:27,color:COLORS.primary}}>▤</NativeText></View>}
+          <NativeText numberOfLines={2} style={{fontSize:11,fontWeight:'900',color:COLORS.navy,marginTop:7}}>{book.title}</NativeText>
+          <NativeText numberOfLines={1} style={{fontSize:9,color:COLORS.muted,marginTop:3}}>{book.subtitle||'Biblioteca KONECTA'}</NativeText>
+        </Pressable>)}
+      </ScrollView>
+    </View>:null}
+  </View>;
+}
+
 function HomeFeedSkeleton() {
   return <View style={{paddingHorizontal:14,paddingTop:10,gap:18}}>
     {[0,1,2].map(key=><View key={key} style={{gap:11}}>
@@ -1278,7 +1345,7 @@ function AppContent() {
         conversation_id: activeConversation.id, sender_id: session.user.id,
         body, attachment_url: attachmentUrl, message_type: messageType, expires_at: null,
         media_metadata: uploadedAttachment ? { storage_provider: uploadedAttachment.storageProvider, storage_key: uploadedAttachment.storageKey, duration_ms: messageMedia?.durationMillis || null } : {}
-      }).select('id, conversation_id, sender_id, body, attachment_url, message_type, created_at').single();
+      }).select('id, conversation_id, sender_id, body, attachment_url, message_type, media_metadata, created_at').single();
       if (error) throw error;
       setMessages(current => [...current, data]);
       setMessageDraft(''); setMessageMedia(null);
@@ -2845,7 +2912,7 @@ function AppContent() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16}
       >
-        <FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
+        <FeedRecommendations supabase={supabase} userId={session?.user?.id} onOpenProfile={openPublicProfile} onOpenBook={book=>{if(book)openBook(book);else setTab('Biblioteca');}}/><FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
           showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}
           ListHeaderComponent={<Pressable onPress={() => setTab('Histórias')} style={styles.homeStoryCompact} accessibilityRole="button" accessibilityLabel="Criar Story">
             <View style={[styles.homeStoryAvatarWrap, styles.createStoryRing]}>
@@ -2898,7 +2965,7 @@ function AppContent() {
               <View style={styles.postHead}>
                 <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/> : <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
-                  <Pressable onPress={()=>openPublicProfile(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start'}}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <BadgeCheck size={15} color={COLORS.primary} fill={COLORS.primary}/> : null}</Pressable>
+                  <Pressable onPress={()=>openPublicProfile(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start'}}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <VerifiedBadge size={16}/> : null}</Pressable>
                   <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.date}>{item.created_at ? formatRelativeTime(item.created_at) : 'agora'}</Text><Text style={styles.date}>·</Text><Globe size={11} color={COLORS.muted}/></View>
                 </View>
                 <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
@@ -2915,7 +2982,7 @@ function AppContent() {
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
       {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View><FeedRecommendations supabase={supabase} userId={session?.user?.id} onOpenProfile={openPublicProfile} onOpenBook={book=>{if(book)openBook(book);else setTab('Biblioteca');}}/>
         {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item=>!item.video_url).map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
@@ -2972,7 +3039,7 @@ function AppContent() {
               <Text style={styles.date}>{comment.created_at?new Date(comment.created_at).toLocaleString():''}</Text></View>;
           }}
         />
-        <View style={styles.commentComposer}><Pressable onPress={openCommentStickerPicker} style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Abrir loja de stickers"><Text style={{fontSize:21}}>☺</Text></Pressable><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}{selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:6,marginBottom:4}}><Text style={{fontSize:11,color:COLORS.primary,fontWeight:'800'}}>Sticker: {selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><Text style={{color:COLORS.danger}}>×</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
+        <View style={styles.commentComposer}><Pressable onPress={openCommentStickerPicker} style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Abrir loja de stickers"><Text style={{fontSize:21}}>☺</Text></Pressable><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}{selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:6}}><Image source={{uri:selectedCommentSticker.image_url}} style={{width:48,height:48,resizeMode:'contain'}}/><Pressable onPress={()=>setSelectedCommentSticker(null)}><Text style={{color:COLORS.danger,fontWeight:'900'}}>Remover</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
       </KeyboardAvoidingView></Modal>}
       {tab === 'Respostas' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
         <View style={styles.feedHeader}>
