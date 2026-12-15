@@ -5912,14 +5912,37 @@ export const d1Client: any = {
       file: File,
       type: 'cover' | 'pdf'
     ): Promise<{ url: string | null; error: any }> {
-      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const filePath = `${userId}/${bookFolder}/${type}_${Date.now()}_${cleanName}`;
-
       try {
+        // PDFs seguem pela Edge Function autenticada e são guardados no Cloudinary
+        // como recursos raw. A interface e o fluxo de capas permanecem inalterados.
+        if (type === 'pdf') {
+          if (file.size <= 0 || file.size > 50 * 1024 * 1024) {
+            return { url: null, error: new Error('O PDF deve ter até 50 MB.') };
+          }
+          const form = new FormData();
+          form.append('file', file, file.name);
+          form.append('bookFolder', bookFolder || 'books');
+
+          const { data, error } = await supabase.functions.invoke('upload-author-book-pdf', {
+            body: form,
+          });
+          if (error) {
+            console.error('Erro na Edge Function upload-author-book-pdf:', error);
+            return { url: null, error };
+          }
+          if (!data?.secure_url) {
+            return { url: null, error: new Error(data?.error || 'O Cloudinary não devolveu o endereço do PDF.') };
+          }
+          return { url: data.secure_url, error: null };
+        }
+
+        // Capas continuam no bucket atual do Supabase Storage.
+        const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const filePath = `${userId}/${bookFolder}/cover_${Date.now()}_${cleanName}`;
         const { data, error } = await supabase.storage
           .from('konecta-author-books')
           .upload(filePath, file, {
-            contentType: file.type || (type === 'pdf' ? 'application/pdf' : 'image/jpeg'),
+            contentType: file.type || 'image/jpeg',
             upsert: true
           });
 
@@ -5931,10 +5954,9 @@ export const d1Client: any = {
         const { data: pubData } = supabase.storage
           .from('konecta-author-books')
           .getPublicUrl(data.path);
-
         return { url: pubData.publicUrl, error: null };
       } catch (err: any) {
-        console.error('Exceção no upload para konecta-author-books:', err);
+        console.error('Exceção no upload de recurso do livro:', err);
         return { url: null, error: err };
       }
     }
