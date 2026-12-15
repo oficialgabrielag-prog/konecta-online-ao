@@ -206,14 +206,22 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
     const uploadedPaths=[];
     try{
       for(const asset of evidenceFiles){
+        const fileName=asset.name||asset.fileName||'documento';
+        const extension=(fileName.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+        const mimeByExtension={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+        const allowedMime=['application/pdf','image/jpeg','image/png','image/webp'];
+        const candidateMime=String(asset.mimeType||'').toLowerCase().split(';')[0].trim();
+        const mime=allowedMime.includes(candidateMime)?candidateMime:(mimeByExtension[extension]||null);
+        if(!mime)throw new Error('Formato não suportado: '+fileName+'. Envia PDF, JPG, PNG ou WebP.');
         const response=await fetch(asset.uri);
-        if(!response.ok)throw new Error('Não foi possível ler '+(asset.name||asset.fileName||'um documento selecionado')+'.');
-        const blob=await response.blob();
-        const mime=asset.mimeType||asset.type||'image/jpeg';
-        const extension=(asset.name||asset.fileName||'prova.jpg').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
-        const path=userId+'/verification-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+extension;
-        const {data,error}=await supabase.storage.from('konecta-verification-documents').upload(path,blob,{contentType:mime,upsert:false});
-        if(error)throw error;
+        if(!response.ok)throw new Error('Não foi possível ler '+fileName+'.');
+        const bytes=await response.arrayBuffer();
+        if(!bytes||bytes.byteLength===0)throw new Error('O ficheiro '+fileName+' está vazio ou não pôde ser lido.');
+        if(bytes.byteLength>15*1024*1024)throw new Error(fileName+' excede o limite de 15 MB.');
+        const safeExtension=extension&&mimeByExtension[extension]===mime?extension:(mime==='application/pdf'?'pdf':mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg');
+        const path=userId+'/verification-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+safeExtension;
+        const {data,error}=await supabase.storage.from('konecta-verification-documents').upload(path,bytes,{contentType:mime,upsert:false,cacheControl:'3600'});
+        if(error)throw new Error('Falha ao guardar '+fileName+': '+error.message);
         uploadedPaths.push(data.path);
       }
       const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:null,proof_path:uploadedPaths[0]||null,documentation_urls:uploadedPaths,explanation:explanation.trim()});
