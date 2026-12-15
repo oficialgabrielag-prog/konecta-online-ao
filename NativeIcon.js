@@ -48,6 +48,6 @@ const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos'
 export default function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWidth=2, style }) {
   const key = P[name] ? name : (aliases[name] || 'feed');
   return <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-    {P[key].map((d,i)=><Path key={i} d={d} fill={fill === 'none' || (key==='verified' && i===1) ? 'none' : color} stroke={fill === 'none' || (key==='verified' && i===1) ? color : 'none'} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
+    {P[key].map((d,i)=><Path key={i} d={d} fill={fill && fill !== 'none' ? fill : 'none'} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
   </Svg>;
 }
