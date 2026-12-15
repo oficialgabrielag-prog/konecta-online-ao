@@ -6183,7 +6183,7 @@ export const d1Client: any = {
           status: 'pending',
           proof_path: proofPath,
           price_amount: Number(payload.priceAmount) || 5000,
-          currency: 'Kz',
+          currency: 'AOA',
           duration_days: 30,
           explanation: payload.reason || '',
           evidence_url: JSON.stringify(evidenceMeta)
