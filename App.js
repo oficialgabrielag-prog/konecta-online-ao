@@ -464,6 +464,49 @@ function DonationTicker() {
   );
 }
 
+function normalizeRegistrationBirthDate(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const parts = raw.split(/[./\-\s]+/).filter(Boolean);
+  let year, month, day;
+
+  if (parts.length === 3 && parts.some(part => /^\d{4}$/.test(part))) {
+    const yearIndex = parts.findIndex(part => /^\d{4}$/.test(part));
+    if (yearIndex === 0) {
+      [year, month, day] = parts;
+    } else if (yearIndex === 1) {
+      [month, year, day] = parts;
+    } else {
+      [day, month, year] = parts;
+    }
+  } else {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length !== 8) return '';
+    const firstYear = Number(digits.slice(0, 4));
+    if (firstYear >= 1900 && firstYear <= new Date().getFullYear()) {
+      year = digits.slice(0, 4);
+      month = digits.slice(4, 6);
+      day = digits.slice(6, 8);
+    } else {
+      day = digits.slice(0, 2);
+      month = digits.slice(2, 4);
+      year = digits.slice(4, 8);
+    }
+  }
+
+  year = Number(year);
+  month = Number(month);
+  day = Number(day);
+  if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() ||
+      !Number.isInteger(month) || month < 1 || month > 12 ||
+      !Number.isInteger(day) || day < 1 || day > 31) return '';
+
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) return '';
+  if (parsed.getTime() > Date.now()) return '';
+  return String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+}
+
 function AppContent() {
   const [fontsLoaded, fontsError] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
@@ -2486,7 +2529,13 @@ function AppContent() {
   const updateRegisterField = (key, value) => setRegisterData(current => ({...current,[key]:value}));
   const nextRegisterStep = () => {
     if (registerStep===1 && !registerData.username.trim()) return Alert.alert('Nome de utilizador','Escolhe o teu nome de utilizador.');
-    if (registerStep===2 && (!registerData.fullName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(registerData.birthDate))) return Alert.alert('Dados pessoais','Indica o nome completo e a data de nascimento no formato AAAA-MM-DD.');
+    if (registerStep===2) {
+      const normalizedBirthDate = normalizeRegistrationBirthDate(registerData.birthDate);
+      if (!registerData.fullName.trim() || !normalizedBirthDate) {
+        return Alert.alert('Dados pessoais','Indica o nome completo e uma data de nascimento válida. Podes escrever no formato DD/MM/AAAA, MM/AAAA/DD ou AAAA-MM-DD.');
+      }
+      updateRegisterField('birthDate', normalizedBirthDate);
+    }
     if (registerStep===3 && (!/^\S+@\S+\.\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
     if (registerStep===4 && (!registerData.country.trim() || !registerData.province.trim())) return Alert.alert('Localização','Indica o país e a província.');
     if (registerStep<5) setRegisterStep(value=>value+1);
@@ -2507,7 +2556,7 @@ function AppContent() {
     const d=registerData;
     const cleanUsername=String(d.username||'').trim().replace(/^@/,'').toLowerCase();
     const normalizedEmail=String(d.email||'').trim().toLowerCase();
-    if(!cleanUsername||!d.fullName?.trim()||!/^\\S+@\\S+\\.\\S+$/.test(normalizedEmail)||!d.password||d.password.length<6||!d.country?.trim()||!d.province?.trim()) {
+    if(!cleanUsername||!d.fullName?.trim()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail)||!d.password||d.password.length<6||!d.country?.trim()||!d.province?.trim()) {
       return Alert.alert('Dados incompletos','Revê os dados obrigatórios antes de criar a conta.');
     }
     setRegisterBusy(true);
@@ -2810,7 +2859,7 @@ function AppContent() {
           </>:registerStep===2?<>
             <Text style={styles.authEyebrow}>Passo 2 de 5</Text><Text style={styles.authTitle}>Os teus dados pessoais</Text>
             <Text style={styles.fieldLabel}>Nome completo</Text><TextInput style={styles.authInput} value={registerData.fullName} onChangeText={v=>updateRegisterField('fullName',v)} placeholder="Nome e apelido" autoCapitalize="words"/>
-            <Text style={styles.fieldLabel}>Data de nascimento</Text><TextInput style={styles.authInput} value={registerData.birthDate} onChangeText={v=>updateRegisterField('birthDate',v)} placeholder="AAAA-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10}/>
+            <Text style={styles.fieldLabel}>Data de nascimento</Text><TextInput style={styles.authInput} value={registerData.birthDate} onChangeText={v=>updateRegisterField('birthDate',v)} placeholder="DD/MM/AAAA, MM/AAAA/DD ou AAAA-MM-DD" keyboardType="numbers-and-punctuation"/>
             <Action title="Continuar" onPress={nextRegisterStep}/>
           </>:registerStep===3?<>
             <Text style={styles.authEyebrow}>Passo 3 de 5</Text><Text style={styles.authTitle}>Cria o acesso à tua conta</Text>
