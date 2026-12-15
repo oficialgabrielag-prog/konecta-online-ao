@@ -203,6 +203,10 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   const submit=async()=>{
     if(!name.trim()||!explanation.trim()){Alert.alert('Faltam dados','Indica o nome público e explica por que solicitas a verificação.');return;}
     if(!evidenceFiles.length){Alert.alert('Documentação necessária','Anexa pelo menos um documento ou comprovativo pela galeria ou em PDF.');return;}
+    if(!pricing||!Number.isFinite(Number(pricing.price_amount))||Number(pricing.price_amount)<=0||!pricing.currency||!Number.isFinite(Number(pricing.duration_days))||Number(pricing.duration_days)<=0){
+      Alert.alert('Plano indisponível','Não foi possível confirmar o plano de verificação ativo. Atualiza a página e tenta novamente.');
+      return;
+    }
     setSending(true);setUploadingDocs(true);
     const uploadedPaths=[];
     try{
@@ -225,7 +229,18 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
         if(error)throw new Error('Falha ao guardar '+fileName+': '+error.message);
         uploadedPaths.push(data.path);
       }
-      const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:null,proof_path:uploadedPaths[0]||null,documentation_urls:uploadedPaths,explanation:explanation.trim()});
+      const {error}=await supabase.from('profile_verification_requests').insert({
+        user_id:userId,
+        requested_name:name.trim(),
+        status:'pending',
+        price_amount:Number(pricing.price_amount),
+        currency:String(pricing.currency).trim().toUpperCase(),
+        duration_days:Number(pricing.duration_days),
+        evidence_url:null,
+        proof_path:uploadedPaths[0]||null,
+        documentation_urls:uploadedPaths,
+        explanation:explanation.trim()
+      });
       if(error)throw error;
       setName('');setEvidenceFiles([]);setExplanation('');
       Alert.alert('Pedido enviado','Os documentos foram guardados em área privada e enviados à equipa administradora para análise.');
