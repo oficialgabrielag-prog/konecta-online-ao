@@ -190,7 +190,8 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   const submit=async()=>{
     if(!name.trim()||!explanation.trim()){Alert.alert('Faltam dados','Indica o nome público e explica por que solicitas a verificação.');return;}
     setSending(true);
-    const docs=evidence.split(/[\\n,;]+/).map(value=>value.trim()).filter(value=>/^https:\\/\\//i.test(value));\n    const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:docs[0]||null,documentation_urls:docs,explanation:explanation.trim()});
+    const docs=evidence.split(/[\n,;]+/).map(value=>value.trim()).filter(value=>/^https:\/\//i.test(value));
+    const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:docs[0]||null,documentation_urls:docs,explanation:explanation.trim()});
     setSending(false);
     if(error){Alert.alert('Não foi possível enviar',error.message);return;}
     setName('');setEvidence('');setExplanation('');Alert.alert('Pedido enviado','O pedido ficou registado para análise.');setLoading(true);load();
