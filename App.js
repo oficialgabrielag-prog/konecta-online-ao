@@ -2536,9 +2536,9 @@ function AppContent() {
         id: postId, body, author_id: session.user.id, status: 'review',
         visibility: 'public', created_at: now, updated_at: now,
         music_track_id: pickedMusicTrack?.id || null,
-        music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : null,
+        music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs ?? 0) : 0,
         music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
-        music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume) : null
+        music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume ?? 1) : 1
       });
       if (error) throw error;
       if (mediaUrl && isVideo) {
