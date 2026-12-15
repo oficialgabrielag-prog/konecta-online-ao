@@ -17,6 +17,7 @@ const CheckCircle2 = props => <KonectaIcon name="verified" {...props} />;
 const Circle = props => <KonectaIcon name="circle" {...props} />;
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
+function VerifiedBadge({size=17}) { return <View accessibilityLabel="Conta verificada" style={{width:size,height:size,borderRadius:size/2,backgroundColor:'#1877F2',alignItems:'center',justifyContent:'center'}}><KonectaIcon name="check" size={size*0.66} color="#FFFFFF" strokeWidth={3}/></View>; }
 
 function ProfileLinkText({children,style}) {
   const parts=String(children||'').split(/((?:https?:\/\/|www\.)[^\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi);
@@ -963,7 +964,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{width:'100%',height:130,borderRadius:14,backgroundColor:C.soft,marginBottom:12}}/>:null}
       <View style={{flexDirection:'row',alignItems:'center',gap:13,marginBottom:14}}>
         {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft}}/>:<View style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-        <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={s.lineTitle}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<CheckCircle2 size={16} color={C.blue}/>:null}</View><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
+        <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={s.lineTitle}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={18}/>:null}</View><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
       </View>
       {profile.bio?<Text style={s.note}>{profile.bio}</Text>:null}
       <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10}}>
