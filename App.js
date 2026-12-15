@@ -2870,7 +2870,7 @@ function AppContent() {
         {selectedCommentThread ? <>
           <View style={[styles.commentItem,{paddingVertical:14,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}]}>
             <Pressable onPress={()=>openPublicProfile(selectedCommentThread.author_id)}><Text style={[styles.author,{fontSize:13}]}>{selectedCommentThread.profiles?.display_name||selectedCommentThread.profiles?.username||'Membro KONECTA'}</Text></Pressable>
-            <LinkifiedText style={styles.commentText}>{selectedCommentThread.body}</LinkifiedText>
+            <LinkifiedText style={styles.commentText}>{selectedCommentThread.body}</LinkifiedText>{selectedCommentThread.sticker?.image_url?<Image source={{uri:selectedCommentThread.sticker.image_url}} style={{width:112,height:112,resizeMode:'contain',marginTop:7}}/>:null}
             <Text style={styles.date}>{selectedCommentThread.created_at?new Date(selectedCommentThread.created_at).toLocaleString():''}</Text>
           </View>
           <Text style={styles.commentsTitle}>Conversa · {postComments.filter(reply=>reply.parent_comment_id===selectedCommentThread.id).length} respostas</Text>
@@ -2884,14 +2884,16 @@ function AppContent() {
             ListEmptyComponent={<Text style={styles.empty}>Ainda não há respostas. Inicia a conversa.</Text>}
             renderItem={({item:reply})=><View style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
               <Pressable onPress={()=>openPublicProfile(reply.author_id)}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text></Pressable>
-              <LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText>
+              <LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText>{reply.sticker?.image_url?<Image source={{uri:reply.sticker.image_url}} style={{width:90,height:90,resizeMode:'contain',marginTop:5}}/>:null}
               <Text style={styles.date}>{reply.created_at?new Date(reply.created_at).toLocaleString():''}</Text>
               <Pressable onPress={()=>{setCommentReplyTo(selectedCommentThread);setCommentDraft('');}}><Text style={styles.refresh}>Responder nesta conversa</Text></Pressable>
             </View>}
           />
           <View style={styles.commentComposer}>
+            <Pressable onPress={openCommentStickerPicker} style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Abrir loja de stickers"><Text style={{fontSize:21}}>☺</Text></Pressable>
             <View style={{flex:1}}>
               <Text style={styles.date}>A responder a {selectedCommentThread.profiles?.display_name||'este comentário'}</Text>
+              {selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:6,marginBottom:4}}><Text style={{fontSize:11,color:COLORS.primary,fontWeight:'800'}}>Sticker: {selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><Text style={{color:COLORS.danger}}>×</Text></Pressable></View>:null}
               <TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder="Escreve a tua resposta…" placeholderTextColor={COLORS.muted}/>
             </View>
             <Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable>
