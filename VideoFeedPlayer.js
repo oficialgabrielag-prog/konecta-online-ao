@@ -218,7 +218,7 @@ export default function VideoFeedPlayer({
   return (
     <View style={{ flex: fullscreen ? 1 : undefined, width: '100%', backgroundColor: '#05070B', justifyContent: 'center' }}>
       <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
-        <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls={false} surfaceType="textureView" />
+        <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit={fullscreen ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" />
         {playerStatus !== 'readyToPlay' && !playbackError ? (
           <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '44%', alignItems: 'center', gap: 9 }}>
             <ActivityIndicator color="#FFFFFF" size="large" />

@@ -257,12 +257,21 @@ function FloatingVideoComment({ comment }) {
   const translateY=useRef(new Animated.Value(24)).current;
   useEffect(()=>{
     opacity.setValue(0);translateY.setValue(24);
-    Animated.parallel([
-      Animated.timing(opacity,{toValue:1,duration:260,useNativeDriver:true}),
-      Animated.timing(translateY,{toValue:0,duration:360,useNativeDriver:true})
-    ]).start();
+    const animation=Animated.sequence([
+      Animated.parallel([
+        Animated.timing(opacity,{toValue:1,duration:220,useNativeDriver:true}),
+        Animated.timing(translateY,{toValue:0,duration:300,useNativeDriver:true})
+      ]),
+      Animated.delay(1650),
+      Animated.parallel([
+        Animated.timing(opacity,{toValue:0,duration:650,useNativeDriver:true}),
+        Animated.timing(translateY,{toValue:-58,duration:650,useNativeDriver:true})
+      ])
+    ]);
+    animation.start();
+    return ()=>animation.stop();
   },[comment?.id,opacity,translateY]);
-  return <Animated.View style={{backgroundColor:'#05070bdc',paddingHorizontal:10,paddingVertical:7,borderRadius:14,maxWidth:'100%',opacity,transform:[{translateY}]}}>
+  return <Animated.View style={{backgroundColor:'rgba(5,10,20,0.82)',paddingHorizontal:12,paddingVertical:9,borderRadius:18,maxWidth:'100%',borderWidth:1,borderColor:'rgba(255,255,255,0.14)',opacity,transform:[{translateY}]}}>
     <Text numberOfLines={2} style={{color:COLORS.white,fontSize:11}}><Text style={{fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'} </Text>{comment.body}</Text>
   </Animated.View>;
 }
@@ -450,6 +459,7 @@ function AppContent() {
   const [isProductPost, setIsProductPost] = useState(false);
   const [productPrice, setProductPrice] = useState('');
   const [productPhone, setProductPhone] = useState('');
+  const [productUrl, setProductUrl] = useState('');
   const [videoPreviewVisible, setVideoPreviewVisible] = useState(false);
   const [videoTrimStartMs, setVideoTrimStartMs] = useState(0);
   const [videoTrimEndMs, setVideoTrimEndMs] = useState(0);
@@ -2554,6 +2564,8 @@ function AppContent() {
     if (isProductPost && (!pickedMedia || !['image','video'].includes(pickedMedia.kind))) return Alert.alert('Produto','Para anunciar um produto, seleciona primeiro uma fotografia ou vídeo.');
     const parsedProductPrice = productPrice.trim() ? Number(productPrice.replace(',', '.')) : null;
     if (isProductPost && (!Number.isFinite(parsedProductPrice) || parsedProductPrice <= 0)) return Alert.alert('Preço do produto','Indica um preço válido e superior a zero.');
+    const normalizedProductUrl = productUrl.trim();
+    if (isProductPost && normalizedProductUrl && !/^https?:\/\//i.test(normalizedProductUrl)) return Alert.alert('Link do produto','O link deve começar por https:// ou http://.');
     if (!session?.user?.id) return Alert.alert('Sessão necessária', 'Inicia sessão para publicar.');
     setPublishing(true); setUploadProgress(0); setTab('Processando');
     let postId = null;
@@ -2575,7 +2587,8 @@ function AppContent() {
         is_product: isProductPost,
         product_price: isProductPost ? parsedProductPrice : null,
         product_currency: 'AOA',
-        product_phone: isProductPost && productPhone.trim() ? productPhone.trim() : null
+        product_phone: isProductPost && productPhone.trim() ? productPhone.trim() : null,
+        product_url: isProductPost && normalizedProductUrl ? normalizedProductUrl : null
       });
       if (error) throw error;
       if (mediaUrl && isVideo) {
@@ -2610,7 +2623,7 @@ function AppContent() {
         if (mediaError) throw mediaError;
       }
       // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
-      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
+      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setProductUrl(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
       await loadFeed(true);
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
     } catch (error) {
@@ -3033,7 +3046,7 @@ function AppContent() {
               <View style={{width:21,height:21,borderRadius:6,borderWidth:1.5,borderColor:isProductPost?COLORS.primary:'#9AA8BA',backgroundColor:isProductPost?COLORS.primary:COLORS.white,alignItems:'center',justifyContent:'center'}}>{isProductPost?<Check size={14} color={COLORS.white}/>:null}</View>
               <Text style={{fontSize:13,fontWeight:'800',color:COLORS.navy}}>Este conteúdo é um produto à venda</Text>
             </Pressable>
-            {isProductPost ? <><Text style={styles.fieldLabel}>Preço do produto (Kz)</Text><TextInput value={productPrice} onChangeText={setProductPrice} keyboardType="decimal-pad" placeholder="Ex.: 15000" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={styles.fieldLabel}>Número de telemóvel (opcional)</Text><TextInput value={productPhone} onChangeText={setProductPhone} keyboardType="phone-pad" placeholder="Ex.: +244 9xx xxx xxx" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={{fontSize:10,color:COLORS.muted}}>O contacto é opcional e ficará associado ao anúncio do produto.</Text></>:null}
+            {isProductPost ? <><Text style={styles.fieldLabel}>Preço do produto (Kz)</Text><TextInput value={productPrice} onChangeText={setProductPrice} keyboardType="decimal-pad" placeholder="Ex.: 15000" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={styles.fieldLabel}>Número de telemóvel (opcional)</Text><TextInput value={productPhone} onChangeText={setProductPhone} keyboardType="phone-pad" placeholder="Ex.: +244 9xx xxx xxx" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={styles.fieldLabel}>Link do produto (opcional)</Text><TextInput value={productUrl} onChangeText={setProductUrl} autoCapitalize="none" keyboardType="url" placeholder="https://loja.ao/produto" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={{fontSize:10,color:COLORS.muted}}>Adiciona um link para o catálogo, loja ou página do produto.</Text></>:null}
           </View> : null}
         </View>
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
@@ -3374,7 +3387,7 @@ function AppContent() {
             <View style={{flex:1,justifyContent:'center',backgroundColor:'#000'}}>
               <VideoFeedPlayer uri={selectedVideo.video_url} fullscreen audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
               {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:18,maxWidth:'78%',gap:6}}>
-                {videoInlineComments.slice(-3).map(comment => <FloatingVideoComment key={comment.id} comment={comment}/>)}
+                {videoInlineComments.slice(-1).map(comment => <FloatingVideoComment key={comment.id} comment={comment}/>)}
               </View> : null}
               <FloatingVideoHeart trigger={videoHeartBurst}/>
 
