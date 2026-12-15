@@ -1,6 +1,7 @@
 export const MENU = [
   { title: 'Comunicação', items: [
     { id: 'messages', label: 'Mensagens', nativeTarget: 'Mensagens' },
+    { id: 'stickers', label: 'KONECTA Stickers', nativeTarget: 'Stickers' },
     { id: 'stories', label: 'Stories', nativeTarget: 'Histórias' },
   ]},
   { title: 'Inteligência', items: [
