@@ -75,9 +75,9 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: colors.surface },
+  container: { backgroundColor: colors.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, shadowColor: '#102D57', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: -4 }, elevation: 10 },
   topHairline: { height: 1, backgroundColor: colors.border },
-  row: { height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
+  row: { height: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7 },
   tab: { flex: 1, minWidth: 0, height: 62, alignItems: 'center', justifyContent: 'center', gap: 2 },
   iconPill: { minWidth: 40, height: 32, paddingHorizontal: 9, borderRadius: 16, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   iconPillActive: { backgroundColor: colors.primarySoft },
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
   unreadDot: { position: 'absolute', top: 1, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
   label: { fontSize: 10, maxWidth: 72, textAlign: 'center', letterSpacing: 0, },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 66, gap: 1 },
-  createButton: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: '#1C1E21', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2, marginTop: -10 },
+  createButton: { width: 48, height: 48, borderRadius: 17, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, marginTop: -12 },
   createLabel: { fontSize: 10, color: colors.muted, fontFamily: fonts.semibold },
 });

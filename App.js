@@ -2792,11 +2792,36 @@ function AppContent() {
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>
           </Pressable>}/>
-        <View style={{paddingHorizontal:12,paddingBottom:10,alignItems:'center'}}>
-          <BannerAd unitId="ca-app-pub-6416409704289308/9696286250" size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{requestNonPersonalizedAdsOnly:true}} />
+        <View style={{paddingHorizontal:14,paddingBottom:8}}>
+          <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:4,borderRadius:10,backgroundColor:'#EAF3FF',marginBottom:5}}>
+            <Text style={{fontSize:9,fontWeight:'900',letterSpacing:.6,color:COLORS.primary}}>PUBLICIDADE</Text>
+          </View>
+          <View style={{alignItems:'center'}}>
+            <BannerAd unitId="ca-app-pub-6416409704289308/9696286250" size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{requestNonPersonalizedAdsOnly:true}} />
+          </View>
         </View>
         <ChipRow items={['Para ti','A seguir']} value={feedFilter==='Seguindo'?'A seguir':'Para ti'}
           onChange={label=>setFeedFilter(label==='A seguir'?'Seguindo':'Início')}/>
+        {feedFilter!=='Seguindo' && posts.length>1 ? <View style={{paddingTop:8,paddingBottom:12}}>
+          <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
+            <View><Text style={{fontSize:16,fontWeight:'900',color:COLORS.navy}}>Em destaque para ti</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:2}}>Publicações com maior interação recente</Text></View>
+            <View style={{paddingHorizontal:9,paddingVertical:5,borderRadius:12,backgroundColor:COLORS.primarySoft}}><Text style={{fontSize:10,fontWeight:'800',color:COLORS.primary}}>RECOMENDADO</Text></View>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:14,gap:10}}>
+            {[...posts].filter(post=>post.status==='published' || !post.status).sort((a,b)=>(Number(postReactions[b.id]?.count||0)-Number(postReactions[a.id]?.count||0))).slice(0,6).map(post=>{
+              const profile=profiles[post.author_id]||{};
+              return <Pressable key={'featured-'+post.id} onPress={()=>loadPostComments(post.id,{post})} style={{width:218,minHeight:112,padding:12,borderRadius:16,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.border,justifyContent:'space-between'}}>
+                <View style={{flexDirection:'row',alignItems:'center',gap:7}}>
+                  {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:26,height:26,borderRadius:13}}/>:<View style={{width:26,height:26,borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:11,fontWeight:'900',color:COLORS.primary}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+                  <Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.navy,flex:1}}>{profile.display_name||profile.username||'Comunidade KONECTA'}</Text>
+                  <BadgeCheck size={13} color={COLORS.primary}/>
+                </View>
+                <Text numberOfLines={2} style={{fontSize:12,lineHeight:17,color:COLORS.text,marginTop:8}}>{post.body||'Descobre esta publicação da comunidade.'}</Text>
+                <View style={{flexDirection:'row',alignItems:'center',gap:5,marginTop:8}}><Heart size={13} color={COLORS.primary}/><Text style={{fontSize:10,color:COLORS.muted,fontWeight:'700'}}>{Number(postReactions[post.id]?.count||0)} interações</Text><Text style={{fontSize:10,color:COLORS.primary,fontWeight:'800',marginLeft:'auto'}}>Ver publicação ›</Text></View>
+              </Pressable>;
+            })}
+          </ScrollView>
+        </View> : null}
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map(item => {
@@ -3415,8 +3440,16 @@ function AppContent() {
         <Modal visible={videoCommentsVisible} transparent animationType="slide" onRequestClose={()=>setVideoCommentsVisible(false)}>
           <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(0,0,0,0.48)'}}><View style={{height:'78%',backgroundColor:COLORS.white,borderTopLeftRadius:22,borderTopRightRadius:22,paddingTop:14,paddingHorizontal:16,paddingBottom:Platform.OS==='ios'?24:12}}>
             <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.border}}><Text style={{fontSize:18,fontWeight:'900',color:COLORS.navy}}>Comentários e respostas</Text><Pressable onPress={()=>setVideoCommentsVisible(false)} style={styles.chatCircle}><X size={19} color={COLORS.text}/></Pressable></View>
-            <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12}} keyboardShouldPersistTaps="handled">{postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id)).map(comment=>{const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);return <View key={comment.id} style={styles.commentItem}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text><Text style={styles.commentText}>{comment.body}</Text><View style={{flexDirection:'row',gap:18,marginTop:7}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Text style={styles.date}>{replies.length} respostas</Text></View>{replies.map(reply=><View key={reply.id} style={{marginLeft:20,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text><Text style={styles.commentText}>{reply.body}</Text><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>)}</View>;})}{!postComments.length?<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>:null}</ScrollView>
-            <View style={styles.commentComposer}><View style={{flex:1}}>{commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}<TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/></View><Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable></View>
+            <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12}} keyboardShouldPersistTaps="handled">{postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id)).map(comment=>{const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);return <View key={comment.id} style={styles.commentItem}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text><Text style={styles.commentText}>{comment.body}</Text>{comment.sticker?.image_url?<Image source={{uri:comment.sticker.image_url}} style={{width:104,height:104,resizeMode:'contain',marginTop:6}}/>:null}<View style={{flexDirection:'row',gap:18,marginTop:7}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Text style={styles.date}>{replies.length} respostas</Text></View>{replies.map(reply=><View key={reply.id} style={{marginLeft:20,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text><Text style={styles.commentText}>{reply.body}</Text>{reply.sticker?.image_url?<Image source={{uri:reply.sticker.image_url}} style={{width:88,height:88,resizeMode:'contain',marginTop:5}}/>:null}<Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>)}</View>;})}{!postComments.length?<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>:null}</ScrollView>
+            <View style={styles.commentComposer}>
+              <Pressable onPress={openCommentStickerPicker} accessibilityRole="button" accessibilityLabel="Abrir loja de stickers" style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginRight:7}}><Text style={{fontSize:20}}>☺</Text></Pressable>
+              <View style={{flex:1}}>
+                {commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}
+                {selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:7,marginBottom:5}}><Image source={{uri:selectedCommentSticker.image_url}} style={{width:42,height:42,resizeMode:'contain'}}/><Text numberOfLines={1} style={{fontSize:10,color:COLORS.primary,fontWeight:'800',flex:1}}>{selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><X size={16} color={COLORS.muted}/></Pressable></View>:null}
+                <TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/>
+              </View>
+              <Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable>
+            </View>
           </View></View>
         </Modal>
           {videoSearchVisible ? <View style={{paddingHorizontal:2,marginBottom:4}}><TextInput style={[styles.input,{borderRadius:22,marginBottom:7,backgroundColor:COLORS.white}]} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor={COLORS.muted}/></View> : <Pressable onPress={() => setVideoSearchVisible(true)} style={{height:40,marginBottom:5,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:13,borderRadius:20,backgroundColor:COLORS.primarySoft}}><Search size={17} color={COLORS.primary}/><Text style={{fontSize:12,fontWeight:'800',color:COLORS.primary}}>Pesquisar vídeos e criadores</Text></Pressable>}
