@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: konecta-expo-updates-dependency
   cancel-in-progress: false
@@ -42,7 +43,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Start native validation and APK build
-        if: steps.commit.outputs.changed == 'true'
+        
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run mobile-native-check.yml --ref konecta-full-experience-evolution-2026-12-14
