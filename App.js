@@ -27,6 +27,7 @@ import DestaqueScreen from './DestaqueScreen';
 import NativeMenuScreen from './NativeMenuScreen';
 import NativeStickerStore from './NativeStickerStore';
 import NativeVerificationAdminScreen from './NativeVerificationAdminScreen';
+import NativeStickerStudio from './NativeStickerStudio';
 import NativeCreateSheet from './NativeCreateSheet';
 import NativePdfReader from './NativePdfReader';
 import NativeIdeaComposer from './NativeIdeaComposer';
@@ -3523,7 +3524,8 @@ function AppContent() {
         if(item.link_url){Linking.openURL(item.link_url).catch(()=>Alert.alert('Destaques','Não foi possível abrir o conteúdo.'));return;}
         Alert.alert('Destaques','Este destaque ainda não tem uma publicação ou vídeo associado.');
       }} />}
-      {tab === 'AdminVerificação' && isAdmin && <NativeVerificationAdminScreen supabase={supabase}/>}\n      {tab === 'Stickers' && <NativeStickerStore
+      {tab === 'AdminVerificação' && isAdmin && <NativeVerificationAdminScreen supabase={supabase}/>}
+      {tab === 'AdminStickers' && isAdmin && <NativeStickerStudio supabase={supabase} userId={session?.user?.id} onBack={()=>setTab('Admin')}/>}\n      {tab === 'Stickers' && <NativeStickerStore
         supabase={supabase}
         userId={session?.user?.id}
         onBack={() => setTab('Mensagens')}
