@@ -65,12 +65,13 @@ export default function NativeBookComposer({ supabase, userId, onBack, onPublish
         if (!response.ok) throw new Error('Não foi possível ler o PDF selecionado.');
         const blob = await response.blob();
         const safeName = (pdfAsset.name || 'livro.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `${userId}/${slugBase}-${Date.now()}/pdf_${safeName}`;
-        const { data: uploaded, error: uploadError } = await supabase.storage.from('konecta-author-books').upload(storagePath, blob, { contentType: 'application/pdf', upsert: false });
+        const uploadForm = new FormData();
+        uploadForm.append('file', blob, safeName);
+        uploadForm.append('bookFolder', slugBase + '-' + Date.now());
+        const { data: uploaded, error: uploadError } = await supabase.functions.invoke('upload-author-book-pdf', { body: uploadForm });
         if (uploadError) throw uploadError;
-        const { data: publicData } = supabase.storage.from('konecta-author-books').getPublicUrl(uploaded.path);
-        finalPdfUrl = publicData?.publicUrl || null;
-        if (!finalPdfUrl) throw new Error('O PDF foi carregado, mas não foi possível obter o endereço público.');
+        finalPdfUrl = uploaded?.secure_url || null;
+        if (!finalPdfUrl) throw new Error(uploaded?.error || 'O serviço não devolveu o endereço do PDF.');
       }
       let finalCoverUrl = coverUrl.trim() || null;
       if (coverAsset) {
@@ -121,7 +122,7 @@ export default function NativeBookComposer({ supabase, userId, onBack, onPublish
         {GENRES.map(g=><Pressable key={g} onPress={()=>setGenre(g)} style={[s.chip,genre===g&&s.chipActive]}><Text style={[s.chipText,genre===g&&s.chipTextActive]}>{g}</Text></Pressable>)}
       </ScrollView>
       {field('Idioma',language,setLanguage,'Português')}
-      <View style={s.field}><Text style={s.label}>Ficheiro PDF</Text><Pressable onPress={choosePdf} style={s.fileButton}><KonectaIcon name="book" size={19} color={C.primary}/><Text style={s.fileButtonText}>{pdfAsset?.name || 'Escolher PDF do telemóvel'}</Text></Pressable><Text style={s.hint}>PDF até 50 MB. O ficheiro é enviado para o bucket existente da Biblioteca KONECTA.</Text></View>
+      <View style={s.field}><Text style={s.label}>Ficheiro PDF</Text><Pressable onPress={choosePdf} style={s.fileButton}><KonectaIcon name="book" size={19} color={C.primary}/><Text style={s.fileButtonText}>{pdfAsset?.name || 'Escolher PDF do telemóvel'}</Text></Pressable><Text style={s.hint}>PDF até 50 MB. O PDF é enviado para o Cloudinary através de uma função segura do servidor.</Text></View>
       {field('Ou link externo do PDF (https://)',pdfUrl,setPdfUrl,'https://...',false,'url')}
       <View style={s.field}>
         <Text style={s.label}>Capa da obra</Text>
@@ -130,7 +131,7 @@ export default function NativeBookComposer({ supabase, userId, onBack, onPublish
         {field('Ou link externo da capa (https://)',coverUrl,setCoverUrl,'https://...',false,'url')}
       </View>
       {field('Direitos de autor',copyright,setCopyright,'Todos os direitos reservados')}
-      <Text style={s.hint}>O PDF selecionado é enviado diretamente para o armazenamento existente da Biblioteca. Também podes indicar um endereço HTTPS externo.</Text>
+      <Text style={s.hint}>O PDF selecionado é enviado para o Cloudinary sem ocupar o armazenamento do Supabase. Também podes indicar um endereço HTTPS externo.</Text>
       <Pressable onPress={publish} disabled={busy} style={[s.publish,busy&&{opacity:.65}]}>{busy||coverBusy?<ActivityIndicator color="#fff"/>:<Text style={s.publishText}>Publicar na Biblioteca</Text>}</Pressable>
       <Pressable onPress={onBack} style={s.cancel}><Text style={s.cancelText}>Cancelar</Text></Pressable>
     </ScrollView>
