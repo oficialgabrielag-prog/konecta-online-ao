@@ -1210,8 +1210,8 @@ function AppContent() {
     (profs || []).forEach(p => { pmap[p.user_id] = p; });
     const mapped = await Promise.all((convs || []).map(async c => {
       const other = (c.conversation_members || []).map(m => m.user_id).find(id => id !== session.user.id);
-      const { data: last } = await supabase.from('messages').select('body, sender_id, created_at, message_type, attachment_url').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      const preview = last?.body || (last?.message_type === 'audio' ? 'Mensagem de voz' : last?.attachment_url ? 'Anexo' : 'Conversa iniciada');
+      const { data: last } = await supabase.from('messages').select('body, sender_id, created_at, message_type, attachment_url, media_metadata').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      const preview = last?.media_metadata?.is_sticker ? 'Sticker' : (last?.body || (last?.message_type === 'audio' ? 'Mensagem de voz' : last?.attachment_url ? 'Anexo' : 'Conversa iniciada'));
       return { ...c, otherId: other, person: pmap[other] || {}, lastText: preview, lastAt: last?.created_at || c.updated_at };
     }));
     setConversations(mapped);
@@ -3048,7 +3048,7 @@ function AppContent() {
         </View>
         {selectedCommentThread ? <>
           <View style={[styles.commentItem,{paddingVertical:14,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}]}>
-            <Pressable onPress={()=>openPublicProfile(selectedCommentThread.author_id)}><Text style={[styles.author,{fontSize:13}]}>{selectedCommentThread.profiles?.display_name||selectedCommentThread.profiles?.username||'Membro KONECTA'}</Text></Pressable>
+            <Pressable onPress={()=>openPublicProfile(selectedCommentThread.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,alignSelf:'flex-start'}}><Text style={[styles.author,{fontSize:13}]}>{selectedCommentThread.profiles?.display_name||selectedCommentThread.profiles?.username||'Membro KONECTA'}</Text>{selectedCommentThread.profiles?.is_verified===true?<VerifiedBadge size={14}/>:null}</Pressable>
             <LinkifiedText style={styles.commentText}>{selectedCommentThread.body}</LinkifiedText>{selectedCommentThread.sticker?.image_url?<Image source={{uri:selectedCommentThread.sticker.image_url}} style={{width:112,height:112,resizeMode:'contain',marginTop:7}}/>:null}
             <Text style={styles.date}>{selectedCommentThread.created_at?new Date(selectedCommentThread.created_at).toLocaleString():''}</Text>
           </View>
