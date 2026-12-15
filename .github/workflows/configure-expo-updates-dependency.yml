@@ -1,0 +1,48 @@
+name: Configure Expo Updates dependency
+on:
+  push:
+    branches: [konecta-full-experience-evolution-2026-12-14]
+    paths:
+      - 'app.json'
+      - 'eas.json'
+      - '.github/workflows/configure-expo-updates-dependency.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: konecta-expo-updates-dependency
+  cancel-in-progress: false
+jobs:
+  install-expo-updates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: konecta-full-experience-evolution-2026-12-14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install SDK-compatible expo-updates
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install expo-updates
+          npx expo-doctor
+      - name: Commit dependency and lockfile
+        id: commit
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json package-lock.json
+            git commit -m "Install SDK-compatible expo-updates for OTA delivery"
+            git push origin HEAD:konecta-full-experience-evolution-2026-12-14
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Start native validation and APK build
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run mobile-native-check.yml --ref konecta-full-experience-evolution-2026-12-14
