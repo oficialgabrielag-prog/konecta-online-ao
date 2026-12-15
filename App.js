@@ -1590,7 +1590,7 @@ function AppContent() {
         author_id: session.user.id, caption: storyCaption.trim(), photo_url: photoUrl,
         storage_provider: uploadedStory.storageProvider || null, storage_key: uploadedStory.storageKey || null,
         music_track_id: storyMusicTrack?.id || null, music_url: storyMusicTrack?.audio_url || null, music_title: storyMusicTrack?.title || null, music_start_ms: 0,
-        music_end_ms: storyMusicTrack?.duration_ms || null, music_volume: storyMusicTrack ? 0.75 : null,
+        music_end_ms: storyMusicTrack?.duration_ms || null, ...(storyMusicTrack ? { music_volume: 0.75 } : {}),
         visibility: 'public', created_at: now.toISOString(),
         expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
       });
@@ -1598,7 +1598,7 @@ function AppContent() {
       setStoryCaption(''); setStoryMedia(null); setStoryMusicTrack(null); setStoryMusicPickerOpen(false);
       await loadStories();
       console.info('[KONECTA Stories] Story publicado com sucesso.');
-    } catch (error) { console.warn('[KONECTA Stories] Falha ao publicar:', error?.message || error); }
+    } catch (error) { console.warn('[KONECTA Stories] Falha ao publicar:', error?.message || error); Alert.alert('Publicação do Story', error?.message || 'Não foi possível publicar. Verifica a ligação e tenta novamente.'); }
     finally { setStoryBusy(false); }
   };
 
