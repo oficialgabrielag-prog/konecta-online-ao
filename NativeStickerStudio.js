@@ -18,10 +18,21 @@ export default function NativeStickerStudio({supabase,userId,onBack}){
  useEffect(()=>{if(allowed)load();},[allowed,load]);
  const pick=async(kind)=>{const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();if(!permission.granted)return Alert.alert('Permissão necessária','Autoriza o acesso à galeria.');const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],quality:.9});if(r.canceled||!r.assets?.[0])return;kind==='cover'?setCover(r.assets[0]):setStickerFile(r.assets[0]);};
  const upload=async(asset,folder)=>{
-  const response=await fetch(asset.uri);const blob=await response.blob();
-  const ext=(asset.fileName||'sticker.png').split('.').pop().toLowerCase();
-  const path=userId+'/'+folder+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
-  const {data,error}=await supabase.storage.from('konecta-stickers').upload(path,blob,{contentType:asset.mimeType||'image/png',upsert:false});
+  const fileName=asset.fileName||'sticker.png';
+  const ext=(fileName.split('.').pop()||'png').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const mimeMap={png:'image/png',webp:'image/webp',gif:'image/gif',jpg:'image/jpeg',jpeg:'image/jpeg'};
+  const allowed=['image/png','image/webp','image/gif','image/jpeg'];
+  const supplied=String(asset.mimeType||'').toLowerCase().split(';')[0].trim();
+  const mime=allowed.includes(supplied)?supplied:(mimeMap[ext]||null);
+  if(!mime)throw new Error('Formato de sticker não suportado. Usa PNG, WebP, GIF ou JPG.');
+  const response=await fetch(asset.uri);
+  if(!response.ok)throw new Error('Não foi possível ler a imagem selecionada.');
+  const bytes=await response.arrayBuffer();
+  if(!bytes||!bytes.byteLength)throw new Error('A imagem selecionada está vazia.');
+  if(bytes.byteLength>5*1024*1024)throw new Error('O sticker excede o limite de 5 MB.');
+  const safeExt=mimeMap[ext]===mime?ext:(mime==='image/png'?'png':mime==='image/webp'?'webp':mime==='image/gif'?'gif':'jpg');
+  const path=userId+'/'+folder+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+safeExt;
+  const {data,error}=await supabase.storage.from('konecta-stickers').upload(path,bytes,{contentType:mime,upsert:false});
   if(error)throw error;
   return supabase.storage.from('konecta-stickers').getPublicUrl(data.path).data.publicUrl;
  };
