@@ -9,7 +9,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: write
 concurrency:
   group: konecta-expo-updates-dependency
   cancel-in-progress: false
