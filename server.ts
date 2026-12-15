@@ -378,98 +378,14 @@ async function handleStartBiVerification(req: express.Request, res: express.Resp
 
     const { userId, fullName, biNumber, nifOrBi, targetId: clientTargetId } = req.body || {};
     const targetId = String(clientTargetId || userId || caller.id).trim();
-    const isAdmin = await isCallerAdminUser(caller, req);
+    const isAdmin = await isCallerAdminUser(caller);
     if (targetId !== caller.id && !isAdmin) {
       return res.status(403).json({ error: 'Sem permissão para iniciar verificação KYC para outro utilizador.' });
     }
-    if (targetId !== caller.id && !HAS_SERVICE_ROLE_KEY) {
-      return res.status(403).json({ error: 'A criação de pedidos em nome de outro utilizador exige o serviço administrativo seguro.' });
-    }
-
-    // Use the authenticated request client so auth.uid() is available to RLS
-    // when the server does not have a service-role key configured.
-    const requestClient = createRequestSupabaseClient(req);
-
-    // Never rewrite an existing pending request from a normal user's session.
-    // The current UPDATE policy reserves that operation for administrators.
-    const { data: existing, error: existingError } = await requestClient
-      .from('profile_verification_requests')
-      .select('id, status, price_amount, currency, duration_days, evidence_url')
-      .eq('user_id', targetId)
-      .in('status', ['payment_pending', 'pending'])
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (existingError) {
-      console.error('Supabase profile verification request lookup error:', existingError);
-      return res.status(500).json({
-        error: 'Não foi possível consultar o pedido de verificação existente: ' + existingError.message
-      });
-    }
-
-    if (existing?.id) {
-      let existingMeta: any = {};
-      try {
-        existingMeta = typeof existing.evidence_url === 'string'
-          ? JSON.parse(existing.evidence_url || '{}')
-          : (existing.evidence_url || {});
-      } catch {
-        existingMeta = {};
-      }
-
-      const savedSessionId = existingMeta.didit_session_id || existingMeta.session_id;
-      const savedVerificationUrl = existingMeta.verification_url;
-      if (savedSessionId && savedVerificationUrl) {
-        const savedPrice = Number(existing.price_amount || existingMeta.price_aoa || 5000);
-        return res.json({
-          success: true,
-          environment: 'LIVE',
-          workflowType: 'KYC',
-          sessionId: savedSessionId,
-          workflowId: existingMeta.workflow_id || '',
-          verificationUrl: savedVerificationUrl,
-          priceAOA: savedPrice,
-          priceKz: savedPrice,
-          status: existing.status,
-          requestId: existing.id,
-          reused: true
-        });
-      }
-
-      return res.status(409).json({
-        error: 'Já existe um pedido de verificação pendente. Aguarda a análise ou contacta o suporte para o pedido existente.',
-        requestId: existing.id
-      });
-    }
-
-    // The active database plan is the source of truth. Keeping the inserted
-    // amount/currency/duration in sync with this row is required by the RLS policy.
-    const { data: activePlan, error: pricingError } = await requestClient
-      .from('verification_pricing')
-      .select('price_amount, currency, duration_days')
-      .eq('account_type', 'personal')
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (pricingError || !activePlan) {
-      console.error('KONECTA personal verification pricing unavailable:', pricingError);
-      return res.status(503).json({
-        error: 'O plano de verificação pessoal está temporariamente indisponível.'
-      });
-    }
-
-    const priceAOA = Number(activePlan.price_amount);
-    const currency = String(activePlan.currency || 'AOA').trim().toUpperCase();
-    const durationDays = Number(activePlan.duration_days) || 30;
-    if (!Number.isFinite(priceAOA) || priceAOA <= 0 || !['AOA', 'KZ'].includes(currency)) {
-      return res.status(503).json({
-        error: 'A configuração atual do plano de verificação pessoal não é válida.'
-      });
-    }
 
     const liveConfig = getDiditLiveConfig();
-    const callbackUrl = resolvePublicOrigin(req) + '/verification-return';
+    const priceAOA = 5000;
+    const callbackUrl = `${resolvePublicOrigin(req)}/verification-return`;
 
     let apiResult;
     try {
@@ -502,26 +418,54 @@ async function handleStartBiVerification(req: express.Request, res: express.Resp
       created_at: new Date().toISOString()
     };
 
-    const { data: inserted, error: insertError } = await requestClient
+    let requestId = '';
+    const { data: existing } = await supabase
       .from('profile_verification_requests')
-      .insert({
-        user_id: targetId,
-        status: 'payment_pending',
-        requested_name: fullName || 'Membro Konecta',
-        explanation: fullName || 'Membro Konecta',
-        price_amount: priceAOA,
-        currency,
-        duration_days: durationDays,
-        evidence_url: JSON.stringify(evidenceMeta)
-      })
       .select('id')
+      .eq('user_id', targetId)
+      .in('status', ['payment_pending', 'pending'])
+      .order('created_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
 
-    if (insertError || !inserted?.id) {
-      console.error('Supabase profile verification request insert error:', insertError);
-      return res.status(500).json({
-        error: 'Erro ao gravar pedido de verificação: ' + (insertError?.message || 'falha ao persistir pedido')
-      });
+    if (existing?.id) {
+      requestId = existing.id;
+      const { error: updateErr } = await supabase
+        .from('profile_verification_requests')
+        .update({
+          status: 'payment_pending',
+          requested_name: fullName || 'Membro Konecta',
+          evidence_url: JSON.stringify(evidenceMeta)
+        })
+        .eq('id', existing.id);
+
+      if (updateErr) {
+        console.error('Supabase profile request update error:', updateErr);
+        return res.status(500).json({ error: `Erro ao atualizar pedido de verificação: ${updateErr.message}` });
+      }
+    } else {
+      const { data: inserted, error: insertError } = await supabase
+        .from('profile_verification_requests')
+        .insert({
+          user_id: targetId,
+          status: 'payment_pending',
+          requested_name: fullName || 'Membro Konecta',
+          explanation: fullName || 'Membro Konecta',
+          price_amount: priceAOA,
+          currency: 'AOA',
+          duration_days: 30,
+          evidence_url: JSON.stringify(evidenceMeta)
+        })
+        .select('id')
+        .maybeSingle();
+
+      if (insertError || !inserted?.id) {
+        console.error('Supabase profile verification request insert error:', insertError);
+        return res.status(500).json({
+          error: `Erro ao gravar pedido de verificação: ${insertError?.message || 'falha ao persistir pedido'}`
+        });
+      }
+      requestId = inserted.id;
     }
 
     return res.json({
@@ -534,13 +478,14 @@ async function handleStartBiVerification(req: express.Request, res: express.Resp
       priceAOA,
       priceKz: priceAOA,
       status: 'payment_pending',
-      requestId: inserted.id
+      requestId
     });
   } catch (err: any) {
     console.error('Error starting KYC verification:', err);
     return res.status(500).json({ error: err.message || 'Erro ao iniciar verificação KYC' });
   }
 }
+
 app.post('/api/verification/bi/start', handleStartBiVerification);
 
 // -------------------------------------------------------------
