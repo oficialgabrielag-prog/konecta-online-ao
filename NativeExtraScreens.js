@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
 import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
+import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import KonectaIcon from './NativeIcon';
 
 const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
@@ -176,7 +178,7 @@ export function NativeNotificationsScreen({ notifications=[], loading=false, onR
 
 export function NativeVerificationScreen({ supabase, userId, onBack }) {
   const [requests,setRequests]=useState([]); const [pricing,setPricing]=useState(null);
-  const [name,setName]=useState(''); const [evidence,setEvidence]=useState(''); const [explanation,setExplanation]=useState('');
+  const [name,setName]=useState(''); const [evidenceFiles,setEvidenceFiles]=useState<any[]>([]); const [uploadingDocs,setUploadingDocs]=useState(false); const [explanation,setExplanation]=useState('');
   const [loading,setLoading]=useState(true); const [sending,setSending]=useState(false);
   const load=async()=>{
     const [r,p]=await Promise.all([
@@ -187,20 +189,60 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
     setRequests(r.data||[]);setPricing(p.data||null);setLoading(false);
   };
   useEffect(()=>{load();},[userId]);
+  const chooseGalleryDocuments=async()=>{
+    const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if(!permission.granted){Alert.alert('Permissão necessária','Autoriza o acesso à galeria para anexar documentos.');return;}
+    const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsMultipleSelection:true,quality:0.9,selectionLimit:8});
+    if(!result.canceled&&result.assets?.length)setEvidenceFiles(current=>[...current,...result.assets].slice(0,10));
+  };
+  const choosePdfDocuments=async()=>{
+    const result=await DocumentPicker.getDocumentAsync({type:'application/pdf',multiple:true,copyToCacheDirectory:true});
+    if(!result.canceled&&result.assets?.length)setEvidenceFiles(current=>[...current,...result.assets].slice(0,10));
+  };
   const submit=async()=>{
     if(!name.trim()||!explanation.trim()){Alert.alert('Faltam dados','Indica o nome público e explica por que solicitas a verificação.');return;}
-    setSending(true);
-    const docs=evidence.split(/[\n,;]+/).map(value=>value.trim()).filter(value=>/^https:\/\//i.test(value));
-    const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:docs[0]||null,documentation_urls:docs,explanation:explanation.trim()});
-    setSending(false);
-    if(error){Alert.alert('Não foi possível enviar',error.message);return;}
-    setName('');setEvidence('');setExplanation('');Alert.alert('Pedido enviado','O pedido ficou registado para análise.');setLoading(true);load();
+    if(!evidenceFiles.length){Alert.alert('Documentação necessária','Anexa pelo menos um documento ou comprovativo pela galeria ou em PDF.');return;}
+    setSending(true);setUploadingDocs(true);
+    const uploadedPaths:string[]=[];
+    try{
+      for(const asset of evidenceFiles){
+        const response=await fetch(asset.uri);
+        if(!response.ok)throw new Error('Não foi possível ler '+(asset.name||asset.fileName||'um documento selecionado')+'.');
+        const blob=await response.blob();
+        const mime=asset.mimeType||asset.type||'image/jpeg';
+        const extension=(asset.name||asset.fileName||'prova.jpg').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+        const path=userId+'/verification-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+extension;
+        const {data,error}=await supabase.storage.from('konecta-verification-documents').upload(path,blob,{contentType:mime,upsert:false});
+        if(error)throw error;
+        uploadedPaths.push(data.path);
+      }
+      const {error}=await supabase.from('profile_verification_requests').insert({user_id:userId,requested_name:name.trim(),evidence_url:null,proof_path:uploadedPaths[0]||null,documentation_urls:uploadedPaths,explanation:explanation.trim()});
+      if(error)throw error;
+      setName('');setEvidenceFiles([]);setExplanation('');
+      Alert.alert('Pedido enviado','Os documentos foram guardados em área privada e enviados à equipa administradora para análise.');
+      setLoading(true);await load();
+    }catch(error:any){
+      Alert.alert('Não foi possível enviar',error?.message||'Falha ao carregar os documentos.');
+    }finally{setSending(false);setUploadingDocs(false);}
   };
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <Header title="Verificação" subtitle="Solicita a confirmação da autenticidade do teu perfil." onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue}/>:<>
       <Section title="Plano de verificação"><Text style={s.note}>{pricing?pricing.price_amount+' '+pricing.currency+' · '+pricing.duration_days+' dias':'Consulta o painel para conhecer as condições atuais.'}</Text><Text style={s.note}>O envio do pedido não garante aprovação. A equipa KONECTA fará a análise.</Text></Section>
-      <Section title="Novo pedido"><Field label="Nome público" value={name} onChangeText={setName} placeholder="Nome que aparece no perfil"/><Field label="Documentos e provas (links HTTPS, separados por vírgula)" value={evidence} onChangeText={setEvidence} placeholder="https://documento-1, https://documento-2"/><Field label="Justificação" value={explanation} onChangeText={setExplanation} placeholder="Explica a tua identidade pública…" multiline/><Button title={sending?'A enviar…':'Enviar pedido'} onPress={submit} disabled={sending}/></Section>
+      <Section title="Novo pedido"><Field label="Nome público" value={name} onChangeText={setName} placeholder="Nome que aparece no perfil"/>
+        <Text style={s.fieldLabel}>Documentos de identificação e comprovativos</Text>
+        <View style={{flexDirection:'row',gap:8,marginBottom:10}}>
+          <Pressable onPress={chooseGalleryDocuments} style={[s.button,{flex:1,backgroundColor:'#EAF3FF'}]}><Text style={[s.buttonText,{color:C.blue}]}>＋ Galeria</Text></Pressable>
+          <Pressable onPress={choosePdfDocuments} style={[s.button,{flex:1,backgroundColor:'#EAF3FF'}]}><Text style={[s.buttonText,{color:C.blue}]}>＋ PDF / ficheiro</Text></Pressable>
+        </View>
+        {evidenceFiles.map((file,index)=><View key={file.uri+index} style={{flexDirection:'row',alignItems:'center',gap:9,padding:8,borderWidth:1,borderColor:C.line,borderRadius:10,marginBottom:6}}>
+          {file.mimeType?.startsWith('image/')||file.type==='image'?<Image source={{uri:file.uri}} style={{width:46,height:46,borderRadius:7}}/>:<View style={{width:46,height:46,borderRadius:7,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'900',color:C.blue}}>PDF</Text></View>}
+          <Text numberOfLines={1} style={{flex:1,fontSize:11,color:C.ink}}>{file.name||file.fileName||'Documento anexado'}</Text>
+          <Pressable onPress={()=>setEvidenceFiles(current=>current.filter((_,i)=>i!==index))}><Text style={{color:'#B42318',fontWeight:'900'}}>×</Text></Pressable>
+        </View>)}
+        <Text style={s.note}>Até 10 ficheiros. Imagens e PDFs são enviados para um espaço privado, acessível apenas a ti e aos administradores autorizados.</Text>
+        <Field label="Justificação" value={explanation} onChangeText={setExplanation} placeholder="Explica a tua identidade pública…" multiline/>
+        <Button title={sending?(uploadingDocs?'A enviar documentos…':'A enviar pedido…'):'Enviar pedido com documentos'} onPress={submit} disabled={sending}/></Section>
       <Section title="Os meus pedidos">{requests.length?requests.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{item.requested_name}</Text><Text style={s.note}>Estado: {item.status} · {new Date(item.created_at).toLocaleDateString('pt-PT')}</Text>{!!item.review_note&&<Text style={s.note}>{item.review_note}</Text>}</View>):<Text style={s.note}>Ainda não tens pedidos de verificação.</Text>}</Section>
     </>}
   </ScrollView>;
