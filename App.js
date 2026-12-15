@@ -445,6 +445,9 @@ function AppContent() {
   const [exploreTabsVisible, setExploreTabsVisible] = useState(true);
   const [draft, setDraft] = useState('');
   const [pickedMedia, setPickedMedia] = useState(null);
+  const [isProductPost, setIsProductPost] = useState(false);
+  const [productPrice, setProductPrice] = useState('');
+  const [productPhone, setProductPhone] = useState('');
   const [videoPreviewVisible, setVideoPreviewVisible] = useState(false);
   const [videoTrimStartMs, setVideoTrimStartMs] = useState(0);
   const [videoTrimEndMs, setVideoTrimEndMs] = useState(0);
@@ -2524,6 +2527,9 @@ function AppContent() {
     if (pickedMedia?.kind === 'video' && !confirmedPreview) { setVideoPreviewVisible(true); return; }
     const body = draft.trim();
     if (!body && !pickedMedia && !pickedMusicTrack) return;
+    if (isProductPost && (!pickedMedia || !['image','video'].includes(pickedMedia.kind))) return Alert.alert('Produto','Para anunciar um produto, seleciona primeiro uma fotografia ou vídeo.');
+    const parsedProductPrice = productPrice.trim() ? Number(productPrice.replace(',', '.')) : null;
+    if (isProductPost && (!Number.isFinite(parsedProductPrice) || parsedProductPrice <= 0)) return Alert.alert('Preço do produto','Indica um preço válido e superior a zero.');
     if (!session?.user?.id) return Alert.alert('Sessão necessária', 'Inicia sessão para publicar.');
     setPublishing(true); setUploadProgress(0); setTab('Processando');
     let postId = null;
@@ -2541,7 +2547,11 @@ function AppContent() {
         music_track_id: pickedMusicTrack?.id || null,
         music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs ?? 0) : 0,
         music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
-        music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume ?? 1) : 1
+        music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume ?? 1) : 1,
+        is_product: isProductPost,
+        product_price: isProductPost ? parsedProductPrice : null,
+        product_currency: 'AOA',
+        product_phone: isProductPost && productPhone.trim() ? productPhone.trim() : null
       });
       if (error) throw error;
       if (mediaUrl && isVideo) {
@@ -2576,7 +2586,7 @@ function AppContent() {
         if (mediaError) throw mediaError;
       }
       // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
-      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
+      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
       await loadFeed(true);
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
     } catch (error) {
@@ -2990,6 +3000,13 @@ function AppContent() {
             <Pressable style={styles.createChip} onPress={() => chooseMedia('video')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Video size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Vídeo</Text></View></Pressable>
             <Pressable style={styles.createChip} onPress={() => { setMusicSearch(''); setTab('Música'); }} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Music2 size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Música</Text></View></Pressable>
           </View>
+          {(pickedMedia?.kind === 'image' || pickedMedia?.kind === 'video') ? <View style={{marginTop:14,padding:12,borderRadius:12,backgroundColor:'#F4F8FF',borderWidth:1,borderColor:'#D8E7FA'}}>
+            <Pressable onPress={()=>setIsProductPost(value=>!value)} style={{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:5}} accessibilityRole="checkbox" accessibilityState={{checked:isProductPost}}>
+              <View style={{width:21,height:21,borderRadius:6,borderWidth:1.5,borderColor:isProductPost?COLORS.primary:'#9AA8BA',backgroundColor:isProductPost?COLORS.primary:COLORS.white,alignItems:'center',justifyContent:'center'}}>{isProductPost?<Check size={14} color={COLORS.white}/>:null}</View>
+              <Text style={{fontSize:13,fontWeight:'800',color:COLORS.navy}}>Este conteúdo é um produto à venda</Text>
+            </Pressable>
+            {isProductPost ? <><Text style={styles.fieldLabel}>Preço do produto (Kz)</Text><TextInput value={productPrice} onChangeText={setProductPrice} keyboardType="decimal-pad" placeholder="Ex.: 15000" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={styles.fieldLabel}>Número de telemóvel (opcional)</Text><TextInput value={productPhone} onChangeText={setProductPhone} keyboardType="phone-pad" placeholder="Ex.: +244 9xx xxx xxx" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={{fontSize:10,color:COLORS.muted}}>O contacto é opcional e ficará associado ao anúncio do produto.</Text></>:null}
+          </View> : null}
         </View>
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
       </ScrollView>}
