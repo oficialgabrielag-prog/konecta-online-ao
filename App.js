@@ -2782,6 +2782,7 @@ function AppContent() {
                 onShare={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>
             </View></HomePostEntrance>;
           })}
+        <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
       {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
         <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
