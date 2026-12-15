@@ -15,7 +15,7 @@ export default function NativeHeader({
   onVideos,
   onMessages,
   onNotifications,
-  onSearch,
+  onBooks,
   fullScreen = false,
   screenTitle = 'KONECTA',
   onBack,
@@ -48,7 +48,6 @@ export default function NativeHeader({
         <Pressable onPress={onHome} accessibilityRole="button" accessibilityLabel="Início KONECTA" style={styles.brand}>
           <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>
           <Text style={styles.logo}>KONECTA</Text>
-          <View style={styles.otaTestBadge}><Text style={styles.otaTestBadgeText}>OTA TESTE</Text></View>
         </Pressable>
         <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Abrir menu" style={styles.menuButton} hitSlop={8}>
           <KonectaIcon name="menu" size={27} color={BLUE} />
@@ -59,7 +58,7 @@ export default function NativeHeader({
         <Action name="videos" label="Vídeos" onPress={onVideos} />
         <Action name="messages" label="Mensagens" onPress={onMessages} badge={unreadMessages} />
         <Action name="notifications" label="Notificações" onPress={onNotifications} badge={unreadNotifications} />
-        <Action name="search" label="Pesquisa" onPress={onSearch} />
+        <Action name="book" label="Livros" onPress={onBooks} />
       </View>
     </View>
   );
@@ -76,8 +75,6 @@ const styles = StyleSheet.create({
   brandMark: { width: 30, height: 30, borderRadius: 9, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
   brandMarkText: { color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 19, lineHeight: 23 },
   logo: { color: BLUE, fontFamily: fonts.extrabold, fontSize: 20, letterSpacing: 0.1 },
-  otaTestBadge: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, backgroundColor: '#EAF3FF', borderWidth: 1, borderColor: '#C8DFFF' },
-  otaTestBadgeText: { color: BLUE, fontFamily: fonts.bold, fontSize: 8, letterSpacing: 0.3 },
   menuButton: { width: 44, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
   bottomRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 4, paddingBottom: 3 },
   item: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
