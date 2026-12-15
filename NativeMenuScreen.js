@@ -12,7 +12,7 @@ const ICONS = {
   messages: 'messages', stories: 'videos', ai: 'verified', search: 'search',
   profiles: 'profile', ideas: 'help', dashboard: 'feed', plans: 'book',
   verification: 'verified', settings: 'settings', help: 'help',
-  'policy-center': 'shield', admin: 'shield',
+  'policy-center': 'shield', admin: 'shield', 'verification-admin': 'verified', 'sticker-studio': 'image',
 };
 
 export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, onOpenAuth, onSignOut }) {
