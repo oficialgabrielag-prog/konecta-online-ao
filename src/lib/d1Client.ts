@@ -555,6 +555,16 @@ export const d1Client: any = {
       }
 
       const user = authData.user;
+
+      // With email confirmation enabled, Supabase creates the Auth user
+      // without a session. Do not attempt RLS-protected writes as anon.
+      if (!authData.session) {
+        return {
+          data: { user, profile: null, session: null, requiresEmailConfirmation: true },
+          error: null
+        };
+      }
+
       const rawUsername = (data.username || displayName).trim().replace(/^@+/, '');
       const username = rawUsername
         .toLowerCase()
@@ -570,7 +580,7 @@ export const d1Client: any = {
 
       let profile = existingProfile;
       if (!profile) {
-        const { data: createdProfile } = await supabase
+        const { data: createdProfile, error: profileInsertError } = await supabase
           .from('profiles')
           .insert({
             user_id: user.id,
@@ -587,6 +597,10 @@ export const d1Client: any = {
           })
           .select()
           .maybeSingle();
+
+        if (profileInsertError || !createdProfile) {
+          return { data: null, error: profileInsertError || new Error('Não foi possível criar o perfil da conta.') };
+        }
 
         profile = createdProfile || {
           user_id: user.id,
@@ -6149,8 +6163,13 @@ export const d1Client: any = {
       proofFile: File;
       priceAmount?: number;
     }): Promise<any> {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return { data: null, error: 'Utilizador não autenticado' };
+      const { data: { user }, error: authUserError } = await supabase.auth.getUser();
+      if (authUserError || !user) return { data: null, error: authUserError || new Error('Utilizador não autenticado') };
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session?.user?.id || sessionData.session.user.id !== user.id) {
+        return { data: null, error: new Error('A sessão expirou. Entra novamente na KONECTA para enviar a verificação.') };
+      }
 
       const hasPending = await d1Client.verification.checkPendingRequest(user.id, 'profile');
       if (hasPending) {
@@ -6176,15 +6195,27 @@ export const d1Client: any = {
         submitted_at: new Date().toISOString()
       };
 
+      const { data: activePlan, error: pricingError } = await supabase
+        .from('verification_pricing')
+        .select('price_amount, currency, duration_days')
+        .eq('account_type', 'personal')
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (pricingError || !activePlan) {
+        return { data: null, error: pricingError || new Error('O plano de verificação pessoal está temporariamente indisponível.') };
+      }
+
       const { data, error } = await supabase
         .from('profile_verification_requests')
         .insert({
           user_id: user.id,
+          requested_name: payload.fullName.trim(),
           status: 'pending',
           proof_path: proofPath,
-          price_amount: Number(payload.priceAmount) || 5000,
-          currency: 'AOA',
-          duration_days: 30,
+          price_amount: Number(activePlan.price_amount),
+          currency: String(activePlan.currency || 'AOA').trim().toUpperCase(),
+          duration_days: Number(activePlan.duration_days) || 30,
           explanation: payload.reason || '',
           evidence_url: JSON.stringify(evidenceMeta)
         })
