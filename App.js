@@ -2529,7 +2529,7 @@ function AppContent() {
     const body = commentDraft.trim();
     if ((!body&&!selectedCommentSticker) || !expandedPostId) return;
     const { data, error } = await supabase.from('post_comments').insert({
-      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body:body||('Sticker: '+selectedCommentSticker.name), status: 'published'
+      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body, status: 'published'
     }).select('id, post_id, author_id, parent_comment_id, body, created_at').single();
     if (error) return Alert.alert('Comentário', error.message);
     let sticker=selectedCommentSticker;
