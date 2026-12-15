@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
-import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -518,7 +518,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     setBusy(false);if(error)return Alert.alert('Atualização',error.message);setUpdateTitle('');setUpdateBody('');load();
   };
   const openEntityStickerPicker=async(context)=>{
-    setEntityStickerContext(context);setEntityStickerPickerOpen(true);
+    setEntityStickerContext(context);setSelectedEntitySticker(null);setEntityStickerPickerOpen(true);
     const {data,error}=await supabase.from('sticker_packs').select('id,name,stickers(id,name,image_url,format)').eq('is_published',true).order('sort_order',{ascending:true});
     if(error){Alert.alert('Stickers',error.message);setEntityStickers([]);return;}
     setEntityStickers((data||[]).flatMap(pack=>(pack.stickers||[]).map(sticker=>({...sticker,pack_name:pack.name}))));
@@ -704,7 +704,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!isMember&&!isLeader?<Text style={s.note}>Esta discussão é exclusiva dos membros aprovados. Envia uma candidatura na visão geral para pedir acesso.</Text>:<>
           <Field label="Nova mensagem" value={discussionBody} onChangeText={setDiscussionBody} placeholder="Escreve uma mensagem para a equipa…" multiline/>
           {selectedEntitySticker&&entityStickerContext==='project'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}
-          <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable onPress={()=>openEntityStickerPicker('project')} style={[s.button,{backgroundColor:'#EAF3FF',marginTop:0}]}><Text style={[s.buttonText,{color:BLUE}]}>☺ Stickers</Text></Pressable><View style={{flex:1}}/><Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||(!discussionBody.trim()&&!selectedEntitySticker)}/></View>
+          <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable onPress={()=>openEntityStickerPicker('project')} style={[s.button,{backgroundColor:'#EAF3FF',marginTop:0}]}><Text style={[s.buttonText,{color:C.blue}]}>☺ Stickers</Text></Pressable><View style={{flex:1}}/><Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||(!discussionBody.trim()&&!selectedEntitySticker)}/></View>
           {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text>{item.sticker?.image_url?<Image source={{uri:item.sticker.image_url}} style={{width:100,height:100,resizeMode:'contain',marginTop:5}}/>:null}<Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
         </>}
       </Section>:null}
@@ -737,7 +737,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
             <Pressable onPress={()=>setCommunityCommentTarget(communityCommentTarget===post.id?null:post.id)}><Text style={s.backText}>Comentar</Text></Pressable>
             <Pressable onPress={()=>shareCommunityPost(post)}><Text style={s.backText}>Partilhar</Text></Pressable>
           </View>
-          {communityCommentTarget===post.id?<View style={{marginTop:9}}>{selectedEntitySticker&&entityStickerContext==='community'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}<View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Pressable onPress={()=>openEntityStickerPicker('community')} style={[s.button,{marginTop:0,paddingHorizontal:12,backgroundColor:'#EAF3FF'}]}><Text style={[s.buttonText,{color:BLUE}]}>☺</Text></Pressable><TextInput value={communityCommentDraft} onChangeText={setCommunityCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={C.muted} style={[s.input,{flex:1,marginBottom:0}]}/><Pressable disabled={communityCommentBusy||(!communityCommentDraft.trim()&&!selectedEntitySticker)} onPress={()=>publishCommunityComment(post)} style={[s.button,{marginTop:0,paddingHorizontal:13,opacity:communityCommentBusy?.5:1}]}><Text style={s.buttonText}>Enviar</Text></Pressable></View></View>:null}
+          {communityCommentTarget===post.id?<View style={{marginTop:9}}>{selectedEntitySticker&&entityStickerContext==='community'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}<View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Pressable onPress={()=>openEntityStickerPicker('community')} style={[s.button,{marginTop:0,paddingHorizontal:12,backgroundColor:'#EAF3FF'}]}><Text style={[s.buttonText,{color:C.blue}]}>☺</Text></Pressable><TextInput value={communityCommentDraft} onChangeText={setCommunityCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={C.muted} style={[s.input,{flex:1,marginBottom:0}]}/><Pressable disabled={communityCommentBusy||(!communityCommentDraft.trim()&&!selectedEntitySticker)} onPress={()=>publishCommunityComment(post)} style={[s.button,{marginTop:0,paddingHorizontal:13,opacity:communityCommentBusy?.5:1}]}><Text style={s.buttonText}>Enviar</Text></Pressable></View></View>:null}
         </View>)}
       </Section>:null}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
