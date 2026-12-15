@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import KonectaIcon from './NativeIcon';
 import { fonts } from './src/theme/theme';
 
-const BLUE = '#1877F2';
+const BLUE = '#4267B2';
 const LINE = '#E4E6EB';
 
 export default function NativeHeader({
