@@ -344,6 +344,10 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [communityCommentDraft,setCommunityCommentDraft]=useState('');
   const [communityCommentTarget,setCommunityCommentTarget]=useState(null);
   const [communityCommentBusy,setCommunityCommentBusy]=useState(false);
+  const [entityStickers,setEntityStickers]=useState([]);
+  const [entityStickerPickerOpen,setEntityStickerPickerOpen]=useState(false);
+  const [selectedEntitySticker,setSelectedEntitySticker]=useState(null);
+  const [entityStickerContext,setEntityStickerContext]=useState('project');
 
 
   const config={
@@ -392,12 +396,15 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           readRows(supabase.from('project_followers').select('user_id').eq('project_id',entityId),'seguidores do projeto')
         ]);
         setTasks(taskRows);setMilestones(milestoneRows);setAttachments(attachmentRows);setProjectFollowers(projectFollowerRows);
+        const discussionIds=discussionRows.map(row=>row.id).filter(Boolean);
+        const discussionStickerRows=discussionIds.length?await readRows(supabase.from('comment_sticker_attachments').select('comment_id,stickers(id,name,image_url)').eq('comment_type','project').in('comment_id',discussionIds),'stickers da discussão'):[];
+        const discussionStickerMap={};discussionStickerRows.forEach(row=>{discussionStickerMap[row.comment_id]=row.stickers;});
         const ids=[...new Set([data.owner_id,...memberRows.map(row=>row.user_id),...updateRows.map(row=>row.author_id),...discussionRows.map(row=>row.author_id),...applicationRows.map(row=>row.applicant_id)].filter(Boolean))];
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis do projeto'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
         setMembers(memberRows.filter(row=>!row.status||row.status==='active').map(row=>({...row,profile:profileMap[row.user_id]||null})));
         setUpdates(updateRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
-        setDiscussions(discussionRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setDiscussions(discussionRows.map(row=>({...row,profile:profileMap[row.author_id]||null,sticker:discussionStickerMap[row.id]||null})));
         setApplications(applicationRows.map(row=>({...row,profile:profileMap[row.applicant_id]||null})));
         setEntity({...data,ownerProfile:profileMap[data.owner_id]||null});
       } else {
@@ -510,13 +517,20 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     const {error}=await supabase.from('project_updates').insert({project_id:entityId,author_id:userId,title:updateTitle.trim(),body:updateBody.trim(),created_at:now,updated_at:now});
     setBusy(false);if(error)return Alert.alert('Atualização',error.message);setUpdateTitle('');setUpdateBody('');load();
   };
+  const openEntityStickerPicker=async(context)=>{
+    setEntityStickerContext(context);setEntityStickerPickerOpen(true);
+    const {data,error}=await supabase.from('sticker_packs').select('id,name,stickers(id,name,image_url,format)').eq('is_published',true).order('sort_order',{ascending:true});
+    if(error){Alert.alert('Stickers',error.message);setEntityStickers([]);return;}
+    setEntityStickers((data||[]).flatMap(pack=>(pack.stickers||[]).map(sticker=>({...sticker,pack_name:pack.name}))));
+  };
   const addDiscussion=async()=>{
     if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para participar.');
     if(!isMember&&!isLeader)return Alert.alert('Acesso reservado','A discussão é exclusiva dos membros aprovados do projeto.');
-    if(!discussionBody.trim())return Alert.alert('Discussão','Escreve uma mensagem.');
+    if(!discussionBody.trim()&&!selectedEntitySticker)return Alert.alert('Discussão','Escreve uma mensagem ou escolhe um sticker.');
     setBusy(true);
-    const {error}=await supabase.from('project_comments').insert({project_id:entityId,author_id:userId,body:discussionBody.trim(),created_at:new Date().toISOString()});
-    setBusy(false);if(error)return Alert.alert('Discussão',error.message);setDiscussionBody('');load();
+    const {data,error}=await supabase.from('project_comments').insert({project_id:entityId,author_id:userId,body:discussionBody.trim()||('Sticker: '+selectedEntitySticker.name),created_at:new Date().toISOString()}).select('id').single();
+    if(!error&&selectedEntitySticker){const {error:stickerError}=await supabase.from('comment_sticker_attachments').insert({comment_type:'project',comment_id:data.id,sticker_id:selectedEntitySticker.id,author_id:userId});if(stickerError)console.warn('[KONECTA project sticker]',stickerError.message);}
+    setBusy(false);if(error)return Alert.alert('Discussão',error.message);setDiscussionBody('');setSelectedEntitySticker(null);load();
   };
   const applyToProject=async()=>{
     if(applicationMessage.trim().length<8)return Alert.alert('Candidatura','Escreve uma apresentação com pelo menos 8 caracteres.');
@@ -570,13 +584,14 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   };
   const publishCommunityComment=async(post)=>{
     const body=communityCommentDraft.trim();
-    if(!body||!post?.id||communityCommentBusy)return;
+    if((!body&&!selectedEntitySticker)||!post?.id||communityCommentBusy)return;
     if(!isMember&&!isLeader)return Alert.alert('Comunidade','Participa na comunidade para comentar.');
     setCommunityCommentBusy(true);
-    const {error}=await supabase.from('post_comments').insert({post_id:post.id,author_id:userId,body,status:'published'});
+    const {data,error}=await supabase.from('post_comments').insert({post_id:post.id,author_id:userId,body:body||('Sticker: '+selectedEntitySticker.name),status:'published'}).select('id').single();
+    if(!error&&selectedEntitySticker){const {error:stickerError}=await supabase.from('comment_sticker_attachments').insert({comment_type:'post',comment_id:data.id,sticker_id:selectedEntitySticker.id,author_id:userId});if(stickerError)console.warn('[KONECTA community sticker]',stickerError.message);}
     setCommunityCommentBusy(false);
     if(error)return Alert.alert('Comentário',error.message);
-    setCommunityCommentDraft('');setCommunityCommentTarget(null);
+    setCommunityCommentDraft('');setCommunityCommentTarget(null);setSelectedEntitySticker(null);
     Alert.alert('Comentário publicado','A tua resposta foi adicionada à publicação.');
   };
   const shareCommunityPost=async(post)=>{
@@ -688,8 +703,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       {kind==='project'&&activeSection==='Discussão'?<Section title="Discussão da equipa">
         {!isMember&&!isLeader?<Text style={s.note}>Esta discussão é exclusiva dos membros aprovados. Envia uma candidatura na visão geral para pedir acesso.</Text>:<>
           <Field label="Nova mensagem" value={discussionBody} onChangeText={setDiscussionBody} placeholder="Escreve uma mensagem para a equipa…" multiline/>
-          <Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||!discussionBody.trim()}/>
-          {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text><Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
+          {selectedEntitySticker&&entityStickerContext==='project'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}
+          <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable onPress={()=>openEntityStickerPicker('project')} style={[s.button,{backgroundColor:'#EAF3FF',marginTop:0}]}><Text style={[s.buttonText,{color:BLUE}]}>☺ Stickers</Text></Pressable><View style={{flex:1}}/><Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||(!discussionBody.trim()&&!selectedEntitySticker)}/></View>
+          {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text>{item.sticker?.image_url?<Image source={{uri:item.sticker.image_url}} style={{width:100,height:100,resizeMode:'contain',marginTop:5}}/>:null}<Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
         </>}
       </Section>:null}
       {kind==='project'&&activeSection==='Equipa'?<Section title="Membros do projeto">
@@ -721,13 +737,19 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
             <Pressable onPress={()=>setCommunityCommentTarget(communityCommentTarget===post.id?null:post.id)}><Text style={s.backText}>Comentar</Text></Pressable>
             <Pressable onPress={()=>shareCommunityPost(post)}><Text style={s.backText}>Partilhar</Text></Pressable>
           </View>
-          {communityCommentTarget===post.id?<View style={{flexDirection:'row',gap:8,alignItems:'center',marginTop:9}}><TextInput value={communityCommentDraft} onChangeText={setCommunityCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={C.muted} style={[s.input,{flex:1,marginBottom:0}]}/><Pressable disabled={communityCommentBusy||!communityCommentDraft.trim()} onPress={()=>publishCommunityComment(post)} style={[s.button,{marginTop:0,paddingHorizontal:13,opacity:communityCommentBusy?.5:1}]}><Text style={s.buttonText}>Enviar</Text></Pressable></View>:null}
+          {communityCommentTarget===post.id?<View style={{marginTop:9}}>{selectedEntitySticker&&entityStickerContext==='community'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}<View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Pressable onPress={()=>openEntityStickerPicker('community')} style={[s.button,{marginTop:0,paddingHorizontal:12,backgroundColor:'#EAF3FF'}]}><Text style={[s.buttonText,{color:BLUE}]}>☺</Text></Pressable><TextInput value={communityCommentDraft} onChangeText={setCommunityCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={C.muted} style={[s.input,{flex:1,marginBottom:0}]}/><Pressable disabled={communityCommentBusy||(!communityCommentDraft.trim()&&!selectedEntitySticker)} onPress={()=>publishCommunityComment(post)} style={[s.button,{marginTop:0,paddingHorizontal:13,opacity:communityCommentBusy?.5:1}]}><Text style={s.buttonText}>Enviar</Text></Pressable></View></View>:null}
         </View>)}
       </Section>:null}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
         {!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}
       </Section>:null}
     </>}
+          <Modal visible={entityStickerPickerOpen} transparent animationType="slide" onRequestClose={()=>setEntityStickerPickerOpen(false)}>
+        <View style={{flex:1,backgroundColor:'rgba(10,20,35,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:'#fff',borderTopLeftRadius:18,borderTopRightRadius:18,padding:15,maxHeight:'70%'}}>
+          <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><View><Text style={s.sectionTitle}>Loja de Stickers</Text><Text style={s.note}>Seleciona um sticker para a conversa.</Text></View><Pressable onPress={()=>setEntityStickerPickerOpen(false)}><Text style={{fontSize:23,color:BLUE}}>×</Text></Pressable></View>
+          <ScrollView contentContainerStyle={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{entityStickers.map(item=><Pressable key={item.id} onPress={()=>{setSelectedEntitySticker(item);setEntityStickerPickerOpen(false);}} style={{width:'30%',padding:7,borderRadius:10,borderWidth:1,borderColor:'#DCE8F7',alignItems:'center'}}><Image source={{uri:item.image_url}} style={{width:70,height:70,resizeMode:'contain'}}/><Text numberOfLines={1} style={{fontSize:10,color:'#183354',fontWeight:'800'}}>{item.name}</Text></Pressable>)}</ScrollView>
+        </View></View>
+      </Modal>
   </ScrollView>;
 }
 
