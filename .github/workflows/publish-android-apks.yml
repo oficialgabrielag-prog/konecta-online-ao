@@ -1,4 +1,4 @@
-name: Publish KONECTA Android APKs
+name: Publish KONECTA Android APK variants
 on:
   push:
     paths:
@@ -11,24 +11,27 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Download validated APK build artifact
+      - name: Download signed APK build artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: "49236036835"
+          SOURCE_RUN_ID: "49599680185"
         run: |
+          set -euo pipefail
           gh run download "$SOURCE_RUN_ID" --repo "${GITHUB_REPOSITORY}" --name "konecta-android-apks" --dir ./apk-artifact
-          find ./apk-artifact -type f -name '*.apk' -print
+          for apk in app-universal-release.apk app-arm64-v8a-release.apk app-armeabi-v7a-release.apk app-x86_64-release.apk; do
+            test -s "./apk-artifact/$apk"
+          done
       - name: Publish public GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -n "$(find ./apk-artifact -type f -name 'app-universal-release.apk' -print -quit)"
-          gh release create "v2.7.0-test" \
+          set -euo pipefail
+          gh release create "android-631" \
             ./apk-artifact/app-universal-release.apk#KONECTA-Android-Universal.apk \
             ./apk-artifact/app-arm64-v8a-release.apk#KONECTA-Android-ARM64.apk \
             ./apk-artifact/app-armeabi-v7a-release.apk#KONECTA-Android-ARMv7.apk \
             ./apk-artifact/app-x86_64-release.apk#KONECTA-Android-x86_64.apk \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "KONECTA Android 2.7.0 — versão de teste" \
-            --notes "APK público de teste do KONECTA. Universal recomendado para a maioria dos dispositivos Android. Esta compilação passou a validação de build e assinatura; o teste automatizado em emulador não foi concluído porque o ambiente CI não disponibilizou aceleração de hardware." \
+            --title "KONECTA Android — APKs por arquitectura" \
+            --notes "Quatro APKs oficiais da KONECTA (ao.konecta.app): Universal, ARM64, ARMv7 e x86_64. O build Gradle concluiu com sucesso e todas as assinaturas APK foram verificadas. O teste de arranque em emulador não pôde ser executado porque o runner Linux não disponibilizou aceleração de CPU para o Android Emulator." \
             --prerelease
