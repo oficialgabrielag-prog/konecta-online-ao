@@ -86,7 +86,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
     Animated.timing(heroEntrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
     return () => heroEntrance.stopAnimation();
   }, [heroEntrance]);
-  const categories=['Todos','Fotos','Música','Vídeos','Comunidades','Eventos'];
+  const categories=['Todos','Mais destacados','Fotos','Música','Vídeos','Comunidades','Eventos'];
 
   const loadHighlights=async()=>{
     setLoading(true);
@@ -96,6 +96,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
         .eq('is_active',true)
         .or('starts_at.is.null,starts_at.lte.'+now)
         .or('expires_at.is.null,expires_at.gt.'+now)
+        .order('promotion_priority',{ascending:false})
         .order('priority',{ascending:false})
         .order('created_at',{ascending:false})
         .limit(60);
@@ -178,7 +179,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const showcaseItems = useMemo(() => {
     const pinnedPosts = items
       .filter(item => item.post_id && item.category_resolved !== 'Vídeos' && !!item.display_image_url)
-      .sort((a,b) => (metrics[b.post_id]?.likes || 0) - (metrics[a.post_id]?.likes || 0))
+      .sort((a,b) => (Number(b.promotion_priority)||0)-(Number(a.promotion_priority)||0) || (metrics[b.post_id]?.likes || 0) - (metrics[a.post_id]?.likes || 0))
       .slice(0,5);
     const randomVideos = showcaseVideos.slice().sort(() => Math.random() - 0.5).slice(0,5);
     return [...pinnedPosts, ...randomVideos];
@@ -207,7 +208,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       {translateX:showcaseTurn.interpolate({inputRange:[-1,0,1],outputRange:[-8,0,8]})}
     ]
   };
-  const visible=category==='Todos'?items:items.filter(item=>item.category_resolved===category);
+  const visible=category==='Todos'?items:category==='Mais destacados'?items.slice().sort((a,b)=>(Number(b.promotion_priority)||0)-(Number(a.promotion_priority)||0)||(Number(b.priority)||0)-(Number(a.priority)||0)):items.filter(item=>item.category_resolved===category);
   const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
   const toggleHighlightLike=async(postId)=>{
     if(!userId||!postId)return;
@@ -237,7 +238,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
     <View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:'#EAF3FF',justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:'#D8E8FF'}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
         {[0,1].map(copy=><View key={copy} style={{flexDirection:'row',alignItems:'center',gap:22,paddingHorizontal:14}}>
-          {['1 dia · 500 Kz','2 dias · 1.000 Kz','3 dias · 1.500 Kz','1 semana · 5.000 Kz','1 mês · 20.000 Kz','3 meses · 40.000 Kz','1 ano · 150.000 Kz'].map(price=><Text key={price} style={{fontSize:12,fontWeight:'900',color:'#1456A0'}}>{price}</Text>)}
+          {['1 dia · 500 Kz','2 dias · 1.000 Kz','3 dias · 1.500 Kz','1 semana · 5.000 Kz','3 meses · 20.000 Kz','1 ano · 150.000 Kz'].map(price=><Text key={price} style={{fontSize:12,fontWeight:'900',color:'#1456A0'}}>{price}</Text>)}
         </View>)}
       </Animated.View>
     </View>
@@ -271,7 +272,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
           <Pressable onPress={()=>item.author_id&&onOpenAuthor?.(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
             {item.author_avatar?<Image source={{uri:item.author_avatar}} style={{width:42,height:42,borderRadius:21,backgroundColor:C.soft}}/>:<View style={{width:42,height:42,borderRadius:21,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'800',color:C.blue}}>{String(item.author_name||'K').slice(0,1).toUpperCase()}</Text></View>}
             <View style={{flex:1}}><Text style={{fontSize:13,fontWeight:'800',color:C.ink}}>{item.author_name}</Text><Text style={{fontSize:11,color:C.muted,marginTop:2}}>{dateLabel(item.created_at)}</Text></View>
-            <Text style={{fontSize:10,fontWeight:'800',color:C.blue}}>★ {item.tag||'Fixado pela moderação'}</Text>
+            <Text style={{fontSize:10,fontWeight:'800',color:C.blue}}>★ {item.promotion_label||item.tag||'Fixado pela moderação'}</Text>
           </Pressable>
           {!!item.title&&<Text style={[s.lineTitle,{marginBottom:6}]}>{item.title}</Text>}
           {!!item.body&&<Text style={[s.note,{fontSize:13,lineHeight:19,color:C.ink,marginBottom:9}]} numberOfLines={5}>{item.body}</Text>}
