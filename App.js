@@ -2420,7 +2420,7 @@ function AppContent() {
     setExpandedPostId(postId);
     if (options.post) setExpandedPostSnapshot(options.post);
     else setExpandedPostSnapshot(posts.find(item => item.id === postId) || null);
-    setPostComments([]);setCommentReplyTo(null);setExpandedCommentThreads({});
+    setPostComments([]);setCommentReplyTo(null);setExpandedCommentThreads({});setSelectedCommentSticker(null);
     if (!options.keepTab) setTab('Comentários');
     setCommentDraft('');
     const {data,error}=await supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(100);
@@ -2428,9 +2428,9 @@ function AppContent() {
     const rows=data||[];const authorIds=[...new Set(rows.map(row=>row.author_id).filter(Boolean))];
     const fetched=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):{data:[]};
     const map={};(fetched.data||[]).forEach(profile=>{map[profile.user_id]=profile;});
-    const {data:stickerRows,error:stickerError}=await supabase.from('comment_sticker_attachments').select('comment_id,stickers(id,name,image_url)').eq('comment_type','post').in('comment_id',rows.map(row=>row.id));
-    if(stickerError)console.warn('[KONECTA comment stickers]',stickerError.message);
-    const stickerMap={};(stickerRows||[]).forEach(row=>{stickerMap[row.comment_id]=row.stickers;});
+    const stickerResult=rows.length?await supabase.from('comment_sticker_attachments').select('comment_id,stickers(id,name,image_url)').eq('comment_type','post').in('comment_id',rows.map(row=>row.id)):{data:[],error:null};
+    if(stickerResult.error)console.warn('[KONECTA comment stickers]',stickerResult.error.message);
+    const stickerMap={};(stickerResult.data||[]).forEach(row=>{stickerMap[row.comment_id]=row.stickers;});
     setPostComments(rows.map(row=>({...row,profiles:map[row.author_id]||{},sticker:stickerMap[row.id]||null})));
   };
 
