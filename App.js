@@ -469,41 +469,34 @@ function normalizeRegistrationBirthDate(value) {
   if (!raw) return '';
   const parts = raw.split(/[./\-\s]+/).filter(Boolean);
   let year, month, day;
-
   if (parts.length === 3 && parts.some(part => /^\d{4}$/.test(part))) {
     const yearIndex = parts.findIndex(part => /^\d{4}$/.test(part));
-    if (yearIndex === 0) {
-      [year, month, day] = parts;
-    } else if (yearIndex === 1) {
-      [month, year, day] = parts;
-    } else {
-      [day, month, year] = parts;
-    }
+    year = parts[yearIndex];
+    const [first, second] = parts.filter((_, index) => index !== yearIndex).map(Number);
+    if (first > 12 && second <= 12) { day = first; month = second; }
+    else if (second > 12 && first <= 12) { month = first; day = second; }
+    else if (yearIndex === 0) { month = first; day = second; }
+    else { day = first; month = second; }
   } else {
     const digits = raw.replace(/\D/g, '');
     if (digits.length !== 8) return '';
     const firstYear = Number(digits.slice(0, 4));
     if (firstYear >= 1900 && firstYear <= new Date().getFullYear()) {
-      year = digits.slice(0, 4);
-      month = digits.slice(4, 6);
-      day = digits.slice(6, 8);
+      year = digits.slice(0, 4); month = digits.slice(4, 6); day = digits.slice(6, 8);
     } else {
-      day = digits.slice(0, 2);
-      month = digits.slice(2, 4);
+      const first = Number(digits.slice(0, 2)), second = Number(digits.slice(2, 4));
       year = digits.slice(4, 8);
+      if (first > 12 && second <= 12) { day = first; month = second; }
+      else if (second > 12 && first <= 12) { month = first; day = second; }
+      else { day = first; month = second; }
     }
   }
-
-  year = Number(year);
-  month = Number(month);
-  day = Number(day);
+  year = Number(year); month = Number(month); day = Number(day);
   if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() ||
       !Number.isInteger(month) || month < 1 || month > 12 ||
       !Number.isInteger(day) || day < 1 || day > 31) return '';
-
   const parsed = new Date(Date.UTC(year, month - 1, day));
-  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) return '';
-  if (parsed.getTime() > Date.now()) return '';
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day || parsed.getTime() > Date.now()) return '';
   return String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
 }
 
@@ -956,7 +949,7 @@ function AppContent() {
       (videoResult.data || []).forEach(v => { videoMap[v.post_id] = v.video_url; });
       const musicMap = {};
       (musicResult.data || []).forEach(track => { musicMap[track.id] = track; });
-      const mapped = rows.map(p => ({ ...p, image_url: images[p.id] || null, video_url: videoMap[p.id] || null, music_track: musicMap[p.music_track_id] || null }));
+      const mapped = rows.filter(p => !videoMap[p.id]).map(p => ({ ...p, image_url: images[p.id] || null, video_url: null, music_track: musicMap[p.music_track_id] || null }));
       setPosts(mapped);
       const reactionMap = {};
       if (ids.length) {
@@ -997,7 +990,7 @@ function AppContent() {
         trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]})
       ]);
       const im={},vm={},mm={};(mr.data||[]).forEach(x=>{if(!im[x.post_id])im[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>vm[x.post_id]=x.video_url);(mur.data||[]).forEach(x=>mm[x.id]=x);
-      const mapped=rows.map(p=>({...p,image_url:im[p.id]||null,video_url:vm[p.id]||null,music_track:mm[p.music_track_id]||null}));
+      const mapped=rows.filter(p=>!vm[p.id]).map(p=>({...p,image_url:im[p.id]||null,video_url:null,music_track:mm[p.music_track_id]||null}));
       const reactions={};if(ids.length){const {data}=await supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids);(data||[]).forEach(x=>{if(!reactions[x.post_id])reactions[x.post_id]={count:0,liked:false};reactions[x.post_id].count++;if(x.user_id===session.user.id)reactions[x.post_id].liked=true;});}
       const authorIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))],authorMap={};if(authorIds.length){const res=await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds);(res.data||[]).forEach(x=>authorMap[x.user_id]=x);}
       setProfiles(current=>({...current,...authorMap}));setPostReactions(current=>({...current,...reactions}));
@@ -2556,9 +2549,16 @@ function AppContent() {
     const d=registerData;
     const cleanUsername=String(d.username||'').trim().replace(/^@/,'').toLowerCase();
     const normalizedEmail=String(d.email||'').trim().toLowerCase();
-    if(!cleanUsername||!d.fullName?.trim()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail)||!d.password||d.password.length<6||!d.country?.trim()||!d.province?.trim()) {
-      return Alert.alert('Dados incompletos','Revê os dados obrigatórios antes de criar a conta.');
-    }
+    const normalizedBirthDate=normalizeRegistrationBirthDate(d.birthDate);
+    const missingFields=[];
+    if(!cleanUsername) missingFields.push('nome de utilizador');
+    if(!d.fullName?.trim()) missingFields.push('nome completo');
+    if(!normalizedBirthDate) missingFields.push('data de nascimento');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail)) missingFields.push('e-mail válido');
+    if(!d.password||d.password.length<6) missingFields.push('palavra-passe (mínimo 6 caracteres)');
+    if(!d.country?.trim()) missingFields.push('país');
+    if(!d.province?.trim()) missingFields.push('província');
+    if(missingFields.length) return Alert.alert('Verifica os teus dados','Falta preencher: '+missingFields.join(', ')+'. Volta ao passo indicado e corrige apenas esse campo.');
     setRegisterBusy(true);
     try {
       const {data:existingUsername,error:usernameCheckError}=await supabase.from('profiles').select('user_id').eq('username',cleanUsername).maybeSingle();
@@ -2576,7 +2576,7 @@ function AppContent() {
           municipality:String(d.municipality||'').trim(),
           language:d.language==='en'?'en':'pt',
           display_name:d.fullName.trim(),
-          birth_date:d.birthDate,
+          birth_date:normalizedBirthDate,
           country:d.country.trim(),
           preferred_language:d.language==='en'?'en':'pt'
         }}
