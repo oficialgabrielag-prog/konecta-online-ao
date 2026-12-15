@@ -73,6 +73,15 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const [category,setCategory]=useState('Todos');
   const [metrics,setMetrics]=useState({});
   const heroEntrance = useRef(new Animated.Value(0)).current;
+  const priceTickerX = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(priceTickerX,{toValue:-1120,duration:28000,useNativeDriver:true}),
+      Animated.timing(priceTickerX,{toValue:0,duration:0,useNativeDriver:true})
+    ]));
+    loop.start();
+    return () => loop.stop();
+  },[priceTickerX]);
   useEffect(() => {
     Animated.timing(heroEntrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
     return () => heroEntrance.stopAnimation();
@@ -225,6 +234,13 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
       <View style={s.promoRule}/>
     </Animated.View>
+    <View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:'#EAF3FF',justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:'#D8E8FF'}}>
+      <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
+        {[0,1].map(copy=><View key={copy} style={{flexDirection:'row',alignItems:'center',gap:22,paddingHorizontal:14}}>
+          {['1 dia · 500 Kz','2 dias · 1.000 Kz','3 dias · 1.500 Kz','1 semana · 5.000 Kz','1 mês · 20.000 Kz','3 meses · 40.000 Kz','1 ano · 150.000 Kz'].map(price=><Text key={price} style={{fontSize:12,fontWeight:'900',color:'#1456A0'}}>{price}</Text>)}
+        </View>)}
+      </Animated.View>
+    </View>
     <View style={s.showcaseWrap}>
       <Text style={s.showcaseHeading}>EM DESTAQUE NA KONECTA</Text>
       {activeShowcase ? <Pressable onPress={()=>onOpenPin?.(activeShowcase)} style={s.showcaseCard}>
