@@ -178,7 +178,7 @@ export function NativeNotificationsScreen({ notifications=[], loading=false, onR
 
 export function NativeVerificationScreen({ supabase, userId, onBack }) {
   const [requests,setRequests]=useState([]); const [pricing,setPricing]=useState(null);
-  const [name,setName]=useState(''); const [evidenceFiles,setEvidenceFiles]=useState<any[]>([]); const [uploadingDocs,setUploadingDocs]=useState(false); const [explanation,setExplanation]=useState('');
+  const [name,setName]=useState(''); const [evidenceFiles,setEvidenceFiles]=useState([]); const [uploadingDocs,setUploadingDocs]=useState(false); const [explanation,setExplanation]=useState('');
   const [loading,setLoading]=useState(true); const [sending,setSending]=useState(false);
   const load=async()=>{
     const [r,p]=await Promise.all([
@@ -203,7 +203,7 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
     if(!name.trim()||!explanation.trim()){Alert.alert('Faltam dados','Indica o nome público e explica por que solicitas a verificação.');return;}
     if(!evidenceFiles.length){Alert.alert('Documentação necessária','Anexa pelo menos um documento ou comprovativo pela galeria ou em PDF.');return;}
     setSending(true);setUploadingDocs(true);
-    const uploadedPaths:string[]=[];
+    const uploadedPaths=[];
     try{
       for(const asset of evidenceFiles){
         const response=await fetch(asset.uri);
@@ -221,7 +221,7 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
       setName('');setEvidenceFiles([]);setExplanation('');
       Alert.alert('Pedido enviado','Os documentos foram guardados em área privada e enviados à equipa administradora para análise.');
       setLoading(true);await load();
-    }catch(error:any){
+    }catch(error){
       Alert.alert('Não foi possível enviar',error?.message||'Falha ao carregar os documentos.');
     }finally{setSending(false);setUploadingDocs(false);}
   };
