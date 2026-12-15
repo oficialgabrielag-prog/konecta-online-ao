@@ -907,7 +907,7 @@ function AppContent() {
         const raw = await AsyncStorage.getItem(cacheKey);
         cached = raw ? JSON.parse(raw) : null;
         if (cached?.posts) {
-          setPosts(cached.posts);
+          setPosts(cached.posts.filter(post => !post.video_url));
           const cachedTail = cached.posts[cached.posts.length - 1];
           feedCursorRef.current = cachedTail?.created_at && cachedTail?.id ? { created_at: cachedTail.created_at, id: cachedTail.id } : null;
           setFeedHasMore((cached.posts || []).length >= 15);
@@ -2859,7 +2859,7 @@ function AppContent() {
           </>:registerStep===2?<>
             <Text style={styles.authEyebrow}>Passo 2 de 5</Text><Text style={styles.authTitle}>Os teus dados pessoais</Text>
             <Text style={styles.fieldLabel}>Nome completo</Text><TextInput style={styles.authInput} value={registerData.fullName} onChangeText={v=>updateRegisterField('fullName',v)} placeholder="Nome e apelido" autoCapitalize="words"/>
-            <Text style={styles.fieldLabel}>Data de nascimento</Text><TextInput style={styles.authInput} value={registerData.birthDate} onChangeText={v=>updateRegisterField('birthDate',v)} placeholder="DD/MM/AAAA, MM/AAAA/DD ou AAAA-MM-DD" keyboardType="numbers-and-punctuation"/>
+            <Text style={styles.fieldLabel}>Data de nascimento</Text><TextInput style={styles.authInput} value={registerData.birthDate} onChangeText={v=>updateRegisterField('birthDate',v)} placeholder="DD/MM/AAAA, MM-DD-AAAA ou AAAA-MM-DD" keyboardType="numbers-and-punctuation"/>
             <Action title="Continuar" onPress={nextRegisterStep}/>
           </>:registerStep===3?<>
             <Text style={styles.authEyebrow}>Passo 3 de 5</Text><Text style={styles.authTitle}>Cria o acesso à tua conta</Text>
