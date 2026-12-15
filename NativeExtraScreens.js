@@ -228,7 +228,7 @@ export function NativeVerificationScreen({ supabase, userId, onBack }) {
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <Header title="Verificação" subtitle="Solicita a confirmação da autenticidade do teu perfil." onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue}/>:<>
-      <Section title="Plano de verificação"><Text style={s.note}>{pricing?pricing.price_amount+' '+pricing.currency+' · '+pricing.duration_days+' dias':'Consulta o painel para conhecer as condições atuais.'}</Text><Text style={s.note}>O envio do pedido não garante aprovação. A equipa KONECTA fará a análise.</Text></Section>
+      <Section title="Plano de verificação"><Text style={s.note}>{pricing?Number(pricing.price_amount).toLocaleString('pt-AO')+' '+(pricing.currency==='AOA'?'Kz':pricing.currency)+' · '+pricing.duration_days+' dias':'Consulta o painel para conhecer as condições atuais.'}</Text><Text style={s.note}>O envio do pedido não garante aprovação. A equipa KONECTA fará a análise.</Text></Section>
       <Section title="Novo pedido"><Field label="Nome público" value={name} onChangeText={setName} placeholder="Nome que aparece no perfil"/>
         <Text style={s.fieldLabel}>Documentos de identificação e comprovativos</Text>
         <View style={{flexDirection:'row',gap:8,marginBottom:10}}>
