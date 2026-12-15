@@ -177,64 +177,36 @@ function VerifiedBadge({size=16}) {
   </View>;
 }
 
-function FeedRecommendations({supabase,userId,onOpenProfile,onOpenBook}) {
-  const [people,setPeople]=useState([]);
+function FeedRecommendations({supabase,onOpenBook}) {
   const [books,setBooks]=useState([]);
   const [loading,setLoading]=useState(false);
   useEffect(()=>{
     let active=true;
     const load=async()=>{
-      if(!userId)return;
       setLoading(true);
       try{
-        const [followRes,peopleRes,bookRes]=await Promise.all([
-          supabase.from('follows').select('following_id').eq('follower_id',userId).limit(500),
-          supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified,province,municipality').neq('user_id',userId).eq('visibility','public').order('created_at',{ascending:false}).limit(24),
-          supabase.from('author_books').select('id,title,subtitle,cover_url,synopsis,author_id,created_at').eq('publication_status','published').order('created_at',{ascending:false}).limit(12)
-        ]);
-        if(!active)return;
-        if(peopleRes.error)throw peopleRes.error;
-        const followed=new Set((followRes.data||[]).map(x=>String(x.following_id)));
-        setPeople((peopleRes.data||[]).filter(x=>!followed.has(String(x.user_id))).slice(0,8));
-        setBooks(bookRes.error?[]:(bookRes.data||[]).slice(0,8));
-      }catch(error){console.warn('[KONECTA recommendations]',error?.message||error);}
+        const {data,error}=await supabase.from('author_books').select('id,title,subtitle,cover_url,synopsis,author_id,created_at').eq('publication_status','published').order('created_at',{ascending:false}).limit(8);
+        if(error)throw error;
+        if(active)setBooks(data||[]);
+      }catch(error){console.warn('[KONECTA book recommendations]',error?.message||error);}
       finally{if(active)setLoading(false);}
     };
     load();
     return()=>{active=false;};
-  },[supabase,userId]);
-  if(!loading&&!people.length&&!books.length)return null;
-  return <View style={{paddingTop:10,paddingBottom:8,gap:15}}>
-    {people.length>0?<View>
-      <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
-        <NativeText style={{fontSize:15,fontWeight:'900',color:COLORS.navy}}>Pessoas que podes conhecer</NativeText>
-        <NativeText style={{fontSize:10,color:COLORS.primary,fontWeight:'800'}}>KONECTA</NativeText>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:12,gap:10}}>
-        {people.map(person=><Pressable key={person.user_id} onPress={()=>onOpenProfile?.(person.user_id)} style={{width:132,padding:11,borderRadius:15,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF5',alignItems:'center'}}>
-          {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:52,height:52,borderRadius:26,backgroundColor:'#EAF1FA'}}/>:<View style={{width:52,height:52,borderRadius:26,backgroundColor:'#EAF1FA',alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:20,fontWeight:'900',color:COLORS.primary}}>{(person.display_name||person.username||'K').slice(0,1).toUpperCase()}</NativeText></View>}
-          <View style={{flexDirection:'row',alignItems:'center',gap:4,marginTop:8,maxWidth:'100%'}}>
-            <NativeText numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.navy,flexShrink:1}}>{person.display_name||person.username||'Membro KONECTA'}</NativeText>
-            {person.is_verified?<VerifiedBadge size={13}/>:null}
-          </View>
-          <NativeText numberOfLines={1} style={{fontSize:9,color:COLORS.muted,marginTop:3}}>{person.municipality||person.province||'Angola'}</NativeText>
-          <View style={{marginTop:8,paddingHorizontal:12,paddingVertical:6,borderRadius:20,backgroundColor:'#EAF3FF'}}><NativeText style={{fontSize:10,fontWeight:'900',color:COLORS.primary}}>Ver perfil</NativeText></View>
-        </Pressable>)}
-      </ScrollView>
-    </View>:null}
-    {books.length>0?<View>
-      <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
-        <NativeText style={{fontSize:15,fontWeight:'900',color:COLORS.navy}}>Livros recomendados</NativeText>
-        <Pressable onPress={()=>onOpenBook?.(null)}><NativeText style={{fontSize:10,color:COLORS.primary,fontWeight:'800'}}>Biblioteca ›</NativeText></Pressable>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:12,gap:10}}>
-        {books.map(book=><Pressable key={book.id} onPress={()=>onOpenBook?.(book)} style={{width:126,padding:9,borderRadius:14,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E5ECF5'}}>
-          {book.cover_url?<Image source={{uri:book.cover_url}} style={{width:'100%',height:116,borderRadius:9,backgroundColor:'#EEF3FA'}} resizeMode="cover"/>:<View style={{width:'100%',height:116,borderRadius:9,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:27,color:COLORS.primary}}>▤</NativeText></View>}
-          <NativeText numberOfLines={2} style={{fontSize:11,fontWeight:'900',color:COLORS.navy,marginTop:7}}>{book.title}</NativeText>
-          <NativeText numberOfLines={1} style={{fontSize:9,color:COLORS.muted,marginTop:3}}>{book.subtitle||'Biblioteca KONECTA'}</NativeText>
-        </Pressable>)}
-      </ScrollView>
-    </View>:null}
+  },[supabase]);
+  if(!loading&&!books.length)return null;
+  return <View style={{paddingTop:12,paddingBottom:10,gap:10,backgroundColor:'#FFFFFF'}}>
+    <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+      <NativeText style={{fontSize:15,fontWeight:'800',color:COLORS.navy}}>Livros recomendados</NativeText>
+      <Pressable onPress={()=>onOpenBook?.(null)}><NativeText style={{fontSize:12,color:COLORS.primary,fontWeight:'700'}}>Ver biblioteca ›</NativeText></Pressable>
+    </View>
+    {loading&&!books.length?<ActivityIndicator color={COLORS.primary}/>:<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:12,gap:10}}>
+      {books.map(book=><Pressable key={book.id} onPress={()=>onOpenBook?.(book)} style={{width:126,padding:9,borderRadius:12,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:COLORS.border}}>
+        {book.cover_url?<Image source={{uri:book.cover_url}} style={{width:'100%',height:116,borderRadius:8,backgroundColor:COLORS.primarySoft}} resizeMode="cover"/>:<View style={{width:'100%',height:116,borderRadius:8,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:27,color:COLORS.primary}}>▤</NativeText></View>}
+        <NativeText numberOfLines={2} style={{fontSize:11,fontWeight:'800',color:COLORS.navy,marginTop:7}}>{book.title}</NativeText>
+        <NativeText numberOfLines={1} style={{fontSize:9,color:COLORS.muted,marginTop:3}}>{book.subtitle||'Biblioteca KONECTA'}</NativeText>
+      </Pressable>)}
+    </ScrollView>}
   </View>;
 }
 
@@ -600,6 +572,9 @@ function AppContent() {
   const [messageMedia, setMessageMedia] = useState(null);
   const [messageSending, setMessageSending] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [peerTyping, setPeerTyping] = useState(false);
+  const typingChannelRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
   const [conversationMenuOpen, setConversationMenuOpen] = useState(false);
   const [callHistory, setCallHistory] = useState([]);
   const [callHistoryLoading, setCallHistoryLoading] = useState(false);
@@ -1345,6 +1320,14 @@ function AppContent() {
   useEffect(() => {
     if (messageAudioPlayingId && !messageAudioStatus.playing && messageAudioStatus.currentTime > 0 && messageAudioStatus.duration > 0 && messageAudioStatus.currentTime >= messageAudioStatus.duration) setMessageAudioPlayingId(null);
   }, [messageAudioPlayingId, messageAudioStatus.playing, messageAudioStatus.currentTime, messageAudioStatus.duration]);
+
+  const handleMessageDraftChange = value => {
+    setMessageDraft(value);
+    if (!activeConversation?.id || !session?.user?.id || !typingChannelRef.current) return;
+    typingChannelRef.current.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,is_typing:Boolean(value.trim())}});
+    clearTimeout(typingTimeoutRef.current);
+    if (value.trim()) typingTimeoutRef.current = setTimeout(() => typingChannelRef.current?.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,is_typing:false}}), 1400);
+  };
 
   const sendNativeMessage = async () => {
     const body = messageDraft.trim();
@@ -2209,6 +2192,14 @@ function AppContent() {
   useEffect(() => {
     if (!activeConversation?.id) return;
     const channel = supabase.channel('native-messages-' + activeConversation.id)
+      .on('broadcast', { event: 'typing' }, payload => {
+        if (payload?.payload?.user_id === session?.user?.id) return;
+        setPeerTyping(Boolean(payload?.payload?.is_typing));
+        if (payload?.payload?.is_typing) {
+          clearTimeout(typingTimeoutRef.current);
+          typingTimeoutRef.current = setTimeout(() => setPeerTyping(false), 2200);
+        }
+      })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'conversation_id=eq.' + activeConversation.id }, payload => {
         if (payload.new.sender_id !== session?.user?.id) {
           setMessages(current => current.some(m => m.id === payload.new.id) ? current : [...current, payload.new]);
@@ -2217,8 +2208,8 @@ function AppContent() {
             .eq('conversation_id', activeConversation.id).eq('user_id', session?.user?.id)
             .then(() => { void loadConversations(); });
         }
-      }).subscribe();
-    return () => { supabase.removeChannel(channel); };
+      }).subscribe(status => { if (status === 'SUBSCRIBED') typingChannelRef.current = channel; });
+    return () => { typingChannelRef.current = null; clearTimeout(typingTimeoutRef.current); setPeerTyping(false); supabase.removeChannel(channel); };
   }, [activeConversation?.id, session?.user?.id]);
 
   // Keep the inbox preview and unread badge fresh even when another conversation receives a message.
@@ -2912,7 +2903,7 @@ function AppContent() {
           onVideos={() => setTab('Vídeos')}
           onMessages={() => { setTab('Mensagens'); setActiveConversation(null); setConversationMenuOpen(false); }}
           onNotifications={() => setTab('Notificações')}
-          onSearch={() => setTab('Explorar')}
+          onBooks={() => { setTab('Biblioteca'); loadBooks(''); }}
           onMenu={() => setTab(tab === 'Mais' ? 'Início' : 'Mais')}
           onCreate={() => setCreateMenuOpen(true)}
         />
@@ -2925,7 +2916,7 @@ function AppContent() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16}
       >
-        <FeedRecommendations supabase={supabase} userId={session?.user?.id} onOpenProfile={openPublicProfile} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/><FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
+        <FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
           showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}
           ListHeaderComponent={<Pressable onPress={() => setTab('Histórias')} style={styles.homeStoryCompact} accessibilityRole="button" accessibilityLabel="Criar Story">
             <View style={[styles.homeStoryAvatarWrap, styles.createStoryRing]}>
@@ -2940,6 +2931,7 @@ function AppContent() {
             </View>
             <View style={{flexDirection:'row',alignItems:'center',gap:3,maxWidth:82}}><Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>{story.author?.is_verified===true?<VerifiedBadge size={11}/>:null}</View>
           </Pressable>}/>
+        <FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>
         <View style={{paddingHorizontal:14,paddingBottom:8}}>
           <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:4,borderRadius:10,backgroundColor:'#EAF3FF',marginBottom:5}}>
             <Text style={{fontSize:9,fontWeight:'900',letterSpacing:.6,color:COLORS.primary}}>PUBLICIDADE</Text>
@@ -2995,7 +2987,7 @@ function AppContent() {
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
       {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View><FeedRecommendations supabase={supabase} userId={session?.user?.id} onOpenProfile={openPublicProfile} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>
+        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
           posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item=>!item.video_url).map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
@@ -3249,6 +3241,7 @@ function AppContent() {
             <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><Trash2 size={17} color={COLORS.danger}/><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>Limpar conversa</Text></View></Pressable>
           </View> : null}
           {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12,flexGrow:1}} ListHeaderComponent={<View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}>{item.media_metadata?.shared_content ? <Pressable onPress={()=>DeviceEventEmitter.emit('konecta:open-internal-link',item.media_metadata.shared_content.url)} style={{marginBottom:7,padding:11,borderRadius:12,backgroundColor:item.sender_id===session.user.id?'rgba(255,255,255,0.16)':'#EAF3FF',minWidth:185}}><Text style={{fontSize:9,fontWeight:'900',color:item.sender_id===session.user.id?'#FFFFFF':COLORS.primary,letterSpacing:.6}}>CONTEÚDO PARTILHADO</Text><Text numberOfLines={2} style={{fontSize:13,fontWeight:'900',color:item.sender_id===session.user.id?'#FFFFFF':COLORS.navy,marginTop:4}}>{item.media_metadata.shared_content.title||'Abrir conteúdo KONECTA'}</Text><Text style={{fontSize:10,fontWeight:'800',color:item.sender_id===session.user.id?'#DCEBFF':COLORS.primary,marginTop:7}}>Ver conteúdo  ›</Text></Pressable> : (item.media_metadata?.is_sticker ? null : <Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>)}{item.attachment_url && ['image','sticker'].includes(item.message_type) ? <Pressable onPress={() => setMessageImageViewer(item.attachment_url)} accessibilityRole="button" accessibilityLabel="Abrir imagem em ecrã inteiro"><Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/></Pressable> : null}{item.attachment_url && item.message_type === 'video' ? <NativeVideoPlayer uri={item.attachment_url}/> : null}{item.attachment_url && item.message_type === 'audio' ? <Pressable onPress={() => playMessageAudio(item)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingVertical:10,paddingHorizontal:12,borderRadius:18,backgroundColor:item.sender_id===session.user.id?'rgba(255,255,255,0.16)':COLORS.primarySoft}}><Play size={17} color={item.sender_id===session.user.id?COLORS.white:COLORS.primary}/><Text style={{fontSize:13,fontWeight:'700',color:item.sender_id===session.user.id?COLORS.white:COLORS.navy}}>{messageAudioPlayingId===item.id&&messageAudioStatus.playing?'A reproduzir áudio':'Ouvir mensagem de voz'}</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
+          {peerTyping ? <Text style={{fontSize:11,color:COLORS.muted,fontStyle:'italic',paddingHorizontal:12,paddingBottom:4}}>{activeConversation.person?.display_name || activeConversation.person?.username || 'A pessoa'} está a escrever…</Text> : null}
           <View style={{paddingVertical:8}}>
             {messageRecorderState.isRecording ? <Text style={[styles.removeMedia,{color:COLORS.danger,marginBottom:5}]}>● A gravar mensagem de voz… toca no microfone para terminar</Text> : null}
             {messageMedia ? <View style={{marginBottom:10,padding:10,borderRadius:16,backgroundColor:COLORS.surface,borderWidth:1,borderColor:COLORS.border}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.navy}}>Pré-visualização do anexo</Text><Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Remover ×</Text></Pressable></View><NativeMessageMediaPreview media={messageMedia}/><Text numberOfLines={1} style={[styles.date,{marginTop:7}]}>{messageMedia.fileName||'Ficheiro seleccionado'}</Text></View> : null}
@@ -3256,7 +3249,7 @@ function AppContent() {
               <View style={styles.chatInputBox}>
                 <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><ImageIcon size={20} color={COLORS.text}/></Pressable>
                 <Pressable onPress={() => setTab('Stickers')} style={styles.chatTool} accessibilityRole="button" accessibilityLabel="Abrir stickers"><Text style={{fontSize:19}}>😊</Text></Pressable>
-                <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={setMessageDraft} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
+                <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={handleMessageDraftChange} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
                 <Pressable onPress={toggleMessageRecording} style={styles.chatTool} accessibilityRole="button" accessibilityLabel={messageRecorderState.isRecording?'Parar gravação':'Gravar mensagem de voz'}><Mic size={19} color={messageRecorderState.isRecording?COLORS.danger:COLORS.text}/></Pressable>
               </View>
               <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending || (!messageDraft.trim() && !messageMedia)} onPress={sendNativeMessage} accessibilityRole="button" accessibilityLabel="Enviar mensagem"><Send size={19} color={COLORS.white}/></Pressable>
