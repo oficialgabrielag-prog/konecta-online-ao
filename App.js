@@ -1300,7 +1300,13 @@ function AppContent() {
   const chooseMusicForPost = (track) => {
     if (!track?.id || !track?.audio_url) return Alert.alert('Música', 'Esta faixa ainda não está disponível para utilização.');
     const duration = Math.max(1000, Number(track.duration_ms || (track.duration ? track.duration * 1000 : 180000)));
-    setPickedMusicTrack(track); setMusicTrimStartMs(0); setMusicTrimEndMs(duration); setMusicVolume(0.8);
+    setPickedMusicTrack(track);
+    setMusicTrimStartMs(0);
+    setMusicTrimEndMs(duration);
+    setMusicVolume(0.8);
+    setTab('Criar');
+    // Ao associar uma faixa a um vídeo, abre imediatamente o Studio para pré-visualização e mistura.
+    if (pickedMedia?.kind === 'video') setVideoPreviewVisible(true);
   };
   const adjustMusicTrim = (edge, delta) => {
     const duration = Math.max(1000, Number(pickedMusicTrack?.duration_ms || (pickedMusicTrack?.duration ? pickedMusicTrack.duration * 1000 : 180000)));
@@ -2563,7 +2569,7 @@ function AppContent() {
         id: postId, body, author_id: session.user.id, status: 'review',
         visibility: 'public', created_at: now, updated_at: now,
         music_track_id: pickedMusicTrack?.id || null,
-        music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs ?? 0) : 0,
+        music_start_ms: Math.max(0, Number(pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : 0) || 0),
         music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
         music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume ?? 1) : 1,
         is_product: isProductPost,
@@ -3564,7 +3570,7 @@ function AppContent() {
         Alert.alert('Destaques','Este destaque ainda não tem uma publicação ou vídeo associado.');
       }} />}
       {tab === 'AdminVerificação' && isAdmin && <NativeVerificationAdminScreen supabase={supabase}/>}
-      {tab === 'AdminStickers' && isAdmin && <NativeStickerStudio supabase={supabase} userId={session?.user?.id} onBack={()=>setTab('Admin')}/>}
+      {tab === 'AdminStickers' && isAdmin && <NativeStickerStudio supabase={supabase} userId={session?.user?.id} isAdmin={isAdmin} onBack={()=>setTab('Admin')}/>}
       {tab === 'Stickers' && <NativeStickerStore
         supabase={supabase}
         userId={session?.user?.id}
