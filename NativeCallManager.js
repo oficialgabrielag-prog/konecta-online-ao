@@ -6,12 +6,14 @@ import {
 import { AudioSession, LiveKitRoom, VideoTrack, isTrackReference, useTracks, registerGlobals } from '@livekit/react-native';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from './nativeSupabase';
+import { useAudioPlayer } from 'expo-audio';
 import { theme } from './src/theme/theme';
 import KonectaIcon from './NativeIcon';
 
 const COLORS = { ...theme.colors, navy:theme.colors.navy, gold:theme.colors.primaryDark, white:theme.colors.white, muted:theme.colors.callMuted, red:theme.colors.danger };
 const TERMINAL = ['ended', 'rejected', 'missed', 'cancelled'];
 let liveKitGlobalsRegistered = false;
+const KONECTA_RINGTONE = { uri: 'data:audio/wav;base64,${wav_b64}' };
 
 function RoomMedia({ callType }) {
   const tracks = useTracks([Track.Source.Camera]);
@@ -42,6 +44,7 @@ export default function NativeCallManager({ userId }) {
   const [muted, setMuted] = useState(false);
   const [cameraOn, setCameraOn] = useState(true);
   const [error, setError] = useState('');
+  const ringtonePlayer = useAudioPlayer(KONECTA_RINGTONE);
   const activeRef = useRef(null);
   const incomingRef = useRef(null);
   const busyRef = useRef(false);
@@ -51,6 +54,15 @@ export default function NativeCallManager({ userId }) {
 
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { incomingRef.current = incoming; }, [incoming]);
+  useEffect(() => {
+    if (incoming && !active) {
+      try { ringtonePlayer.loop = true; ringtonePlayer.volume = 0.72; ringtonePlayer.seekTo(0); ringtonePlayer.play(); }
+      catch (error) { console.warn('[KONECTA ringtone]', error?.message || error); }
+    } else {
+      try { ringtonePlayer.pause(); ringtonePlayer.seekTo(0); } catch {}
+    }
+    return () => { try { ringtonePlayer.pause(); } catch {} };
+  }, [incoming?.call?.id, !!active, ringtonePlayer]);
 
   const callApi = useCallback(async (payload) => {
     const { data, error: invokeError } = await supabase.functions.invoke('konecta-calls', { body: payload });
