@@ -15,12 +15,12 @@ const right = [
 ];
 
 function NavTab({ item, active, color, unread, onPress }) {
-  const scale = useRef(new Animated.Value(active ? 1.02 : 1)).current;
+  const scale = useRef(new Animated.Value(active ? 1.04 : 1)).current;
   useEffect(() => {
     Animated.spring(scale, {
-      toValue: active ? 1.02 : 1,
-      speed: 24,
-      bounciness: 2,
+      toValue: active ? 1.04 : 1,
+      speed: 22,
+      bounciness: 3,
       useNativeDriver: true,
     }).start();
   }, [active, scale]);
@@ -58,13 +58,12 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 6) }]}>
-      <View style={styles.topHairline} />
+    <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 7) }]}>
       <View style={styles.row}>
         {left.map(renderTab)}
         <View style={styles.center}>
           <Pressable onPress={onOpenCreateMenu} style={styles.createButton} accessibilityRole="button" accessibilityLabel="Criar publicação">
-            <KonectaIcon name="create" size={25} color={colors.white} />
+            <KonectaIcon name="create" size={24} color={colors.white} />
           </Pressable>
           <Text style={styles.createLabel}>Criar</Text>
         </View>
@@ -75,17 +74,16 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: colors.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18, shadowColor: '#102D57', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: -4 }, elevation: 10 },
-  topHairline: { height: 1, backgroundColor: colors.border },
-  row: { height: 68, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7 },
-  tab: { flex: 1, minWidth: 0, height: 62, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  iconPill: { minWidth: 40, height: 32, paddingHorizontal: 9, borderRadius: 16, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  container: { backgroundColor: colors.surface, borderTopLeftRadius: 23, borderTopRightRadius: 23, borderTopWidth: 1, borderTopColor: '#E9EEF6', shadowColor: '#18365F', shadowOpacity: 0.10, shadowRadius: 18, shadowOffset: { width: 0, height: -5 }, elevation: 14 },
+  row: { height: 70, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  tab: { flex: 1, minWidth: 0, height: 64, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  iconPill: { minWidth: 42, height: 34, paddingHorizontal: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   iconPillActive: { backgroundColor: colors.primarySoft },
-  activeMark: { width: 5, height: 2, borderRadius: 1, backgroundColor: 'transparent' },
-  activeMarkVisible: { width: 17, backgroundColor: colors.primary },
-  unreadDot: { position: 'absolute', top: 1, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
-  label: { fontSize: 10, maxWidth: 72, textAlign: 'center', letterSpacing: 0, },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 66, gap: 1 },
-  createButton: { width: 48, height: 48, borderRadius: 17, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, marginTop: -12 },
+  activeMark: { width: 5, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
+  activeMarkVisible: { width: 18, backgroundColor: colors.primary },
+  unreadDot: { position: 'absolute', top: 0, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
+  label: { fontSize: 10, maxWidth: 72, textAlign: 'center', letterSpacing: 0.05 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 68, gap: 1 },
+  createButton: { width: 49, height: 49, borderRadius: 17, backgroundColor: '#315FAD', alignItems: 'center', justifyContent: 'center', shadowColor: '#315FAD', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6, marginTop: -13 },
   createLabel: { fontSize: 10, color: colors.muted, fontFamily: fonts.semibold },
 });
