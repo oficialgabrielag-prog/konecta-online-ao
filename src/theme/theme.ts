@@ -1,22 +1,22 @@
 export const colors = {
-  // Identidade KONECTA: azul Facebook, branco e amarelo apenas como detalhe.
+  // Identidade KONECTA: azul profundo, branco e acentos azuis.
   primary: '#4267B2',
-  primaryDark: '#365899',
-  navy: '#263B5E',
-  background: '#FFFFFF',
+  primaryDark: '#304F88',
+  navy: '#1D3557',
+  background: '#F4F7FC',
   surface: '#FFFFFF',
-  text: '#1C1E21',
-  muted: '#65676B',
-  border: '#E4E6EB',
+  text: '#17263D',
+  muted: '#66758B',
+  border: '#E7EDF5',
   danger: '#D9435F',
   statusBar: '#FFFFFF',
   white: '#FFFFFF',
   black: '#071629',
-  primarySoft: '#E7EEF8',
-  primaryTint: '#D8E2F0',
-  surfaceSoft: '#F7F8FA',
-  borderSoft: '#E4E6EB',
-  textSubtle: '#8A8D91',
+  primarySoft: '#EAF1FC',
+  primaryTint: '#DCE8FA',
+  surfaceSoft: '#F7F9FD',
+  borderSoft: '#E7EDF5',
+  textSubtle: '#8491A3',
   dangerSoft: '#FCECEF',
   warning: '#946B16',
   warningSoft: '#FFF6DE',
@@ -26,15 +26,15 @@ export const colors = {
   backdrop: 'rgba(7,22,41,0.56)',
 } as const;
 
-export const radius = { base: 14, full: 999 } as const;
+export const radius = { base: 16, full: 999 } as const;
 
 export const shadow = {
   card: {
-    shadowColor: '#1C1E21',
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    shadowColor: '#19365F',
+    shadowOpacity: 0.055,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
 } as const;
 
