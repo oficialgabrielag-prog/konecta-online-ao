@@ -39,6 +39,10 @@ export default function VideoFeedPlayer({
     if (videoStartMs > 0) instance.seekTo(videoStartMs / 1000);
     instance.play();
   });
+  // useVideoPlayer mantém a instância entre mudanças de props. É necessário substituir
+  // explicitamente a origem quando o utilizador avança para outro vídeo.
+  const sourceUriRef = useRef(uri);
+  const sourceStartMsRef = useRef(videoStartMs);
 
   useEffect(() => {
     if (!uri) {
@@ -46,6 +50,8 @@ export default function VideoFeedPlayer({
       setPlayerStatus('error');
       return undefined;
     }
+
+    let alive = true;
     setPlayerStatus(player.status || 'loading');
     const statusSub = player.addListener('statusChange', event => {
       const status = event?.status || 'loading';
@@ -53,8 +59,40 @@ export default function VideoFeedPlayer({
       if (status === 'readyToPlay') setPlaybackError('');
       if (status === 'error') setPlaybackError(event?.error?.message || 'Não foi possível abrir este vídeo. Verifica a ligação e tenta novamente.');
     });
-    return () => statusSub.remove();
-  }, [player, uri]);
+
+    const syncVideoSource = async () => {
+      const sourceChanged = sourceUriRef.current !== uri;
+      const startChanged = sourceStartMsRef.current !== videoStartMs;
+      if (!sourceChanged && !startChanged) return;
+
+      setPlaybackError('');
+      setPlayerStatus('loading');
+      audioPrepared.current = false;
+      try {
+        player.pause();
+        audioPlayer?.pause?.();
+        if (sourceChanged) {
+          await player.replace(uri);
+          if (!alive) return;
+          sourceUriRef.current = uri;
+        }
+        await player.seekTo(Math.max(0, Number(videoStartMs || 0) / 1000));
+        if (!alive) return;
+        sourceStartMsRef.current = videoStartMs;
+        player.play();
+      } catch (error) {
+        if (!alive) return;
+        setPlaybackError(error?.message || 'Não foi possível carregar o próximo vídeo. Verifica a ligação e tenta novamente.');
+        setPlayerStatus('error');
+      }
+    };
+
+    void syncVideoSource();
+    return () => {
+      alive = false;
+      statusSub.remove();
+    };
+  }, [player, uri, videoStartMs, audioPlayer]);
 
   const retryVideo = async () => {
     if (!uri) return;
@@ -231,7 +269,7 @@ export default function VideoFeedPlayer({
   return (
     <View style={{ flex: fullscreen ? 1 : undefined, width: '100%', backgroundColor: '#05070B', justifyContent: 'center' }}>
       <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
-        <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit={fullscreen ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" />
+        <VideoView player={player} pointerEvents="none" style={{ width: '100%', height: '100%' }} contentFit={fullscreen ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" />
         {playerStatus !== 'readyToPlay' && !playbackError ? (
           <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '44%', alignItems: 'center', gap: 9 }}>
             <ActivityIndicator color="#FFFFFF" size="large" />
