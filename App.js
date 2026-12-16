@@ -743,47 +743,47 @@ function AppContent() {
       : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
   }, [videos, videoSearch, videoFilter, followingIds, videoMetrics]);
 
-  // Mantém as referências atuais sem recriar o PanResponder durante a reprodução.
-  // O gesto é reconhecido tanto na fase de captura como na fase de propagação,
-  // para continuar funcional mesmo quando o vídeo contém controlos Pressable.
+  // O leitor está dentro de uma Modal com controlos Pressable e VideoView.
+  // Registamos os pontos de toque na própria View para que o swipe vertical
+  // não dependa da disputa de responder entre o vídeo nativo e os botões.
   const filteredVideosRef = useRef(filteredVideos);
   const selectedVideoRef = useRef(selectedVideo);
+  const videoTouchStartRef = useRef(null);
   filteredVideosRef.current = filteredVideos;
   selectedVideoRef.current = selectedVideo;
 
-  const videoSwipeResponder = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-      Math.abs(gesture.dy) > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.1,
-    onMoveShouldSetPanResponder: (_event, gesture) =>
-      Math.abs(gesture.dy) > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.1,
-    onPanResponderGrant: (_event, gesture) => {
-      videoSwipeStartY.current = Number(gesture.y0 || 0);
-    },
-    onPanResponderRelease: (_event, gesture) => {
-      const distance = Number(gesture.dy || 0);
-      const velocity = Number(gesture.vy || 0);
-      const direction = distance < -46 || (distance < -28 && velocity < -0.4)
-        ? 1
-        : distance > 46 || (distance > 28 && velocity > 0.4)
-          ? -1
-          : 0;
-      videoSwipeStartY.current = null;
-      if (!direction) return;
+  const handleVideoTouchStart = event => {
+    const native = event?.nativeEvent || {};
+    const touch = native.touches?.[0] || native.changedTouches?.[0] || native;
+    videoTouchStartRef.current = {
+      x: Number(touch.pageX ?? touch.locationX ?? 0),
+      y: Number(touch.pageY ?? touch.locationY ?? 0),
+    };
+  };
 
-      const list = filteredVideosRef.current || [];
-      if (!list.length) return;
-      const current = selectedVideoRef.current;
-      const index = list.findIndex(video => String(video.id) === String(current?.id));
-      const nextIndex = direction > 0 ? (index < 0 ? 0 : index + 1) : index - 1;
-      const next = list[nextIndex];
-      if (next) setSelectedVideo(next);
-    },
-    onPanResponderTerminate: () => {
-      videoSwipeStartY.current = null;
-    },
-    onPanResponderTerminationRequest: () => false,
-    onShouldBlockNativeResponder: () => true,
-  }), []);
+  const handleVideoTouchEnd = event => {
+    const start = videoTouchStartRef.current;
+    videoTouchStartRef.current = null;
+    if (!start) return;
+
+    const native = event?.nativeEvent || {};
+    const touch = native.changedTouches?.[0] || native;
+    const endX = Number(touch.pageX ?? touch.locationX ?? start.x);
+    const endY = Number(touch.pageY ?? touch.locationY ?? start.y);
+    const dx = endX - start.x;
+    const dy = endY - start.y;
+
+    // Ignora toques simples e movimentos predominantemente horizontais.
+    if (Math.abs(dy) < 52 || Math.abs(dy) < Math.abs(dx) * 1.15) return;
+
+    const list = filteredVideosRef.current || [];
+    if (!list.length) return;
+    const current = selectedVideoRef.current;
+    const index = list.findIndex(video => String(video.id) === String(current?.id));
+    const nextIndex = dy < 0 ? (index < 0 ? 0 : index + 1) : index - 1;
+    const next = list[nextIndex];
+    if (next) setSelectedVideo(next);
+  };
 
   // A pesquisa apresenta o primeiro resultado diretamente no feed vertical, sem uma lista separada.
   useEffect(() => {
@@ -3707,10 +3707,12 @@ function AppContent() {
           <StatusBar hidden/>
           {selectedVideo ? <View
             style={{flex:1,backgroundColor:'#05070B'}}
-            {...videoSwipeResponder.panHandlers}
+            onTouchStart={handleVideoTouchStart}
+            onTouchEnd={handleVideoTouchEnd}
+            onTouchCancel={() => { videoTouchStartRef.current = null; }}
           >
             <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#000000'}}>
-              <VideoFeedPlayer uri={selectedVideo.video_url} fullscreen hideControls audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
+              <VideoFeedPlayer key={String(selectedVideo.id)+":"+String(selectedVideo.video_url||"")} uri={selectedVideo.video_url} fullscreen hideControls audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
             </View>
             <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,14):48,paddingHorizontal:14,paddingBottom:12,backgroundColor:'rgba(4,10,20,0.28)'}}>
               <View style={{height:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
