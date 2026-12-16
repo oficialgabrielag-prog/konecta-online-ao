@@ -910,14 +910,14 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       if(canView){
         const [postRes,videoRes,projectRes]=await Promise.all([
           supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
-          supabase.from('videos').select('id,post_id,video_url,thumbnail_url,caption,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
+          supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,caption,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
           supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30)
         ]);
         if(postRes.error)throw postRes.error;
         const postIds=(postRes.data||[]).map(row=>row.id);
         const [mediaRes,postVideoRes,reactionsRes,commentsRes]=await Promise.all([
           postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
-          postIds.length?supabase.from('videos').select('id,post_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
+          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
           postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[]}),
           postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]})
         ]);
@@ -928,9 +928,16 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         (reactionsRes.data||[]).forEach(row=>{if(metrics[row.post_id]){metrics[row.post_id].likes++;if(row.user_id===userId)metrics[row.post_id].liked=true;}});
         (commentsRes.data||[]).forEach(row=>{if(metrics[row.post_id])metrics[row.post_id].comments++;});
         setPostMetrics(metrics);
-        setVideos(videoRes.error?[]:videoRes.data||[]);
+        // Reúne vídeos publicados pelo autor e vídeos ligados às publicações dele.
+        // Alguns registos antigos podem ter post_id correto, mas author_id vazio/desatualizado.
+        const profileVideosById=new Map();
+        [...(videoRes.data||[]),...(postVideoRes.data||[])].forEach(video=>{
+          if(video?.id&&video.video_url)profileVideosById.set(String(video.id),video);
+        });
+        const profileVideos=[...profileVideosById.values()].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+        setVideos(profileVideos);
         setProjects(projectRes.error?[]:projectRes.data||[]);
-        setStats(s=>({...s,posts:postRes.data?.length||0,videos:videoRes.data?.length||0,projects:projectRes.data?.length||0}));
+        setStats(s=>({...s,posts:postRes.data?.length||0,videos:profileVideos.length,projects:projectRes.data?.length||0}));
       }else{
         setPosts([]);setVideos([]);setProjects([]);
       }
