@@ -743,25 +743,47 @@ function AppContent() {
       : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
   }, [videos, videoSearch, videoFilter, followingIds, videoMetrics]);
 
-  // Gesto vertical é tratado no contentor da experiência para não depender do
-  // onTouchEnd, que pode não chegar ao pai quando o VideoView/Pressable captura o toque.
+  // Mantém as referências atuais sem recriar o PanResponder durante a reprodução.
+  // O gesto é reconhecido tanto na fase de captura como na fase de propagação,
+  // para continuar funcional mesmo quando o vídeo contém controlos Pressable.
+  const filteredVideosRef = useRef(filteredVideos);
+  const selectedVideoRef = useRef(selectedVideo);
+  filteredVideosRef.current = filteredVideos;
+  selectedVideoRef.current = selectedVideo;
+
   const videoSwipeResponder = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-      Math.abs(gesture.dy) > 18 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.15,
+      Math.abs(gesture.dy) > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.1,
+    onMoveShouldSetPanResponder: (_event, gesture) =>
+      Math.abs(gesture.dy) > 12 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.1,
+    onPanResponderGrant: (_event, gesture) => {
+      videoSwipeStartY.current = Number(gesture.y0 || 0);
+    },
     onPanResponderRelease: (_event, gesture) => {
-      if (Math.abs(gesture.dy) < 55) return;
-      const index = filteredVideos.findIndex(video => String(video.id) === String(selectedVideo?.id));
-      if (gesture.dy < -55) {
-        const next = filteredVideos[index + 1] || (index < 0 ? filteredVideos[0] : null);
-        if (next) setSelectedVideo(next);
-      } else if (gesture.dy > 55) {
-        const previous = filteredVideos[index - 1];
-        if (previous) setSelectedVideo(previous);
-      }
+      const distance = Number(gesture.dy || 0);
+      const velocity = Number(gesture.vy || 0);
+      const direction = distance < -46 || (distance < -28 && velocity < -0.4)
+        ? 1
+        : distance > 46 || (distance > 28 && velocity > 0.4)
+          ? -1
+          : 0;
+      videoSwipeStartY.current = null;
+      if (!direction) return;
+
+      const list = filteredVideosRef.current || [];
+      if (!list.length) return;
+      const current = selectedVideoRef.current;
+      const index = list.findIndex(video => String(video.id) === String(current?.id));
+      const nextIndex = direction > 0 ? (index < 0 ? 0 : index + 1) : index - 1;
+      const next = list[nextIndex];
+      if (next) setSelectedVideo(next);
+    },
+    onPanResponderTerminate: () => {
+      videoSwipeStartY.current = null;
     },
     onPanResponderTerminationRequest: () => false,
     onShouldBlockNativeResponder: () => true,
-  }), [filteredVideos, selectedVideo?.id]);
+  }), []);
 
   // A pesquisa apresenta o primeiro resultado diretamente no feed vertical, sem uma lista separada.
   useEffect(() => {
