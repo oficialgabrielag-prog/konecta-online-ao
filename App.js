@@ -2748,7 +2748,7 @@ function AppContent() {
         // Incoming transformations reduzem o ficheiro original antes de ser guardado no Cloudinary.
         // Imagens: limite de 1600 px; Reels: limite de 720x1280 e codec optimizado.
         form.append('transformation', isVideo
-          ? 'c_limit,w_720,h_1280/q_auto:eco/vc_auto'
+          ? 'c_limit,w_720,h_1280/q_auto:eco/f_mp4/vc_auto'
           : 'c_limit,w_1600,h_1600/q_auto:eco');
       }
       form.append('folder', 'konecta/' + target);
