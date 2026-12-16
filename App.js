@@ -743,6 +743,26 @@ function AppContent() {
       : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
   }, [videos, videoSearch, videoFilter, followingIds, videoMetrics]);
 
+  // Gesto vertical é tratado no contentor da experiência para não depender do
+  // onTouchEnd, que pode não chegar ao pai quando o VideoView/Pressable captura o toque.
+  const videoSwipeResponder = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_event, gesture) =>
+      Math.abs(gesture.dy) > 18 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.15,
+    onPanResponderRelease: (_event, gesture) => {
+      if (Math.abs(gesture.dy) < 55) return;
+      const index = filteredVideos.findIndex(video => String(video.id) === String(selectedVideo?.id));
+      if (gesture.dy < -55) {
+        const next = filteredVideos[index + 1] || (index < 0 ? filteredVideos[0] : null);
+        if (next) setSelectedVideo(next);
+      } else if (gesture.dy > 55) {
+        const previous = filteredVideos[index - 1];
+        if (previous) setSelectedVideo(previous);
+      }
+    },
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
+  }), [filteredVideos, selectedVideo?.id]);
+
   // A pesquisa apresenta o primeiro resultado diretamente no feed vertical, sem uma lista separada.
   useEffect(() => {
     if (!videoSearch.trim()) return;
@@ -3665,16 +3685,7 @@ function AppContent() {
           <StatusBar hidden/>
           {selectedVideo ? <View
             style={{flex:1,backgroundColor:'#05070B'}}
-            onTouchStart={event=>{videoSwipeStartY.current=event.nativeEvent.pageY;}}
-            onTouchEnd={event=>{
-              const startY=videoSwipeStartY.current;
-              videoSwipeStartY.current=null;
-              if(startY==null)return;
-              const delta=startY-event.nativeEvent.pageY;
-              const index=filteredVideos.findIndex(video=>String(video.id)===String(selectedVideo.id));
-              if(delta>65){const next=filteredVideos[index+1] || (index<0?filteredVideos[0]:null);if(next)setSelectedVideo(next);}
-              else if(delta< -65){const previous=filteredVideos[index-1];if(previous)setSelectedVideo(previous);}
-            }}
+            {...videoSwipeResponder.panHandlers}
           >
             <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#000000'}}>
               <VideoFeedPlayer uri={selectedVideo.video_url} fullscreen hideControls audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
