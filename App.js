@@ -3655,7 +3655,7 @@ function AppContent() {
             </View>
             <Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{videoFilter==='Seguindo'?'Ainda não há vídeos de quem segues':videoSearch?'Nenhum vídeo encontrado':'Ainda não há vídeos'}</Text>
             <Text style={{fontSize:13,color:'#AAB7C9',textAlign:'center',lineHeight:20,marginTop:8}}>{videoFilter==='Seguindo'?'Segue alguns criadores para veres os vídeos deles aqui.':videoSearch?'Experimenta outro nome ou termo de pesquisa.':'Quando a comunidade publicar vídeos, vais encontrá-los aqui em formato vertical.'}</Text>
-            <Pressable onPress={()=>{setVideoSearch('');selectVideoFilter('Para ti');if(!videos.length)loadVideos();}} style={{marginTop:20,paddingHorizontal:20,paddingVertical:12,borderRadius:22,backgroundColor:COLORS.primary}}>
+            <Pressable onPress={()=>{setVideoSearch('');setVideoFilter('Para ti');setSelectedVideo(videos[0]||null);if(!videos.length)loadVideos();}} style={{marginTop:20,paddingHorizontal:20,paddingVertical:12,borderRadius:22,backgroundColor:COLORS.primary}}>
               <Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'800'}}>Ver vídeos Para ti</Text>
             </Pressable>
           </View>
@@ -3700,7 +3700,7 @@ function AppContent() {
               {videoSearchVisible ? <View style={{height:42,marginTop:9,flexDirection:'row',alignItems:'center',paddingHorizontal:12,borderRadius:22,backgroundColor:'rgba(10,18,31,0.78)',borderWidth:1,borderColor:'rgba(255,255,255,0.22)'}}>
                 <Search size={16} color="#FFFFFF"/>
                 <TextInput style={{flex:1,color:'#FFFFFF',fontSize:13,paddingVertical:0,paddingHorizontal:9}} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor="rgba(255,255,255,0.68)" returnKeyType="search" onSubmitEditing={()=>selectVideoFilter(videoFilter)}/>
-                {videoSearch ? <Pressable onPress={()=>{setVideoSearch('');selectVideoFilter(videoFilter);}}><X size={17} color="#FFFFFF"/></Pressable> : null}
+                {videoSearch ? <Pressable onPress={()=>{setVideoSearch('');setVideoFilter('Para ti');setSelectedVideo(videos[0]||null);}}><X size={17} color="#FFFFFF"/></Pressable> : null}
               </View> : null}
             </View>
             <View style={{position:'absolute',right:13,bottom:190,alignItems:'center',gap:19}}>
