@@ -726,7 +726,7 @@ function AppContent() {
   const [aiConversations, setAiConversations] = useState([]);
   const [aiHistoryOpen, setAiHistoryOpen] = useState(false);
   const [aiHistoryLoading, setAiHistoryLoading] = useState(false);
-  const [videoSearchVisible, setVideoSearchVisible] = useState(true);
+  const [videoSearchVisible, setVideoSearchVisible] = useState(false);
   const videoPreviousScrollY = useRef(0);
   const videoSwipeStartY = useRef(null);
   const filteredVideos = useMemo(() => {
@@ -753,7 +753,7 @@ function AppContent() {
       ? ((videoMetrics[b.post_id]?.likes || 0) + (videoMetrics[b.post_id]?.comments || 0)) - ((videoMetrics[a.post_id]?.likes || 0) + (videoMetrics[a.post_id]?.comments || 0))
       : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
     setVideoFilter(filter);
-    if (next[0]) setSelectedVideo(next[0]);
+    setSelectedVideo(next[0] || null);
   };
 
   const closeVideoExperience = () => {
@@ -1616,7 +1616,7 @@ function AppContent() {
     setVideosLoading(true);
     const { data, error } = await supabase.from('videos')
       .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
-      .eq('status', 'published').order('created_at', { ascending: false }).limit(20);
+      .eq('status', 'published').order('created_at', { ascending: false }).limit(50);
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
@@ -1669,7 +1669,7 @@ function AppContent() {
 
   useEffect(() => {
     if (tab !== 'Vídeos' || selectedVideo || videosLoading || !videos.length) return;
-    const first = filteredVideos[0] || videos[0];
+    const first = filteredVideos[0];
     if (first) setSelectedVideo(first);
   }, [tab, selectedVideo, videos, videosLoading, filteredVideos]);
 
@@ -3648,15 +3648,15 @@ function AppContent() {
             <Text style={{color:'#D7E0EE',fontSize:13,fontWeight:'700',marginTop:14}}>A preparar os vídeos…</Text>
           </View>
         ) : null}
-        {!videosLoading && !videos.length ? (
+        {!videosLoading && !filteredVideos.length ? (
           <View style={{flex:1,alignItems:'center',justifyContent:'center',padding:28}}>
             <View style={{width:76,height:76,borderRadius:26,backgroundColor:'#142B4D',alignItems:'center',justifyContent:'center'}}>
               <Video size={34} color="#FFFFFF"/>
             </View>
-            <Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>Ainda não há vídeos</Text>
-            <Text style={{fontSize:13,color:'#AAB7C9',textAlign:'center',lineHeight:20,marginTop:8}}>Quando a comunidade publicar vídeos, vais encontrá-los aqui em formato vertical.</Text>
-            <Pressable onPress={loadVideos} style={{marginTop:20,paddingHorizontal:20,paddingVertical:12,borderRadius:22,backgroundColor:COLORS.primary}}>
-              <Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'800'}}>Atualizar vídeos</Text>
+            <Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{videoFilter==='Seguindo'?'Ainda não há vídeos de quem segues':videoSearch?'Nenhum vídeo encontrado':'Ainda não há vídeos'}</Text>
+            <Text style={{fontSize:13,color:'#AAB7C9',textAlign:'center',lineHeight:20,marginTop:8}}>{videoFilter==='Seguindo'?'Segue alguns criadores para veres os vídeos deles aqui.':videoSearch?'Experimenta outro nome ou termo de pesquisa.':'Quando a comunidade publicar vídeos, vais encontrá-los aqui em formato vertical.'}</Text>
+            <Pressable onPress={()=>{setVideoSearch('');selectVideoFilter('Para ti');if(!videos.length)loadVideos();}} style={{marginTop:20,paddingHorizontal:20,paddingVertical:12,borderRadius:22,backgroundColor:COLORS.primary}}>
+              <Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'800'}}>Ver vídeos Para ti</Text>
             </Pressable>
           </View>
         ) : null}
