@@ -709,12 +709,13 @@ function AppContent() {
     previousMainScrollY.current = 0;
     headerTranslateY.setValue(0);
     setHeaderScrolled(false);
-    if (tab === 'Vídeos') { setVideoSearchVisible(false); videoPreviousScrollY.current = 0; }
+    if (tab === 'Vídeos') { videoPreviousScrollY.current = 0; }
     if (tab !== 'Início' && !(tab === 'Vídeos' && selectedVideo) && feedAutoMusicPostRef.current !== null) {
       feedAutoMusicPostRef.current = null;
       try { musicPlayer.pause(); } catch {}
     }
   }, [tab, headerTranslateY, selectedVideo]);
+  useEffect(() => { if (tab === 'Vídeos') setVideoSearchVisible(false); }, [tab]);
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [videosLoading, setVideosLoading] = useState(false);
@@ -741,6 +742,13 @@ function AppContent() {
       ? ((videoMetrics[b.post_id]?.likes || 0) + (videoMetrics[b.post_id]?.comments || 0)) - ((videoMetrics[a.post_id]?.likes || 0) + (videoMetrics[a.post_id]?.comments || 0))
       : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
   }, [videos, videoSearch, videoFilter, followingIds, videoMetrics]);
+
+  // A pesquisa apresenta o primeiro resultado diretamente no feed vertical, sem uma lista separada.
+  useEffect(() => {
+    if (!videoSearch.trim()) return;
+    const firstResult = filteredVideos[0];
+    if (firstResult && String(firstResult.id) !== String(selectedVideo?.id)) setSelectedVideo(firstResult);
+  }, [videoSearch, filteredVideos, selectedVideo?.id]);
 
   const selectVideoFilter = filter => {
     const query = videoSearch.trim().toLowerCase();
