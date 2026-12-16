@@ -250,7 +250,7 @@ export async function uploadMedia(
       form.append('transformation', 'c_limit,w_1600,h_1600/q_auto:eco');
     } else if (type === 'video') {
       // Reels e vídeos: resolução máxima vertical 720x1280, compressão económica e codec normalizado.
-      form.append('transformation', 'c_limit,w_720,h_1280/q_auto:eco/vc_auto');
+      form.append('transformation', 'c_limit,w_720,h_1280/q_auto:eco/f_mp4/vc_auto');
     }
     form.append('folder', KIND_FOLDER[kind]);
     form.append('tags', tags.join(','));
