@@ -30,7 +30,7 @@ export default function VideoFeedPlayer({
   const musicUri = musicTrack?.audio_url || musicTrack?.music_url;
 
   const player = useVideoPlayer(uri || null, instance => {
-    instance.loop = false;
+    instance.loop = !(videoEndMs > videoStartMs);
     instance.muted = false;
     instance.volume = Math.max(0, Math.min(1, Number(originalAudioVolume)));
     instance.timeUpdateEventInterval = 1;
