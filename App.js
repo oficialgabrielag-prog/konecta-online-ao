@@ -2744,13 +2744,6 @@ function AppContent() {
       const form = new FormData();
       form.append('file', { uri: asset.uri, name: asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
       form.append('upload_preset', (isVideo || isAudio) ? 'konecta_videos' : 'konecta_imagens');
-      if (!isAudio) {
-        // Incoming transformations reduzem o ficheiro original antes de ser guardado no Cloudinary.
-        // Imagens: limite de 1600 px; Reels: limite de 720x1280 e codec optimizado.
-        form.append('transformation', isVideo
-          ? 'c_limit,w_720,h_1280/q_auto:eco/f_mp4/vc_auto'
-          : 'c_limit,w_1600,h_1600/q_auto:eco');
-      }
       form.append('folder', 'konecta/' + target);
       form.append('tags', 'konecta,' + target + ',' + (isAudio ? 'audio' : isVideo ? 'video' : 'image') + ',user_' + session.user.id);
       const resourceType = (isVideo || isAudio) ? 'video' : 'image';
