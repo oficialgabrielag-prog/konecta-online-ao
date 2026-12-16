@@ -2746,7 +2746,7 @@ function AppContent() {
       form.append('upload_preset', (isVideo || isAudio) ? 'konecta_videos' : 'konecta_imagens');
       if (!isAudio) {
         // Incoming transformations reduzem o ficheiro original antes de ser guardado no Cloudinary.
-        // Imagens: limite de 1600 px; Reels: limite de 720x1280 e normalização H.264/AAC.
+        // Imagens: limite de 1600 px; Reels: limite de 720x1280 e codec optimizado.
         form.append('transformation', isVideo
           ? 'c_limit,w_720,h_1280/q_auto:eco/vc_auto'
           : 'c_limit,w_1600,h_1600/q_auto:eco');
@@ -3631,7 +3631,17 @@ function AppContent() {
             <Text style={styles.aiLearnText}>Quero saber mais sobre a KONECTA</Text>
           </Pressable>
           {aiConversations.map(c => <Pressable key={c.id} style={styles.personRow} onPress={() => openAIConversation(c.id)}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.refresh}>Abrir ›</Text></Pressable>)}
-        </ScrollView> : <FlatList ref={aiListRef} style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:1      {tab === 'Vídeos' && <View style={{flex:1,backgroundColor:'#05070B'}}>
+        </ScrollView> : <FlatList ref={aiListRef} style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:10}} keyboardShouldPersistTaps="handled" onContentSizeChange={() => aiListRef.current?.scrollToEnd({ animated: true })} renderItem={({item}) => <View style={[styles.aiBubble,item.role === 'user' ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.role === 'user' && {color:COLORS.white}]}>{item.content || (aiBusy ? 'A pensar…' : '')}{item.role === 'assistant' && aiBusy && item.id===aiMessages[aiMessages.length-1]?.id ? ' ▍' : ''}</Text></View>}/>}
+        {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
+        {aiMessages.length > 0 ? <View style={{height:25,overflow:'hidden',justifyContent:'center',backgroundColor:COLORS.primarySoft,borderRadius:8,marginBottom:7}}><Animated.View style={{transform:[{translateX:aiTickerTranslate}],alignSelf:'flex-start'}}><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.primary}}>KONECTA AI  ·  Quota mensal: 2.000 Kz  ·  Assistente único  ·  Histórico guardado</Text></Animated.View></View> : null}
+        <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Paperclip size={19} color={COLORS.navy}/></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}>{aiBusy?<ActivityIndicator color={COLORS.white} size="small"/>:<Send size={18} color={COLORS.white}/> }</Pressable></View>
+        <View style={styles.aiPaymentFooter}>
+          <Text style={styles.aiPaymentTitle}>KONECTA AI · Taxa inicial 500 Kz · Mensalidade 2.000 Kz</Text>
+          <Text style={styles.aiPaymentText}>Pagamento por Express ou Unitel Money: +244 976 848 444</Text>
+        </View>
+        <DonationTicker />
+      </KeyboardAvoidingView>}
+      {tab === 'Vídeos' && <View style={{flex:1,backgroundColor:'#05070B'}}>
         {videosLoading && !videos.length ? (
           <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#05070B'}}>
             <ActivityIndicator size="large" color="#FFFFFF"/>
@@ -3747,20 +3757,6 @@ function AppContent() {
             </View>
           </View></View>
         </Modal>
-      </View>}
-yle={styles.videoFeedAuthor}>
-                {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(item.author?.display_name||item.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-                <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)}><Text style={styles.videoAuthorName}>{item.author?.display_name||item.author?.username||'Membro KONECTA'}</Text></Pressable><Text style={styles.videoAuthorHandle}>{item.author?.username?'@'+item.author.username+' · ':''}{item.created_at?new Date(item.created_at).toLocaleDateString():''}</Text></View>
-                <Pressable onPress={()=>setPostOptionsPost({id:item.post_id,author_id:item.author_id,body:item.caption||'',video_url:item.video_url,image_url:item.thumbnail_url||null,created_at:item.created_at})} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções do vídeo"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
-              </View>
-              <Text style={styles.videoViews}>{videoMetrics[item.post_id]?.views||''}</Text>
-              <View style={styles.videoActions}>
-                <Pressable onPress={()=>item.post_id&&togglePostLike(item.post_id)} style={styles.videoAction}><Heart size={19} color={videoMetrics[item.post_id]?.liked?COLORS.danger:COLORS.muted} fill={videoMetrics[item.post_id]?.liked?COLORS.danger:'none'}/><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.likes||0}</Text></Pressable>
-                <Pressable onPress={()=>item.post_id&&loadPostComments(item.post_id)} style={styles.videoAction}><MessageCircle size={19} color={COLORS.muted}/><Text style={styles.videoActionText}>{videoMetrics[item.post_id]?.comments||0}</Text></Pressable>
-                <Pressable onPress={()=>openInternalShare({type:'video',id:item.id,title:item.caption||'Vídeo KONECTA'})} style={styles.videoAction}><Share2 size={18} color={COLORS.muted}/><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
-              </View>
-            </View>}
-          />}
       </View>}
       {tab === 'Música' && <View style={styles.musicPage}>
         <View style={styles.musicHeader}><Pressable onPress={() => setTab('Início')} style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:6,paddingRight:8}} accessibilityRole="button" accessibilityLabel="Voltar ao início"><ChevronLeft size={21} color={COLORS.primary}/><Text style={styles.refresh}>Voltar</Text></Pressable><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
