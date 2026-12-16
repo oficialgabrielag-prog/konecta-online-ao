@@ -245,13 +245,6 @@ export async function uploadMedia(
     const form = new FormData();
     form.append('file', file);
     form.append('upload_preset', preset);
-    if (type === 'image') {
-      // Incoming transformation: apenas a versão optimizada fica guardada como original.
-      form.append('transformation', 'c_limit,w_1600,h_1600/q_auto:eco');
-    } else if (type === 'video') {
-      // Reels e vídeos: resolução máxima vertical 720x1280, compressão económica e codec normalizado.
-      form.append('transformation', 'c_limit,w_720,h_1280/q_auto:eco/f_mp4/vc_auto');
-    }
     form.append('folder', KIND_FOLDER[kind]);
     form.append('tags', tags.join(','));
     if (options.alt) {
