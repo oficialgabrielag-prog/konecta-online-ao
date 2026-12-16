@@ -17,6 +17,7 @@ export default function VideoFeedPlayer({
   videoEndMs = 0,
   musicStartMs = 0,
   musicEndMs = 0,
+  hideControls = false,
 }) {
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -239,12 +240,14 @@ export default function VideoFeedPlayer({
           <View style={{ width: (progress * 100) + '%', height: 3, backgroundColor: BLUE }} />
         </View>
       </Pressable>
+      {!hideControls ? (
       <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.48)', borderRadius: 24, marginHorizontal: 14 } : { height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, backgroundColor: '#101828' }}>
         <Pressable onPress={togglePlayback} hitSlop={10} accessibilityRole="button" accessibilityLabel={playing ? 'Pausar vídeo' : 'Reproduzir vídeo'}><KonectaIcon name={playing ? 'pause' : 'play'} size={20} color="#FFFFFF" /></Pressable>
         <Pressable onPress={() => seekBy(-10)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Recuar 10 segundos" style={{paddingHorizontal:12,paddingVertical:7,borderRadius:16,backgroundColor:'rgba(255,255,255,0.14)'}}><Text style={{color:'#FFFFFF',fontSize:12,fontWeight:'900'}}>↶ 10s</Text></Pressable>
         <Pressable onPress={() => seekBy(10)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Avançar 10 segundos" style={{paddingHorizontal:12,paddingVertical:7,borderRadius:16,backgroundColor:'rgba(255,255,255,0.14)'}}><Text style={{color:'#FFFFFF',fontSize:12,fontWeight:'900'}}>10s ↷</Text></Pressable>
         <Pressable onPress={toggleMuted} hitSlop={10} style={{paddingHorizontal:8}} accessibilityRole="button" accessibilityLabel={muted ? 'Ativar áudio original' : 'Silenciar áudio original'}><KonectaIcon name="volume" size={20} color="#FFFFFF" /></Pressable>
       </View>
+      ) : null}
     </View>
   );
 }
