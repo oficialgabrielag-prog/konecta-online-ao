@@ -26,14 +26,16 @@ export default function VideoFeedPlayer({
   const [playbackError, setPlaybackError] = useState('');
   const audioPrepared = useRef(false);
   const lastMusicLoopAt = useRef(0);
+  const videoLoopInProgress = useRef(false);
   const hasMusic = Boolean((musicTrack?.audio_url || musicTrack?.music_url) && audioPlayer);
   const musicUri = musicTrack?.audio_url || musicTrack?.music_url;
 
   const player = useVideoPlayer(uri || null, instance => {
-    instance.loop = !(videoEndMs > videoStartMs);
+    // O ciclo é sincronizado manualmente para reiniciar também a música no início do vídeo.
+    instance.loop = false;
     instance.muted = false;
     instance.volume = Math.max(0, Math.min(1, Number(originalAudioVolume)));
-    instance.timeUpdateEventInterval = 1;
+    instance.timeUpdateEventInterval = 0.25;
     if (videoStartMs > 0) instance.seekTo(videoStartMs / 1000);
     instance.play();
   });
@@ -136,16 +138,26 @@ export default function VideoFeedPlayer({
       const duration = Math.max(0, Number(player.duration || 0));
       setProgress(duration > 0 ? Math.min(1, current / duration) : 0);
 
-      if (videoEndMs > videoStartMs && current * 1000 >= videoEndMs) {
-        Promise.resolve(player.seekTo(videoStartMs / 1000))
+      const loopBoundary = videoEndMs > videoStartMs
+        ? videoEndMs / 1000
+        : duration;
+      // Ao terminar o vídeo (incluindo vídeos sem corte), reinicia o vídeo e a faixa
+      // juntos. Isto impede a música de continuar sozinha depois do fim do vídeo.
+      if (loopBoundary > 0 && current >= loopBoundary - 0.22 && !videoLoopInProgress.current) {
+        videoLoopInProgress.current = true;
+        lastMusicLoopAt.current = Date.now();
+        Promise.resolve(audioPlayer?.pause?.())
+          .then(() => player.seekTo(Math.max(0, videoStartMs / 1000)))
+          .then(() => hasMusic && audioPlayer ? audioPlayer.seekTo(Math.max(0, musicStartMs / 1000)) : undefined)
           .then(() => {
-            if (!hasMusic || !audioPlayer) return;
-            lastMusicLoopAt.current = Date.now();
-            return Promise.resolve(audioPlayer.seekTo(musicStartMs / 1000)).then(() => {
-              if (player.playing) return audioPlayer.play();
-            });
+            player.play();
+            if (hasMusic && audioPlayer) return audioPlayer.play();
           })
-          .catch(error => console.warn('[KONECTA VideoFeedPlayer] loop:', error?.message || error));
+          .catch(error => console.warn('[KONECTA VideoFeedPlayer] synchronized loop:', error?.message || error))
+          .finally(() => {
+            // Pequena proteção contra múltiplos eventos timeUpdate na mesma fronteira.
+            setTimeout(() => { videoLoopInProgress.current = false; }, 350);
+          });
         return;
       }
 
