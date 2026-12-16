@@ -130,7 +130,7 @@ function optimizedImageUri(uri, style) {
   if (uri.includes('/image/upload/f_auto')) return uri;
   const rawWidth = Array.isArray(style) ? style.reduce((v, item) => item?.width || v, 720) : (style?.width || 720);
   const width = Math.max(160, Math.min(960, Math.round((typeof rawWidth === 'number' ? rawWidth : 720) * 2.2)));
-  return uri.replace('/image/upload/', '/image/upload/f_auto,q_auto:eco,w_' + width + ',c_limit/');
+  return uri.replace('/image/upload/', '/image/upload/c_limit,w_' + width + '/f_auto/q_auto:eco/');
 }
 function Image(props) {
   const source = props.source;
@@ -2744,6 +2744,13 @@ function AppContent() {
       const form = new FormData();
       form.append('file', { uri: asset.uri, name: asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
       form.append('upload_preset', (isVideo || isAudio) ? 'konecta_videos' : 'konecta_imagens');
+      if (!isAudio) {
+        // Incoming transformations reduzem o ficheiro original antes de ser guardado no Cloudinary.
+        // Imagens: limite de 1600 px; Reels: limite de 720x1280 e normalização H.264/AAC.
+        form.append('transformation', isVideo
+          ? 'c_limit,w_720,h_1280/q_auto:eco/vc_auto'
+          : 'c_limit,w_1600,h_1600/q_auto:eco');
+      }
       form.append('folder', 'konecta/' + target);
       form.append('tags', 'konecta,' + target + ',' + (isAudio ? 'audio' : isVideo ? 'video' : 'image') + ',user_' + session.user.id);
       const resourceType = (isVideo || isAudio) ? 'video' : 'image';
