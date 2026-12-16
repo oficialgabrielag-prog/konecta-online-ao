@@ -72,7 +72,7 @@ export default function VideoFeedPlayer({
         player.pause();
         audioPlayer?.pause?.();
         if (sourceChanged) {
-          await player.replace(uri);
+          await player.replaceAsync(uri);
           if (!alive) return;
           sourceUriRef.current = uri;
         }
@@ -99,7 +99,7 @@ export default function VideoFeedPlayer({
     setPlaybackError('');
     setPlayerStatus('loading');
     try {
-      await player.replace(uri);
+      await player.replaceAsync(uri);
       await player.seekTo(Math.max(0, Number(videoStartMs || 0) / 1000));
       player.play();
     } catch (error) {
