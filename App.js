@@ -43,6 +43,8 @@ import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from './src/navigation/de
 import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScreen, NativeSupportScreen, NativeChallengesScreen, NativeEntityDetailScreen, NativePolicyCenterScreen, NativePlansScreen, NativePublicProfileScreen } from './NativeExtraScreens';
 
 const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
+const MEDLINK_PUBLIC_FEED_URL = 'https://eurzkmedgpulncxemqil.supabase.co/functions/v1/medlink-public-konecta-feed?limit=50';
+const MEDLINK_APK_URL = 'https://github.com/oficialgabrielag-prog/Desenvolvedores/releases/download/Version1.0.2/application-68711a6d-4a13-4cac-b852-e673abbf0485.apk';
 const ImageIcon = props => <KonectaIcon name="image" {...props} />;
 const RefreshCw = props => <KonectaIcon name="refresh" {...props} />;
 const Heart = props => <KonectaIcon name="heart" {...props} />;
@@ -983,6 +985,10 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, []);
 
+  const openMedlinkApp = () => {
+    Linking.openURL('medlink://').catch(() => Linking.openURL(MEDLINK_APK_URL).catch(() => Alert.alert('MEDLINK', 'Não foi possível abrir o aplicativo nem iniciar o download.')));
+  };
+
   const loadFeed = async (force = false) => {
     const cacheKey = session?.user?.id ? 'konecta_feed_v3_' + session.user.id : null;
     let cached = null;
@@ -1034,7 +1040,23 @@ function AppContent() {
       const musicMap = {};
       (musicResult.data || []).forEach(track => { musicMap[track.id] = track; });
       const mapped = rows.filter(p => !videoMap[p.id]).map(p => ({ ...p, image_url: images[p.id] || null, video_url: null, music_track: musicMap[p.music_track_id] || null }));
-      setPosts(mapped);
+      let medlinkMapped = [];
+      const medlinkProfiles = {};
+      try {
+        const medlinkResponse = await fetch(MEDLINK_PUBLIC_FEED_URL, { headers: { Accept: 'application/json' } });
+        if (medlinkResponse.ok) {
+          const medlinkPayload = await medlinkResponse.json();
+          medlinkMapped = (Array.isArray(medlinkPayload?.posts) ? medlinkPayload.posts : []).map(post => {
+            const authorKey = 'medlink:' + String(post.author_id);
+            medlinkProfiles[authorKey] = { user_id: authorKey, display_name: post.author_name || 'Membro MEDLINK', avatar_url: post.avatar_url || null, is_verified: false, origin: 'medlink' };
+            return { id: 'medlink:' + String(post.id), origin: 'medlink', source_post_id: post.id, author_id: authorKey, body: post.content || '', created_at: post.created_at, status: 'published', image_url: null, video_url: null, music_track: null, comments_count: Number(post.comments_count || 0) };
+          });
+        }
+      } catch (medlinkError) {
+        console.warn('[KONECTA] MEDLINK feed indisponível:', medlinkError?.message || medlinkError);
+      }
+      const mergedMapped = [...mapped, ...medlinkMapped].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      setPosts(mergedMapped);
       const reactionMap = {};
       if (ids.length) {
         const { data: reactions } = await supabase.from('post_reactions').select('post_id, user_id').in('post_id', ids);
@@ -1046,13 +1068,13 @@ function AppContent() {
       }
       setPostReactions(reactionMap);
       const authorIds = [...new Set(rows.map(p => p.author_id).filter(Boolean))];
-      const profileMap = {};
+      const profileMap = { ...medlinkProfiles };
       if (authorIds.length) {
         const result = await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', authorIds);
         (result.data || []).forEach(p => { profileMap[p.user_id] = p; });
       }
       setProfiles(profileMap);
-      if (cacheKey) AsyncStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: mapped, profiles: profileMap, reactions: reactionMap })).catch(() => {});
+      if (cacheKey) AsyncStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: mergedMapped, profiles: profileMap, reactions: reactionMap })).catch(() => {});
     }
     setLoading(false);
   };
@@ -3114,20 +3136,17 @@ function AppContent() {
             const profile = profiles[item.author_id] || {};
             return <HomePostEntrance key={String(item.id)} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}><View style={styles.homePost}>
               <View style={styles.postHead}>
-                <Pressable onPress={()=>openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/> : <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
+                <Pressable onPress={()=>item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/> : <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
-                  <Pressable onPress={()=>openPublicProfile(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start'}}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <VerifiedBadge size={16}/> : null}</Pressable>
+                  <Pressable onPress={()=>item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start'}}><Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified === true ? <VerifiedBadge size={16}/> : null}</Pressable>
                   <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.date}>{item.created_at ? formatRelativeTime(item.created_at) : 'agora'}</Text><Text style={styles.date}>·</Text><Globe size={11} color={COLORS.muted}/></View>
                 </View>
                 <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
               </View>
-              {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={()=>loadPostComments(item.id,{post:item})}/> : null}{item.is_product ? <View style={{marginTop:8,marginBottom:5,padding:10,borderRadius:10,backgroundColor:'#EAF3FF',borderWidth:1,borderColor:'#D8E7FA'}}><Text style={{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:.5}}>PRODUTO À VENDA</Text><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy,marginTop:2}}>{Number(item.product_price||0).toLocaleString('pt-AO')} Kz</Text>{item.product_phone?<Text style={{fontSize:12,color:COLORS.primaryDark,marginTop:3}}>Contacto: {item.product_phone}</Text>:null}</View>:null}{item.music_track ? <PostMusicControl track={item.music_track} isPlaying={!!musicStatus.playing && activeMusicTrack?.id === item.music_track.id} progress={musicStatus.duration > 0 && activeMusicTrack?.id === item.music_track.id ? musicStatus.currentTime / musicStatus.duration * 100 : 0} onPress={() => { if (activeMusicTrack?.id === item.music_track.id && musicStatus.playing) musicPlayer.pause(); else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume}); }}/> : null}
+              {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={()=>item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id,{post:item})}/> : null}{item.is_product ? <View style={{marginTop:8,marginBottom:5,padding:10,borderRadius:10,backgroundColor:'#EAF3FF',borderWidth:1,borderColor:'#D8E7FA'}}><Text style={{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:.5}}>PRODUTO À VENDA</Text><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy,marginTop:2}}>{Number(item.product_price||0).toLocaleString('pt-AO')} Kz</Text>{item.product_phone?<Text style={{fontSize:12,color:COLORS.primaryDark,marginTop:3}}>Contacto: {item.product_phone}</Text>:null}</View>:null}{item.music_track ? <PostMusicControl track={item.music_track} isPlaying={!!musicStatus.playing && activeMusicTrack?.id === item.music_track.id} progress={musicStatus.duration > 0 && activeMusicTrack?.id === item.music_track.id ? musicStatus.currentTime / musicStatus.duration * 100 : 0} onPress={() => { if (activeMusicTrack?.id === item.music_track.id && musicStatus.playing) musicPlayer.pause(); else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume}); }}/> : null}
               {item.image_url ? <Pressable onPress={()=>loadPostComments(item.id,{post:item})} style={{marginHorizontal:-12}}><Image source={{uri:item.image_url}} style={[styles.homeFeedImage,{aspectRatio:Math.max(0.8,Math.min(1.25,postImageRatios[item.id]||1.18)),borderRadius:0}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/> </Pressable> : null}
               {item.video_url ? <View style={{marginHorizontal:-12}}><NativeVideoPlayer uri={item.video_url}/></View> : null}
-              <PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count || 0}
-                comments={item.comments_count || 0} onLike={() => togglePostLike(item.id)}
-                onComment={() => loadPostComments(item.id)}
-                onShare={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>
+              {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count || 0} comments={item.comments_count || 0} onLike={() => togglePostLike(item.id)} onComment={() => loadPostComments(item.id)} onShare={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>} 
             </View></HomePostEntrance>;
           })}
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
@@ -3143,7 +3162,7 @@ function AppContent() {
             <View style={styles.postHead}>
               {profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={{ flex: 1 }}>
-                <Pressable onPress={() => openPublicProfile(item.author_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+                <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
                   <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>
                   {profile.is_verified === true ? <VerifiedBadge size={15}/> : null}
                 </Pressable>
@@ -3151,7 +3170,7 @@ function AppContent() {
               </View>
               <Pressable onPress={() => setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
             </View>
-            {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={() => loadPostComments(item.id, { post: item })}/> : null}
+            {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id, { post: item })}/> : null}
             {item.is_product ? <View style={{ marginTop: 8, marginBottom: 5, padding: 10, borderRadius: 10, backgroundColor: '#EAF3FF', borderWidth: 1, borderColor: '#D8E7FA' }}>
               <Text style={{ fontSize: 10, fontWeight: '900', color: COLORS.primary, letterSpacing: .5 }}>PRODUTO À VENDA</Text>
               <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy, marginTop: 2 }}>{Number(item.product_price || 0).toLocaleString('pt-AO')} Kz</Text>
@@ -3166,14 +3185,14 @@ function AppContent() {
               <View style={{ flex: 1 }}><Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.navy }}>{item.music_track.title || 'Faixa musical'}</Text><Text style={{ fontSize: 11, color: COLORS.muted }}>{item.music_track.artist || 'Biblioteca KONECTA'} · Música da publicação</Text></View>
               <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }}><Play size={15} color={COLORS.white} fill={COLORS.white}/></View>
             </Pressable> : null}
-            <View style={styles.postActions}>
+            {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <View style={styles.postActions}>
               <Pressable onPress={() => togglePostLike(item.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Heart size={19} color={postReactions[item.id]?.liked ? COLORS.danger : COLORS.muted} fill={postReactions[item.id]?.liked ? COLORS.danger : 'none'}/>
                 <Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count || 0}</Text>
               </Pressable>
               <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
               <Pressable onPress={() => openInternalShare({ type: 'post', id: item.id, title: (item.body || 'Publicação KONECTA').slice(0,80) })}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
-            </View>
+            </View>}
           </View>;
         }}
         ListHeaderComponent={<View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>}
