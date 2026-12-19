@@ -54,7 +54,7 @@ const MoreHorizontal = props => <KonectaIcon name="searchMore" {...props} />;
 const Play = props => <KonectaIcon name="play" {...props} />;
 const Pause = props => <KonectaIcon name="pause" {...props} />;
 const Volume2 = props => <KonectaIcon name="volume" {...props} />;
-const VolumeX = props => <KonectaIcon name="volume" {...props} />;
+const VolumeX = props => <KonectaIcon name="volumeOff" {...props} />;
 const Timer = props => <KonectaIcon name="timer" {...props} />;
 const Music2 = props => <KonectaIcon name="music" {...props} />;
 const Search = props => <KonectaIcon name="search" {...props} />;
