@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KonectaIcon from './NativeIcon';
 import { fonts, theme } from './src/theme/theme';
@@ -15,22 +15,12 @@ const right = [
 ];
 
 function NavTab({ item, active, color, unread, onPress }) {
-  const scale = useRef(new Animated.Value(active ? 1.04 : 1)).current;
-  useEffect(() => {
-    Animated.spring(scale, {
-      toValue: active ? 1.04 : 1,
-      speed: 22,
-      bounciness: 3,
-      useNativeDriver: true,
-    }).start();
-  }, [active, scale]);
-
   return (
     <Pressable style={styles.tab} onPress={onPress} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: active }} hitSlop={4}>
-      <Animated.View style={[styles.iconPill, active && styles.iconPillActive, { transform: [{ scale }] }]}>
+      <View style={[styles.iconPill, active && styles.iconPillActive]}>
         <KonectaIcon name={item.icon} size={22} color={color} />
         {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot} /> : null}
-      </Animated.View>
+      </View>
       <Text numberOfLines={1} style={[styles.label, { color, fontFamily: active ? fonts.bold : fonts.medium }]}>{item.label}</Text>
       <View style={[styles.activeMark, active && styles.activeMarkVisible]} />
     </Pressable>
