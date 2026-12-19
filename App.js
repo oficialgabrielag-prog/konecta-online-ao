@@ -3406,7 +3406,7 @@ function AppContent() {
         </View>
         <Pressable onPress={()=>setShareToMedlink(value=>!value)} accessibilityRole="checkbox" accessibilityState={{checked:shareToMedlink}} style={{flexDirection:'row',alignItems:'flex-start',gap:9,paddingHorizontal:14,paddingVertical:12,marginTop:10,marginBottom:5}}>
           <Text style={{fontSize:20,color:COLORS.primary,fontWeight:'800'}}>{shareToMedlink?'☑':'□'}</Text>
-          <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.text}}>Recomendar também no MEDLINK</Text><Text style={{fontSize:10,color:COLORS.muted,lineHeight:15,marginTop:2}}>Só será mostrado depois da aprovação e se for público. Não incluas dados pessoais ou informação clínica.</Text></View>
+          <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.text}}>Recomendar também no MEDLINK</Text><Text style={{fontSize:10,color:COLORS.muted,lineHeight:15,marginTop:2}}>O texto e o teu nome público poderão aparecer no MEDLINK após aprovação. Não incluas dados pessoais ou informação clínica.</Text></View>
         </Pressable>
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
       </ScrollView>}
