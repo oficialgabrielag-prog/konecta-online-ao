@@ -15,7 +15,7 @@ const P = {
   create: ['M10 2h4v8h8v4h-8v8h-4v-8H2v-4h8z'],
   like: ['M2 10h5v12H2z','M9 10l5-8a3 3 0 0 1 2 3l-1 5h5a3 3 0 0 1 3 3l-2 7H9z'],
   comment: ['M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2z'],
-  share: ['M18 2a4 4 0 1 0 3.9 4.8L8.8 13.1a4 4 0 1 0 .1 2.8l13-6.5A4 4 0 0 0 18 2z','M6 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8'],
+  share: ['M14 3l8 8-8 8v-5C8 14 5 17 3 21c0-8 4-13 11-14V3z'],
   bookmark: ['M5 2h14v20l-7-4.5L5 22z'],
   profile: ['M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10','M2 22a10 10 0 0 1 20 0z'],
   camera: ['M8 3 6 6H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-2-3z','M12 18a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
@@ -71,7 +71,7 @@ const aliases = {
 function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWidth=2, style }) {
   const key = P[name] ? name : (aliases[name] || 'feed');
   return <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-    {P[key].map((d,i)=><Path key={i} d={d} fill={fill && fill !== 'none' ? fill : 'none'} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
+    {P[key].map((d,i)=><Path key={i} d={d} fill={key === 'share' ? color : (fill && fill !== 'none' ? fill : 'none')} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
   </Svg>;
 }
 
