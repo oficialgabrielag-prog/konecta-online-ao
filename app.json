@@ -14,7 +14,14 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.BLUETOOTH_CONNECT",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WAKE_LOCK",
+        "android.permission.BLUETOOTH",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ],
       "intentFilters": [
         {
@@ -112,7 +119,8 @@
         "UIBackgroundModes": [
           "audio"
         ]
-      }
+      },
+      "bitcode": false
     },
     "plugins": [
       [
@@ -162,7 +170,9 @@
     "icon": "./public/icon-1024.png",
     "owner": "konectaangola",
     "extra": {
-      "eas": {}
+      "eas": {
+        "projectId": "3b07d48b-90e1-4aae-be59-4ea12e66b50e"
+      }
     },
     "runtimeVersion": {
       "policy": "fingerprint"
@@ -173,7 +183,8 @@
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "preview"
-      }
+      },
+      "url": "https://u.expo.dev/3b07d48b-90e1-4aae-be59-4ea12e66b50e"
     }
   }
 }
