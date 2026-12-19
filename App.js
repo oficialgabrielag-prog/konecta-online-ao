@@ -4182,8 +4182,31 @@ class AppErrorBoundary extends React.Component {
     );
   }
 }
+const KONECTA_SPLASH_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path fill="#FFFFFF" d="M34 14c-7 0-12 5-12 12v68c0 7 5 12 12 12s12-5 12-12V26c0-7-5-12-12-12Z"/><path fill="#FFFFFF" d="M84 16c5-5 13-5 18 0s5 13 0 18L75 60l27 26c5 5 5 13 0 18s-13 5-18 0L48 68c-4-4-4-12 0-16Z"/></svg>`;
+
+function KonectaBrandSplash() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(false), 2300);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, elevation: 999, backgroundColor: '#0B4CCB', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', top: -110, left: -80, width: 420, height: 260, borderRadius: 220, backgroundColor: '#1265E8', opacity: 0.5, transform: [{ rotate: '-14deg' }] }} />
+      <View style={{ position: 'absolute', bottom: -170, left: -100, width: 560, height: 300, borderRadius: 280, backgroundColor: '#1877F2', opacity: 0.72, transform: [{ rotate: '-12deg' }] }} />
+      <View style={{ position: 'absolute', bottom: -205, left: -120, width: 600, height: 300, borderRadius: 300, borderWidth: 18, borderColor: '#063A9D', opacity: 0.7 }} />
+      <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: -24 }}>
+        <SvgXml xml={KONECTA_SPLASH_MARK} width={112} height={112} />
+        <NativeText style={{ color: '#FFFFFF', fontSize: 37, fontWeight: '800', letterSpacing: 3.2, marginTop: 18 }}>KONECTA</NativeText>
+        <NativeText style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 26, textAlign: 'center', marginTop: 54, paddingHorizontal: 34 }}>Conecte-se. Compartilhe. Faça{"\n"}parte desta rede.</NativeText>
+      </View>
+    </View>
+  );
+}
+
 export default function App() {
-  return <AppErrorBoundary><AppContent /></AppErrorBoundary>;
+  return <AppErrorBoundary><View style={{ flex: 1 }}><AppContent /><KonectaBrandSplash /></View></AppErrorBoundary>;
 }
 
 const styles = StyleSheet.create({
