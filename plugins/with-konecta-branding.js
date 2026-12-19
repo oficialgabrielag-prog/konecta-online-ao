@@ -4,7 +4,7 @@ const path = require('path');
 
 const BRAND = '#0B4CCB';
 
-const mark = `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+const mark = `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n  <path android:fillColor="#FF1877F2" android:pathData="M54,2 A52,52 0,1 0,54,106 A52,52 0,1 0,54,2 Z"/>
   <path android:fillColor="#FFFFFFFF" android:pathData="M30,18 C23.4,18 18,23.4 18,30 L18,78 C18,84.6 23.4,90 30,90 C36.6,90 42,84.6 42,78 L42,30 C42,23.4 36.6,18 30,18 Z"/>
   <path android:fillColor="#FFFFFFFF" android:pathData="M79.5,18.5 C84.2,13.8 91.8,13.8 96.5,18.5 C101.2,23.2 101.2,30.8 96.5,35.5 L70,62 L96.5,88.5 C101.2,93.2 101.2,100.8 96.5,105.5 C91.8,110.2 84.2,110.2 79.5,105.5 L45,71 C40,66 40,58 45,53 Z" />
 </vector>`;
