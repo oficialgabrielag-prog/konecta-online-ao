@@ -106,7 +106,7 @@
         }
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./public/konecta-brand.svg",
+        "foregroundImage": "./public/icon-1024.png",
         "backgroundColor": "#0B4CCB"
       },
       "googleServicesFile": "./google-services.json"
@@ -168,7 +168,7 @@
       "barStyle": "light-content",
       "translucent": false
     },
-    "icon": "./public/konecta-brand.svg",
+    "icon": "./public/icon-1024.png",
     "owner": "konectaangola",
     "extra": {
       "eas": {
