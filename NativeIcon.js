@@ -43,11 +43,22 @@ const P = {
   mic: ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z','M5 11a7 7 0 0 0 14 0','M12 18v4','M8 22h8'],
   paperclip: ['M8 12.5 15.5 5a4 4 0 0 1 5.5 5.8l-9 9a6 6 0 0 1-8.5-8.5l9-9'],
   check: ['M3 12l6 6L21 5'], circle: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20'],
+  explore: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20','m15.8 8.2-2.5 5.1-5.1 2.5 2.5-5.1z'],
+  project: ['M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z','M3 9h18'],
+  organization: ['M3 21V5l9-3 9 3v16','M8 21v-4h8v4','M7 8h2m6 0h2M7 12h2m6 0h2'],
+  idea: ['M9 18h6','M10 22h4','M8.2 14.5A7 7 0 1 1 15.8 14.5c-.9.7-1.3 1.5-1.3 2.5h-5c0-1-.4-1.8-1.3-2.5z'],
+  highlight: ['m12 2 2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z','m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2z'],
+  sticker: ['M20 13V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8z','M20 13h-5a1 1 0 0 0-1 1v6','M8 9h.01M16 9h.01M9 14c1.5 1.5 4.5 1.5 6 0'],
+  volumeOff: ['M3 9v6h4l5 4V5L7 9z','m16 9 5 6m0-6-5 6'],
+  download: ['M12 3v12','m7 10 5 5 5-5','M4 20h16'],
+  filter: ['M4 5h16l-6 7v6l-4 2v-8z'],
 };
-const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'verified', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'search', ChevronLeft:'back', ChevronRight:'forward', X:'close', RefreshCw:'refresh', Heart:'heart', MessageCircle:'messages', Share2:'share', Globe:'globe', BadgeCheck:'verified', MoreHorizontal:'searchMore', Play:'play', Pause:'pause', Volume2:'volume', VolumeX:'volume', Timer:'timer', Music2:'music', UserRound:'profile', Mic:'mic', Paperclip:'paperclip', Check:'check', Circle:'circle', CheckSquare:'verified', Square:'book', PhoneMissed:'phone', PhoneIncoming:'phone', PhoneOutgoing:'phone', Video:'videos', Image:'image', MoreHorizontal:'searchMore', Play:'videos', Pause:'videos', Volume2:'music', VolumeX:'music', Trash2:'close', Bell:'notifications', Send:'share', Plus:'create', Check:'verified', ShieldCheck:'shield', LogOut:'logout', Building2:'groups', FolderKanban:'feed', Trophy:'verified', Lightbulb:'help', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', Sparkles:'verified' };
-export default function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWidth=2, style }) {
+const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'star', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'explore', ChevronLeft:'back', ChevronRight:'forward', X:'close', RefreshCw:'refresh', Heart:'heart', MessageCircle:'messages', Share2:'share', Globe:'globe', BadgeCheck:'verified', MoreHorizontal:'searchMore', Play:'play', Pause:'pause', Volume2:'volume', VolumeX:'volumeOff', Timer:'timer', Music2:'music', UserRound:'profile', Mic:'mic', Paperclip:'paperclip', Check:'check', Circle:'circle', CheckSquare:'verified', Square:'book', PhoneMissed:'phone', PhoneIncoming:'phone', PhoneOutgoing:'phone', Video:'videos', Image:'image', MoreHorizontal:'searchMore', Play:'videos', Pause:'videos', Volume2:'music', VolumeX:'music', Trash2:'close', Bell:'notifications', Send:'share', Plus:'create', Check:'verified', ShieldCheck:'shield', LogOut:'logout', Building2:'organization', FolderKanban:'project', Trophy:'highlight', Lightbulb:'idea', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', Sparkles:'highlight' };
+function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWidth=2, style }) {
   const key = P[name] ? name : (aliases[name] || 'feed');
   return <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
     {P[key].map((d,i)=><Path key={i} d={d} fill={fill && fill !== 'none' ? fill : 'none'} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
   </Svg>;
 }
+
+export default React.memo(KonectaIcon);
