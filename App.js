@@ -3190,7 +3190,7 @@ function AppContent() {
                 <Heart size={19} color={postReactions[item.id]?.liked ? COLORS.danger : COLORS.muted} fill={postReactions[item.id]?.liked ? COLORS.danger : 'none'}/>
                 <Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count || 0}</Text>
               </Pressable>
-              <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
+              <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar · {Number(item.comments_count || 0)}</Text></Pressable>
               <Pressable onPress={() => openInternalShare({ type: 'post', id: item.id, title: (item.body || 'Publicação KONECTA').slice(0,80) })}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
             </View>}
           </View>;
