@@ -112,7 +112,7 @@ export const PostCard: React.FC<PostCardProps> = ({
   const openMedlinkPost = () => {
     const apkUrl = 'https://github.com/oficialgabrielag-prog/Desenvolvedores/releases/download/Version1.0.2/application-68711a6d-4a13-4cac-b852-e673abbf0485.apk';
     if (/Android/i.test(navigator.userAgent || '')) {
-      const intentUrl = 'intent://open#Intent;scheme=medlink;package=ao.medlink.app;S.browser_fallback_url=' + encodeURIComponent(apkUrl) + ';end';
+      const intentUrl = 'intent://#Intent;scheme=medlink;package=ao.medlink.app;S.browser_fallback_url=' + encodeURIComponent(apkUrl) + ';end';
       window.location.href = intentUrl;
     } else {
       window.open(apkUrl, '_blank', 'noopener,noreferrer');
