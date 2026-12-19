@@ -1,3 +1,10 @@
+alter table public.posts
+  add column if not exists share_to_medlink boolean not null default false;
+
+create index if not exists posts_medlink_shared_public_idx
+  on public.posts (created_at desc)
+  where share_to_medlink is true and status = 'published' and visibility = 'public';
+
 create or replace function public.medlink_shared_posts(p_limit integer default 50)
 returns table (
   id uuid,
