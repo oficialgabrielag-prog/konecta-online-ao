@@ -551,6 +551,7 @@ function AppContent() {
   const [exploreTabsVisible, setExploreTabsVisible] = useState(true);
   const [draft, setDraft] = useState('');
   const [pickedMedia, setPickedMedia] = useState(null);
+  const [shareToMedlink, setShareToMedlink] = useState(false);
   const [isProductPost, setIsProductPost] = useState(false);
   const [productPrice, setProductPrice] = useState('');
   const [productPhone, setProductPhone] = useState('');
@@ -2858,7 +2859,7 @@ function AppContent() {
       const now = new Date().toISOString();
       const { error } = await supabase.from('posts').insert({
         id: postId, body, author_id: session.user.id, status: 'review',
-        visibility: 'public', created_at: now, updated_at: now,
+        visibility: 'public', share_to_medlink: shareToMedlink, created_at: now, updated_at: now,
         music_track_id: pickedMusicTrack?.id || null,
         music_start_ms: Math.max(0, Number(pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : 0) || 0),
         music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
@@ -2902,7 +2903,7 @@ function AppContent() {
         if (mediaError) throw mediaError;
       }
       // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
-      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setProductUrl(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
+      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setShareToMedlink(false); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setProductUrl(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
       await loadFeed(true);
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
     } catch (error) {
@@ -3391,6 +3392,21 @@ function AppContent() {
             <Pressable style={styles.createChip} onPress={() => chooseMedia('video')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Video size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Vídeo</Text></View></Pressable>
             <Pressable style={styles.createChip} onPress={() => { setMusicSearch(''); setTab('Música'); }} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Music2 size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Música</Text></View></Pressable>
           </View>
+          <Pressable
+            onPress={() => setShareToMedlink(value => !value)}
+            disabled={publishing}
+            style={{marginTop:12,padding:13,borderRadius:12,backgroundColor:shareToMedlink?'#EAF7F5':'#F4F8FF',borderWidth:1,borderColor:shareToMedlink?'#9ADDD2':'#D8E7FA',flexDirection:'row',alignItems:'center',gap:10}}
+            accessibilityRole="checkbox"
+            accessibilityState={{checked:shareToMedlink}}
+          >
+            <View style={{width:21,height:21,borderRadius:6,borderWidth:1.5,borderColor:shareToMedlink?'#0F9F83':'#9AA8BA',backgroundColor:shareToMedlink?'#0F9F83':COLORS.white,alignItems:'center',justifyContent:'center'}}>
+              {shareToMedlink?<Check size={14} color={COLORS.white}/>:null}
+            </View>
+            <View style={{flex:1}}>
+              <Text style={{fontSize:12,fontWeight:'800',color:COLORS.navy}}>Partilhar também no MEDLINK</Text>
+              <Text style={{fontSize:10,color:COLORS.muted,marginTop:3,lineHeight:15}}>Apenas depois da aprovação e se a publicação e o perfil forem públicos.</Text>
+            </View>
+          </Pressable>
           {(pickedMedia?.kind === 'image' || pickedMedia?.kind === 'video') ? <View style={{marginTop:14,padding:12,borderRadius:12,backgroundColor:'#F4F8FF',borderWidth:1,borderColor:'#D8E7FA'}}>
             <Pressable onPress={()=>setIsProductPost(value=>!value)} style={{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:5}} accessibilityRole="checkbox" accessibilityState={{checked:isProductPost}}>
               <View style={{width:21,height:21,borderRadius:6,borderWidth:1.5,borderColor:isProductPost?COLORS.primary:'#9AA8BA',backgroundColor:isProductPost?COLORS.primary:COLORS.white,alignItems:'center',justifyContent:'center'}}>{isProductPost?<Check size={14} color={COLORS.white}/>:null}</View>
