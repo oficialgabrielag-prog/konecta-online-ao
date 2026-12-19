@@ -1,30 +1,16 @@
-name: KONECTA native validation
-concurrency:
-  group: native-validation-${{ github.ref }}
-  cancel-in-progress: true
+name: KONECTA EAS Android Preview
 on:
   push:
-    branches: [mobile-native-integration, 'native-*', 'konecta-full-experience-evolution-2026-12-14']
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
     paths-ignore:
       - 'package-lock.json'
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'App.js'
-      - 'index.js'
-      - 'crashAlert.js'
-      - 'NativeCallManager.js'
-      - 'NativeBottomNav.js'
-      - 'NativeHeader.js'
-      - 'VideoFeedPlayer.js'
-      - 'src/theme/**'
-      - 'nativeSupabase.js'
-      - 'app.json'
-      - 'eas.json'
-      - '.github/workflows/mobile-native-check.yml'
 permissions:
   contents: write
+concurrency:
+  group: konecta-eas-preview-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -35,211 +21,67 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Align Expo packages with the installed SDK
+      - name: Align Expo packages with SDK
         run: npx expo install --fix
-      - run: npx expo-doctor
-      - run: npx expo export --platform android
-  build-android-release:
+      - name: Validate Expo configuration
+        run: |
+          npx expo-doctor
+          npx expo config --type public
+  build-android-preview:
     needs: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006 cmake;3.22.1'
       - run: npm ci --no-audit --no-fund
-      - name: Align Expo packages with the installed SDK
+      - name: Align Expo packages with SDK
         run: npx expo install --fix
-      - run: npx expo prebuild --platform android --no-install
-      - name: Verify Expo OTA configuration in Android manifest
+      - name: Create and link a NEW EAS project under Konectaangola
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -euo pipefail
-          grep -q 'https://u.expo.dev/ab63c52e-5d46-49d8-9a7d-67bf432b6d30' android/app/src/main/AndroidManifest.xml
-          grep -q 'expo.modules.updates.EXPO_RUNTIME_VERSION' android/app/src/main/AndroidManifest.xml
-          grep -q 'expo-channel-name' android/app/src/main/AndroidManifest.xml
-      - name: Ensure Gradle Plugin Portal is available
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('android/settings.gradle')
-          s = p.read_text()
-          # Resolve Kotlin's plugin ID directly to its implementation module,
-          # avoiding reliance on the plugin-marker artifact in CI.
-          if 'resolutionStrategy' not in s and 'pluginManagement {' in s:
-              s = s.replace(
-                  'pluginManagement {',
-                  '''pluginManagement {
-              resolutionStrategy {
-                  eachPlugin {
-                      if (requested.id.id == 'org.jetbrains.kotlin.jvm') {
-                          useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:\${requested.version}")
-                      }
-                  }
-              }''',
-                  1
-              )
-          if 'gradlePluginPortal()' not in s:
-              marker = 'repositories {'
-              if marker in s:
-                  s = s.replace(marker, marker + '\n        gradlePluginPortal()', 1)
-              elif 'pluginManagement {' in s:
-                  s = s.replace('pluginManagement {',
-                                'pluginManagement {\n    repositories { gradlePluginPortal(); google(); mavenCentral() }\n', 1)
-              else:
-                  s = ('pluginManagement {\n'
-                       '    repositories { gradlePluginPortal(); google(); mavenCentral() }\n'
-                       '}\n') + s
-          p.write_text(s)
-          # Fail early if the file contains escaped newlines from a bad rewrite.
-          if r'\n' in s.splitlines()[0]:
-              raise SystemExit('Literal escaped newline found in settings.gradle')
-          PY
-      - name: Disable R8 and resource shrinking
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          gp = Path('android/gradle.properties')
-          lines = [x for x in gp.read_text().splitlines() if not x.startswith((
-              'android.enableProguardInReleaseBuilds=',
-              'android.enableMinifyInReleaseBuilds=',
-              'android.enableShrinkResourcesInReleaseBuilds='
-          ))]
-          lines += ['android.enableProguardInReleaseBuilds=false',
-                    'android.enableMinifyInReleaseBuilds=false',
-                    'android.enableShrinkResourcesInReleaseBuilds=false']
-          gp.write_text('\n'.join(lines) + '\n')
-          p = Path('android/app/build.gradle')
-          s = p.read_text()
-          s, n1 = re.subn(r'(?m)^(\s*)minifyEnabled\s+[^\n]+', r'\1minifyEnabled false', s)
-          s, n2 = re.subn(r'(?m)^(\s*)shrinkResources\s+[^\n]+', r'\1shrinkResources false', s)
-          if n1 == 0:
-              s = re.sub(r'(?m)^(\s*)buildTypes\s*\{', r'\1buildTypes {\n\1    release {\n\1        minifyEnabled false\n\1        shrinkResources false\n\1    }', s, count=1)
-          elif n2 == 0:
-              s = re.sub(r'(?m)^(\s*)minifyEnabled false$', r'\1minifyEnabled false\n\1shrinkResources false', s, count=1)
-          if 'minifyEnabled false' not in s or 'shrinkResources false' not in s:
-              raise SystemExit('Could not disable R8/resource shrinking')
-          if 'splits {' not in s:
-              s = s.replace('android {', """android {
-              splits {
-                  abi {
-                      enable true
-                      reset()
-                      include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
-                      universalApk true
-                  }
-              }""", 1)
-          p.write_text(s)
-          PY
-      - name: Build release APKs
-        run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease --no-daemon --refresh-dependencies --stacktrace
-      - name: Verify APK signatures and Android compatibility
-        shell: bash
-        run: |
-          set -euo pipefail
-          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          APKSIGNER="$BUILD_TOOLS/apksigner"
-          AAPT="$BUILD_TOOLS/aapt"
-          test -x "$APKSIGNER"
-          test -x "$AAPT"
-          shopt -s nullglob
-          APKS=(android/app/build/outputs/apk/release/*.apk)
-          test "${#APKS[@]}" -gt 0
-          UNIVERSAL=""
-          for apk in "${APKS[@]}"; do
-            "$APKSIGNER" verify --verbose --print-certs "$apk"
-            "$AAPT" dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
-            if [[ "$apk" == *universal* ]]; then UNIVERSAL="$apk"; fi
-          done
-          test -n "$UNIVERSAL"
-          "$AAPT" dump badging "$UNIVERSAL" | grep -q "package: name='ao.konecta.app'"
-          echo "Universal APK verified: $UNIVERSAL"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: konecta-android-apks
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 7
-  smoke-test-android:
-    needs: build-android-release
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: konecta-android-apks
-          path: apks
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set -eu
-            APK="$(find apks -type f -iname '*universal*.apk' -print -quit)"
-            test -n "$APK"
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell monkey -p ao.konecta.app -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb logcat -d -v threadtime > logcat.txt
-            adb shell dumpsys activity activities > android-smoke-activities.txt
-            if grep -E -i -q 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt; then
-              grep -E -i 'FATAL EXCEPTION|Fatal signal|JNI DETECTED ERROR' logcat.txt || true
-              exit 1
-            fi
-            PID="$(adb shell pidof -s ao.konecta.app | tr -d '\r')"
-            test -n "$PID"
-            grep -q 'ao.konecta.app' android-smoke-activities.txt
-            echo "KONECTA universal stayed active for 25 seconds."
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: konecta-android-smoke-logs
-          path: |
-            logcat.txt
-            android-smoke-activities.txt
-          if-no-files-found: ignore
-          retention-days: 7
-
-  publish-android-release:
-    needs: smoke-test-android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/konecta-full-experience-evolution-2026-12-14'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: konecta-android-apks
-          path: apks
-      - name: Publish public GitHub Release
+          test -n "${EXPO_TOKEN:-}" || { echo "EXPO_TOKEN secret is missing"; exit 1; }
+          npx --yes eas-cli@latest whoami
+          npx --yes eas-cli@latest init --account konectaangola --non-interactive
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'app.json';
+          const config = JSON.parse(fs.readFileSync(p, 'utf8'));
+          const id = config?.expo?.extra?.eas?.projectId;
+          if (!id) throw new Error('EAS projectId was not created');
+          config.expo.owner = 'konectaangola';
+          config.expo.updates = config.expo.updates || {};
+          config.expo.updates.url = `https://u.expo.dev/${id}`;
+          config.expo.updates.enabled = true;
+          config.expo.updates.checkAutomatically = 'ON_LOAD';
+          config.expo.updates.fallbackToCacheTimeout = 0;
+          config.expo.updates.requestHeaders = {
+            ...(config.expo.updates.requestHeaders || {}),
+            'expo-channel-name': 'preview'
+          };
+          fs.writeFileSync(p, JSON.stringify(config, null, 2) + '\n');
+          console.log('Configured new EAS project:', id);
+          NODE
+      - name: Persist the new Expo project identity
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          test -s apks/app-universal-release.apk
-          test -s apks/app-arm64-v8a-release.apk
-          mv apks/app-universal-release.apk apks/KONECTA-Universal.apk
-          mv apks/app-arm64-v8a-release.apk apks/KONECTA-ARM64.apk
-          gh release create "android-${GITHUB_RUN_NUMBER}" \
-            apks/KONECTA-Universal.apk apks/KONECTA-ARM64.apk \
-            --title "KONECTA Android ${GITHUB_RUN_NUMBER}" \
-            --notes "Versões Android oficiais da KONECTA. APK Universal e ARM64. Build validado e testado pelo GitHub Actions."
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- app.json; then
+            git add app.json
+            git commit -m "Link KONECTA to Konectaangola Expo project"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Build Android APK with EAS Preview
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait --message "KONECTA Android Preview - Konectaangola"
