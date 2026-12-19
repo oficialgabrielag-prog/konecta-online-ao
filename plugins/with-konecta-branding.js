@@ -16,9 +16,7 @@ const adaptive = `<adaptive-icon xmlns:android="http://schemas.android.com/apk/r
 
 const splash = `<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:drawable="@color/konecta_brand_blue"/>
-  <item android:gravity="center">
-    <bitmap android:src="@drawable/konecta_brand_mark" android:gravity="center"/>
-  </item>
+  <item android:drawable="@drawable/konecta_brand_mark" android:gravity="center"/>
 </layer-list>`;
 
 module.exports = function withKonectaBranding(config) {
