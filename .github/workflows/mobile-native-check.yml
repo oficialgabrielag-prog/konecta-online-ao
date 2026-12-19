@@ -1,6 +1,11 @@
 name: KONECTA EAS Android Preview
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - .github/workflows/mobile-native-check.yml
 permissions:
   contents: write
 concurrency:
