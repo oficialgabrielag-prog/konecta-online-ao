@@ -407,9 +407,10 @@ export const PostCard: React.FC<PostCardProps> = ({
             }
             aria-label="Comentar"
             title="Comentar"
-            className="h-10 rounded-lg flex items-center justify-center text-[#65676B] hover:bg-[#F0F2F5] transition-colors active:scale-95"
+            className="h-10 rounded-lg flex items-center justify-center gap-1.5 text-[#65676B] hover:bg-[#F0F2F5] transition-colors active:scale-95"
           >
             <MessageCircle size={20} strokeWidth={2} />
+            <span className="text-xs font-semibold tabular-nums">{commentsCount}</span>
           </button>
 
           <button
