@@ -3022,6 +3022,8 @@ function AppContent() {
     }
   });
 
+  const visibleFeedPosts = useMemo(() => posts.filter(item => !item.video_url), [posts]);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.statusBar} translucent={false}/>
@@ -3127,28 +3129,65 @@ function AppContent() {
           })}
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
-      {tab === 'Feed' && <ScrollView style={styles.page} showsVerticalScrollIndicator={false} onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>} contentContainerStyle={{paddingBottom:24}}>
-        <View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        {loading && posts.length===0 ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> :
-          posts.length===0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
-          posts.filter(item=>!item.video_url).map(item=>{const profile=profiles[item.author_id]||{};return <View key={String(item.id)} style={styles.post}>
+      {tab === 'Feed' && <FlatList
+        style={styles.page}
+        data={visibleFeedPosts}
+        keyExtractor={item => String(item.id)}
+        extraData={{ profiles, postReactions }}
+        renderItem={({ item }) => {
+          const profile = profiles[item.author_id] || {};
+          return <View style={styles.post}>
             <View style={styles.postHead}>
-              {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={styles.avatar}/>:<View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-              <View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start'}}><Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={15}/>:null}</Pressable><Text style={styles.date}>{item.created_at?new Date(item.created_at).toLocaleString():''}</Text></View>
-              <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
+              {profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
+              <View style={{ flex: 1 }}>
+                <Pressable onPress={() => openPublicProfile(item.author_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+                  <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>
+                  {profile.is_verified === true ? <VerifiedBadge size={15}/> : null}
+                </Pressable>
+                <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
+              </View>
+              <Pressable onPress={() => setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
             </View>
-            {item.body?<ExpandablePostText text={item.body} style={styles.postBody} onPress={()=>loadPostComments(item.id,{post:item})}/>:null}
-            {item.is_product?<View style={{marginTop:8,marginBottom:5,padding:10,borderRadius:10,backgroundColor:'#EAF3FF',borderWidth:1,borderColor:'#D8E7FA'}}><Text style={{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:.5}}>PRODUTO À VENDA</Text><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy,marginTop:2}}>{Number(item.product_price||0).toLocaleString('pt-AO')} Kz</Text>{item.product_phone?<Text style={{fontSize:12,color:COLORS.primaryDark,marginTop:3}}>Contacto: {item.product_phone}</Text>:null}</View>:null}
-            {item.image_url?<Pressable onPress={()=>loadPostComments(item.id,{post:item})} style={{marginHorizontal:-16}}><Image source={{uri:item.image_url}} style={[styles.feedImage,{borderRadius:0}]} resizeMode="cover"/></Pressable>:null}
-            {item.video_url?<View style={{marginHorizontal:-16}}><NativeVideoPlayer uri={item.video_url}/></View>:null}
-            {item.music_track?<Pressable onPress={()=>openMusicTrack(item.music_track,{startMs:item.music_start_ms||0,endMs:item.music_end_ms||null,volume:item.music_volume??1})} style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:10,borderTopWidth:1,borderBottomWidth:1,borderColor:COLORS.line,marginTop:8,marginBottom:2}}>{item.music_track.cover_url?<Image source={{uri:item.music_track.cover_url}} style={{width:42,height:42,borderRadius:8}}/>:<View style={{width:42,height:42,borderRadius:8,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><Music2 size={20} color={COLORS.primary}/></View>}<View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.navy}}>{item.music_track.title||'Faixa musical'}</Text><Text style={{fontSize:11,color:COLORS.muted}}>{item.music_track.artist||'Biblioteca KONECTA'} · Música da publicação</Text></View><View style={{width:34,height:34,borderRadius:17,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Play size={15} color={COLORS.white} fill={COLORS.white}/></View></Pressable>:null}
+            {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={() => loadPostComments(item.id, { post: item })}/> : null}
+            {item.is_product ? <View style={{ marginTop: 8, marginBottom: 5, padding: 10, borderRadius: 10, backgroundColor: '#EAF3FF', borderWidth: 1, borderColor: '#D8E7FA' }}>
+              <Text style={{ fontSize: 10, fontWeight: '900', color: COLORS.primary, letterSpacing: .5 }}>PRODUTO À VENDA</Text>
+              <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy, marginTop: 2 }}>{Number(item.product_price || 0).toLocaleString('pt-AO')} Kz</Text>
+              {item.product_phone ? <Text style={{ fontSize: 12, color: COLORS.primaryDark, marginTop: 3 }}>Contacto: {item.product_phone}</Text> : null}
+            </View> : null}
+            {item.image_url ? <Pressable onPress={() => loadPostComments(item.id, { post: item })} style={{ marginHorizontal: -16 }}>
+              <Image source={{ uri: item.image_url }} style={[styles.feedImage, { borderRadius: 0 }]} resizeMode="cover"/>
+            </Pressable> : null}
+            {item.video_url ? <View style={{ marginHorizontal: -16 }}><NativeVideoPlayer uri={item.video_url}/></View> : null}
+            {item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track, { startMs: item.music_start_ms || 0, endMs: item.music_end_ms || null, volume: item.music_volume ?? 1 })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.line, marginTop: 8, marginBottom: 2 }}>
+              {item.music_track.cover_url ? <Image source={{ uri: item.music_track.cover_url }} style={{ width: 42, height: 42, borderRadius: 8 }}/> : <View style={{ width: 42, height: 42, borderRadius: 8, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Music2 size={20} color={COLORS.primary}/></View>}
+              <View style={{ flex: 1 }}><Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.navy }}>{item.music_track.title || 'Faixa musical'}</Text><Text style={{ fontSize: 11, color: COLORS.muted }}>{item.music_track.artist || 'Biblioteca KONECTA'} · Música da publicação</Text></View>
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }}><Play size={15} color={COLORS.white} fill={COLORS.white}/></View>
+            </Pressable> : null}
             <View style={styles.postActions}>
-              <Pressable onPress={()=>togglePostLike(item.id)} style={{flexDirection:'row',alignItems:'center',gap:6}}><Heart size={19} color={postReactions[item.id]?.liked?COLORS.danger:COLORS.muted} fill={postReactions[item.id]?.liked?COLORS.danger:'none'}/><Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count||0}</Text></Pressable>
-              <Pressable onPress={()=>loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
-              <Pressable onPress={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
+              <Pressable onPress={() => togglePostLike(item.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Heart size={19} color={postReactions[item.id]?.liked ? COLORS.danger : COLORS.muted} fill={postReactions[item.id]?.liked ? COLORS.danger : 'none'}/>
+                <Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count || 0}</Text>
+              </Pressable>
+              <Pressable onPress={() => loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar</Text></Pressable>
+              <Pressable onPress={() => openInternalShare({ type: 'post', id: item.id, title: (item.body || 'Publicação KONECTA').slice(0,80) })}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
             </View>
-          </View>;})}
-      </ScrollView>}
+          </View>;
+        }}
+        ListHeaderComponent={<View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>}
+        ListEmptyComponent={loading ? <ActivityIndicator color={COLORS.navy} style={{ marginTop: 24 }}/> : <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>}
+        ListFooterComponent={feedLoadingMore ? <ActivityIndicator color={COLORS.primary} style={{ paddingVertical: 18 }}/> : <View style={{ height: 24 }}/>}
+        onScroll={handleMainScroll}
+        scrollEventThrottle={16}
+        onEndReached={loadNextFeed}
+        onEndReachedThreshold={0.55}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
+        contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
+        initialNumToRender={5}
+        maxToRenderPerBatch={5}
+        updateCellsBatchingPeriod={50}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
+      />}
       {tab === 'Comentários' && <Modal visible={true} animationType="slide" onRequestClose={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }}><KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
         <View style={styles.feedHeader}>
           <Pressable onPress={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar ao feed</Text></Pressable>
