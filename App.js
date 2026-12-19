@@ -1028,10 +1028,11 @@ function AppContent() {
       setFeedHasMore(rows.length === 15);
       const ids = rows.map(p => p.id).filter(Boolean);
       const trackIds = [...new Set(rows.map(p => p.music_track_id).filter(Boolean))];
-      const [mediaResult, videoResult, musicResult] = await Promise.all([
+      const [mediaResult, videoResult, musicResult, commentsResult] = await Promise.all([
         ids.length ? supabase.from('post_media').select('post_id, media_url, media_type, position').in('post_id', ids).eq('media_type', 'image').order('position', { ascending: true }) : Promise.resolve({data:[]}),
         ids.length ? supabase.from('videos').select('post_id, video_url, status').in('post_id', ids).eq('status', 'published') : Promise.resolve({data:[]}),
-        trackIds.length ? supabase.from('music_tracks').select('id, title, artist, audio_url, cover_url').in('id', trackIds) : Promise.resolve({data:[]})
+        trackIds.length ? supabase.from('music_tracks').select('id, title, artist, audio_url, cover_url').in('id', trackIds) : Promise.resolve({data:[]}),
+        ids.length ? supabase.from('post_comments').select('post_id').in('post_id', ids).eq('status', 'published') : Promise.resolve({data:[]})
       ]);
       const images = {};
       (mediaResult.data || []).forEach(m => { if (!images[m.post_id]) images[m.post_id] = m.media_url; });
@@ -1039,7 +1040,9 @@ function AppContent() {
       (videoResult.data || []).forEach(v => { videoMap[v.post_id] = v.video_url; });
       const musicMap = {};
       (musicResult.data || []).forEach(track => { musicMap[track.id] = track; });
-      const mapped = rows.filter(p => !videoMap[p.id]).map(p => ({ ...p, image_url: images[p.id] || null, video_url: null, music_track: musicMap[p.music_track_id] || null }));
+      const commentCounts = {};
+      (commentsResult.data || []).forEach(comment => { commentCounts[comment.post_id] = (commentCounts[comment.post_id] || 0) + 1; });
+      const mapped = rows.filter(p => !videoMap[p.id]).map(p => ({ ...p, image_url: images[p.id] || null, video_url: null, music_track: musicMap[p.music_track_id] || null, comments_count: commentCounts[p.id] || 0 }));
       let medlinkMapped = [];
       const medlinkProfiles = {};
       try {
@@ -1090,13 +1093,14 @@ function AppContent() {
       if(error) throw error; const rows=data||[]; if(!rows.length){setFeedHasMore(false);return;}
       const tail=rows[rows.length-1];feedCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setFeedHasMore(rows.length===15);
       const ids=rows.map(p=>p.id).filter(Boolean),trackIds=[...new Set(rows.map(p=>p.music_track_id).filter(Boolean))];
-      const [mr,vr,mur]=await Promise.all([
+      const [mr,vr,mur,cr]=await Promise.all([
         ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).eq('media_type','image').order('position',{ascending:true}):Promise.resolve({data:[]}),
         ids.length?supabase.from('videos').select('post_id,video_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
-        trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]})
+        trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]}),
+        ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
       ]);
-      const im={},vm={},mm={};(mr.data||[]).forEach(x=>{if(!im[x.post_id])im[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>vm[x.post_id]=x.video_url);(mur.data||[]).forEach(x=>mm[x.id]=x);
-      const mapped=rows.filter(p=>!vm[p.id]).map(p=>({...p,image_url:im[p.id]||null,video_url:null,music_track:mm[p.music_track_id]||null}));
+      const im={},vm={},mm={},commentCounts={};(mr.data||[]).forEach(x=>{if(!im[x.post_id])im[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>vm[x.post_id]=x.video_url);(mur.data||[]).forEach(x=>mm[x.id]=x);(cr.data||[]).forEach(x=>commentCounts[x.post_id]=(commentCounts[x.post_id]||0)+1);
+      const mapped=rows.filter(p=>!vm[p.id]).map(p=>({...p,image_url:im[p.id]||null,video_url:null,music_track:mm[p.music_track_id]||null,comments_count:commentCounts[p.id]||0}));
       const reactions={};if(ids.length){const {data}=await supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids);(data||[]).forEach(x=>{if(!reactions[x.post_id])reactions[x.post_id]={count:0,liked:false};reactions[x.post_id].count++;if(x.user_id===session.user.id)reactions[x.post_id].liked=true;});}
       const authorIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))],authorMap={};if(authorIds.length){const res=await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds);(res.data||[]).forEach(x=>authorMap[x.user_id]=x);}
       setProfiles(current=>({...current,...authorMap}));setPostReactions(current=>({...current,...reactions}));
