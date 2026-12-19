@@ -6,13 +6,13 @@ import { fonts, theme } from './src/theme/theme';
 
 const { colors } = theme;
 const ICONS = {
-  home: 'home', videos: 'videos', highlights: 'verified', community: 'feed',
-  explore: 'search', communities: 'friends', organizations: 'groups', events: 'calendar',
-  library: 'book', projects: 'feed', challenges: 'verified', create: 'help',
-  messages: 'messages', stories: 'videos', ai: 'verified', search: 'search',
-  profiles: 'profile', ideas: 'help', dashboard: 'feed', plans: 'book',
+  home: 'home', videos: 'videos', highlights: 'highlight', community: 'feed',
+  explore: 'explore', communities: 'friends', organizations: 'organization', events: 'calendar',
+  library: 'book', projects: 'project', challenges: 'highlight', create: 'idea',
+  messages: 'messages', stories: 'camera', ai: 'idea', search: 'explore',
+  profiles: 'profile', ideas: 'idea', dashboard: 'feed', plans: 'book',
   verification: 'verified', settings: 'settings', help: 'help',
-  'policy-center': 'shield', admin: 'shield', 'verification-admin': 'verified', 'sticker-studio': 'image',
+  'policy-center': 'shield', admin: 'shield', 'verification-admin': 'verified', 'sticker-studio': 'sticker',
 };
 
 export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, onOpenAuth, onSignOut }) {
