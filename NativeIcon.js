@@ -14,9 +14,10 @@ const P = {
   menu: ['M3 5h18v3H3z','M3 10.5h18v3H3z','M3 16h18v3H3z'],
   create: ['M10 2h4v8h8v4h-8v8h-4v-8H2v-4h8z'],
   like: ['M2 10h5v12H2z','M9 10l5-8a3 3 0 0 1 2 3l-1 5h5a3 3 0 0 1 3 3l-2 7H9z'],
-  comment: ['M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2z'],
-  share: ['M4 20c1.5-7.4 5.5-11 12.5-11h1V5l5 5-5 5v-4h-1C10.5 11 7.2 13.8 4 20z'],
-  bookmark: ['M5 2h14v20l-7-4.5L5 22z'],
+  comment: ['M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'],
+  share: ['M3 21c2-8.5 6.3-12.5 14-12.5h1V3l5 7-5 7v-5h-1C10 12 6 15 3 21z'],
+  send: ['M2 21 23 12 2 3l3 8 10 1-10 1z'],
+  bookmark: ['M6 2h12a2 2 0 0 1 2 2v18l-8-5-8 5V4a2 2 0 0 1 2-2z'],
   profile: ['M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10','M2 22a10 10 0 0 1 20 0z'],
   camera: ['M8 3 6 6H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-2-3z','M12 18a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
   image: ['M3 2h18a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2','M4 18l5-6 4 4 3-4 4 6z','M8 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4'],
@@ -60,10 +61,10 @@ const aliases = {
   Shield:'shield', HelpCircle:'help', Heart:'heart', Share2:'share', Bookmark:'bookmark',
   Phone:'phone', Image:'image', Music2:'music', Compass:'explore', ChevronLeft:'back',
   ChevronRight:'forward', X:'close', RefreshCw:'refresh', Globe:'globe', BadgeCheck:'verified',
-  MoreHorizontal:'searchMore', Play:'play', Pause:'pause', Volume2:'volume', VolumeX:'volumeOff',
+  MoreHorizontal:'searchMore', Play:'play', MessageSquare:'comment', Comment:'comment', Pause:'pause', Volume2:'volume', VolumeX:'volumeOff',
   Timer:'timer', UserRound:'profile', Mic:'mic', Paperclip:'paperclip', Check:'check',
   Circle:'circle', CheckSquare:'verified', Square:'book', PhoneMissed:'phone',
-  PhoneIncoming:'phone', PhoneOutgoing:'phone', Trash2:'close', Send:'share',
+  PhoneIncoming:'phone', PhoneOutgoing:'phone', Trash2:'close', Send:'send',
   ShieldCheck:'shield', LogOut:'logout', Building2:'organization', FolderKanban:'project',
   Trophy:'highlight', Lightbulb:'idea', CreditCard:'book', LayoutDashboard:'feed',
   Lock:'shield', Sparkles:'highlight'
@@ -71,7 +72,7 @@ const aliases = {
 function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWidth=2, style }) {
   const key = P[name] ? name : (aliases[name] || 'feed');
   return <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-    {P[key].map((d,i)=><Path key={i} d={d} fill={key === 'share' ? color : (fill && fill !== 'none' ? fill : 'none')} stroke={key === 'share' ? 'none' : color} strokeWidth={key === 'share' ? 0 : strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
+    {P[key].map((d,i)=><Path key={i} d={d} fill={['share','send','comment','bookmark'].includes(key) ? color : (fill && fill !== 'none' ? fill : 'none')} stroke={['share','send','comment','bookmark'].includes(key) ? 'none' : color} strokeWidth={['share','send','comment','bookmark'].includes(key) ? 0 : strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
   </Svg>;
 }
 
