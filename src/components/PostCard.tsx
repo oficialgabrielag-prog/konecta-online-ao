@@ -144,7 +144,8 @@ export const PostCard: React.FC<PostCardProps> = ({
     } catch {}
   };
 
-  const commentsCount = post.comments_count || 0;
+  const embeddedComments = Array.isArray((post as any).post_comments) ? (post as any).post_comments.filter((comment: any) => !comment?.status || ['published', 'approved'].includes(String(comment.status).toLowerCase())) : [];
+  const commentsCount = Number.isFinite(Number(post.comments_count)) ? Number(post.comments_count) : embeddedComments.length;
 
   return (
     <article className="bg-white border-y sm:border border-[#E4E6EB] sm:rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.05)] overflow-hidden">
@@ -329,7 +330,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       )}
 
       {/* Reaction & Count Row */}
-      {(likesCount > 0 || commentsCount > 0 || sharesCount > 0) && (
+      {true && (
         <div className="px-4 py-2.5 flex items-center justify-between text-xs text-[#65676B]">
           <div className="flex items-center gap-1.5">
             {likesCount > 0 && (
@@ -346,7 +347,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             )}
           </div>
           <div className="flex items-center gap-3 tabular-nums">
-            {commentsCount > 0 && (
+            {(commentsCount >= 0) && (
               <button
                 type="button"
                 onClick={() =>
