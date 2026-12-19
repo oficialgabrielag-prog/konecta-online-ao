@@ -29,7 +29,7 @@ export default function MedlinkShortcut() {
         <Text style={{ fontSize: 10, color: '#7A8798', marginTop: 3 }}>Comunidade, profissionais e serviços de saúde.</Text>
       </View>
       <Pressable onPress={openMedlink} accessibilityRole="button" style={{ minHeight: 42, paddingHorizontal: 12, borderRadius: 11, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 10, fontWeight: '900', color: '#FFFFFF' }}>Entrar / Instalar</Text>
+        <Text style={{ fontSize: 10, fontWeight: '900', color: '#FFFFFF' }}>Instalar MEDLINK</Text>
       </Pressable>
     </View>
   );
