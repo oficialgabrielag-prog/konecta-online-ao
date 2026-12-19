@@ -85,4 +85,4 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait --message "KONECTA Android Preview - Konectaangola"
-# Rebuild Android preview after the December 19 native icon refinements.
+# Rebuild Android preview after the December 19 MEDLINK feed integration and native feed updates.
