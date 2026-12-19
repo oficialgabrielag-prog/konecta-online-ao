@@ -23,6 +23,7 @@ module.exports = function withKonectaBranding(config) {
   config = withAndroidManifest(config, config => {
     const app = config.modResults.manifest.application[0];
     app.$['android:icon'] = '@mipmap/ic_launcher';
+    app.$['android:roundIcon'] = '@mipmap/ic_launcher_round';
     return config;
   });
 
@@ -49,7 +50,9 @@ module.exports = function withKonectaBranding(config) {
     write('drawable', 'konecta_splash_background.xml', splash);
     write('values', 'konecta_brand_colors.xml', `<resources><color name="konecta_brand_blue">${BRAND}</color></resources>`);
     write('mipmap-anydpi-v26', 'ic_launcher.xml', adaptive);
-    write('mipmap-anydpi', 'ic_launcher.xml', mark.replace(/android:width="108dp" android:height="108dp"/, 'android:width="108dp" android:height="108dp"'));
+    write('mipmap-anydpi-v26', 'ic_launcher_round.xml', adaptive);
+    write('mipmap-anydpi', 'ic_launcher.xml', mark);
+    write('mipmap-anydpi', 'ic_launcher_round.xml', mark);
     return config;
   }]);
 };
