@@ -42,45 +42,18 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Align Expo packages with SDK
         run: npx expo install --fix
-      - name: Create and link a NEW EAS project under Konectaangola
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: Validate the existing KONECTA EAS project
         run: |
           set -euo pipefail
-          test -n "${EXPO_TOKEN:-}" || { echo "EXPO_TOKEN secret is missing"; exit 1; }
-          npx --yes eas-cli@latest whoami
-          npx --yes eas-cli@latest init --account konectaangola --non-interactive
           node <<'NODE'
           const fs = require('fs');
-          const p = 'app.json';
-          const config = JSON.parse(fs.readFileSync(p, 'utf8'));
-          const id = config?.expo?.extra?.eas?.projectId;
-          if (!id) throw new Error('EAS projectId was not created');
-          config.expo.owner = 'konectaangola';
-          config.expo.updates = config.expo.updates || {};
-          config.expo.updates.url = `https://u.expo.dev/${id}`;
-          config.expo.updates.enabled = true;
-          config.expo.updates.checkAutomatically = 'ON_LOAD';
-          config.expo.updates.fallbackToCacheTimeout = 0;
-          config.expo.updates.requestHeaders = {
-            ...(config.expo.updates.requestHeaders || {}),
-            'expo-channel-name': 'preview'
-          };
-          fs.writeFileSync(p, JSON.stringify(config, null, 2) + '\n');
-          console.log('Configured new EAS project:', id);
+          const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
+          const projectId = config?.extra?.eas?.projectId;
+          if (config?.owner !== 'konectaangola') throw new Error('Unexpected Expo owner; refusing to relink the app.');
+          if (projectId !== '3b07d48b-90e1-4aae-be59-4ea12e66b50e') throw new Error('Existing KONECTA EAS project ID is missing or changed; refusing to create a new project.');
+          if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
+          console.log('Using existing KONECTA EAS project:', projectId);
           NODE
-      - name: Persist the new Expo project identity
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- app.json; then
-            git add app.json
-            git commit -m "Link KONECTA to Konectaangola Expo project"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
       - name: Build Android APK with EAS Preview
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
