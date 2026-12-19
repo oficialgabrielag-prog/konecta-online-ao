@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
   unreadDot: { position: 'absolute', top: 0, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
   label: { fontSize: 10, maxWidth: 72, textAlign: 'center', letterSpacing: 0.05 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 68, gap: 1 },
-  createButton: { width: 49, height: 49, borderRadius: 17, backgroundColor: '#315FAD', alignItems: 'center', justifyContent: 'center', shadowColor: '#315FAD', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6, marginTop: -13 },
+  createButton: { width: 49, height: 49, borderRadius: 17, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6, marginTop: -13 },
   createLabel: { fontSize: 10, color: colors.muted, fontFamily: fonts.semibold },
 });

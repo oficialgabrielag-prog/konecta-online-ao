@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import KonectaIcon from './NativeIcon';
 import { fonts } from './src/theme/theme';
 
-const BLUE = '#365F9F';
+const BLUE = '#1877F2';
 const LINE = '#E8EEF6';
 
 export default function NativeHeader({
@@ -81,16 +81,16 @@ export default function NativeHeader({
 
 const styles = StyleSheet.create({
   screenContainer: { minHeight: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
-  screenBack: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#EEF3FB' },
-  screenTitle: { flex: 1, marginLeft: 12, color: '#1D3557', fontFamily: fonts.bold, fontSize: 16 },
+  screenBack: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#EAF2FF' },
+  screenTitle: { flex: 1, marginLeft: 12, color: '#123A8C', fontFamily: fonts.bold, fontSize: 16 },
   screenSpacer: { width: 42 },
   container: { width: '100%', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
   toolbar: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 0, paddingVertical: 6 },
-  brandMark: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#294B7D', alignItems: 'center', justifyContent: 'center', shadowColor: '#294B7D', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  brandMark: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   brandMarkText: { color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 21, lineHeight: 25 },
   brandCopy: { justifyContent: 'center' },
-  logo: { color: '#243F68', fontFamily: fonts.extrabold, fontSize: 14, letterSpacing: 0.35 },
+  logo: { color: '#123A8C', fontFamily: fonts.extrabold, fontSize: 14, letterSpacing: 0.35 },
   tagline: { color: '#8491A3', fontFamily: fonts.medium, fontSize: 8, marginTop: 1 },
   actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0, gap: 1 },
   action: { width: 31, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },

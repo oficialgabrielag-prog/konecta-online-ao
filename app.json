@@ -163,7 +163,7 @@
     ],
     "scheme": "konecta",
     "androidStatusBar": {
-      "backgroundColor": "#102D57",
+      "backgroundColor": "#0B4CCB",
       "barStyle": "light-content",
       "translucent": false
     },
