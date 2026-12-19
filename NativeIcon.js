@@ -53,7 +53,21 @@ const P = {
   download: ['M12 3v12','m7 10 5 5 5-5','M4 20h16'],
   filter: ['M4 5h16l-6 7v6l-4 2v-8z'],
 };
-const aliases = { Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages', Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile', Star:'star', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings', Shield:'shield', HelpCircle:'help', Heart:'like', Share2:'share', Bookmark:'bookmark', Phone:'phone', Image:'image', Music2:'music', Compass:'explore', ChevronLeft:'back', ChevronRight:'forward', X:'close', RefreshCw:'refresh', Heart:'heart', MessageCircle:'messages', Share2:'share', Globe:'globe', BadgeCheck:'verified', MoreHorizontal:'searchMore', Play:'play', Pause:'pause', Volume2:'volume', VolumeX:'volumeOff', Timer:'timer', Music2:'music', UserRound:'profile', Mic:'mic', Paperclip:'paperclip', Check:'check', Circle:'circle', CheckSquare:'verified', Square:'book', PhoneMissed:'phone', PhoneIncoming:'phone', PhoneOutgoing:'phone', Video:'videos', Image:'image', MoreHorizontal:'searchMore', Play:'videos', Pause:'videos', Volume2:'music', VolumeX:'music', Trash2:'close', Bell:'notifications', Send:'share', Plus:'create', Check:'verified', ShieldCheck:'shield', LogOut:'logout', Building2:'organization', FolderKanban:'project', Trophy:'highlight', Lightbulb:'idea', CreditCard:'book', BadgeCheck:'verified', LayoutDashboard:'feed', Lock:'shield', LogOut:'share', Sparkles:'highlight' };
+const aliases = {
+  Newspaper:'feed', Home:'home', Users:'friends', Video:'videos', MessageCircle:'messages',
+  Bell:'notifications', Search:'search', Menu:'menu', Plus:'create', User:'profile',
+  Star:'star', Camera:'camera', BookOpen:'book', Calendar:'calendar', Settings:'settings',
+  Shield:'shield', HelpCircle:'help', Heart:'heart', Share2:'share', Bookmark:'bookmark',
+  Phone:'phone', Image:'image', Music2:'music', Compass:'explore', ChevronLeft:'back',
+  ChevronRight:'forward', X:'close', RefreshCw:'refresh', Globe:'globe', BadgeCheck:'verified',
+  MoreHorizontal:'searchMore', Play:'play', Pause:'pause', Volume2:'volume', VolumeX:'volumeOff',
+  Timer:'timer', UserRound:'profile', Mic:'mic', Paperclip:'paperclip', Check:'check',
+  Circle:'circle', CheckSquare:'verified', Square:'book', PhoneMissed:'phone',
+  PhoneIncoming:'phone', PhoneOutgoing:'phone', Trash2:'close', Send:'share',
+  ShieldCheck:'shield', LogOut:'logout', Building2:'organization', FolderKanban:'project',
+  Trophy:'highlight', Lightbulb:'idea', CreditCard:'book', LayoutDashboard:'feed',
+  Lock:'shield', Sparkles:'highlight'
+}
 function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWidth=2, style }) {
   const key = P[name] ? name : (aliases[name] || 'feed');
   return <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
