@@ -19,6 +19,7 @@ import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJa
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
 import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
+import CrossPlatformRecommendations from './CrossPlatformRecommendations';
 import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
 import StoryViewer from './StoryViewer';
@@ -550,6 +551,7 @@ function AppContent() {
   const exploreLastY = useRef(0);
   const [exploreTabsVisible, setExploreTabsVisible] = useState(true);
   const [draft, setDraft] = useState('');
+  const [shareToMedlink, setShareToMedlink] = useState(false);
   const [pickedMedia, setPickedMedia] = useState(null);
   const [isProductPost, setIsProductPost] = useState(false);
   const [productPrice, setProductPrice] = useState('');
@@ -2858,7 +2860,7 @@ function AppContent() {
       const now = new Date().toISOString();
       const { error } = await supabase.from('posts').insert({
         id: postId, body, author_id: session.user.id, status: 'review',
-        visibility: 'public', created_at: now, updated_at: now,
+        visibility: 'public', share_to_medlink: shareToMedlink, created_at: now, updated_at: now,
         music_track_id: pickedMusicTrack?.id || null,
         music_start_ms: Math.max(0, Number(pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : 0) || 0),
         music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
@@ -2902,7 +2904,7 @@ function AppContent() {
         if (mediaError) throw mediaError;
       }
       // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
-      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setProductUrl(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
+      setDraft(''); setShareToMedlink(false); setPickedMedia(null); setPickedMusicTrack(null); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setProductUrl(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
       await loadFeed(true);
       Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
     } catch (error) {
@@ -3076,6 +3078,7 @@ function AppContent() {
             </View>
             <View style={{flexDirection:'row',alignItems:'center',gap:3,maxWidth:82}}><Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>{story.author?.is_verified===true?<VerifiedBadge size={11}/>:null}</View>
           </Pressable>}/>
+        <CrossPlatformRecommendations />
         <FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>
         <View style={{paddingHorizontal:14,paddingBottom:8}}>
           <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:4,borderRadius:10,backgroundColor:'#EAF3FF',marginBottom:5}}>
@@ -3399,6 +3402,10 @@ function AppContent() {
             {isProductPost ? <><Text style={styles.fieldLabel}>Preço do produto (Kz)</Text><TextInput value={productPrice} onChangeText={setProductPrice} keyboardType="decimal-pad" placeholder="Ex.: 15000" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={styles.fieldLabel}>Número de telemóvel (opcional)</Text><TextInput value={productPhone} onChangeText={setProductPhone} keyboardType="phone-pad" placeholder="Ex.: +244 9xx xxx xxx" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={styles.fieldLabel}>Link do produto (opcional)</Text><TextInput value={productUrl} onChangeText={setProductUrl} autoCapitalize="none" keyboardType="url" placeholder="https://loja.ao/produto" placeholderTextColor={COLORS.muted} style={styles.input}/><Text style={{fontSize:10,color:COLORS.muted}}>Adiciona um link para o catálogo, loja ou página do produto.</Text></>:null}
           </View> : null}
         </View>
+        <Pressable onPress={()=>setShareToMedlink(value=>!value)} accessibilityRole="checkbox" accessibilityState={{checked:shareToMedlink}} style={{flexDirection:'row',alignItems:'flex-start',gap:9,paddingHorizontal:14,paddingVertical:12,marginTop:10,marginBottom:5}}>
+          <KonectaIcon name={shareToMedlink?'checkSquare':'square'} size={20} color={COLORS.primary}/>
+          <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.text}}>Recomendar também no MEDLINK</Text><Text style={{fontSize:10,color:COLORS.muted,lineHeight:15,marginTop:2}}>Só será mostrado depois da aprovação e se for público. Não incluas dados pessoais ou informação clínica.</Text></View>
+        </Pressable>
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
       </ScrollView>}
       {tab === 'Processando' && <View style={styles.processingPage}>
