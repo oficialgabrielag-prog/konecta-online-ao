@@ -8,9 +8,9 @@ const { colors } = theme;
 const ACTIONS = [
   { id: 'post', title: 'Publicação', description: 'Partilha uma reflexão, notícia ou fotografia no Feed', icon: 'feed', enabled: true },
   { id: 'story', title: 'Publicar Story', description: 'Partilha um momento efémero com fotografia, texto ou música', icon: 'camera', enabled: true },
-  { id: 'project', title: 'Criar projeto', description: 'Apresenta uma iniciativa e recebe candidaturas da comunidade', icon: 'feed', enabled: true },
+  { id: 'project', title: 'Criar projeto', description: 'Apresenta uma iniciativa e recebe candidaturas da comunidade', icon: 'project', enabled: true },
   { id: 'event', title: 'Criar evento', description: 'Publica um encontro, atividade ou workshop', icon: 'calendar', enabled: true },
-  { id: 'idea', title: 'Publicar Ideia', description: 'Submete uma solução, projeto ou proposta de inovação', icon: 'help', enabled: true },
+  { id: 'idea', title: 'Publicar Ideia', description: 'Submete uma solução, projeto ou proposta de inovação', icon: 'idea', enabled: true },
   { id: 'book', title: 'Publicar Livro ou PDF', description: 'Publica uma obra na Biblioteca KONECTA', icon: 'book', enabled: true },
 ];
 
