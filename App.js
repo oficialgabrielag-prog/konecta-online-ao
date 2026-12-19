@@ -20,6 +20,7 @@ import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-goo
 import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
 import CrossPlatformRecommendations from './CrossPlatformRecommendations';
+import MedlinkShortcut from './MedlinkShortcut';
 import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
 import StoryViewer from './StoryViewer';
@@ -3078,6 +3079,7 @@ function AppContent() {
             </View>
             <View style={{flexDirection:'row',alignItems:'center',gap:3,maxWidth:82}}><Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>{story.author?.is_verified===true?<VerifiedBadge size={11}/>:null}</View>
           </Pressable>}/>
+        <MedlinkShortcut />
         <CrossPlatformRecommendations />
         <FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>
         <View style={{paddingHorizontal:14,paddingBottom:8}}>
@@ -3403,7 +3405,7 @@ function AppContent() {
           </View> : null}
         </View>
         <Pressable onPress={()=>setShareToMedlink(value=>!value)} accessibilityRole="checkbox" accessibilityState={{checked:shareToMedlink}} style={{flexDirection:'row',alignItems:'flex-start',gap:9,paddingHorizontal:14,paddingVertical:12,marginTop:10,marginBottom:5}}>
-          <KonectaIcon name={shareToMedlink?'checkSquare':'square'} size={20} color={COLORS.primary}/>
+          <Text style={{fontSize:20,color:COLORS.primary,fontWeight:'800'}}>{shareToMedlink?'☑':'□'}</Text>
           <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.text}}>Recomendar também no MEDLINK</Text><Text style={{fontSize:10,color:COLORS.muted,lineHeight:15,marginTop:2}}>Só será mostrado depois da aprovação e se for público. Não incluas dados pessoais ou informação clínica.</Text></View>
         </Pressable>
         <Pressable style={[styles.createPublishButton,(publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)) && {opacity:0.5}]} onPress={publishPost} disabled={publishing || (!draft.trim() && !pickedMedia && !pickedMusicTrack)}><Text style={styles.createPublishText}>{publishing ? 'A publicar…' : 'Publicar'}</Text></Pressable>
