@@ -57,7 +57,7 @@ export default function CrossPlatformRecommendations() {
               <Text numberOfLines={1} style={{ flex: 1, fontSize: 11, fontWeight: '800', color: '#263B59' }}>{item.author_name || 'Membro MEDLINK'}</Text>
               <Text style={{ fontSize: 9, color: '#1877F2', fontWeight: '800' }}>MEDLINK</Text>
             </View>
-            <Text numberOfLines={4} style={{ fontSize: 12, lineHeight: 18, color: '#243247', marginTop: 10 }}>{item.content}</Text>
+            <Text numberOfLines={4} style={{ fontSize: 12, lineHeight: 18, color: '#243247', marginTop: 10 }}>{item.content || 'Publicação partilhada no MEDLINK.'}</Text>
             <Text style={{ fontSize: 10, color: '#1877F2', fontWeight: '800', marginTop: 10 }}>Abrir no MEDLINK ›</Text>
           </Pressable>
         ))}
