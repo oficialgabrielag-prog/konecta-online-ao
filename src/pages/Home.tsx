@@ -558,6 +558,34 @@ export const Home: React.FC<HomeProps> = ({
 
   // Stories are managed globally via StoriesContext (24h window)
 
+  const attachPublishedCommentCounts = async (items: Post[]): Promise<Post[]> => {
+    const konectaPosts = items.filter((post) => (post as any).origin !== 'medlink');
+    const postIds = konectaPosts.map((post) => post.id).filter(Boolean);
+    if (postIds.length === 0) return items;
+
+    try {
+      const { data, error } = await supabase
+        .from('post_comments')
+        .select('post_id')
+        .in('post_id', postIds)
+        .in('status', ['published', 'approved']);
+      if (error) throw error;
+
+      const counts = new Map<string, number>();
+      (data || []).forEach((comment: any) => {
+        const id = String(comment.post_id || '');
+        if (id) counts.set(id, (counts.get(id) || 0) + 1);
+      });
+
+      return items.map((post) => (post as any).origin === 'medlink'
+        ? post
+        : { ...post, comments_count: counts.get(post.id) || 0 });
+    } catch (error) {
+      console.warn('Não foi possível actualizar as contagens de comentários:', error);
+      return items;
+    }
+  };
+
   const fetchCommunityPosts = async (preserveDepth = false) => {
     if (postsRef.current.length === 0) setLoadingPosts(true);
     try {
@@ -583,7 +611,8 @@ export const Home: React.FC<HomeProps> = ({
             profiles: { full_name: item.author_name || 'Membro MEDLINK', display_name: item.author_name || 'Membro MEDLINK', avatar_url: item.avatar_url || null, is_verified: false },
           } as Post));
         }
-        const fetchedPosts = [...(res.data.data as Post[]), ...medlinkPosts].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        const fetchedPostsWithCounts = await attachPublishedCommentCounts([...(res.data.data as Post[]), ...medlinkPosts]);
+        const fetchedPosts = fetchedPostsWithCounts.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
         const more = (res.data.data as Post[]).length >= fetchLimit;
         setHasMorePosts(more);
 
@@ -619,7 +648,7 @@ export const Home: React.FC<HomeProps> = ({
             : posts.length;
 
       const res = await d1Client.posts.list(30, undefined, undefined, currentScopeCount, scope);
-      const more = (res.data?.data || []) as Post[];
+      const more = await attachPublishedCommentCounts((res.data?.data || []) as Post[]);
       if (more.length < 30 && scope === 'all') {
         setHasMorePosts(false);
       }
@@ -1915,7 +1944,7 @@ export const Home: React.FC<HomeProps> = ({
                               )}
                             </div>
                             <div className="flex items-center gap-3 tabular-nums">
-                              {commentsCount > 0 && (
+                              {commentsCount >= 0 && (
                                 <button
                                   type="button"
                                   onClick={() => togglePostComments(post.id)}
@@ -1962,6 +1991,7 @@ export const Home: React.FC<HomeProps> = ({
                               }`}
                             >
                               <MessageCircle size={20} strokeWidth={2} />
+                              <span className="text-xs font-semibold tabular-nums">{commentsCount}</span>
                             </button>
 
                             <button
