@@ -106,8 +106,8 @@
         }
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./public/icon-1024.png",
-        "backgroundColor": "#1877F2"
+        "foregroundImage": "./public/konecta-brand.svg",
+        "backgroundColor": "#0B4CCB"
       },
       "googleServicesFile": "./google-services.json"
     },
@@ -159,7 +159,8 @@
         {
           "androidAppId": "ca-app-pub-6416409704289308~5762724766"
         }
-      ]
+      ],
+      "./plugins/with-konecta-branding"
     ],
     "scheme": "konecta",
     "androidStatusBar": {
@@ -167,7 +168,7 @@
       "barStyle": "light-content",
       "translucent": false
     },
-    "icon": "./public/icon-1024.png",
+    "icon": "./public/konecta-brand.svg",
     "owner": "konectaangola",
     "extra": {
       "eas": {
