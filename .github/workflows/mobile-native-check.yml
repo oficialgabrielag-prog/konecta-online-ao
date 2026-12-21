@@ -8,6 +8,7 @@ on:
       - .github/workflows/mobile-native-check.yml
       - app.json
       - App.js
+      - VideoFeedPlayer.js
       - NativeBottomNav.js
 permissions:
   contents: write
