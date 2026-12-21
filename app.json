@@ -169,11 +169,9 @@
       "translucent": false
     },
     "icon": "./public/icon-1024.png",
-    "owner": "konectaangola",
+    "owner": "konectasocial",
     "extra": {
-      "eas": {
-        "projectId": "3b07d48b-90e1-4aae-be59-4ea12e66b50e"
-      }
+      "eas": {}
     },
     "runtimeVersion": {
       "policy": "fingerprint"
@@ -184,8 +182,7 @@
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "preview"
-      },
-      "url": "https://u.expo.dev/3b07d48b-90e1-4aae-be59-4ea12e66b50e"
+      }
     }
   }
 }
