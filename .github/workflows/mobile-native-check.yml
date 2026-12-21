@@ -6,6 +6,7 @@ on:
       - konecta-full-experience-evolution-2026-12-14
     paths:
       - .github/workflows/mobile-native-check.yml
+      - app.json
       - App.js
       - NativeBottomNav.js
 permissions:
@@ -44,17 +45,34 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Align Expo packages with SDK
         run: npx expo install --fix
-      - name: Validate the existing KONECTA EAS project
+      - name: Configure KONECTA under KonectaSocial
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -euo pipefail
           node <<'NODE'
           const fs = require('fs');
           const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
-          const projectId = config?.extra?.eas?.projectId;
-          if (config?.owner !== 'konectaangola') throw new Error('Unexpected EAS project owner; refusing to relink the existing app.');
-          if (projectId !== '3b07d48b-90e1-4aae-be59-4ea12e66b50e') throw new Error('Existing KONECTA EAS project ID is missing or changed; refusing to create a new project.');
+          if (config?.owner !== 'konectasocial') throw new Error('KONECTA must belong to KonectaSocial.');
           if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
-          console.log('Using existing KONECTA EAS project:', projectId);
+          NODE
+          npx --yes eas-cli@latest project:init --non-interactive
+          npx --yes eas-cli@latest project:info
+          node <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+          const id = config.expo?.extra?.eas?.projectId;
+          if (!id) throw new Error('EAS did not assign a project ID.');
+          config.expo.updates = {
+            ...(config.expo.updates || {}),
+            enabled: true,
+            checkAutomatically: 'ON_LOAD',
+            fallbackToCacheTimeout: 0,
+            requestHeaders: { 'expo-channel-name': 'preview' },
+            url: `https://u.expo.dev/${id}`
+          };
+          fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\\n');
+          console.log('Configured KONECTA updates for new EAS project:', id);
           NODE
       - name: Verify the Expo account used by GitHub Actions
         env:
@@ -69,7 +87,7 @@ jobs:
             exit 1
           fi
           echo "Confirmed: KonectaSocial is available to the authenticated Expo token."
-          echo "Using the KonectaSocial organization for the existing KONECTA Android preview build."
+          echo "Using KonectaSocial as the sole EAS organization for KONECTA."
       - name: Verify access to the existing KONECTA EAS project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
