@@ -61,12 +61,14 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -euo pipefail
-          ACCOUNT="$(npx --yes eas-cli@latest whoami)"
-          echo "Authenticated Expo account: $ACCOUNT"
-          if [ "$ACCOUNT" != "KonectaSocial" ]; then
-            echo "::error::The GitHub EXPO_TOKEN is not authenticated as KonectaSocial. Update the EXPO_TOKEN secret with a token from that account."
+          WHOAMI="$(npx --yes eas-cli@latest whoami)"
+          echo "Expo authentication identity and accessible accounts:"
+          printf '%s\n' "$WHOAMI"
+          if ! printf '%s\n' "$WHOAMI" | grep -Eiq '(^|[^[:alnum:]_])konectasocial([^[:alnum:]_]|$)'; then
+            echo "::error::The EXPO_TOKEN does not list KonectaSocial as an accessible Expo account. Update the EXPO_TOKEN secret with a token that has access to that account."
             exit 1
           fi
+          echo "Confirmed: KonectaSocial is available to the authenticated Expo token."
       - name: Verify access to the existing KONECTA EAS project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
