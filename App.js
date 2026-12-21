@@ -3784,78 +3784,65 @@ function AppContent() {
           </View>
         ) : null}
         <Modal visible={!!selectedVideo} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={closeVideoExperience}>
-          <StatusBar hidden/>
-          {selectedVideo ? <View
-            style={{flex:1,backgroundColor:'#05070B'}}
-            onTouchStart={handleVideoTouchStart}
-            onTouchEnd={handleVideoTouchEnd}
-            onTouchCancel={() => { videoTouchStartRef.current = null; }}
-          >
+          <StatusBar hidden={false} barStyle="light-content" backgroundColor="#05070B" translucent />
+          {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070B'}} onTouchStart={handleVideoTouchStart} onTouchEnd={handleVideoTouchEnd} onTouchCancel={() => { videoTouchStartRef.current = null; }}>
             <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#000000'}}>
               <VideoFeedPlayer key={String(selectedVideo.id)+":"+String(selectedVideo.video_url||"")} uri={selectedVideo.video_url} fullscreen hideControls audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
             </View>
-            <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,14):48,paddingHorizontal:14,paddingBottom:12,backgroundColor:'rgba(4,10,20,0.28)'}}>
-              <View style={{height:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Fechar vídeos" hitSlop={8} style={{width:42,height:42,borderRadius:15,backgroundColor:'rgba(8,18,34,0.58)',borderWidth:1,borderColor:'rgba(255,255,255,0.22)',alignItems:'center',justifyContent:'center'}}>
-                  <ChevronLeft size={24} color="#FFFFFF"/>
+            <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,12):48,paddingHorizontal:17,paddingBottom:13,backgroundColor:'rgba(4,7,16,0.78)',borderBottomWidth:1,borderBottomColor:'rgba(255,255,255,0.08)'}}>
+              <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+                <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Fechar vídeos" hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:10}}>
+                  <View style={{width:44,height:44,borderRadius:14,backgroundColor:'#075BEB',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.24)'}}><SvgXml xml={KONECTA_SPLASH_MARK} width={31} height={31}/></View>
+                  <Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.6,color:'#FFFFFF'}}>KONECTA</Text>
                 </Pressable>
-                <Text style={{fontSize:17,fontWeight:'900',color:'#FFFFFF',letterSpacing:1}}>KONECTA</Text>
-                <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:42,height:42,borderRadius:15,backgroundColor:videoSearchVisible?'#4267B2':'rgba(8,18,34,0.58)',borderWidth:1,borderColor:'rgba(255,255,255,0.24)',alignItems:'center',justifyContent:'center'}}>
-                  <Search size={21} color="#FFFFFF"/>
-                </Pressable>
+                <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
+                  <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}><Search size={22} color="#FFFFFF"/></Pressable>
+                  <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}>
+                    <Bell size={21} color="#FFFFFF"/>
+                    {notifications.filter(item=>!item.read_at).length>0?<View style={{position:'absolute',top:0,right:0,minWidth:17,height:17,paddingHorizontal:4,borderRadius:9,backgroundColor:'#F32655',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#080B14'}}><Text style={{fontSize:9,fontWeight:'900',color:'#FFFFFF'}}>{notifications.filter(item=>!item.read_at).length>9?'9+':notifications.filter(item=>!item.read_at).length}</Text></View>:null}
+                  </Pressable>
+                </View>
               </View>
-              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:24,marginTop:11}}>
-                {['Para ti','Seguindo','Tendências'].map((label,index)=>{
-                  const value=index===0?'Para ti':label;
-                  const active=videoFilter===value;
-                  return <Pressable key={label} onPress={()=>selectVideoFilter(value)} style={{paddingBottom:7,borderBottomWidth:2,borderBottomColor:active?'#FFFFFF':'transparent'}}>
-                    <Text style={{fontSize:13,fontWeight:active?'900':'700',color:active?'#FFFFFF':'rgba(255,255,255,0.72)'}}>{label}</Text>
-                  </Pressable>;
-                })}
+              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:11,gap:8}}>
+                {['Para ti','Seguindo','Tendências'].map(label=>{const active=videoFilter===label;return <Pressable key={label} onPress={()=>selectVideoFilter(label)} style={{flex:1,minHeight:40,paddingHorizontal:7,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:active?'rgba(17,105,255,0.23)':'transparent',borderWidth:1,borderColor:active?'rgba(39,132,255,0.78)':'transparent'}}>
+                  <Text style={{fontSize:13,fontWeight:active?'900':'700',color:active?'#FFFFFF':'rgba(255,255,255,0.72)'}}>{label}</Text>{active?<View style={{position:'absolute',bottom:-2,width:34,height:4,borderRadius:3,backgroundColor:'#1680FF'}}/>:null}
+                </Pressable>;})}
               </View>
-              {videoSearchVisible ? <View style={{height:44,marginTop:10,flexDirection:'row',alignItems:'center',paddingHorizontal:13,borderRadius:16,backgroundColor:'rgba(10,18,31,0.92)',borderWidth:1,borderColor:'rgba(255,255,255,0.28)'}}>
-                <Search size={16} color="#FFFFFF"/>
-                <TextInput autoFocus style={{flex:1,color:'#FFFFFF',fontSize:13,paddingVertical:0,paddingHorizontal:10}} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor="rgba(255,255,255,0.68)" returnKeyType="search" onSubmitEditing={()=>selectVideoFilter(videoFilter)}/>
+              {videoSearchVisible ? <View style={{height:43,marginTop:11,flexDirection:'row',alignItems:'center',paddingHorizontal:13,borderRadius:22,backgroundColor:'rgba(13,20,34,0.96)',borderWidth:1,borderColor:'rgba(255,255,255,0.2)'}}>
+                <Search size={17} color="#FFFFFF"/><TextInput autoFocus style={{flex:1,color:'#FFFFFF',fontSize:13,paddingVertical:0,paddingHorizontal:10}} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor="rgba(255,255,255,0.62)" returnKeyType="search" onSubmitEditing={()=>selectVideoFilter(videoFilter)}/>
                 {videoSearch ? <Pressable onPress={()=>{setVideoSearch('');setVideoFilter('Para ti');setSelectedVideo(videos[0]||null);}}><X size={17} color="#FFFFFF"/></Pressable> : null}
               </View> : null}
             </View>
-            <View style={{position:'absolute',right:13,bottom:190,alignItems:'center',gap:19}}>
-              <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:48,height:48,borderRadius:24,borderWidth:2,borderColor:'#FFFFFF',backgroundColor:'#18365F',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:44,height:44,borderRadius:22}}/>:<Text style={{fontSize:19,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
-              </Pressable>
-              <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{width:48,height:54,borderRadius:16,backgroundColor:'rgba(5,12,24,0.38)',alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo">
-                <Heart size={29} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF4B65':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF4B65':'none'}/>
-                <Text style={{fontSize:11,fontWeight:'800',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text>
-              </Pressable>
-              <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{width:48,height:54,borderRadius:16,backgroundColor:'rgba(5,12,24,0.38)',alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários">
-                <MessageCircle size={27} color="#FFFFFF"/>
-                <Text style={{fontSize:11,fontWeight:'800',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text>
-              </Pressable>
-              <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{width:48,height:54,borderRadius:16,backgroundColor:'rgba(5,12,24,0.38)',alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo">
-                <Share2 size={26} color="#FFFFFF"/>
-                <Text style={{fontSize:11,fontWeight:'800',color:'#FFFFFF'}}>Partilhar</Text>
-              </Pressable>
-              {selectedVideo.author_id!==session?.user?.id ? <Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:11,paddingVertical:7,borderRadius:18,backgroundColor:followingIds.includes(selectedVideo.author_id)?'rgba(255,255,255,0.18)':COLORS.primary,borderWidth:1,borderColor:'rgba(255,255,255,0.38)'}}>
-                <Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{followingIds.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text>
-              </Pressable> : null}
+            <View style={{position:'absolute',right:12,bottom:Platform.OS==='android'?148:165,alignItems:'center',gap:15}}>
+              <View style={{width:56,height:59,alignItems:'center',justifyContent:'flex-start'}}>
+                <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:53,height:53,borderRadius:27,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:'#075BEB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                  {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:49,height:49,borderRadius:25}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
+                </Pressable>
+                {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={followingIds.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{position:'absolute',bottom:-1,width:23,height:23,borderRadius:12,backgroundColor:'#0878FF',borderWidth:1.5,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Plus size={14} color="#FFFFFF"/></Pressable>:null}
+              </View>
+              <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo"><Heart size={31} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'none'}/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
+              <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários"><MessageCircle size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
+              <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{minWidth:57,minHeight:57,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo"><Share2 size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'800',color:'#FFFFFF'}}>Partilhar</Text></Pressable>
             </View>
-            <View style={{position:'absolute',left:14,right:82,bottom:24,padding:13,borderRadius:16,backgroundColor:'rgba(5,10,18,0.58)'}}>
-              <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:6}}>
-                <Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:'#FFFFFF'}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Membro KONECTA'}</Text>
-                {selectedVideo.author?.is_verified===true?<VerifiedBadge size={14}/>:null}
-                <Text numberOfLines={1} style={{fontSize:11,color:'#D3DCE9'}}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text>
+            <View style={{position:'absolute',left:15,right:82,bottom:Platform.OS==='android'?100:113,paddingTop:12,paddingBottom:10,paddingHorizontal:12,borderRadius:19,backgroundColor:'rgba(5,8,18,0.76)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)'}}>
+              <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8}}>
+                {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:39,height:39,borderRadius:20,backgroundColor:'#075BEB'}}/>:<View style={{width:39,height:39,borderRadius:20,backgroundColor:'#075BEB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+                <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text numberOfLines={1} style={{fontSize:13,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Membro KONECTA'}</Text>{selectedVideo.author?.is_verified===true?<VerifiedBadge size={14}/>:null}</View><Text numberOfLines={1} style={{fontSize:10,color:'#BBC6D6',marginTop:2}}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
+                {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:12,paddingVertical:7,borderRadius:18,borderWidth:1,borderColor:'rgba(255,255,255,0.3)',backgroundColor:followingIds.includes(selectedVideo.author_id)?'rgba(255,255,255,0.1)':'#0874FF'}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{followingIds.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text></Pressable>:null}
               </Pressable>
-              {!!selectedVideo.caption ? <Text numberOfLines={3} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{selectedVideo.caption}</Text> : null}
-              {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{flexDirection:'row',alignItems:'center',gap:7,marginTop:9}}>
-                <Music2 size={14} color="#FFFFFF"/>
-                <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text>
-              </Pressable> : null}
-              <Text style={{fontSize:10,color:'#C3CDDA',marginTop:7}}>Desliza para cima para o próximo vídeo</Text>
+              {!!selectedVideo.caption ? <Text style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:10}}>{selectedVideo.caption}</Text> : null}
+              {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:10,paddingHorizontal:10,paddingVertical:9,borderRadius:18,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.08)'}}><Music2 size={16} color="#FFFFFF"/><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text><ChevronRight size={15} color="#FFFFFF"/></Pressable> : null}
+              <Text style={{fontSize:10,color:'#BAC5D5',marginTop:8}}>⌃  Desliza para cima para o próximo vídeo</Text>
             </View>
-            {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:165,maxWidth:'74%',gap:6}}>
-              {videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} comment={comment}/>)}
-            </View> : null}
+            {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:Platform.OS==='android'?228:244,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} comment={comment}/>)}</View> : null}
             <FloatingVideoHeart trigger={videoHeartBurst}/>
+            <View style={{position:'absolute',left:0,right:0,bottom:0,zIndex:40}}>
+              <NativeBottomNav current="" dark user={session?.user} unread={notifications.filter(item=>!item.read_at).length}
+                onSelect={id=>{const target={home:'Início',community:'Feed',explore:'Explorar',profile:'Perfil'}[id];setSelectedVideo(null);if(target)setTab(target);}}
+                onOpenAuth={()=>{setSelectedVideo(null);setAuthMode('login');setSession(null);}}
+                onOpenCreateMenu={()=>{setSelectedVideo(null);setCreateMenuOpen(true);}}
+              />
+            </View>
           </View> : null}
         </Modal>
         <Modal visible={videoCommentsVisible} transparent animationType="slide" onRequestClose={()=>setVideoCommentsVisible(false)}>
