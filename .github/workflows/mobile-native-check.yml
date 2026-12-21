@@ -69,6 +69,7 @@ jobs:
             exit 1
           fi
           echo "Confirmed: KonectaSocial is available to the authenticated Expo token."
+          echo "Using the KonectaSocial organization for the existing KONECTA Android preview build."
       - name: Verify access to the existing KONECTA EAS project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
