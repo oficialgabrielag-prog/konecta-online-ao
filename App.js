@@ -721,6 +721,7 @@ function AppContent() {
   useEffect(() => { if (tab === 'Vídeos') setVideoSearchVisible(false); }, [tab]);
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const [videoOptionsOpen, setVideoOptionsOpen] = useState(false);
   const [videosLoading, setVideosLoading] = useState(false);
   const [videoFilter, setVideoFilter] = useState('Para ti');
   const [videoSearch, setVideoSearch] = useState('');
@@ -1693,7 +1694,7 @@ function AppContent() {
     setVideosLoading(true);
     const { data, error } = await supabase.from('videos')
       .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
-      .eq('status', 'published').order('created_at', { ascending: false }).limit(50);
+      .eq('status', 'published').order('created_at', { ascending: false }).limit(24);
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
@@ -3823,6 +3824,7 @@ function AppContent() {
               <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo"><Heart size={31} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'none'}/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
               <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários"><MessageCircle size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
               <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{minWidth:57,minHeight:57,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo"><Share2 size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'800',color:'#FFFFFF'}}>Partilhar</Text></Pressable>
+              <Pressable onPress={()=>setVideoOptionsOpen(true)} style={{width:52,height:52,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo"><MoreHorizontal size={29} color="#FFFFFF"/><Text style={{fontSize:10,fontWeight:'800',color:'#FFFFFF'}}>Opções</Text></Pressable>
             </View>
             <View style={{position:'absolute',left:15,right:82,bottom:Platform.OS==='android'?100:113,paddingTop:8,paddingBottom:7,paddingHorizontal:2,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}>
               <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8}}>
@@ -3845,6 +3847,7 @@ function AppContent() {
             </View>
           </View> : null}
         </Modal>
+        <NativePostOptionsModal visible={videoOptionsOpen} post={selectedVideo?.post_id?{id:selectedVideo.post_id,author_id:selectedVideo.author_id,body:selectedVideo.caption||'',video_url:selectedVideo.video_url}:null} userId={session?.user?.id} isAdmin={isAdmin} supabase={supabase} onClose={()=>setVideoOptionsOpen(false)} onCompleted={async()=>{setVideoOptionsOpen(false);await loadVideos();if(selectedVideo?.post_id){const refreshed=videos.find(v=>v.post_id===selectedVideo.post_id);if(refreshed)setSelectedVideo(refreshed);else setSelectedVideo(null);}}}/>
         <Modal visible={videoCommentsVisible} transparent animationType="slide" onRequestClose={()=>setVideoCommentsVisible(false)}>
           <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(0,0,0,0.48)'}}><View style={{height:'78%',backgroundColor:COLORS.white,borderTopLeftRadius:22,borderTopRightRadius:22,paddingTop:14,paddingHorizontal:16,paddingBottom:Platform.OS==='ios'?24:12}}>
             <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.border}}><Text style={{fontSize:18,fontWeight:'900',color:COLORS.navy}}>Comentários e respostas</Text><Pressable onPress={()=>setVideoCommentsVisible(false)} style={styles.chatCircle}><X size={19} color={COLORS.text}/></Pressable></View>
