@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, PanResponder, Pressable, Text, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
 
@@ -22,6 +22,7 @@ export default function VideoFeedPlayer({
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [progressWidth, setProgressWidth] = useState(0);
   const [playerStatus, setPlayerStatus] = useState('loading');
   const [playbackError, setPlaybackError] = useState('');
   const audioPrepared = useRef(false);
@@ -222,6 +223,34 @@ export default function VideoFeedPlayer({
     return () => sub.remove();
   }, [player, audioPlayer, hasMusic]);
 
+  const seekToFraction = async fraction => {
+    try {
+      const minimum = Math.max(0, Number(videoStartMs || 0) / 1000);
+      const maximum = videoEndMs > videoStartMs
+        ? videoEndMs / 1000
+        : Math.max(minimum, Number(player.duration || 0));
+      const next = minimum + Math.max(0, Math.min(1, Number(fraction) || 0)) * Math.max(0, maximum - minimum);
+      await player.seekTo(next);
+      if (hasMusic && audioPlayer && audioPrepared.current) {
+        await audioPlayer.seekTo(Math.max(musicStartMs / 1000, musicStartMs / 1000 + (next - minimum)));
+        if (player.playing) await audioPlayer.play();
+      }
+    } catch (error) {
+      console.warn('[KONECTA VideoFeedPlayer] progress seek:', error?.message || error);
+    }
+  };
+
+  const progressPan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => fullscreen,
+    onMoveShouldSetPanResponder: () => fullscreen,
+    onPanResponderGrant: event => {
+      if (progressWidth > 0) void seekToFraction(event.nativeEvent.locationX / progressWidth);
+    },
+    onPanResponderMove: event => {
+      if (progressWidth > 0) void seekToFraction(event.nativeEvent.locationX / progressWidth);
+    },
+  }), [fullscreen, progressWidth, seekToFraction]);
+
   const togglePlayback = () => {
     const invoke = (target, method, ...args) => {
       const fn = target && target[method];
@@ -286,8 +315,16 @@ export default function VideoFeedPlayer({
           </View>
         ) : null}
         {!playing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '45%', width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><KonectaIcon name="play" size={28} color="#FFFFFF" /></View> : null}
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.32)' }}>
-          <View style={{ width: (progress * 100) + '%', height: 3, backgroundColor: BLUE }} />
+        <View
+          {...(fullscreen ? progressPan.panHandlers : {})}
+          onLayout={event => setProgressWidth(event.nativeEvent.layout.width)}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
+          accessibilityRole="adjustable"
+          accessibilityLabel="Progresso do vídeo"
+        >
+          <View style={{ position: 'absolute', left: 0, right: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.32)' }} />
+          <View style={{ position: 'absolute', left: 0, width: (progress * 100) + '%', height: 3, backgroundColor: BLUE }} />
+          {fullscreen ? <View style={{ position: 'absolute', left: Math.max(0, Math.min(progressWidth - 10, progress * progressWidth - 5)), width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: BLUE }} /> : null}
         </View>
       </Pressable>
       {!hideControls ? (
