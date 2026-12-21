@@ -1,0 +1,67 @@
+name: KONECTA OTA Android Preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - 'App.js'
+      - '*.js'
+      - '*.jsx'
+      - '*.ts'
+      - '*.tsx'
+      - 'src/**'
+      - 'components/**'
+      - 'screens/**'
+      - 'assets/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: konecta-ota-preview
+  cancel-in-progress: false
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout KONECTA source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify OTA compatibility configuration
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const expectedProjectId = '99d58205-d269-4913-82c2-30b3b3854b96';
+          if (app?.owner !== 'konectasocial') throw new Error('KONECTA owner is not KonectaSocial.');
+          if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
+          if (app?.extra?.eas?.projectId !== expectedProjectId) throw new Error('Unexpected EAS project ID.');
+          if (app?.updates?.url !== `https://u.expo.dev/${expectedProjectId}`) throw new Error('Expo Updates URL mismatch.');
+          if (app?.runtimeVersion?.policy !== 'fingerprint') throw new Error('Runtime version must use fingerprint policy.');
+          if (!pkg.dependencies?.['expo-updates']) throw new Error('expo-updates is missing from package.json.');
+          if (require('./eas.json').build?.preview?.channel !== 'preview') throw new Error('Preview build is not assigned to the preview channel.');
+          console.log('OTA configuration validated for @konectasocial/konecta / Android / preview.');
+          NODE
+          npx expo config --type public > /dev/null
+
+      - name: Publish Android OTA update to preview
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@latest update --branch preview --platform android --message "KONECTA Android OTA ${GITHUB_SHA}" --non-interactive
