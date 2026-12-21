@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, PanResponder, Pressable, Text, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
@@ -223,7 +223,7 @@ export default function VideoFeedPlayer({
     return () => sub.remove();
   }, [player, audioPlayer, hasMusic]);
 
-  const seekToFraction = async fraction => {
+  const seekToFraction = useCallback(async fraction => {
     try {
       const minimum = Math.max(0, Number(videoStartMs || 0) / 1000);
       const maximum = videoEndMs > videoStartMs
@@ -238,7 +238,7 @@ export default function VideoFeedPlayer({
     } catch (error) {
       console.warn('[KONECTA VideoFeedPlayer] progress seek:', error?.message || error);
     }
-  };
+  }, [videoStartMs, videoEndMs, player, hasMusic, audioPlayer, audioPrepared, musicStartMs]);
 
   const progressPan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => fullscreen,
