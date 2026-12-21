@@ -27,16 +27,16 @@ function NavTab({ item, active, color, unread, onPress }) {
   );
 }
 
-export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu }) {
+export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu, dark = false }) {
   const insets = useSafeAreaInsets();
   const renderTab = item => {
     const active = current === item.id;
-    const color = active ? colors.primary : colors.textSubtle;
+    const color = dark ? (active ? '#FFFFFF' : '#AEB8C9') : (active ? colors.primary : colors.textSubtle);
     return (
       <NavTab
         key={item.id}
         item={item}
-        active={active}
+        active={active && !dark}
         color={color}
         unread={unread}
         onPress={() => {
@@ -48,14 +48,14 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 7) }]}>
+    <View style={[styles.container, dark && styles.containerDark, { paddingBottom: Math.max(insets.bottom, 7) }]}>
       <View style={styles.row}>
         {left.map(renderTab)}
         <View style={styles.center}>
-          <Pressable onPress={onOpenCreateMenu} style={styles.createButton} accessibilityRole="button" accessibilityLabel="Criar publicação">
+          <Pressable onPress={onOpenCreateMenu} style={[styles.createButton, dark && styles.createButtonDark]} accessibilityRole="button" accessibilityLabel="Criar publicação">
             <KonectaIcon name="create" size={24} color={colors.white} />
           </Pressable>
-          <Text style={styles.createLabel}>Criar</Text>
+          <Text style={[styles.createLabel, dark && styles.createLabelDark]}>Criar</Text>
         </View>
         {right.map(renderTab)}
       </View>
@@ -65,6 +65,9 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 
 const styles = StyleSheet.create({
   container: { backgroundColor: colors.surface, borderTopLeftRadius: 23, borderTopRightRadius: 23, borderTopWidth: 1, borderTopColor: '#E9EEF6', shadowColor: '#18365F', shadowOpacity: 0.10, shadowRadius: 18, shadowOffset: { width: 0, height: -5 }, elevation: 14 },
+  containerDark: { backgroundColor: '#05070B', borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopColor: 'rgba(255,255,255,0.13)', shadowOpacity: 0, elevation: 0 },
+  createButtonDark: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#0878FF', marginTop: -15, shadowOpacity: 0.34, shadowRadius: 12, elevation: 8 },
+  createLabelDark: { color: '#D7DEEA' },
   row: { height: 70, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
   tab: { flex: 1, minWidth: 0, height: 64, alignItems: 'center', justifyContent: 'center', gap: 2 },
   iconPill: { minWidth: 42, height: 34, paddingHorizontal: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', position: 'relative' },
