@@ -56,23 +56,15 @@ jobs:
           if (config?.owner !== 'konectasocial') throw new Error('KONECTA must belong to KonectaSocial.');
           if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
           NODE
-          npx --yes eas-cli@latest project:init --non-interactive
-          npx --yes eas-cli@latest project:info
           node <<'NODE'
           const fs = require('fs');
-          const config = JSON.parse(fs.readFileSync('app.json', 'utf8'));
-          const id = config.expo?.extra?.eas?.projectId;
-          if (!id) throw new Error('EAS did not assign a project ID.');
-          config.expo.updates = {
-            ...(config.expo.updates || {}),
-            enabled: true,
-            checkAutomatically: 'ON_LOAD',
-            fallbackToCacheTimeout: 0,
-            requestHeaders: { 'expo-channel-name': 'preview' },
-            url: `https://u.expo.dev/${id}`
-          };
-          fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\\n');
-          console.log('Configured KONECTA updates for new EAS project:', id);
+          const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
+          const expected = '99d58205-d269-4913-82c2-30b3b3854b96';
+          if (config?.owner !== 'konectasocial') throw new Error('KONECTA must belong to KonectaSocial.');
+          if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
+          if (config?.extra?.eas?.projectId !== expected) throw new Error('Unexpected EAS project ID.');
+          if (config?.updates?.url !== `https://u.expo.dev/${expected}`) throw new Error('EAS Updates URL does not match the KonectaSocial project.');
+          console.log('KONECTA is pinned to @konectasocial/konecta:', expected);
           NODE
       - name: Verify the Expo account used by GitHub Actions
         env:
