@@ -6,6 +6,8 @@ on:
       - konecta-full-experience-evolution-2026-12-14
     paths:
       - .github/workflows/mobile-native-check.yml
+      - App.js
+      - NativeBottomNav.js
 permissions:
   contents: write
 concurrency:
