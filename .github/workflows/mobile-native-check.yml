@@ -51,13 +51,28 @@ jobs:
           const fs = require('fs');
           const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
           const projectId = config?.extra?.eas?.projectId;
-          if (config?.owner !== 'konectaangola') throw new Error('Unexpected Expo owner; refusing to relink the app.');
+          if (config?.owner !== 'konectaangola') throw new Error('Unexpected EAS project owner; refusing to relink the existing app.');
           if (projectId !== '3b07d48b-90e1-4aae-be59-4ea12e66b50e') throw new Error('Existing KONECTA EAS project ID is missing or changed; refusing to create a new project.');
           if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
           console.log('Using existing KONECTA EAS project:', projectId);
           NODE
+      - name: Verify the Expo account used by GitHub Actions
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          ACCOUNT="$(npx --yes eas-cli@latest whoami)"
+          echo "Authenticated Expo account: $ACCOUNT"
+          if [ "$ACCOUNT" != "KonectaSocial" ]; then
+            echo "::error::The GitHub EXPO_TOKEN is not authenticated as KonectaSocial. Update the EXPO_TOKEN secret with a token from that account."
+            exit 1
+          fi
+      - name: Verify access to the existing KONECTA EAS project
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx --yes eas-cli@latest project:info
       - name: Build Android APK with EAS Preview
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait --message "KONECTA Android Preview - Konectaangola"
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait --message "KONECTA Android Preview - KonectaSocial"
 # Rebuild Android preview after MEDLINK feed integration and complete native comment counts.
