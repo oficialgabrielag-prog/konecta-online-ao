@@ -60,7 +60,7 @@ export default function VideoFeedList({
     requestAnimationFrame(() => {
       listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0 });
     });
-  }, [selectedVideoId, videos]);
+  }, [selectedVideoId]);
 
   const renderItem = useCallback(({ item, index }: ListRenderItemInfo<KonectaVideoItem>) => {
     const isActive = index === activeIndex;
@@ -121,12 +121,12 @@ export default function VideoFeedList({
         onScrollToIndexFailed={({ index }) => {
           setTimeout(() => listRef.current?.scrollToIndex({ index, animated: false }), 80);
         }}
-        ListFooterComponent={loadingMore ? (
-          <View style={{ height: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: '#05070B' }}>
-            <ActivityIndicator color="#FFFFFF" />
-          </View>
-        ) : null}
       />
+      {loadingMore ? (
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: 24, alignSelf: 'center', padding: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.58)' }}>
+          <ActivityIndicator color="#FFFFFF" />
+        </View>
+      ) : null}
     </View>
   );
 }
