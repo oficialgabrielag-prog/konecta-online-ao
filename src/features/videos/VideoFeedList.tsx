@@ -40,6 +40,7 @@ export default function VideoFeedList({
 }: Props) {
   const listRef = useRef<FlatList<KonectaVideoItem>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [pageHeight, setPageHeight] = useState(PAGE_HEIGHT);
   const callbackRef = useRef(onActiveVideoChange);
   callbackRef.current = onActiveVideoChange;
 
@@ -66,7 +67,7 @@ export default function VideoFeedList({
     const isActive = index === activeIndex;
     const isNext = index === activeIndex + 1;
     return (
-      <View style={{ width: '100%', height: PAGE_HEIGHT, backgroundColor: '#000000' }}>
+      <View style={{ width: '100%', height: pageHeight, backgroundColor: '#000000' }}>
         {isActive || isNext ? (
           <VideoFeedPlayer
             key={String(item.id) + ':' + String(item.video_url || '')}
@@ -90,13 +91,13 @@ export default function VideoFeedList({
 
   const keyExtractor = useCallback((item: KonectaVideoItem) => String(item.id), []);
   const getItemLayout = useCallback((_: ArrayLike<KonectaVideoItem> | null | undefined, index: number) => ({
-    length: PAGE_HEIGHT,
-    offset: PAGE_HEIGHT * index,
+    length: pageHeight,
+    offset: pageHeight * index,
     index,
-  }), []);
+  }), [pageHeight]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
+    <View onLayout={event => setPageHeight(event.nativeEvent.layout.height || PAGE_HEIGHT)} style={{ flex: 1, backgroundColor: '#000000' }}>
       <FlatList
         ref={listRef}
         data={videos}
