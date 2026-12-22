@@ -3835,7 +3835,7 @@ function AppContent() {
             <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,12):48,paddingHorizontal:17,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.08)',borderBottomWidth:0}}>
               <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                 <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Fechar vídeos" hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:10}}>
-                  <View style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><SvgXml xml={KONECTA_SPLASH_MARK.replace(/#FFFFFF/g,'#0878FF')} width={38} height={38}/></View>
+                  <View style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><ChevronLeft size={27} color="#FFFFFF"/></View>
                   <Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.6,color:'#FFFFFF'}}>KONECTA</Text>
                 </Pressable>
                 <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
