@@ -9,6 +9,7 @@ on:
       - app.json
       - App.js
       - VideoFeedPlayer.js
+      - src/features/videos/**
       - NativeBottomNav.js
 permissions:
   contents: write
