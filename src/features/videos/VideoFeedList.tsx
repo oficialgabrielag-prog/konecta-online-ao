@@ -56,12 +56,12 @@ export default function VideoFeedList({
   useEffect(() => {
     if (!selectedVideoId || !videos.length) return;
     const index = videos.findIndex(video => String(video.id) === String(selectedVideoId));
-    if (index < 0) return;
+    if (index < 0 || index === activeIndex) return;
     setActiveIndex(index);
     requestAnimationFrame(() => {
       listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0 });
     });
-  }, [selectedVideoId]);
+  }, [selectedVideoId, videos, activeIndex]);
 
   const renderItem = useCallback(({ item, index }: ListRenderItemInfo<KonectaVideoItem>) => {
     const isActive = index === activeIndex;
