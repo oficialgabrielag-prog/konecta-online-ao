@@ -21,6 +21,7 @@ import { fonts, theme } from './src/theme/theme';
 import NativeHeader from './NativeHeader';
 import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
+import VideoFeedList from './src/features/videos/VideoFeedList';
 import StoryViewer from './StoryViewer';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import NativeBottomNav from './NativeBottomNav';
@@ -723,6 +724,9 @@ function AppContent() {
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [videoOptionsOpen, setVideoOptionsOpen] = useState(false);
   const [videosLoading, setVideosLoading] = useState(false);
+  const [videoLoadingMore, setVideoLoadingMore] = useState(false);
+  const [videoHasMore, setVideoHasMore] = useState(true);
+  const videoPageLoadingRef = useRef(false);
   const [videoFilter, setVideoFilter] = useState('Para ti');
   const [videoSearch, setVideoSearch] = useState('');
   const [videoMetrics, setVideoMetrics] = useState({});
@@ -1690,11 +1694,16 @@ function AppContent() {
 
   useEffect(() => { if (session && tab === 'Biblioteca') loadBooks(''); }, [session, tab]);
 
-  const loadVideos = async () => {
-    setVideosLoading(true);
-    const { data, error } = await supabase.from('videos')
-      .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
-      .eq('status', 'published').order('created_at', { ascending: false }).limit(24);
+  const loadVideos = async (append = false) => {
+    if (videoPageLoadingRef.current) return;
+    videoPageLoadingRef.current = true;
+    const offset = append ? videos.length : 0;
+    if (append) setVideoLoadingMore(true);
+    else setVideosLoading(true);
+    try {
+      const { data, error } = await supabase.from('videos')
+        .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
+        .eq('status', 'published').order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 4);
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
@@ -1725,7 +1734,8 @@ function AppContent() {
       const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
       const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
       const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_volume: v.music_volume ?? postMap[v.post_id]?.music_volume ?? 0.8, music_start_ms: v.music_start_ms ?? postMap[v.post_id]?.music_start_ms ?? 0, music_end_ms: v.music_end_ms ?? postMap[v.post_id]?.music_end_ms ?? null, original_audio_volume: v.video_volume ?? v.original_audio_volume ?? 0.8, music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||(v.music_url?{audio_url:v.music_url,title:v.music_title||'Música do vídeo'}:null) }));
-      setVideos(mapped);
+      setVideos(current => append ? [...current.filter(item => !mapped.some(next => String(next.id) === String(item.id))), ...mapped] : mapped);
+      setVideoHasMore(rows.length === 5);
       const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
       if (ids.length) {
         const [reactionResult, commentResult] = await Promise.all([
@@ -1736,11 +1746,17 @@ function AppContent() {
         mapped.forEach(v => { if (v.post_id) metrics[v.post_id] = {likes:0,comments:0,liked:false}; });
         (reactionResult.data || []).forEach(r => { if(metrics[r.post_id]) { metrics[r.post_id].likes++; if(r.user_id===session?.user?.id) metrics[r.post_id].liked=true; } });
         (commentResult.data || []).forEach(r => { if(metrics[r.post_id]) metrics[r.post_id].comments++; });
-        setVideoMetrics(metrics);
-      } else setVideoMetrics({});
+        setVideoMetrics(current => append ? { ...current, ...metrics } : metrics);
+      } else if (!append) setVideoMetrics({});
 
     }
-    setVideosLoading(false);
+    } catch (loadError) {
+      Alert.alert('Vídeos', loadError?.message || 'Não foi possível carregar os vídeos.');
+    } finally {
+      videoPageLoadingRef.current = false;
+      setVideosLoading(false);
+      setVideoLoadingMore(false);
+    }
   };
 
   useEffect(() => { if (session && tab === 'Vídeos') loadVideos(); }, [session, tab]);
@@ -3786,9 +3802,17 @@ function AppContent() {
         ) : null}
         <Modal visible={!!selectedVideo} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={closeVideoExperience}>
           <StatusBar hidden={false} barStyle="light-content" backgroundColor="#05070B" translucent />
-          {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070B'}} onTouchStart={handleVideoTouchStart} onTouchEnd={handleVideoTouchEnd} onTouchCancel={() => { videoTouchStartRef.current = null; }}>
+          {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070B'}}>
             <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#000000'}}>
-              <VideoFeedPlayer key={String(selectedVideo.id)+":"+String(selectedVideo.video_url||"")} uri={selectedVideo.video_url} fullscreen hideControls audioPlayer={musicPlayer} musicTrack={selectedVideo.music_track} musicStatus={musicStatus} originalAudioVolume={selectedVideo.original_audio_volume ?? 0.8} musicVolume={selectedVideo.music_volume ?? 0.8} videoStartMs={selectedVideo.video_start_ms || 0} videoEndMs={selectedVideo.video_end_ms || 0} musicStartMs={selectedVideo.music_start_ms || 0} musicEndMs={selectedVideo.music_end_ms || 0}/>
+              <VideoFeedList
+                videos={filteredVideos}
+                selectedVideoId={selectedVideo?.id}
+                audioPlayer={musicPlayer}
+                onActiveVideoChange={video => setSelectedVideo(current => String(current?.id) === String(video.id) ? current : video)}
+                onEndReached={() => { void loadVideos(true); }}
+                loadingMore={videoLoadingMore}
+                hasMore={videoHasMore}
+              />
             </View>
             <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,12):48,paddingHorizontal:17,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.08)',borderBottomWidth:0}}>
               <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
