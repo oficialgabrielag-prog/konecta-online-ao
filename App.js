@@ -46,6 +46,7 @@ import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScre
 const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
 const MEDLINK_PUBLIC_FEED_URL = 'https://eurzkmedgpulncxemqil.supabase.co/functions/v1/medlink-public-konecta-feed?limit=50';
 const MEDLINK_APK_URL = 'https://github.com/oficialgabrielag-prog/Desenvolvedores/releases/download/Version1.0.2/application-68711a6d-4a13-4cac-b852-e673abbf0485.apk';
+const VIDEO_BOTTOM_GRADIENT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="videoBottomFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="0.94"/></linearGradient></defs><rect width="100" height="100" fill="url(#videoBottomFade)"/></svg>';
 const ImageIcon = props => <KonectaIcon name="image" {...props} />;
 const RefreshCw = props => <KonectaIcon name="refresh" {...props} />;
 const Heart = props => <KonectaIcon name="heart" {...props} />;
@@ -728,6 +729,7 @@ function AppContent() {
   const [videoHasMore, setVideoHasMore] = useState(true);
   const videoPageLoadingRef = useRef(false);
   const videoFetchedCountRef = useRef(0);
+  const videoMusicDiscRotation = useRef(new Animated.Value(0)).current;
   const [videoFilter, setVideoFilter] = useState('Para ti');
   const [videoSearch, setVideoSearch] = useState('');
   const [videoMetrics, setVideoMetrics] = useState({});
@@ -737,6 +739,19 @@ function AppContent() {
   const [aiHistoryOpen, setAiHistoryOpen] = useState(false);
   const [aiHistoryLoading, setAiHistoryLoading] = useState(false);
   const [videoSearchVisible, setVideoSearchVisible] = useState(false);
+  useEffect(() => {
+    videoMusicDiscRotation.stopAnimation();
+    videoMusicDiscRotation.setValue(0);
+    if (!selectedVideo?.music_track || !musicStatus?.playing) return undefined;
+    const spin = Animated.loop(Animated.timing(videoMusicDiscRotation, {
+      toValue: 1, duration: 4200, useNativeDriver: true
+    }));
+    spin.start();
+    return () => spin.stop();
+  }, [selectedVideo?.id, selectedVideo?.music_track?.id, musicStatus?.playing, videoMusicDiscRotation]);
+  const videoMusicDiscRotate = videoMusicDiscRotation.interpolate({
+    inputRange: [0, 1], outputRange: ['0deg', '360deg']
+  });
   const videoPreviousScrollY = useRef(0);
   const videoSwipeStartY = useRef(null);
   const filteredVideos = useMemo(() => {
@@ -3841,6 +3856,9 @@ function AppContent() {
                 {videoSearch ? <Pressable onPress={()=>{setVideoSearch('');setVideoFilter('Para ti');setSelectedVideo(videos[0]||null);}}><X size={17} color="#FFFFFF"/></Pressable> : null}
               </View> : null}
             </View>
+            <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:390,zIndex:1}}>
+              <SvgXml xml={VIDEO_BOTTOM_GRADIENT} width="100%" height="100%"/>
+            </View>
             <View style={{position:'absolute',right:12,bottom:Platform.OS==='android'?148:165,alignItems:'center',gap:15}}>
               <View style={{width:56,height:59,alignItems:'center',justifyContent:'flex-start'}}>
                 <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:53,height:53,borderRadius:27,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:'#075BEB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
@@ -3852,6 +3870,11 @@ function AppContent() {
               <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários"><MessageCircle size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
               <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{minWidth:57,minHeight:57,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo"><Share2 size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'800',color:'#FFFFFF'}}>Partilhar</Text></Pressable>
               <Pressable onPress={()=>setVideoOptionsOpen(true)} style={{width:52,height:52,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo"><MoreHorizontal size={29} color="#FFFFFF"/><Text style={{fontSize:10,fontWeight:'800',color:'#FFFFFF'}}>Opções</Text></Pressable>
+              {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} accessibilityRole="button" accessibilityLabel="Abrir música deste vídeo" style={{width:54,height:54,alignItems:'center',justifyContent:'center'}}>
+                <Animated.View style={{width:48,height:48,borderRadius:24,borderWidth:2,borderColor:'#FFFFFF',backgroundColor:'#111827',overflow:'hidden',alignItems:'center',justifyContent:'center',transform:[{rotate:videoMusicDiscRotate}]}}>
+                  {selectedVideo.music_track.cover_url ? <Image source={{uri:selectedVideo.music_track.cover_url}} style={{width:44,height:44,borderRadius:22}}/> : <View style={{width:18,height:18,borderRadius:9,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><View style={{width:5,height:5,borderRadius:3,backgroundColor:'#111827'}}/></View>}
+                </Animated.View>
+              </Pressable> : null}
             </View>
             <View style={{position:'absolute',left:15,right:82,bottom:Platform.OS==='android'?100:113,paddingTop:8,paddingBottom:7,paddingHorizontal:2,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}>
               <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8}}>
@@ -3859,7 +3882,7 @@ function AppContent() {
                 <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text numberOfLines={1} style={{fontSize:13,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Membro KONECTA'}</Text>{selectedVideo.author?.is_verified===true?<VerifiedBadge size={14}/>:null}</View><Text numberOfLines={1} style={{fontSize:10,color:'#BBC6D6',marginTop:2}}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
                 {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:12,paddingVertical:7,borderRadius:18,borderWidth:1,borderColor:'rgba(255,255,255,0.3)',backgroundColor:followingIds.includes(selectedVideo.author_id)?'rgba(255,255,255,0.1)':'#0874FF'}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{followingIds.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text></Pressable>:null}
               </Pressable>
-              {!!selectedVideo.caption ? <Text style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:10}}>{selectedVideo.caption}</Text> : null}
+              {!!selectedVideo.caption ? <LinkifiedText style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:10}}>{selectedVideo.caption}</LinkifiedText> : null}
               {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingHorizontal:0,paddingVertical:5,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}><Music2 size={16} color="#FFFFFF"/><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text><ChevronRight size={15} color="#FFFFFF"/></Pressable> : null}
               <Text style={{fontSize:10,color:'#BAC5D5',marginTop:8}}>⌃  Desliza para cima para o próximo vídeo</Text>
             </View>
