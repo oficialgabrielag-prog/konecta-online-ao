@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Dimensions, FlatList, ListRenderItemInfo, View, ViewToken } from 'react-native';
-import VideoFeedPlayer from '../../VideoFeedPlayer';
+import VideoFeedPlayer from '../../../VideoFeedPlayer';
 
 export type KonectaVideoItem = {
   id: string;
