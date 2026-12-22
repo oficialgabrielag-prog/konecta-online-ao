@@ -727,6 +727,7 @@ function AppContent() {
   const [videoLoadingMore, setVideoLoadingMore] = useState(false);
   const [videoHasMore, setVideoHasMore] = useState(true);
   const videoPageLoadingRef = useRef(false);
+  const videoFetchedCountRef = useRef(0);
   const [videoFilter, setVideoFilter] = useState('Para ti');
   const [videoSearch, setVideoSearch] = useState('');
   const [videoMetrics, setVideoMetrics] = useState({});
@@ -1697,7 +1698,8 @@ function AppContent() {
   const loadVideos = async (append = false) => {
     if (videoPageLoadingRef.current) return;
     videoPageLoadingRef.current = true;
-    const offset = append ? videos.length : 0;
+    if (!append) videoFetchedCountRef.current = 0;
+    const offset = append ? videoFetchedCountRef.current : 0;
     if (append) setVideoLoadingMore(true);
     else setVideosLoading(true);
     try {
@@ -1707,6 +1709,7 @@ function AppContent() {
     if (error) Alert.alert('Vídeos', error.message);
     else {
       const rows = data || [];
+      videoFetchedCountRef.current = offset + rows.length;
       const postIds = [...new Set(rows.map(v => v.post_id).filter(Boolean))];
       const [postsResult, followsResult] = await Promise.all([
         postIds.length ? supabase.from('posts').select('id, body, music_track_id, music_start_ms, music_end_ms, music_volume, visibility, status').in('id', postIds) : Promise.resolve({data:[]}),
