@@ -18,6 +18,7 @@ export default function VideoFeedPlayer({
   musicStartMs = 0,
   musicEndMs = 0,
   hideControls = false,
+  active = true,
 }) {
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -34,11 +35,12 @@ export default function VideoFeedPlayer({
   const player = useVideoPlayer(uri || null, instance => {
     // O ciclo é sincronizado manualmente para reiniciar também a música no início do vídeo.
     instance.loop = false;
-    instance.muted = false;
+    instance.muted = !active;
     instance.volume = Math.max(0, Math.min(1, Number(originalAudioVolume)));
     instance.timeUpdateEventInterval = 0.25;
     if (videoStartMs > 0) instance.seekTo(videoStartMs / 1000);
-    instance.play();
+    if (active) instance.play();
+    else instance.pause();
   });
   // useVideoPlayer mantém a instância entre mudanças de props. É necessário substituir
   // explicitamente a origem quando o utilizador avança para outro vídeo.
@@ -80,7 +82,8 @@ export default function VideoFeedPlayer({
         await player.seekTo(Math.max(0, Number(videoStartMs || 0) / 1000));
         if (!alive) return;
         sourceStartMsRef.current = videoStartMs;
-        player.play();
+        if (active) player.play();
+        else player.pause();
       } catch (error) {
         if (!alive) return;
         setPlaybackError(error?.message || 'Não foi possível carregar o próximo vídeo. Verifica a ligação e tenta novamente.');
@@ -93,7 +96,7 @@ export default function VideoFeedPlayer({
       alive = false;
       statusSub.remove();
     };
-  }, [player, uri, videoStartMs, audioPlayer]);
+  }, [player, uri, videoStartMs, audioPlayer, active]);
 
   const retryVideo = async () => {
     if (!uri) return;
@@ -110,7 +113,22 @@ export default function VideoFeedPlayer({
   };
 
   useEffect(() => {
+    if (active) {
+      try { player.muted = muted; player.play(); } catch {}
+    } else {
+      try { player.pause(); } catch {}
+      try { audioPlayer?.pause?.(); } catch {}
+    }
+  }, [active, player, audioPlayer, muted]);
+
+  useEffect(() => {
     if (!uri) return undefined;
+    if (!active) {
+      try { player.pause(); } catch {}
+      try { audioPlayer?.pause?.(); } catch {}
+      setPlaying(false);
+      return undefined;
+    }
     let alive = true;
     audioPrepared.current = false;
     player.muted = muted;
@@ -169,9 +187,10 @@ export default function VideoFeedPlayer({
       try { player.pause(); } catch {}
       try { audioPlayer?.pause(); } catch {}
     };
-  }, [uri, player, audioPlayer, hasMusic, musicUri, musicTrack?.title, musicStartMs, videoStartMs, originalAudioVolume, musicVolume]);
+  }, [uri, player, audioPlayer, hasMusic, musicUri, musicTrack?.title, musicStartMs, videoStartMs, originalAudioVolume, musicVolume, active]);
 
   useEffect(() => {
+    if (!active) return undefined;
     const timeSub = player.addListener('timeUpdate', event => {
       const current = Math.max(0, Number(event.currentTime || 0));
       const duration = Math.max(0, Number(player.duration || 0));
@@ -211,9 +230,10 @@ export default function VideoFeedPlayer({
       }
     });
     return () => timeSub.remove();
-  }, [player, audioPlayer, hasMusic, videoStartMs, videoEndMs, musicStartMs, musicEndMs]);
+  }, [player, audioPlayer, hasMusic, videoStartMs, videoEndMs, musicStartMs, musicEndMs, active]);
 
   useEffect(() => {
+    if (!active) return undefined;
     const sub = AppState.addEventListener('change', state => {
       if (state !== 'active') {
         player.pause();
@@ -221,7 +241,7 @@ export default function VideoFeedPlayer({
       }
     });
     return () => sub.remove();
-  }, [player, audioPlayer, hasMusic]);
+  }, [player, audioPlayer, hasMusic, active]);
 
   const seekToFraction = useCallback(async fraction => {
     try {
