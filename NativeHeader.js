@@ -32,7 +32,7 @@ export default function NativeHeader({
       hitSlop={2}
     >
       <View style={styles.iconWrap}>
-        <KonectaIcon name={name} size={20} color={BLUE} />
+        <KonectaIcon name={name} size={22} color={BLUE} />
         {badge > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge > 9 ? '9+' : badge}</Text>
@@ -46,7 +46,7 @@ export default function NativeHeader({
     return (
       <View style={styles.screenContainer}>
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.screenBack} hitSlop={5}>
-          <KonectaIcon name="back" size={21} color={BLUE} />
+          <KonectaIcon name="back" size={23} color={BLUE} />
         </Pressable>
         <Text numberOfLines={1} style={styles.screenTitle}>{screenTitle}</Text>
         <View style={styles.screenSpacer} />
@@ -85,18 +85,18 @@ const styles = StyleSheet.create({
   screenTitle: { flex: 1, marginLeft: 12, color: '#123A8C', fontFamily: fonts.bold, fontSize: 16 },
   screenSpacer: { width: 42 },
   container: { width: '100%', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
-  toolbar: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 },
+  toolbar: { minHeight: 68, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 0, paddingVertical: 6 },
-  brandMark: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  brandMark: { width: 38, height: 38, borderRadius: 13, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   brandMarkText: { color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 21, lineHeight: 25 },
   brandCopy: { justifyContent: 'center' },
-  logo: { color: '#123A8C', fontFamily: fonts.extrabold, fontSize: 14, letterSpacing: 0.35 },
+  logo: { color: '#123A8C', fontFamily: fonts.extrabold, fontSize: 15, letterSpacing: 0.35 },
   tagline: { color: '#8491A3', fontFamily: fonts.medium, fontSize: 8, marginTop: 1 },
-  actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0, gap: 1 },
-  action: { width: 31, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minWidth: 0, gap: 0 },
+  action: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   actionPressed: { backgroundColor: '#F0F5FC' },
-  iconWrap: { width: 30, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  menuButton: { width: 32, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12, marginLeft: 1 },
+  iconWrap: { width: 34, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  menuButton: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, marginLeft: 1 },
   badge: { position: 'absolute', top: -2, right: -4, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E34D5B', borderWidth: 1.5, borderColor: '#FFFFFF' },
   badgeText: { color: '#FFFFFF', fontSize: 8, fontFamily: fonts.bold },
 });
