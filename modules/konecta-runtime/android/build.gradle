@@ -1,0 +1,12 @@
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'expo.modules.konectaruntime'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.konectaruntime"
+  defaultConfig {
+    minSdkVersion 24
+  }
+}
