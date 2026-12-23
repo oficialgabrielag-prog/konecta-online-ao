@@ -1,10 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import KonectaIcon from './NativeIcon';
+import { Star, SquarePlay, MessageCircle, Bell, BookOpen, Menu, ArrowLeft } from 'lucide-react-native';
 import { fonts } from './src/theme/theme';
 
 const BLUE = '#1877F2';
 const LINE = '#E8EEF6';
+const HEADER_ICONS = { star: Star, videos: SquarePlay, messages: MessageCircle, notifications: Bell, book: BookOpen };
 
 export default function NativeHeader({
   unreadNotifications = 0,
@@ -32,7 +33,7 @@ export default function NativeHeader({
       hitSlop={2}
     >
       <View style={styles.iconWrap}>
-        <KonectaIcon name={name} size={22} color={BLUE} />
+        {(() => { const Icon = HEADER_ICONS[name] || BookOpen; return <Icon size={22} color={BLUE} strokeWidth={2.1}/>; })()}
         {badge > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge > 9 ? '9+' : badge}</Text>
@@ -46,7 +47,7 @@ export default function NativeHeader({
     return (
       <View style={styles.screenContainer}>
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.screenBack} hitSlop={5}>
-          <KonectaIcon name="back" size={23} color={BLUE} />
+          <ArrowLeft size={23} color={BLUE} strokeWidth={2.1}/>
         </Pressable>
         <Text numberOfLines={1} style={styles.screenTitle}>{screenTitle}</Text>
         <View style={styles.screenSpacer} />
@@ -71,7 +72,7 @@ export default function NativeHeader({
           <Action name="notifications" label="Notificações" onPress={onNotifications} badge={unreadNotifications} />
           <Action name="book" label="Biblioteca" onPress={onBooks} />
           <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Abrir menu" style={styles.menuButton} hitSlop={4}>
-            <KonectaIcon name="menu" size={21} color={BLUE} />
+            <Menu size={23} color={BLUE} strokeWidth={2.1}/>
           </Pressable>
         </View>
       </View>
