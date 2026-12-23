@@ -18,7 +18,7 @@ function NavTab({ item, active, color, unread, onPress }) {
   return (
     <Pressable style={styles.tab} onPress={onPress} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: active }} hitSlop={4}>
       <View style={[styles.iconPill, active && styles.iconPillActive]}>
-        <KonectaIcon name={item.icon} size={22} color={color} />
+        <KonectaIcon name={item.icon} size={24} color={color} />
         {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot} /> : null}
       </View>
       <Text numberOfLines={1} style={[styles.label, { color, fontFamily: active ? fonts.bold : fonts.medium }]}>{item.label}</Text>
@@ -53,7 +53,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
         {left.map(renderTab)}
         <View style={styles.center}>
           <Pressable onPress={onOpenCreateMenu} style={[styles.createButton, dark && styles.createButtonDark]} accessibilityRole="button" accessibilityLabel="Criar publicação">
-            <KonectaIcon name="create" size={24} color={colors.white} />
+            <KonectaIcon name="create" size={27} color={colors.white} />
           </Pressable>
           <Text style={[styles.createLabel, dark && styles.createLabelDark]}>Criar</Text>
         </View>
@@ -68,15 +68,15 @@ const styles = StyleSheet.create({
   containerDark: { backgroundColor: '#05070B', borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopColor: 'rgba(255,255,255,0.13)', shadowOpacity: 0, elevation: 0 },
   createButtonDark: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#0878FF', marginTop: -15, shadowOpacity: 0.34, shadowRadius: 12, elevation: 8 },
   createLabelDark: { color: '#D7DEEA' },
-  row: { height: 70, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
-  tab: { flex: 1, minWidth: 0, height: 64, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  iconPill: { minWidth: 42, height: 34, paddingHorizontal: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  iconPillActive: { backgroundColor: colors.primarySoft },
-  activeMark: { width: 5, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
+  row: { height: 74, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7 },
+  tab: { flex: 1, minWidth: 0, height: 68, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  iconPill: { width: 48, height: 38, borderRadius: 15, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  iconPillActive: { backgroundColor: '#EAF3FF' },
+  activeMark: { width: 5, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginTop: 1 },
   activeMarkVisible: { width: 18, backgroundColor: colors.primary },
   unreadDot: { position: 'absolute', top: 0, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
-  label: { fontSize: 10, maxWidth: 72, textAlign: 'center', letterSpacing: 0.05 },
+  label: { fontSize: 11, maxWidth: 76, textAlign: 'center', letterSpacing: 0.05 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 68, gap: 1 },
-  createButton: { width: 49, height: 49, borderRadius: 17, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6, marginTop: -13 },
-  createLabel: { fontSize: 10, color: colors.muted, fontFamily: fonts.semibold },
+  createButton: { width: 54, height: 54, borderRadius: 19, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 7, marginTop: -16 },
+  createLabel: { fontSize: 11, color: colors.muted, fontFamily: fonts.semibold },
 });
