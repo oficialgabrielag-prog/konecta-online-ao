@@ -14,6 +14,7 @@ import NativeCallManagerLoader from './NativeCallManagerLoader';
 import { AudioModule, RecordingPresets, useAudioRecorder, useAudioRecorderState, useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
+import { Search as LucideSearch, MessageCircle as LucideMessageCircle, Menu as LucideMenu, Heart as LucideHeart, Share2 as LucideShare2, Plus as LucidePlus } from 'lucide-react-native';
 import { WebView } from 'react-native-webview';
 import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
@@ -49,9 +50,9 @@ const MEDLINK_APK_URL = 'https://github.com/oficialgabrielag-prog/Desenvolvedore
 const VIDEO_BOTTOM_GRADIENT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="videoBottomFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="0.94"/></linearGradient></defs><rect width="100" height="100" fill="url(#videoBottomFade)"/></svg>';
 const ImageIcon = props => <KonectaIcon name="image" {...props} />;
 const RefreshCw = props => <KonectaIcon name="refresh" {...props} />;
-const Heart = props => <KonectaIcon name="heart" {...props} />;
-const MessageCircle = props => <KonectaIcon name="messages" {...props} />;
-const Share2 = props => <KonectaIcon name="share" {...props} />;
+const Heart = props => <LucideHeart {...props} />;
+const MessageCircle = props => <LucideMessageCircle {...props} />;
+const Share2 = props => <LucideShare2 {...props} />;
 const Globe = props => <KonectaIcon name="globe" {...props} />;
 const BadgeCheck = props => <KonectaIcon name="verified" {...props} />;
 const MoreHorizontal = props => <KonectaIcon name="searchMore" {...props} />;
@@ -61,17 +62,17 @@ const Volume2 = props => <KonectaIcon name="volume" {...props} />;
 const VolumeX = props => <KonectaIcon name="volumeOff" {...props} />;
 const Timer = props => <KonectaIcon name="timer" {...props} />;
 const Music2 = props => <KonectaIcon name="music" {...props} />;
-const Search = props => <KonectaIcon name="search" {...props} />;
+const Search = props => <LucideSearch {...props} />;
 const Phone = props => <KonectaIcon name="phone" {...props} />;
 const Video = props => <KonectaIcon name="videos" {...props} />;
-const Menu = props => <KonectaIcon name="menu" {...props} />;
+const Menu = props => <LucideMenu {...props} />;
 const UserRound = props => <KonectaIcon name="profile" {...props} />;
 const Trash2 = props => <KonectaIcon name="close" {...props} />;
 const Bell = props => <KonectaIcon name="notifications" {...props} />;
 const Sparkles = props => <KonectaIcon name="verified" {...props} />;
 const Mic = props => <KonectaIcon name="mic" {...props} />;
 const Send = props => <KonectaIcon name="share" {...props} />;
-const Plus = props => <KonectaIcon name="create" {...props} />;
+const Plus = props => <LucidePlus {...props} />;
 const ChevronRight = props => <KonectaIcon name="forward" {...props} />;
 const Check = props => <KonectaIcon name="check" {...props} />;
 const Circle = props => <KonectaIcon name="circle" {...props} />;
@@ -3138,7 +3139,7 @@ function AppContent() {
             </View>
             <View style={{flexDirection:'row',alignItems:'center',gap:3,maxWidth:82}}><Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>{story.author?.is_verified===true?<VerifiedBadge size={11}/>:null}</View>
           </Pressable>}/>
-        <FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>
+
         <View style={{paddingHorizontal:14,paddingBottom:8}}>
           <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:4,borderRadius:10,backgroundColor:'#EAF3FF',marginBottom:5}}>
             <Text style={{fontSize:9,fontWeight:'900',letterSpacing:.6,color:COLORS.primary}}>PUBLICIDADE</Text>
@@ -3147,8 +3148,19 @@ function AppContent() {
             <BannerAd unitId="ca-app-pub-6416409704289308/9696286250" size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{requestNonPersonalizedAdsOnly:true}} />
           </View>
         </View>
-        <ChipRow items={['Para ti','A seguir']} value={feedFilter==='Seguindo'?'A seguir':'Para ti'}
-          onChange={label=>setFeedFilter(label==='A seguir'?'Seguindo':'Início')}/>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:'row',gap:8,paddingHorizontal:16,paddingVertical:14,alignItems:'center'}}>
+          {['Para ti','Comunidades','Livros','Vídeos'].map(label=>{
+            const active=label==='Para ti'&&feedFilter!=='Seguindo';
+            return <Pressable key={label} onPress={()=>{
+              if(label==='Para ti'){setFeedFilter('Início');return;}
+              if(label==='Comunidades'){setTab('Comunidades');return;}
+              if(label==='Livros'){setTab('Biblioteca');loadBooks('');return;}
+              if(label==='Vídeos'){setTab('Vídeos');return;}
+            }} style={{paddingHorizontal:16,paddingVertical:9,borderRadius:20,backgroundColor:active?'#1877F2':'#EEF2F7'}}>
+              <Text style={{fontSize:13,fontWeight:'700',color:active?'#FFFFFF':'#263445'}}>{label}</Text>
+            </Pressable>;
+          })}
+        </ScrollView>
         {feedFilter!=='Seguindo' && posts.length>1 ? <View style={{paddingTop:8,paddingBottom:12}}>
           <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
             <View><Text style={{fontSize:16,fontWeight:'900',color:COLORS.navy}}>Em destaque para ti</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:2}}>Publicações com maior interação recente</Text></View>
@@ -3188,6 +3200,7 @@ function AppContent() {
               {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count || 0} comments={item.comments_count || 0} onLike={() => togglePostLike(item.id)} onComment={() => loadPostComments(item.id)} onShare={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>} 
             </Pressable></HomePostEntrance>;
           })}
+        <FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
       {tab === 'Feed' && <FlatList
