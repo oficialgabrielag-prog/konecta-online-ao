@@ -1,10 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import KonectaIcon from './NativeIcon';
+import { Home, Search, Plus, Newspaper, UserRound } from 'lucide-react-native';
 import { fonts, theme } from './src/theme/theme';
 
 const { colors } = theme;
+const NAV_ICONS = { home: Home, explore: Search, community: Newspaper, profile: UserRound };
 const left = [
   { id: 'home', label: 'Início', icon: 'home' },
   { id: 'explore', label: 'Explorar', icon: 'search' },
@@ -18,7 +19,7 @@ function NavTab({ item, active, color, unread, onPress }) {
   return (
     <Pressable style={styles.tab} onPress={onPress} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: active }} hitSlop={4}>
       <View style={[styles.iconPill, active && styles.iconPillActive]}>
-        <KonectaIcon name={item.icon} size={24} color={color} />
+        {(() => { const Icon = NAV_ICONS[item.id] || Home; return <Icon size={24} color={color} strokeWidth={2.05}/>; })()}
         {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot} /> : null}
       </View>
       <Text numberOfLines={1} style={[styles.label, { color, fontFamily: active ? fonts.bold : fonts.medium }]}>{item.label}</Text>
@@ -53,7 +54,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
         {left.map(renderTab)}
         <View style={styles.center}>
           <Pressable onPress={onOpenCreateMenu} style={[styles.createButton, dark && styles.createButtonDark]} accessibilityRole="button" accessibilityLabel="Criar publicação">
-            <KonectaIcon name="create" size={27} color={colors.white} />
+            <Plus size={29} color={colors.white} strokeWidth={2.2}/>
           </Pressable>
           <Text style={[styles.createLabel, dark && styles.createLabelDark]}>Criar</Text>
         </View>
