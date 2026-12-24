@@ -169,7 +169,7 @@
       "translucent": false
     },
     "icon": "./public/icon-1024.png",
-    "owner": "konectasocial",
+    "owner": "konectss-team",
     "extra": {
       "eas": {
         "projectId": "99d58205-d269-4913-82c2-30b3b3854b96"
