@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - konecta-full-experience-evolution-2026-12-14
+      - konecta-videos-visual-integration-2026-12-24
     paths:
       - .github/workflows/mobile-native-check.yml
       - app.json
@@ -77,8 +78,8 @@ jobs:
           set -euo pipefail
           WHOAMI="$(npx --yes eas-cli@latest whoami)"
           echo "Expo authentication identity and accessible accounts:"
-          printf '%s\n' "$WHOAMI"
-          if ! printf '%s\n' "$WHOAMI" | grep -Eiq '(^|[^[:alnum:]_])konectasocial([^[:alnum:]_]|$)'; then
+          printf '%s\\n' "$WHOAMI"
+          if ! printf '%s\\n' "$WHOAMI" | grep -Eiq '(^|[^[:alnum:]_])konectasocial([^[:alnum:]_]|$)'; then
             echo "::error::The EXPO_TOKEN does not list KonectaSocial as an accessible Expo account. Update the EXPO_TOKEN secret with a token that has access to that account."
             exit 1
           fi
