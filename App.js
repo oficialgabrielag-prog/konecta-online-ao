@@ -3118,22 +3118,22 @@ function AppContent() {
         </View>
       )}
       {tab === 'Início' && <ScrollView
-        style={[styles.page,{backgroundColor:'#F8F9FB',paddingHorizontal:0}]}
+        style={[styles.page,{backgroundColor:'#F4F6FA',paddingHorizontal:0,paddingTop:0}]}
         contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16}
       >
         <FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
-          showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}
-          ListHeaderComponent={<Pressable onPress={() => setTab('Histórias')} style={styles.homeStoryCompact} accessibilityRole="button" accessibilityLabel="Criar Story">
+          showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.homeStories,{paddingHorizontal:8,paddingTop:10,gap:8,backgroundColor:'#FFFFFF'}]}
+          ListHeaderComponent={<Pressable onPress={() => setTab('Histórias')} style={[styles.homeStoryCompact,{width:80,gap:6}]} accessibilityRole="button" accessibilityLabel="Criar Story">
             <View style={[styles.homeStoryAvatarWrap, styles.createStoryRing]}>
               {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.homeStoryAvatar}/> : <View style={styles.createStoryAvatarFallback}><Text style={styles.createStoryInitial}>{(myProfile?.display_name || 'K').slice(0,1).toUpperCase()}</Text></View>}
               <View style={styles.createStoryPlusBadge}><Plus size={13} color={COLORS.white} strokeWidth={2.8}/></View>
             </View>
             <Text style={styles.homeStoryCompactName} numberOfLines={1}>Criar story</Text>
           </Pressable>}
-          renderItem={({item:story})=><Pressable style={styles.homeStoryCompact} onPress={() => openStory(story)}>
+          renderItem={({item:story})=><Pressable style={[styles.homeStoryCompact,{width:80,gap:6}]} onPress={() => openStory(story)}>
             <View style={styles.homeStoryAvatarWrap}>
               <Image source={{uri:story.photo_url || story.author?.avatar_url}} style={styles.homeStoryAvatar}/>
             </View>
@@ -3148,7 +3148,7 @@ function AppContent() {
             <BannerAd unitId="ca-app-pub-6416409704289308/9696286250" size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{requestNonPersonalizedAdsOnly:true}} />
           </View>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:'row',gap:8,paddingHorizontal:16,paddingVertical:14,alignItems:'center'}}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{backgroundColor:'#FFFFFF'}} contentContainerStyle={{flexDirection:'row',gap:8,paddingHorizontal:12,paddingVertical:12,alignItems:'center'}}>
           {['Para ti','Comunidades','Livros','Vídeos'].map(label=>{
             const active=label==='Para ti'&&feedFilter!=='Seguindo';
             return <Pressable key={label} onPress={()=>{
@@ -3156,7 +3156,7 @@ function AppContent() {
               if(label==='Comunidades'){setTab('Comunidades');return;}
               if(label==='Livros'){setTab('Biblioteca');loadBooks('');return;}
               if(label==='Vídeos'){setTab('Vídeos');return;}
-            }} style={{paddingHorizontal:16,paddingVertical:9,borderRadius:20,backgroundColor:active?'#1877F2':'#EEF2F7'}}>
+            }} style={{paddingHorizontal:16,paddingVertical:10,borderRadius:22,backgroundColor:active?'#0B5CE0':'#FFFFFF',borderWidth:1,borderColor:active?'#0B5CE0':'#E5E9F0'}}>
               <Text style={{fontSize:13,fontWeight:'700',color:active?'#FFFFFF':'#263445'}}>{label}</Text>
             </Pressable>;
           })}
@@ -3185,7 +3185,7 @@ function AppContent() {
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map(item => {
             const profile = profiles[item.author_id] || {};
-            return <HomePostEntrance key={String(item.id)} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}><Pressable style={styles.homePost} onPress={() => item.origin === 'medlink' && openMedlinkApp()}>
+            return <HomePostEntrance key={String(item.id)} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}><Pressable style={[styles.homePost,{marginHorizontal:8,marginBottom:10,borderRadius:14,borderWidth:1,borderColor:'#E5E9F0',borderBottomWidth:1,paddingTop:13,paddingBottom:12,backgroundColor:'#FFFFFF',elevation:1,shadowColor:'#123B83',shadowOpacity:0.045,shadowRadius:7,shadowOffset:{width:0,height:2}}]} onPress={() => item.origin === 'medlink' && openMedlinkApp()}>
               <View style={styles.postHead}>
                 <Pressable onPress={()=>item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/> : <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
