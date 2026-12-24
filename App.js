@@ -3149,13 +3149,14 @@ function AppContent() {
           </View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:'row',gap:8,paddingHorizontal:16,paddingVertical:14,alignItems:'center'}}>
-          {['Para ti','Comunidades','Livros','Vídeos'].map(label=>{
+          {['Para ti','Comunidades','Livros','Vídeos','Eventos'].map(label=>{
             const active=label==='Para ti'&&feedFilter!=='Seguindo';
             return <Pressable key={label} onPress={()=>{
               if(label==='Para ti'){setFeedFilter('Início');return;}
               if(label==='Comunidades'){setTab('Comunidades');return;}
               if(label==='Livros'){setTab('Biblioteca');loadBooks('');return;}
               if(label==='Vídeos'){setTab('Vídeos');return;}
+              if(label==='Eventos'){setTab('Eventos');return;}
             }} style={{paddingHorizontal:16,paddingVertical:9,borderRadius:20,backgroundColor:active?'#1877F2':'#EEF2F7'}}>
               <Text style={{fontSize:13,fontWeight:'700',color:active?'#FFFFFF':'#263445'}}>{label}</Text>
             </Pressable>;
@@ -3183,9 +3184,9 @@ function AppContent() {
         </View> : null}
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
-          posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map(item => {
+          posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map((item,index) => {
             const profile = profiles[item.author_id] || {};
-            return <HomePostEntrance key={String(item.id)} onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}><Pressable style={styles.homePost} onPress={() => item.origin === 'medlink' && openMedlinkApp()}>
+            return <React.Fragment key={'home-post-'+String(item.id)}><HomePostEntrance onLayout={({nativeEvent}) => { const layout=nativeEvent?.layout; if(layout) homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height}; }}><Pressable style={styles.homePost} onPress={() => item.origin === 'medlink' && openMedlinkApp()}>
               <View style={styles.postHead}>
                 <Pressable onPress={()=>item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)}>{profile.avatar_url ? <Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/> : <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}</Pressable>
                 <View style={{flex:1}}>
@@ -3198,9 +3199,8 @@ function AppContent() {
               {item.image_url ? <Pressable onPress={()=>loadPostComments(item.id,{post:item})} style={{marginHorizontal:-12}}><Image source={{uri:item.image_url}} style={[styles.homeFeedImage,{aspectRatio:Math.max(0.8,Math.min(1.25,postImageRatios[item.id]||1.18)),borderRadius:0}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/> </Pressable> : null}
               {item.video_url ? <View style={{marginHorizontal:-12}}><NativeVideoPlayer uri={item.video_url}/></View> : null}
               {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count || 0} comments={item.comments_count || 0} onLike={() => togglePostLike(item.id)} onComment={() => loadPostComments(item.id)} onShare={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>} 
-            </Pressable></HomePostEntrance>;
+            </Pressable></HomePostEntrance>{index===0?<FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>:null}</React.Fragment>;
           })}
-        <FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
       {tab === 'Feed' && <FlatList
