@@ -3101,7 +3101,7 @@ function AppContent() {
         <NativeHeader
           title="KONECTA"
           isMainScreen
-          fullScreen={!['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab)}
+          fullScreen={!['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos', 'Destaques'].includes(tab)}
           screenTitle={tab}
           onBack={() => { if (selectedEntity) { setTab(selectedEntity.returnTab || 'Mais'); setSelectedEntity(null); } else if (publicProfileId) { setTab(publicProfileReturnTab || 'Início'); setPublicProfileId(null); } else setTab('Início'); }}
           scrolled={tab !== 'Início' || headerScrolled}
@@ -4210,14 +4210,14 @@ function AppContent() {
         onConfirm={settings => { setVideoTrimStartMs(settings.videoStartMs); setVideoTrimEndMs(settings.videoEndMs); setMusicTrimStartMs(settings.musicStartMs); setMusicTrimEndMs(settings.musicEndMs); setOriginalAudioVolume(settings.originalVolume); setMusicVolume(settings.musicVolume); setVideoPreviewVisible(false); void publishPost(true, settings); }}
       />
       <NativeCallManagerLoader userId={session?.user?.id} />
-      {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
+      {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos', 'Destaques'].includes(tab) && (
         <NativeBottomNav
-          current={tab === 'Início' ? 'home' : tab === 'Feed' ? 'community' : tab === 'Explorar' ? 'explore' : tab === 'Perfil' ? 'profile' : ''}
+          current={tab === 'Início' ? 'home' : tab === 'Vídeos' ? 'videos' : tab === 'Destaques' ? 'highlights' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
           onSelect={(id) => {
-            const target = { home: 'Início', community: 'Feed', explore: 'Explorar', profile: 'Perfil' }[id];
+            const target = { home: 'Início', videos: 'Vídeos', highlights: 'Destaques', profile: 'Perfil' }[id];
             if (target) setTab(target);
           }}
           onOpenAuth={() => { setAuthMode('login'); setSession(null); }}
