@@ -47,7 +47,7 @@ jobs:
           app.expo.extra = app.expo.extra || {};
           app.expo.extra.eas = {};
           delete app.expo.updates?.url;
-          fs.writeFileSync(path, JSON.stringify(app, null, 2) + '\\n');
+          fs.writeFileSync(path, JSON.stringify(app, null, 2) + '\n');
           NODE
           npx --yes eas-cli@latest project:init --force --non-interactive
           node <<'NODE'
