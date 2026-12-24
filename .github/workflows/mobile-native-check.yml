@@ -1,4 +1,4 @@
-name: KONECTA EAS Android Preview
+name: KONECTA EAS Project Association
 on:
   workflow_dispatch:
   push:
@@ -7,89 +7,66 @@ on:
     paths:
       - .github/workflows/mobile-native-check.yml
       - app.json
-      - package.json
-      - modules/**
-      - App.js
-      - VideoFeedPlayer.js
-      - src/features/videos/**
-      - NativeBottomNav.js
 permissions:
   contents: write
 concurrency:
-  group: konecta-eas-preview-${{ github.ref }}
+  group: konecta-eas-association-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  validate:
+  associate-eas-project:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Align Expo packages with SDK
-        run: npx expo install --fix
-      - name: Validate Expo configuration
-        run: |
-          npx expo-doctor
-          npx expo config --type public
-  build-android-preview:
-    needs: validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Align Expo packages with SDK
-        run: npx expo install --fix
-      - name: Configure KONECTA under KonectaSocial
+      - name: Validate KONECTA identity and new Expo owner
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
+          if (config?.owner !== 'konectss-team') throw new Error('Expected Expo owner konectss-team.');
+          if (config?.slug !== 'konecta') throw new Error('Unexpected Expo slug.');
+          if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
+          NODE
+      - name: Create and associate a fresh EAS project under konectss-team
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -euo pipefail
+          test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing."; exit 1; }
+          npx --yes eas-cli@latest project:init --account konectss-team --force --non-interactive
           node <<'NODE'
           const fs = require('fs');
-          const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
-          if (config?.owner !== 'konectasocial') throw new Error('KONECTA must belong to KonectaSocial.');
-          if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
+          const path = 'app.json';
+          const app = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const id = app.expo?.extra?.eas?.projectId;
+          if (!id || id === '99d58205-d269-4913-82c2-30b3b3854b96') {
+            throw new Error('A fresh EAS project ID was not created. Refusing to keep the previous project association.');
+          }
+          app.expo.updates = app.expo.updates || {};
+          app.expo.updates.url = `https://u.expo.dev/${id}`;
+          fs.writeFileSync(path, JSON.stringify(app, null, 2) + '\n');
+          console.log('New EAS project ID:', id);
+          console.log('Owner:', app.expo.owner);
           NODE
-          node <<'NODE'
-          const fs = require('fs');
-          const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
-          const expected = '99d58205-d269-4913-82c2-30b3b3854b96';
-          if (config?.owner !== 'konectasocial') throw new Error('KONECTA must belong to KonectaSocial.');
-          if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
-          if (config?.extra?.eas?.projectId !== expected) throw new Error('Unexpected EAS project ID.');
-          if (config?.updates?.url !== `https://u.expo.dev/${expected}`) throw new Error('EAS Updates URL does not match the KonectaSocial project.');
-          console.log('KONECTA is pinned to @konectasocial/konecta:', expected);
-          NODE
-      - name: Verify the Expo account used by GitHub Actions
+          npx --yes eas-cli@latest project:info
+      - name: Persist the new EAS association in GitHub
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          WHOAMI="$(npx --yes eas-cli@latest whoami)"
-          echo "Expo authentication identity and accessible accounts:"
-          printf '%s\n' "$WHOAMI"
-          if ! printf '%s\n' "$WHOAMI" | grep -Eiq '(^|[^[:alnum:]_])konectasocial([^[:alnum:]_]|$)'; then
-            echo "::error::The EXPO_TOKEN does not list KonectaSocial as an accessible Expo account. Update the EXPO_TOKEN secret with a token that has access to that account."
-            exit 1
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.json
+          if git diff --cached --quiet; then
+            echo "No app.json changes to persist."
+          else
+            git commit -m "chore: associate KONECTA with konectss-team EAS [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-          echo "Confirmed: KonectaSocial is available to the authenticated Expo token."
-          echo "Using KonectaSocial as the sole EAS organization for KONECTA."
-      - name: Verify access to the existing KONECTA EAS project
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest project:info
-      - name: Build Android APK with EAS Preview
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait --message "KONECTA Android Preview - KonectaSocial"
-# Rebuild Android preview after MEDLINK feed integration and complete native comment counts.
