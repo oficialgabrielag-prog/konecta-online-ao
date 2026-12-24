@@ -40,7 +40,16 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing."; exit 1; }
-          npx --yes eas-cli@latest project:init --account konectss-team --force --non-interactive
+          node <<'NODE'
+          const fs = require('fs');
+          const path = 'app.json';
+          const app = JSON.parse(fs.readFileSync(path, 'utf8'));
+          app.expo.extra = app.expo.extra || {};
+          app.expo.extra.eas = {};
+          delete app.expo.updates?.url;
+          fs.writeFileSync(path, JSON.stringify(app, null, 2) + '\\n');
+          NODE
+          npx --yes eas-cli@latest project:init --force --non-interactive
           node <<'NODE'
           const fs = require('fs');
           const path = 'app.json';
