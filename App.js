@@ -3901,13 +3901,6 @@ function AppContent() {
             </View>
             {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:Platform.OS==='android'?228:244,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} comment={comment}/>)}</View> : null}
             <FloatingVideoHeart trigger={videoHeartBurst}/>
-            <View style={{position:'absolute',left:0,right:0,bottom:0,zIndex:40}}>
-              <NativeBottomNav current="" dark user={session?.user} unread={notifications.filter(item=>!item.read_at).length}
-                onSelect={id=>{const target={home:'Início',community:'Feed',explore:'Explorar',profile:'Perfil'}[id];setSelectedVideo(null);if(target)setTab(target);}}
-                onOpenAuth={()=>{setSelectedVideo(null);setAuthMode('login');setSession(null);}}
-                onOpenCreateMenu={()=>{setSelectedVideo(null);setCreateMenuOpen(true);}}
-              />
-            </View>
           </View> : null}
         </Modal>
         <NativePostOptionsModal visible={videoOptionsOpen} post={selectedVideo?.post_id?{id:selectedVideo.post_id,author_id:selectedVideo.author_id,body:selectedVideo.caption||'',video_url:selectedVideo.video_url}:null} userId={session?.user?.id} isAdmin={isAdmin} supabase={supabase} onClose={()=>setVideoOptionsOpen(false)} onCompleted={async()=>{setVideoOptionsOpen(false);await loadVideos();if(selectedVideo?.post_id){const refreshed=videos.find(v=>v.post_id===selectedVideo.post_id);if(refreshed)setSelectedVideo(refreshed);else setSelectedVideo(null);}}}/>
