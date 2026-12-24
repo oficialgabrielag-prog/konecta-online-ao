@@ -201,16 +201,19 @@ function FeedRecommendations({supabase,onOpenBook}) {
     return()=>{active=false;};
   },[supabase]);
   if(!loading&&!books.length)return null;
-  return <View style={{paddingTop:12,paddingBottom:10,gap:10,backgroundColor:'#FFFFFF'}}>
-    <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-      <NativeText style={{fontSize:15,fontWeight:'800',color:COLORS.navy}}>Livros recomendados</NativeText>
-      <Pressable onPress={()=>onOpenBook?.(null)}><NativeText style={{fontSize:12,color:COLORS.primary,fontWeight:'700'}}>Ver biblioteca ›</NativeText></Pressable>
+  return <View style={{paddingTop:13,paddingBottom:13,gap:10,backgroundColor:'#F8FAFD',borderTopWidth:1,borderBottomWidth:1,borderColor:'#E8EEF6'}}>
+    <View style={{paddingHorizontal:15,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+        <View style={{width:30,height:30,borderRadius:15,backgroundColor:'#E5F0FF',alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:17,color:COLORS.primary}}>▤</NativeText></View>
+        <View><NativeText style={{fontSize:14,fontWeight:'900',color:COLORS.navy}}>Recomendação de Livros</NativeText><NativeText style={{fontSize:10,color:COLORS.muted,marginTop:1}}>Para ti, hoje</NativeText></View>
+      </View>
+      <Pressable onPress={()=>onOpenBook?.(null)}><NativeText style={{fontSize:11,color:COLORS.primary,fontWeight:'800'}}>Ver tudo ›</NativeText></Pressable>
     </View>
-    {loading&&!books.length?<ActivityIndicator color={COLORS.primary}/>:<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:12,gap:10}}>
-      {books.map(book=><Pressable key={book.id} onPress={()=>onOpenBook?.(book)} style={{width:126,padding:9,borderRadius:12,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:COLORS.border}}>
-        {book.cover_url?<Image source={{uri:book.cover_url}} style={{width:'100%',height:116,borderRadius:8,backgroundColor:COLORS.primarySoft}} resizeMode="cover"/>:<View style={{width:'100%',height:116,borderRadius:8,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:27,color:COLORS.primary}}>▤</NativeText></View>}
-        <NativeText numberOfLines={2} style={{fontSize:11,fontWeight:'800',color:COLORS.navy,marginTop:7}}>{book.title}</NativeText>
-        <NativeText numberOfLines={1} style={{fontSize:9,color:COLORS.muted,marginTop:3}}>{book.subtitle||'Biblioteca KONECTA'}</NativeText>
+    {loading&&!books.length?<ActivityIndicator color={COLORS.primary}/>:<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:13,gap:10}}>
+      {books.map(book=><Pressable key={book.id} onPress={()=>onOpenBook?.(book)} style={{width:104,alignItems:'stretch'}}>
+        {book.cover_url?<Image source={{uri:book.cover_url}} style={{width:104,height:145,borderRadius:10,backgroundColor:COLORS.primarySoft}} resizeMode="cover"/>:<View style={{width:104,height:145,borderRadius:10,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:30,color:COLORS.primary}}>▤</NativeText></View>}
+        <NativeText numberOfLines={2} style={{fontSize:10,fontWeight:'800',color:COLORS.navy,marginTop:5}}>{book.title}</NativeText>
+        <View style={{marginTop:5,paddingVertical:5,borderRadius:7,backgroundColor:COLORS.primary,alignItems:'center'}}><NativeText style={{fontSize:11,fontWeight:'800',color:COLORS.white}}>Ler</NativeText></View>
       </Pressable>)}
     </ScrollView>}
   </View>;
@@ -3106,6 +3109,7 @@ function AppContent() {
           unreadNotifications={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
           onHome={() => setTab('Início')}
+          onSearch={() => setTab('Explorar')}
           onCommunities={() => setTab('Comunidades')}
           onHighlights={() => setTab('Destaques')}
           onVideos={() => setTab('Vídeos')}
