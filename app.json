@@ -172,7 +172,7 @@
     "owner": "konectss-team",
     "extra": {
       "eas": {
-        "projectId": "99d58205-d269-4913-82c2-30b3b3854b96"
+        "projectId": "527f5bc9-aed7-473d-8901-a28cf73f8cd7"
       }
     },
     "runtimeVersion": {
@@ -185,7 +185,7 @@
       "requestHeaders": {
         "expo-channel-name": "preview"
       },
-      "url": "https://u.expo.dev/99d58205-d269-4913-82c2-30b3b3854b96"
+      "url": "https://u.expo.dev/527f5bc9-aed7-473d-8901-a28cf73f8cd7"
     }
   }
 }
