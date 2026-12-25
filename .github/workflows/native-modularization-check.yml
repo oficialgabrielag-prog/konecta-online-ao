@@ -22,6 +22,7 @@ on:
       - App.js
       - index.js
       - src/app/**
+      - src/features/**
       - src/components/native/**
       - src/utils/nativeFormatters.js
       - src/components/native/NativePostOptionsModal.js
@@ -81,6 +82,10 @@ jobs:
             'src/features/feed/NativeFeedScreen.js',
             'src/features/feed/nativeFeedService.js',
             'src/features/auth/nativeAuthService.js',
+            'src/features/events/nativeEventsController.js',
+            'src/features/projects/nativeProjectsController.js',
+            'src/features/organizations/nativeOrganizationsController.js',
+            'src/features/communities/nativeCommunitiesController.js',
             'src/utils/nativeFormatters.js',
           ];
           const walk = (directory) => {
