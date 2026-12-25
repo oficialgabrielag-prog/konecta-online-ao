@@ -103,7 +103,7 @@ export default function VideosScreen(props: Props) {
             extraData={`${index}-${isFocused}`}
             getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
             onViewableItemsChanged={onView}
-            viewabilityConfig={{ itemVisiblePercentThreshold: 80 }}
+            viewabilityConfig={viewabilityConfig}
             renderItem={({ item, index: i }) => <Item v={item} height={height} active={isFocused && i === index} props={props}/>}
           />
         ) : null}
