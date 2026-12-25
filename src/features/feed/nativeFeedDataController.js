@@ -35,7 +35,12 @@ function getCachedFeedCursor(cached) {
 
 export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state }) {
   const { session, setLoading, posts, setPosts, setFeedHasMore, feedCursorRef, profiles, setProfiles, setPostReactions, feedHasMore, feedLoadingMoreRef, setFeedLoadingMore } = state;
+  // Invalidate in-flight pagination whenever a fresh feed load starts.
+  // This prevents an older page response from overwriting a newer refresh.
+  let feedRequestGeneration = 0;
   const loadFeed = async (force = false) => {
+    const requestGeneration = ++feedRequestGeneration;
+    const isCurrentRequest = () => requestGeneration === feedRequestGeneration;
     const cacheKey = session?.user?.id ? 'konecta_feed_v3_' + session.user.id : null;
     let cached = null;
     if (cacheKey) {
@@ -61,6 +66,8 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
 
     if (force) {
       feedCursorRef.current = null;
+      feedLoadingMoreRef.current = false;
+      setFeedLoadingMore(false);
       setFeedHasMore(true);
     }
     setLoading(true);
@@ -71,6 +78,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
         includeMedlink: true,
         medlinkFeedUrl: MEDLINK_PUBLIC_FEED_URL
       });
+      if (!isCurrentRequest()) return;
       feedCursorRef.current = page.cursor;
       setFeedHasMore(page.hasMore);
       setPosts(page.posts);
@@ -86,6 +94,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
         })).catch(() => {});
       }
     } catch (error) {
+      if (!isCurrentRequest()) return;
       if (!cached?.posts) setPosts([]);
       Alert.alert(
         'Feed',
@@ -94,7 +103,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
           : error?.message || 'Não foi possível carregar as publicações.'
       );
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) setLoading(false);
     }
   };
 
@@ -104,12 +113,15 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
     feedLoadingMoreRef.current = true;
     setFeedLoadingMore(true);
     const cursor = feedCursorRef.current;
+    const requestGeneration = feedRequestGeneration;
+    const isCurrentRequest = () => requestGeneration === feedRequestGeneration;
     try {
       const page = await fetchNativeFeedPage(supabase, {
         userId: session.user.id,
         cursor,
         limit: 15
       });
+      if (!isCurrentRequest()) return;
       if (page.empty) {
         setFeedHasMore(false);
         return;
@@ -135,10 +147,13 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
         return merged;
       });
     } catch (error) {
-      console.warn('[KONECTA Feed] Próxima página:', error?.message || error);
+      if (isCurrentRequest()) console.warn('[KONECTA Feed] Próxima página:', error?.message || error);
     } finally {
-      feedLoadingMoreRef.current = false;
-      setFeedLoadingMore(false);
+      // An obsolete request must not clear the loading state of a newer page.
+      if (isCurrentRequest()) {
+        feedLoadingMoreRef.current = false;
+        setFeedLoadingMore(false);
+      }
     }
   };
 
