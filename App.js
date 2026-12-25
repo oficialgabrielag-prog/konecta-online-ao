@@ -1,4 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatRelativeTime, _formatMusicTime, normalizeRegistrationBirthDate } from './src/utils/nativeFormatters';
+import { AppErrorBoundary, KonectaBrandSplash } from './src/components/native/NativeAppShell';
+import NativePostOptionsModal from './src/components/native/NativePostOptionsModal';
+import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl, FloatingVideoHeart, FloatingVideoComment } from './src/components/native/NativeFeedComponents';
+import { Text, TextInput } from './src/components/native/NativeTypography';
+import { Image } from './src/components/native/NativeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator, Alert, Animated, AppState, BackHandler, FlatList, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
@@ -19,10 +25,19 @@ import { WebView } from 'react-native-webview';
 import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
 import { fonts, theme } from './src/theme/theme';
+import { createNativeStyles } from './src/theme/nativeStyles';
 import NativeHeader from './NativeHeader';
 import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
 import VideoFeedList from './src/features/videos/VideoFeedList';
+import NativeVideosScreen from './src/features/videos/NativeVideosScreen';
+import { fetchNativeCallHistory } from './src/features/calls/nativeCallHistoryService';
+import { fetchNativeVideosPage } from './src/features/videos/nativeVideosService';
+import NativeProfileScreen from './src/features/profile/NativeProfileScreen';
+import NativeMessagesScreen from './src/features/messages/NativeMessagesScreen';
+import NativeExploreScreen from './src/features/explore/NativeExploreScreen';
+import NativeFeedScreen from './src/features/feed/NativeFeedScreen';
+import NativeVideoPlayerActive from './src/features/videos/NativeVideoPlayerActive';
 import StoryViewer from './StoryViewer';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import NativeBottomNav from './NativeBottomNav';
@@ -90,23 +105,6 @@ const BookOpen = props => <KonectaIcon name="book" {...props} />;
 
 const COLORS = { ...theme.colors, navy: theme.colors.navy, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
 
-function fontFamilyFor(style) {
-  const flat = StyleSheet.flatten(style) || {};
-  if (flat.fontFamily) return flat.fontFamily;
-  const weight = String(flat.fontWeight || '400');
-  if (weight === 'bold' || Number(weight) >= 800) return fonts.extrabold;
-  if (Number(weight) >= 700) return fonts.bold;
-  if (Number(weight) >= 600) return fonts.semibold;
-  if (Number(weight) >= 500) return fonts.medium;
-  return fonts.regular;
-}
-function Text({ style, ...props }) {
-  return <NativeText {...props} style={[{ fontFamily: fontFamilyFor(style), color: theme.colors.text }, style]} />;
-}
-function TextInput({ style, ...props }) {
-  return <NativeTextInput {...props} style={[{ fontFamily: fonts.regular, color: theme.colors.text }, style]} />;
-}
-
 function LinkifiedText({ children, style }) {
   const parts = String(children || '').split(/((?:https?:\/\/|www\.)[^\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|#[A-ZÀ-ÿ0-9_]+|@[A-Z0-9._]{2,30})/gi);
   return <Text style={style}>{parts.map((part, index) => {
@@ -128,39 +126,9 @@ function LinkifiedText({ children, style }) {
 }
 
 
-// Cloudinary: entrega variantes comprimidas dimensionadas para ecrãs móveis.
-function optimizedImageUri(uri, style) {
-  if (typeof uri !== 'string' || !uri.startsWith('http')) return uri;
-  if (!uri.includes('res.cloudinary.com/') || !uri.includes('/image/upload/')) return uri;
-  if (/\/image\/upload\/(?:c_limit|f_auto|q_auto)\b/.test(uri)) return uri;
-  const rawWidth = Array.isArray(style) ? style.reduce((v, item) => item?.width || v, 720) : (style?.width || 720);
-  const width = Math.max(160, Math.min(960, Math.round((typeof rawWidth === 'number' ? rawWidth : 720) * 2.2)));
-  return uri.replace('/image/upload/', '/image/upload/c_limit,w_' + width + '/f_auto/q_auto:eco/');
-}
-function Image(props) {
-  const source = props.source;
-  const nextSource = source && !Array.isArray(source) && typeof source === 'object' && source.uri
-    ? { ...source, uri: optimizedImageUri(source.uri, props.style) }
-    : source;
-  return <NativeImage {...props} source={nextSource} />;
-}
-
-function NativeVideoPlayerActive({ uri, autoPlay = false }) {
-  const player = useVideoPlayer(uri, instance => {
-    instance.loop = true;
-    instance.muted = true;
-    if (autoPlay) instance.play();
-  });
-  useEffect(() => {
-    if (autoPlay) player.play();
-    else player.pause();
-    return () => { try { player.pause(); } catch {} };
-  }, [player, autoPlay]);
-  return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor:COLORS.navy}} nativeControls contentFit="contain"/>;
-}
 function NativeVideoPlayer({ uri, autoPlay = false }) {
   if (!uri) return <View style={styles.inlineVideo}><Text style={styles.inlineVideoText}>Vídeo indisponível</Text></View>;
-  return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay}/>;
+  return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay} backgroundColor={COLORS.navy}/>;
 }
 
 function ExpandablePostText({text,style,onPress}) {
@@ -176,116 +144,6 @@ function ExpandablePostText({text,style,onPress}) {
   </View>;
 }
 
-function VerifiedBadge({size=16}) {
-  const mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4267B2" d="M12 1.2l2.35 1.7 2.9-.35 1.25 2.65 2.65 1.25-.35 2.9 1.7 2.35-1.7 2.35.35 2.9-2.65 1.25-1.25 2.65-2.9-.35L12 22.8l-2.35-1.7-2.9.35-1.25-2.65-2.65-1.25.35-2.9L1.5 12l1.7-2.35-.35-2.9L5.5 5.5l1.25-2.65 2.9.35z"/><path d="m7.3 12.1 3.05 3.05 6.45-6.5" fill="none" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  return <View accessible accessibilityRole="image" accessibilityLabel="Conta verificada" style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
-    <SvgXml xml={mark} width={size} height={size}/>
-  </View>;
-}
-
-function FeedRecommendations({supabase,onOpenBook}) {
-  const [books,setBooks]=useState([]);
-  const [loading,setLoading]=useState(false);
-  useEffect(()=>{
-    let active=true;
-    const load=async()=>{
-      setLoading(true);
-      try{
-        const {data,error}=await supabase.from('author_books').select('id,title,subtitle,cover_url,synopsis,author_id,created_at').eq('publication_status','published').order('created_at',{ascending:false}).limit(8);
-        if(error)throw error;
-        if(active)setBooks(data||[]);
-      }catch(error){console.warn('[KONECTA book recommendations]',error?.message||error);}
-      finally{if(active)setLoading(false);}
-    };
-    load();
-    return()=>{active=false;};
-  },[supabase]);
-  if(!loading&&!books.length)return null;
-  return <View style={{paddingTop:13,paddingBottom:13,gap:10,backgroundColor:'#F8FAFD',borderTopWidth:1,borderBottomWidth:1,borderColor:'#E8EEF6'}}>
-    <View style={{paddingHorizontal:15,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-        <View style={{width:30,height:30,borderRadius:15,backgroundColor:'#E5F0FF',alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:17,color:COLORS.primary}}>▤</NativeText></View>
-        <View><NativeText style={{fontSize:14,fontWeight:'900',color:COLORS.navy}}>Recomendação de Livros</NativeText><NativeText style={{fontSize:10,color:COLORS.muted,marginTop:1}}>Para ti, hoje</NativeText></View>
-      </View>
-      <Pressable onPress={()=>onOpenBook?.(null)}><NativeText style={{fontSize:11,color:COLORS.primary,fontWeight:'800'}}>Ver tudo ›</NativeText></Pressable>
-    </View>
-    {loading&&!books.length?<ActivityIndicator color={COLORS.primary}/>:<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:13,gap:10}}>
-      {books.map(book=><Pressable key={book.id} onPress={()=>onOpenBook?.(book)} style={{width:104,alignItems:'stretch'}}>
-        {book.cover_url?<Image source={{uri:book.cover_url}} style={{width:104,height:145,borderRadius:10,backgroundColor:COLORS.primarySoft}} resizeMode="cover"/>:<View style={{width:104,height:145,borderRadius:10,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><NativeText style={{fontSize:30,color:COLORS.primary}}>▤</NativeText></View>}
-        <NativeText numberOfLines={2} style={{fontSize:10,fontWeight:'800',color:COLORS.navy,marginTop:5}}>{book.title}</NativeText>
-        <View style={{marginTop:5,paddingVertical:5,borderRadius:7,backgroundColor:COLORS.primary,alignItems:'center'}}><NativeText style={{fontSize:11,fontWeight:'800',color:COLORS.white}}>Ler</NativeText></View>
-      </Pressable>)}
-    </ScrollView>}
-  </View>;
-}
-
-function HomeFeedSkeleton() {
-  return <View style={{paddingHorizontal:14,paddingTop:10,gap:18}}>
-    {[0,1,2].map(key=><View key={key} style={{gap:11}}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
-        <View style={{width:40,height:40,borderRadius:20,backgroundColor:'#E9EDF2'}}/>
-        <View style={{flex:1,gap:6}}><View style={{height:10,width:'44%',borderRadius:5,backgroundColor:'#E9EDF2'}}/><View style={{height:8,width:'25%',borderRadius:4,backgroundColor:'#F0F2F5'}}/></View>
-      </View>
-      <View style={{height:12,width:'92%',borderRadius:6,backgroundColor:'#E9EDF2'}}/>
-      <View style={{height:190,width:'100%',borderRadius:12,backgroundColor:'#EEF0F3'}}/>
-    </View>)}
-  </View>;
-}
-
-function HomePostEntrance({ children, onLayout }) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(8)).current;
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(opacity,{toValue:1,duration:260,useNativeDriver:true}),
-      Animated.timing(translateY,{toValue:0,duration:260,useNativeDriver:true})
-    ]).start();
-  },[opacity,translateY]);
-  return <Animated.View onLayout={onLayout} style={{opacity,transform:[{translateY}]}}>{children}</Animated.View>;
-}
-
-function PostMusicControl({ track, isPlaying, progress, onPress }) {
-  const pulse = useRef(new Animated.Value(1)).current;
-  const bars = [useRef(new Animated.Value(0.35)).current,useRef(new Animated.Value(0.6)).current,useRef(new Animated.Value(0.45)).current];
-  useEffect(() => {
-    const loops = [];
-    if (isPlaying) {
-      const pulseLoop = Animated.loop(Animated.sequence([
-        Animated.timing(pulse,{toValue:1.07,duration:520,useNativeDriver:true}),
-        Animated.timing(pulse,{toValue:1,duration:520,useNativeDriver:true})
-      ]));
-      pulseLoop.start(); loops.push(pulseLoop);
-      bars.forEach((bar,index) => {
-        const loop = Animated.loop(Animated.sequence([
-          Animated.timing(bar,{toValue:0.25 + ((index+1)%3)*0.18,duration:170 + index*65,useNativeDriver:true}),
-          Animated.timing(bar,{toValue:0.95,duration:190 + index*55,useNativeDriver:true}),
-          Animated.timing(bar,{toValue:0.35,duration:150 + index*45,useNativeDriver:true})
-        ]));
-        loop.start(); loops.push(loop);
-      });
-    } else {
-      pulse.setValue(1);
-      bars.forEach((bar,index)=>bar.setValue([0.35,0.6,0.45][index]));
-    }
-    return () => loops.forEach(loop=>loop.stop());
-  },[isPlaying,pulse]);
-  return <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:10,marginTop:7,marginBottom:3}}>
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={isPlaying?'Pausar música':'Tocar música'} style={{width:40,height:40,borderRadius:20,backgroundColor:'#4267B2',alignItems:'center',justifyContent:'center'}}>
-      <Animated.View style={{transform:[{scale:pulse}]}}>{isPlaying?<Pause size={18} color="#FFFFFF" fill="#FFFFFF"/>:<Play size={18} color="#FFFFFF" fill="#FFFFFF"/>}</Animated.View>
-    </Pressable>
-    <View style={{flexDirection:'row',alignItems:'center',gap:2,height:24}}>
-      {bars.map((bar,index)=><Animated.View key={index} style={{width:3,height:14,borderRadius:2,backgroundColor:'#4267B2',transform:[{scaleY:bar}]}}/>)}
-    </View>
-    <View style={{flex:1,minWidth:0}}>
-      <Text numberOfLines={1} style={{fontSize:12,fontWeight:'700',color:'#65676B'}}>{track?.title || 'Faixa musical'}</Text>
-      <Text numberOfLines={1} style={{fontSize:11,color:'#8A8D91',marginTop:1}}>{track?.artist || 'Artista KONECTA'}</Text>
-      <View style={{height:2,backgroundColor:'#E9EDF2',borderRadius:2,overflow:'hidden',marginTop:5}}>
-        <View style={{height:2,width:Math.max(0,Math.min(100,progress||0))+'%',backgroundColor:'#4267B2'}}/>
-      </View>
-    </View>
-  </View>;
-}
-
 function NativeMessageMediaPreview({ media }) {
   if (!media?.uri) return null;
   if (media.kind === 'image') return <Image source={{uri:media.uri}} style={{width:190,height:150,borderRadius:12,backgroundColor:COLORS.surfaceSoft}} resizeMode="cover"/>;
@@ -293,66 +151,9 @@ function NativeMessageMediaPreview({ media }) {
   return <View style={{padding:12,borderRadius:12,backgroundColor:COLORS.primarySoft,flexDirection:'row',alignItems:'center',gap:8}}><Mic size={18} color={COLORS.primary}/><Text style={{fontSize:12,fontWeight:'700',color:COLORS.navy}}>Mensagem de voz pronta</Text></View>;
 }
 
-function FloatingVideoHeart({ trigger }) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.65)).current;
-  useEffect(() => {
-    if (!trigger) return;
-    opacity.setValue(1);
-    translateY.setValue(0);
-    scale.setValue(0.65);
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 0, duration: 950, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: -115, duration: 950, useNativeDriver: true }),
-      Animated.sequence([
-        Animated.spring(scale, { toValue: 1.18, friction: 5, useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 0.9, duration: 500, useNativeDriver: true })
-      ])
-    ]).start();
-  }, [trigger, opacity, translateY, scale]);
-  return <Animated.View pointerEvents="none" style={{position:'absolute',right:30,bottom:34,opacity,transform:[{translateY},{scale}]}}><Heart size={54} color={COLORS.danger} fill={COLORS.danger}/></Animated.View>;
-}
 
-function FloatingVideoComment({ comment }) {
-  const opacity=useRef(new Animated.Value(0)).current;
-  const translateY=useRef(new Animated.Value(24)).current;
-  useEffect(()=>{
-    opacity.setValue(0);translateY.setValue(24);
-    const animation=Animated.sequence([
-      Animated.parallel([
-        Animated.timing(opacity,{toValue:1,duration:220,useNativeDriver:true}),
-        Animated.timing(translateY,{toValue:0,duration:300,useNativeDriver:true})
-      ]),
-      Animated.delay(1650),
-      Animated.parallel([
-        Animated.timing(opacity,{toValue:0,duration:650,useNativeDriver:true}),
-        Animated.timing(translateY,{toValue:-58,duration:650,useNativeDriver:true})
-      ])
-    ]);
-    animation.start();
-    return ()=>animation.stop();
-  },[comment?.id,opacity,translateY]);
-  return <Animated.View style={{backgroundColor:'rgba(5,10,20,0.82)',paddingHorizontal:12,paddingVertical:9,borderRadius:18,maxWidth:'100%',borderWidth:1,borderColor:'rgba(255,255,255,0.14)',opacity,transform:[{translateY}]}}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}><Text style={{color:COLORS.white,fontSize:11,fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'}</Text>{comment.author?.is_verified===true?<VerifiedBadge size={13}/>:null}<Text numberOfLines={2} style={{color:COLORS.white,fontSize:11,flexShrink:1}}>{comment.body}</Text></View>
-  </Animated.View>;
-}
 
-function formatRelativeTime(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'agora';
-  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
-  if (seconds < 60) return 'agora';
-  if (seconds < 3600) return 'há ' + Math.floor(seconds / 60) + ' min';
-  if (seconds < 86400) return 'há ' + Math.floor(seconds / 3600) + ' h';
-  if (seconds < 604800) return 'há ' + Math.floor(seconds / 86400) + ' d';
-  return date.toLocaleDateString('pt-PT');
-}
 
-function _formatMusicTime(milliseconds) {
-  const total = Math.max(0, Math.floor(Number(milliseconds || 0) / 1000));
-  return Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0');
-}
 
 function Brand() {
   return <View style={styles.brand}><Text style={styles.brandText}>KONECTA<Text style={{color:COLORS.gold}}>.</Text></Text><Text style={styles.brandSub}>A tua comunidade, no teu bolso.</Text></View>;
@@ -364,74 +165,9 @@ function Action({ title, onPress, secondary=false, disabled=false }) {
 
 
 
-function NativePostOptionsVideo({uri}) {
-  const player=useVideoPlayer(uri, instance=>{instance.loop=true;instance.muted=false;});
-  return <VideoView player={player} style={{width:'100%',height:190,backgroundColor:'#101828',borderRadius:12}} nativeControls contentFit="contain"/>;
-}
 
-function NativePostOptionsModal({visible,post,userId,isAdmin,supabase,onClose,onCompleted}) {
-  const [stage,setStage]=useState('menu');
-  const [draft,setDraft]=useState('');
-  const [reason,setReason]=useState('Conteúdo impróprio');
-  const [details,setDetails]=useState('');
-  const [busy,setBusy]=useState(false);
-  const [promotionLevels,setPromotionLevels]=useState([]);
-  const owns=!!userId&&post?.author_id===userId;
-  const canManage=owns||isAdmin;
-  useEffect(()=>{if(visible){setStage('menu');setDraft(String(post?.body||''));setDetails('');setReason('Conteúdo impróprio');}},[visible,post?.id]);
-  useEffect(()=>{let active=true;if(visible&&isAdmin){supabase.from('promotion_levels').select('id,name,description,duration_hours,price_amount,currency,priority,badge_label').eq('is_active',true).order('sort_order',{ascending:true}).then(({data,error})=>{if(active){if(error)console.warn('[KONECTA promotion levels]',error.message);setPromotionLevels(data||[]);}});}return()=>{active=false;};},[visible,isAdmin,supabase]);
-  const run=async(fn,title)=>{
-    if(busy)return;setBusy(true);
-    try{const {error}=await fn();if(error)throw error;await onCompleted?.();Alert.alert(title,'A operação foi concluída.');}
-    catch(error){
-      const message=String(error?.message||'');
-      if(message.includes('Já está em Destaque.')) Alert.alert(title,'Já está em Destaque.');
-      else { console.warn('[KONECTA post action] '+title+':',message||error); Alert.alert(title,'Não foi possível concluir a operação. Tenta novamente.'); }
-    }
-    finally{setBusy(false);}
-  };
-  if(!visible||!post)return null;
-  const actionButton=(label,onPress,color='#4267B2')=><Pressable disabled={busy} onPress={onPress} style={{minHeight:48,justifyContent:'center',paddingHorizontal:14,borderRadius:10,backgroundColor:'#F3F6FB',marginBottom:8}}><Text style={{fontSize:14,fontWeight:'700',color}}>{label}</Text></Pressable>;
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-    <View style={{flex:1,backgroundColor:'rgba(10,20,35,0.48)',justifyContent:'flex-end'}}>
-      <View style={{backgroundColor:'#FFFFFF',borderTopLeftRadius:20,borderTopRightRadius:20,padding:18,maxHeight:'88%'}}>
-        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
-          <Text style={{fontSize:18,fontWeight:'800',color:'#163A70'}}>{stage==='pin'?'Fixar na página Destaque':stage==='edit'?'Editar publicação':stage==='report'?'Denunciar publicação':'Opções da publicação'}</Text>
-          <Pressable onPress={stage==='menu'?onClose:()=>setStage('menu')} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:22,color:'#667085'}}>×</Text></Pressable>
-        </View>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {stage==='menu'&&<>
-            {actionButton('Denunciar publicação',()=>setStage('report'),'#B42318')}
-            {canManage&&actionButton('Editar publicação',()=>setStage('edit'))}
-            {canManage&&actionButton('Eliminar publicação',()=>Alert.alert('Eliminar publicação','A publicação será removida do feed, mantendo o registo para auditoria.',[{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>void run(()=>supabase.rpc('konecta_native_remove_post',{p_post_id:post.id}),'Eliminar publicação')}]),'#B42318')}
-            {isAdmin&&actionButton('Fixar na página Destaque',()=>setStage('pin'))}
-            {isAdmin&&actionButton('Retirar da página Destaque',()=>Alert.alert('Retirar destaque','A publicação continuará no feed. Apenas a fixação será removida.',[{text:'Cancelar',style:'cancel'},{text:'Retirar',style:'destructive',onPress:()=>void run(()=>supabase.rpc('konecta_native_unpin_post',{p_post_id:post.id}),'Retirar destaque')}]),'#B42318')}
-          </>}
-          {stage==='edit'&&<>
-            <Text style={{fontSize:12,color:'#667085',marginBottom:7}}>Texto da publicação</Text>
-            <TextInput multiline value={draft} onChangeText={setDraft} maxLength={5000} textAlignVertical="top" style={{minHeight:130,borderWidth:1,borderColor:'#D0D5DD',borderRadius:12,padding:12,color:'#101828',fontSize:14,marginBottom:12}}/>
-            {actionButton(busy?'A guardar…':'Guardar alterações',()=>void run(()=>supabase.rpc('konecta_native_update_post',{p_post_id:post.id,p_body:draft}),'Editar publicação'))}
-          </>}
-          {stage==='report'&&<>
-            <Text style={{fontSize:12,color:'#667085',marginBottom:7}}>Motivo da denúncia</Text>
-            {['Conteúdo impróprio','Assédio ou discurso de ódio','Spam ou fraude','Violência ou conteúdo perigoso','Informação falsa','Outro'].map(item=>actionButton((reason===item?'✓ ':'')+item,()=>setReason(item)))}
-            <TextInput value={details} onChangeText={setDetails} placeholder="Detalhes adicionais (opcional)" multiline maxLength={1000} style={{borderWidth:1,borderColor:'#D0D5DD',borderRadius:10,padding:11,color:'#101828',marginBottom:10,minHeight:70}}/>
-            {actionButton(busy?'A enviar…':'Enviar denúncia',()=>void run(()=>supabase.rpc('konecta_native_report_post',{p_post_id:post.id,p_reason:reason,p_details:details.trim()||null}),'Denúncia'),'#B42318')}
-          </>}
-          {stage==='pin'&&<>
-            <Text style={{fontSize:12,color:'#667085',marginBottom:10}}>Pré-visualização do conteúdo que ficará em Destaque</Text>
-            {!!post.image_url&&<Image source={{uri:post.image_url}} resizeMode="cover" style={{width:'100%',height:180,borderRadius:12,marginBottom:10,backgroundColor:'#EEF2F6'}}/>}
-            {!!post.video_url&&<View style={{marginBottom:10}}><NativePostOptionsVideo uri={post.video_url}/></View>}
-            {!!post.body&&<Text numberOfLines={4} style={{fontSize:13,color:'#344054',marginBottom:12}}>{post.body}</Text>}
-            <Text style={{fontSize:12,color:'#667085',marginBottom:10}}>Escolhe o nível de promoção. A duração e a prioridade são aplicadas automaticamente.</Text>
-            {promotionLevels.length?promotionLevels.map(level=>actionButton(level.name+' · '+Number(level.price_amount).toLocaleString('pt-AO')+' Kz · '+(level.duration_hours>=720?Math.round(level.duration_hours/720)+' meses':level.duration_hours/24+' dias'),()=>void run(()=>supabase.rpc('konecta_native_pin_post',{p_post_id:post.id,p_promotion_level_id:level.id}),'Fixar publicação'))):<Text style={{fontSize:12,color:'#B42318',padding:10}}>Não foi possível carregar os níveis de promoção.</Text>}
-          </>}
-        </ScrollView>
-        {busy?<ActivityIndicator color="#4267B2" style={{marginTop:8}}/>:null}
-      </View>
-    </View>
-  </Modal>;
-}
+
+
 
 
 function DonationTicker() {
@@ -472,42 +208,7 @@ function DonationTicker() {
   );
 }
 
-function normalizeRegistrationBirthDate(value) {
-  const raw = String(value || '').trim();
-  if (!raw) return '';
-  const parts = raw.split(/[./\-\s]+/).filter(Boolean);
-  let year, month, day;
-  if (parts.length === 3 && parts.some(part => /^\d{4}$/.test(part))) {
-    const yearIndex = parts.findIndex(part => /^\d{4}$/.test(part));
-    year = parts[yearIndex];
-    const [first, second] = parts.filter((_, index) => index !== yearIndex).map(Number);
-    if (first > 12 && second <= 12) { day = first; month = second; }
-    else if (second > 12 && first <= 12) { month = first; day = second; }
-    else if (yearIndex === 0) { month = first; day = second; }
-    else if (yearIndex === 2 && raw.includes('-') && !raw.includes('/') && !raw.includes('.')) { month = first; day = second; }
-    else { day = first; month = second; }
-  } else {
-    const digits = raw.replace(/\D/g, '');
-    if (digits.length !== 8) return '';
-    const firstYear = Number(digits.slice(0, 4));
-    if (firstYear >= 1900 && firstYear <= new Date().getFullYear()) {
-      year = digits.slice(0, 4); month = digits.slice(4, 6); day = digits.slice(6, 8);
-    } else {
-      const first = Number(digits.slice(0, 2)), second = Number(digits.slice(2, 4));
-      year = digits.slice(4, 8);
-      if (first > 12 && second <= 12) { day = first; month = second; }
-      else if (second > 12 && first <= 12) { month = first; day = second; }
-      else { day = first; month = second; }
-    }
-  }
-  year = Number(year); month = Number(month); day = Number(day);
-  if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() ||
-      !Number.isInteger(month) || month < 1 || month > 12 ||
-      !Number.isInteger(day) || day < 1 || day > 31) return '';
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day || parsed.getTime() > Date.now()) return '';
-  return String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-}
+
 
 function AppContent() {
   const [fontsLoaded, fontsError] = useFonts({
@@ -1532,44 +1233,8 @@ function AppContent() {
     if (!session?.user?.id) return;
     setCallHistoryLoading(true);
     try {
-      const userId = session.user.id;
-      const { data: memberships, error: memberError } = await supabase
-        .from('konecta_call_participants').select('call_id').eq('user_id', userId);
-      if (memberError) throw memberError;
-      const callIds = [...new Set((memberships || []).map(row => row.call_id).filter(Boolean))];
-      let query = supabase.from('konecta_calls')
-        .select('*')
-        .order('created_at', { ascending: false }).limit(40);
-      if (callIds.length) query = query.or('caller_id.eq.' + userId + ',id.in.(' + callIds.join(',') + ')');
-      else query = query.eq('caller_id', userId);
-      const { data, error } = await query;
-      if (error) throw error;
-      const rows = data || [];
-      const participantIds = [...new Set(rows.map(row => row.id))];
-      const { data: participants, error: participantsError } = participantIds.length
-        ? await supabase.from('konecta_call_participants').select('call_id, user_id').in('call_id', participantIds)
-        : { data: [], error: null };
-      if (participantsError) throw participantsError;
-      const participantMap = {};
-      (participants || []).forEach(item => {
-        if (!participantMap[item.call_id]) participantMap[item.call_id] = [];
-        participantMap[item.call_id].push(item.user_id);
-      });
-      const peerIds = [...new Set(rows.map(row => row.caller_id === userId
-        ? (participantMap[row.id] || []).find(id => id !== userId)
-        : row.caller_id).filter(Boolean))];
-      const { data: peers, error: peersError } = peerIds.length
-        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', peerIds)
-        : { data: [], error: null };
-      if (peersError) throw peersError;
-      const peerMap = {};
-      (peers || []).forEach(profile => { peerMap[profile.user_id] = profile; });
-      setCallHistory(rows.map(row => {
-        const peerId = row.caller_id === userId
-          ? (participantMap[row.id] || []).find(id => id !== userId)
-          : row.caller_id;
-        return { ...row, peerId, peer: peerMap[peerId] || {} };
-      }));
+      const history = await fetchNativeCallHistory(supabase, session.user.id);
+      setCallHistory(history);
     } catch (error) {
       Alert.alert('Histórico de chamadas', error?.message || 'Não foi possível carregar o histórico.');
       setCallHistory([]);
@@ -1722,56 +1387,14 @@ function AppContent() {
     if (append) setVideoLoadingMore(true);
     else setVideosLoading(true);
     try {
-      const { data, error } = await supabase.from('videos')
-        .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
-        .eq('status', 'published').order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 4);
-    if (error) Alert.alert('Vídeos', error.message);
-    else {
-      const rows = data || [];
-      videoFetchedCountRef.current = offset + rows.length;
-      const postIds = [...new Set(rows.map(v => v.post_id).filter(Boolean))];
-      const [postsResult, followsResult] = await Promise.all([
-        postIds.length ? supabase.from('posts').select('id, body, music_track_id, music_start_ms, music_end_ms, music_volume, visibility, status').in('id', postIds) : Promise.resolve({data:[]}),
-        supabase.from('follows').select('following_id').eq('follower_id', session.user.id)
-      ]);
-      const postMap = {}; (postsResult.data || []).forEach(p => { postMap[p.id] = p; });
-      const followedIds = (followsResult.data || []).map(f => f.following_id).filter(Boolean);
-      setFollowingIds(followedIds);
-      const visibleRows = rows.filter(v => {
-        if (v.author_id === session.user.id) return true;
-        const post = postMap[v.post_id];
-        if (post?.status && !['published', 'approved'].includes(String(post.status).toLowerCase())) return false;
-        const visibility = post?.visibility || 'public';
-        if (visibility === 'private') return false;
-        if (visibility === 'followers' || visibility === 'friends') return followedIds.includes(v.author_id);
-        return true;
-      });
-      const authorIds = [...new Set(visibleRows.map(v => v.author_id).filter(Boolean))];
-      const authorsResult = authorIds.length
-        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', authorIds)
-        : {data:[]};
-      const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
-      const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
-      const trackIds=[...new Set([...visibleRows.map(v=>v.music_track_id),(postsResult.data||[]).map(p=>p.music_track_id)].flat().filter(Boolean))];
-      const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
-      const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
-      const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_volume: v.music_volume ?? postMap[v.post_id]?.music_volume ?? 0.8, music_start_ms: v.music_start_ms ?? postMap[v.post_id]?.music_start_ms ?? 0, music_end_ms: v.music_end_ms ?? postMap[v.post_id]?.music_end_ms ?? null, original_audio_volume: v.video_volume ?? v.original_audio_volume ?? 0.8, music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||(v.music_url?{audio_url:v.music_url,title:v.music_title||'Música do vídeo'}:null) }));
-      setVideos(current => append ? [...current.filter(item => !mapped.some(next => String(next.id) === String(item.id))), ...mapped] : mapped);
-      setVideoHasMore(rows.length === 5);
-      const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
-      if (ids.length) {
-        const [reactionResult, commentResult] = await Promise.all([
-          supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids),
-          supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published')
-        ]);
-        const metrics = {};
-        mapped.forEach(v => { if (v.post_id) metrics[v.post_id] = {likes:0,comments:0,liked:false}; });
-        (reactionResult.data || []).forEach(r => { if(metrics[r.post_id]) { metrics[r.post_id].likes++; if(r.user_id===session?.user?.id) metrics[r.post_id].liked=true; } });
-        (commentResult.data || []).forEach(r => { if(metrics[r.post_id]) metrics[r.post_id].comments++; });
-        setVideoMetrics(current => append ? { ...current, ...metrics } : metrics);
+      const result = await fetchNativeVideosPage(supabase, session.user.id, offset);
+      videoFetchedCountRef.current = result.nextOffset;
+      setFollowingIds(result.followedIds);
+      setVideos(current => append ? [...current.filter(item => !result.videos.some(next => String(next.id) === String(item.id))), ...result.videos] : result.videos);
+      setVideoHasMore(result.hasMore);
+      if (result.postIds.length) {
+        setVideoMetrics(current => append ? { ...current, ...result.metrics } : result.metrics);
       } else if (!append) setVideoMetrics({});
-
-    }
     } catch (loadError) {
       Alert.alert('Vídeos', loadError?.message || 'Não foi possível carregar os vídeos.');
     } finally {
@@ -3199,73 +2822,48 @@ function AppContent() {
                 </View>
                 <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
               </View>
-              {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={()=>item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id,{post:item})}/> : null}{item.is_product ? <View style={{marginTop:8,marginBottom:5,padding:10,borderRadius:10,backgroundColor:'#EAF3FF',borderWidth:1,borderColor:'#D8E7FA'}}><Text style={{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:.5}}>PRODUTO À VENDA</Text><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy,marginTop:2}}>{Number(item.product_price||0).toLocaleString('pt-AO')} Kz</Text>{item.product_phone?<Text style={{fontSize:12,color:COLORS.primaryDark,marginTop:3}}>Contacto: {item.product_phone}</Text>:null}</View>:null}{item.music_track ? <PostMusicControl track={item.music_track} isPlaying={!!musicStatus.playing && activeMusicTrack?.id === item.music_track.id} progress={musicStatus.duration > 0 && activeMusicTrack?.id === item.music_track.id ? musicStatus.currentTime / musicStatus.duration * 100 : 0} onPress={() => { if (activeMusicTrack?.id === item.music_track.id && musicStatus.playing) musicPlayer.pause(); else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume}); }}/> : null}
+              {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={()=>item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id,{post:item})}/> : null}{item.is_product ? <View style={{marginTop:8,marginBottom:5,padding:10,borderRadius:10,backgroundColor:'#EAF3FF',borderWidth:1,borderColor:'#D8E7FA'}}><Text style={{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:.5}}>PRODUTO À VENDA</Text><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy,marginTop:2}}>{Number(item.product_price||0).toLocaleString('pt-AO')} Kz</Text>{item.product_phone?<Text style={{fontSize:12,color:COLORS.primaryDark,marginTop:3}}>Contacto: {item.product_phone}</Text>:null}</View>:null}{item.music_track ? <PostMusicControl TextComponent={Text} PauseIcon={Pause} PlayIcon={Play} track={item.music_track} isPlaying={!!musicStatus.playing && activeMusicTrack?.id === item.music_track.id} progress={musicStatus.duration > 0 && activeMusicTrack?.id === item.music_track.id ? musicStatus.currentTime / musicStatus.duration * 100 : 0} onPress={() => { if (activeMusicTrack?.id === item.music_track.id && musicStatus.playing) musicPlayer.pause(); else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume}); }}/> : null}
               {item.image_url ? <Pressable onPress={()=>loadPostComments(item.id,{post:item})} style={{marginHorizontal:-12}}><Image source={{uri:item.image_url}} style={[styles.homeFeedImage,{aspectRatio:Math.max(0.8,Math.min(1.25,postImageRatios[item.id]||1.18)),borderRadius:0}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/> </Pressable> : null}
               {item.video_url ? <View style={{marginHorizontal:-12}}><NativeVideoPlayer uri={item.video_url}/></View> : null}
               {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count || 0} comments={item.comments_count || 0} onLike={() => togglePostLike(item.id)} onComment={() => loadPostComments(item.id)} onShare={() => openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>} 
-            </Pressable></HomePostEntrance>{index===0?<FeedRecommendations supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>:null}</React.Fragment>;
+            </Pressable></HomePostEntrance>{index===0?<FeedRecommendations colors={COLORS} ImageComponent={Image} supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>:null}</React.Fragment>;
           })}
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
-      {tab === 'Feed' && <FlatList
-        style={styles.page}
-        data={visibleFeedPosts}
-        keyExtractor={item => String(item.id)}
-        extraData={{ profiles, postReactions }}
-        renderItem={({ item }) => {
-          const profile = profiles[item.author_id] || {};
-          return <View style={styles.post}>
-            <View style={styles.postHead}>
-              {profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
-              <View style={{ flex: 1 }}>
-                <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
-                  <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>
-                  {profile.is_verified === true ? <VerifiedBadge size={15}/> : null}
-                </Pressable>
-                <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
-              </View>
-              <Pressable onPress={() => setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
-            </View>
-            {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id, { post: item })}/> : null}
-            {item.is_product ? <View style={{ marginTop: 8, marginBottom: 5, padding: 10, borderRadius: 10, backgroundColor: '#EAF3FF', borderWidth: 1, borderColor: '#D8E7FA' }}>
-              <Text style={{ fontSize: 10, fontWeight: '900', color: COLORS.primary, letterSpacing: .5 }}>PRODUTO À VENDA</Text>
-              <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy, marginTop: 2 }}>{Number(item.product_price || 0).toLocaleString('pt-AO')} Kz</Text>
-              {item.product_phone ? <Text style={{ fontSize: 12, color: COLORS.primaryDark, marginTop: 3 }}>Contacto: {item.product_phone}</Text> : null}
-            </View> : null}
-            {item.image_url ? <Pressable onPress={() => loadPostComments(item.id, { post: item })} style={{ marginHorizontal: -16 }}>
-              <Image source={{ uri: item.image_url }} style={[styles.feedImage, { borderRadius: 0 }]} resizeMode="cover"/>
-            </Pressable> : null}
-            {item.video_url ? <View style={{ marginHorizontal: -16 }}><NativeVideoPlayer uri={item.video_url}/></View> : null}
-            {item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track, { startMs: item.music_start_ms || 0, endMs: item.music_end_ms || null, volume: item.music_volume ?? 1 })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.line, marginTop: 8, marginBottom: 2 }}>
-              {item.music_track.cover_url ? <Image source={{ uri: item.music_track.cover_url }} style={{ width: 42, height: 42, borderRadius: 8 }}/> : <View style={{ width: 42, height: 42, borderRadius: 8, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Music2 size={20} color={COLORS.primary}/></View>}
-              <View style={{ flex: 1 }}><Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.navy }}>{item.music_track.title || 'Faixa musical'}</Text><Text style={{ fontSize: 11, color: COLORS.muted }}>{item.music_track.artist || 'Biblioteca KONECTA'} · Música da publicação</Text></View>
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }}><Play size={15} color={COLORS.white} fill={COLORS.white}/></View>
-            </Pressable> : null}
-            {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <View style={styles.postActions}>
-              <Pressable onPress={() => togglePostLike(item.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Heart size={19} color={postReactions[item.id]?.liked ? COLORS.danger : COLORS.muted} fill={postReactions[item.id]?.liked ? COLORS.danger : 'none'}/>
-                <Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count || 0}</Text>
-              </Pressable>
-              <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar · {Number(item.comments_count || 0)}</Text></Pressable>
-              <Pressable onPress={() => openInternalShare({ type: 'post', id: item.id, title: (item.body || 'Publicação KONECTA').slice(0,80) })}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
-            </View>}
-          </View>;
-        }}
-        ListHeaderComponent={<View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>}
-        ListEmptyComponent={loading ? <ActivityIndicator color={COLORS.navy} style={{ marginTop: 24 }}/> : <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>}
-        ListFooterComponent={feedLoadingMore ? <ActivityIndicator color={COLORS.primary} style={{ paddingVertical: 18 }}/> : <View style={{ height: 24 }}/>}
-        onScroll={handleMainScroll}
-        scrollEventThrottle={16}
-        onEndReached={loadNextFeed}
-        onEndReachedThreshold={0.55}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
-        contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
-        initialNumToRender={5}
-        maxToRenderPerBatch={5}
-        updateCellsBatchingPeriod={50}
-        windowSize={7}
-        removeClippedSubviews={Platform.OS === 'android'}
-      />}
+      {tab === 'Feed' && <NativeFeedScreen {...{
+        ActivityIndicator,
+        COLORS,
+        ExpandablePostText,
+        FlatList,
+        Heart,
+        Image,
+        MessageCircle,
+        MoreHorizontal,
+        Music2,
+        NativeVideoPlayer,
+        Platform,
+        Play,
+        Pressable,
+        RefreshControl,
+        Text,
+        VerifiedBadge,
+        View,
+        feedLoadingMore,
+        handleMainScroll,
+        loadFeed,
+        loadNextFeed,
+        loading,
+        openInternalShare,
+        openMedlinkApp,
+        openMusicTrack,
+        openPublicProfile,
+        postReactions,
+        profiles,
+        setPostOptionsPost,
+        styles,
+        togglePostLike,
+        visibleFeedPosts
+      }} />}
       {tab === 'Comentários' && <Modal visible={true} animationType="slide" onRequestClose={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }}><KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
         <View style={styles.feedHeader}>
           <Pressable onPress={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar ao feed</Text></Pressable>
@@ -3342,117 +2940,40 @@ function AppContent() {
           </View>
         </> : <Text style={styles.empty}>Seleciona um comentário para ver a conversa.</Text>}
       </KeyboardAvoidingView>}
-      {tab === 'Explorar' && <View style={[styles.page,{minHeight:0}]}>
-        {exploreTabsVisible ? <Text style={styles.sectionTitle}>Explorar</Text> : null}
-
-        {/* Separadores fixos: altura limitada e scroll apenas na horizontal. */}
-        <ScrollView
-          horizontal
-          style={{height:44,flexGrow:0,flexShrink:0}}
-          contentContainerStyle={{height:44,alignItems:'center',gap:8,paddingBottom:0}}
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=>(
-            <Pressable
-              key={label}
-              onPress={()=>loadExploreCategory(label)}
-              style={[
-                styles.chatFilter,
-                {height:36,paddingVertical:0,justifyContent:'center',flexShrink:0},
-                exploreCategory===label&&styles.chatFilterActive
-              ]}
-            >
-              <Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {/* Pesquisa permanece fixa entre os separadores e os resultados. */}
-        {exploreTabsVisible ? <View style={[styles.searchRow,{height:52,flexGrow:0,flexShrink:0,marginTop:4,marginBottom:8}]}>
-          <TextInput
-            style={[styles.input,styles.searchInput,{height:44,minHeight:44,paddingVertical:0,marginBottom:0}]}
-            value={exploreQuery}
-            onChangeText={setExploreQuery}
-            placeholder="Pesquisar nesta secção"
-            placeholderTextColor={COLORS.muted}
-            onSubmitEditing={()=>loadExploreCategory(exploreCategory)}
-            returnKeyType="search"
-          />
-          <Pressable
-            style={[styles.searchButton,{height:44,justifyContent:'center',alignItems:'center',marginBottom:0,paddingVertical:0}]}
-            onPress={()=>loadExploreCategory(exploreCategory)}
-          >
-            <Text style={styles.searchButtonText}>Pesquisar</Text>
-          </Pressable>
-        </View> : null}
-        {exploreCategory === 'Pessoas' ? <Pressable onPress={() => { const next = !peopleNearbyOnly; setPeopleNearbyOnly(next); void loadExploreCategory('Pessoas', exploreQuery, next); }} style={{alignSelf:'flex-start',paddingHorizontal:14,paddingVertical:9,borderRadius:20,backgroundColor:peopleNearbyOnly?COLORS.primary:COLORS.primarySoft,marginBottom:9}}><Text style={{fontSize:12,fontWeight:'800',color:peopleNearbyOnly?COLORS.white:COLORS.primaryDark}}>{peopleNearbyOnly ? '✓ Sugestões na tua localização' : 'Pessoas da tua região · opcional'}</Text></Pressable> : null}
-
-        {/* Apenas esta área cresce e desloca-se verticalmente. */}
-        <View style={{flex:1,minHeight:0}}>
-          {peopleLoading ? (
-            <View style={{flex:1,minHeight:0,alignItems:'center',justifyContent:'center'}}>
-              <ActivityIndicator size="large" color={COLORS.navy}/>
-            </View>
-          ) : (
-            <FlatList
-              key={exploreCategory==='Vídeos'?'explore-videos':exploreCategory==='Publicações'?'explore-publications':'explore-list'}
-              style={{flex:1,minHeight:0}}
-              onScroll={event=>{
-                const y=Math.max(0,event.nativeEvent.contentOffset.y||0);
-                if(y<12){setExploreTabsVisible(true);}
-                else if(y>exploreLastY.current+5){setExploreTabsVisible(false);}
-                exploreLastY.current=y;
-              }}
-              scrollEventThrottle={16}
-              onEndReached={loadMoreExplorePublications}
-              onEndReachedThreshold={0.55}
-              ListFooterComponent={exploreLoadingMore?<ActivityIndicator color={COLORS.primary} style={{paddingVertical:18}}/>:null}
-              data={exploreItems}
-              numColumns={1}
-              keyExtractor={item=>String(item.id||item.user_id)}
-              contentContainerStyle={{paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
-              columnWrapperStyle={undefined}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>}
-              renderItem={({item})=>(
-                <Pressable
-                  onPress={()=>{
-                    if(item.kind==='Pessoa')openPublicProfile(item.user_id);
-                    else if(item.kind==='Publicação' && item.video_url){const v=videos.find(x=>x.post_id===item.id);if(v)setSelectedVideo(v);else setSelectedVideo({id:item.id,post_id:item.id,author_id:item.author_id,video_url:item.video_url,caption:item.body,author:item.author||{}});setTab('Vídeos');}
-                    else if(item.kind==='Publicação')loadPostComments(item.id,{post:item});
-                    else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
-                    else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
-                    else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
-                  }}
-                  style={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{flex:1,marginBottom:20,minWidth:0,marginHorizontal:0}:styles.personRow}
-                >
-                  {exploreCategory==='Vídeos'||exploreCategory==='Publicações'?(
-                    <View style={{width:'100%',aspectRatio:0.92,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:14,borderWidth:1,borderColor:COLORS.line}}>
-                      {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
-                      {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
-                      {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.48)',paddingHorizontal:5,paddingVertical:4,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
-                    </View>
-                  ):(
-                    <>
-                      <View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>
-                        {item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url
-                          ? <Image source={{uri:item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url}} style={styles.avatar}/>
-                          : <Text style={styles.avatarText}>{String(item.title||'K').slice(0,1).toUpperCase()}</Text>}
-                      </View>
-                      <View style={{flex:1,minWidth:0}}>
-                        <Text style={styles.author} numberOfLines={1}>{item.title||'Conteúdo KONECTA'}</Text>
-                        <Text style={styles.date} numberOfLines={2}>{item.subtitle||item.description||item.kind}</Text>
-                      </View>
-                      <ChevronRight size={18} color={COLORS.primary}/>
-                    </>
-                  )}
-                </Pressable>
-              )}
-            />
-          )}
-        </View>
-      </View>}
+      {tab === 'Explorar' && <NativeExploreScreen {...{
+        ActivityIndicator,
+        Alert,
+        COLORS,
+        ChevronRight,
+        FlatList,
+        Image,
+        Play,
+        Pressable,
+        ScrollView,
+        Text,
+        TextInput,
+        View,
+        exploreCategory,
+        exploreLastY,
+        exploreItems,
+        exploreLoadingMore,
+        exploreQuery,
+        exploreTabsVisible,
+        loadExploreCategory,
+        loadMoreExplorePublications,
+        loadPostComments,
+        openPublicProfile,
+        peopleLoading,
+        peopleNearbyOnly,
+        setExploreQuery,
+        setExploreTabsVisible,
+        setPeopleNearbyOnly,
+        setSelectedEntity,
+        setSelectedVideo,
+        setTab,
+        styles,
+        videos
+      }} />}
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={22} color={COLORS.navy}/></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
         <View style={styles.createComposerBox}>
@@ -3498,60 +3019,73 @@ function AppContent() {
         <Text style={styles.processingCopy}>A preparar e enviar a tua publicação para a comunidade.</Text>
         <View style={styles.processingNotice}><ShieldCheck size={25} color={COLORS.primary}/><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
       </View>}
-      {tab === 'Mensagens' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
-        {activeConversation ? <>
-          <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}}>
-            <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><ChevronLeft size={22} color={COLORS.text}/></Pressable>
-            <View style={styles.chatAvatar}>{activeConversation.person?.avatar_url ? <Image source={{uri:activeConversation.person.avatar_url}} style={styles.chatAvatarImage}/> : <Text style={styles.chatAvatarInitial}>{(activeConversation.person?.display_name || activeConversation.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
-            <View style={{flex:1}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.chatName}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Membro KONECTA'}</Text>{activeConversation.person?.is_verified===true?<VerifiedBadge size={15}/>:null}</View><Text style={styles.chatHandle}>@{activeConversation.person?.username || 'konecta'}</Text></View>
-            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Phone size={19} color={COLORS.text}/></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-video-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Video size={19} color={COLORS.text}/></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => setConversationMenuOpen(value => !value)}><MoreHorizontal size={21} color={COLORS.text}/></Pressable>
-          </View>
-          {conversationMenuOpen ? <View style={styles.chatMenu}>
-            <Pressable style={[styles.chatMenuItem,{flexDirection:'row',alignItems:'center',gap:9}]} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Timer size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Histórico de chamadas</Text></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><UserRound size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Ver perfil</Text></View></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><Trash2 size={17} color={COLORS.danger}/><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>Limpar conversa</Text></View></Pressable>
-          </View> : null}
-          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12,flexGrow:1}} ListHeaderComponent={<View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}>{item.media_metadata?.shared_content ? <Pressable onPress={()=>DeviceEventEmitter.emit('konecta:open-internal-link',item.media_metadata.shared_content.url)} style={{marginBottom:7,padding:11,borderRadius:12,backgroundColor:item.sender_id===session.user.id?'rgba(255,255,255,0.16)':'#EAF3FF',minWidth:185}}><Text style={{fontSize:9,fontWeight:'900',color:item.sender_id===session.user.id?'#FFFFFF':COLORS.primary,letterSpacing:.6}}>CONTEÚDO PARTILHADO</Text><Text numberOfLines={2} style={{fontSize:13,fontWeight:'900',color:item.sender_id===session.user.id?'#FFFFFF':COLORS.navy,marginTop:4}}>{item.media_metadata.shared_content.title||'Abrir conteúdo KONECTA'}</Text><Text style={{fontSize:10,fontWeight:'800',color:item.sender_id===session.user.id?'#DCEBFF':COLORS.primary,marginTop:7}}>Ver conteúdo  ›</Text></Pressable> : (item.media_metadata?.is_sticker ? null : <Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>)}{item.attachment_url && ['image','sticker'].includes(item.message_type) ? <Pressable onPress={() => setMessageImageViewer(item.attachment_url)} accessibilityRole="button" accessibilityLabel="Abrir imagem em ecrã inteiro"><Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/></Pressable> : null}{item.attachment_url && item.message_type === 'video' ? <NativeVideoPlayer uri={item.attachment_url}/> : null}{item.attachment_url && item.message_type === 'audio' ? <Pressable onPress={() => playMessageAudio(item)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingVertical:10,paddingHorizontal:12,borderRadius:18,backgroundColor:item.sender_id===session.user.id?'rgba(255,255,255,0.16)':COLORS.primarySoft}}><Play size={17} color={item.sender_id===session.user.id?COLORS.white:COLORS.primary}/><Text style={{fontSize:13,fontWeight:'700',color:item.sender_id===session.user.id?COLORS.white:COLORS.navy}}>{messageAudioPlayingId===item.id&&messageAudioStatus.playing?'A reproduzir áudio':'Ouvir mensagem de voz'}</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
-          {peerTyping ? <Text style={{fontSize:11,color:COLORS.muted,fontStyle:'italic',paddingHorizontal:12,paddingBottom:4}}>{activeConversation.person?.display_name || activeConversation.person?.username || 'A pessoa'} está a escrever…</Text> : null}
-          <View style={{paddingVertical:8}}>
-            {messageRecorderState.isRecording ? <Text style={[styles.removeMedia,{color:COLORS.danger,marginBottom:5}]}>● A gravar mensagem de voz… toca no microfone para terminar</Text> : null}
-            {messageMedia ? <View style={{marginBottom:10,padding:10,borderRadius:16,backgroundColor:COLORS.surface,borderWidth:1,borderColor:COLORS.border}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.navy}}>Pré-visualização do anexo</Text><Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Remover ×</Text></Pressable></View><NativeMessageMediaPreview media={messageMedia}/><Text numberOfLines={1} style={[styles.date,{marginTop:7}]}>{messageMedia.fileName||'Ficheiro seleccionado'}</Text></View> : null}
-            <View style={styles.chatComposer}>
-              <View style={styles.chatInputBox}>
-                <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><ImageIcon size={20} color={COLORS.text}/></Pressable>
-                <Pressable onPress={() => setTab('Stickers')} style={styles.chatTool} accessibilityRole="button" accessibilityLabel="Abrir stickers"><Text style={{fontSize:19}}>😊</Text></Pressable>
-                <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={handleMessageDraftChange} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
-                <Pressable onPress={toggleMessageRecording} style={styles.chatTool} accessibilityRole="button" accessibilityLabel={messageRecorderState.isRecording?'Parar gravação':'Gravar mensagem de voz'}><Mic size={19} color={messageRecorderState.isRecording?COLORS.danger:COLORS.text}/></Pressable>
-              </View>
-              <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending || (!messageDraft.trim() && !messageMedia)} onPress={sendNativeMessage} accessibilityRole="button" accessibilityLabel="Enviar mensagem"><Send size={19} color={COLORS.white}/></Pressable>
-            </View>
-          </View>
-        </> : <>
-          <View style={[styles.feedHeader,{alignItems:'center',gap:10}]}>
-            <Pressable onPress={() => setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início" style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
-              <ChevronLeft size={21} color={COLORS.primary}/>
-            </Pressable>
-            <Text style={[styles.sectionTitle,{flex:1}]}>Mensagens</Text>
-            <Pressable onPress={loadConversations} accessibilityRole="button" accessibilityLabel="Atualizar conversas"><Text style={styles.refresh}>Atualizar</Text></Pressable>
-          </View>
-          <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:COLORS.surfaceSoft,borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:COLORS.navy}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor={COLORS.muted}/>
-          <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}}>
-            <View style={{width:52,height:52,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:COLORS.white}}>K</Text><Sparkles size={11} color={COLORS.warning}/></View>
-            <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:COLORS.navy}}>KONECTA AI <Text style={{fontSize:11,color:COLORS.primary}}>AI</Text></Text><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}}>Pergunta-me qualquer coisa</Text></View><Text style={{fontSize:12,color:COLORS.muted}}>Abrir</Text>
-          </Pressable>
-          <FlatList data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={[styles.personRow,{paddingVertical:15,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}]}><View style={{width:54,height:54,borderRadius:27,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:54,height:54,borderRadius:27}}/> : <Text style={{fontSize:20,fontWeight:'800',color:COLORS.primary}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.person?.user_id||item.person?.id)} style={{flexDirection:'row',alignItems:'center',gap:5,alignSelf:'flex-start'}}><Text style={{fontSize:16,fontWeight:'700',color:COLORS.navy}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text>{item.person?.is_verified===true?<VerifiedBadge size={15}/>:null}</Pressable><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}} numberOfLines={1}>{item.lastText}</Text></View><Text style={{fontSize:11,color:COLORS.muted}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
-        </>}
-      </KeyboardAvoidingView>}
-      <Modal visible={!!messageImageViewer} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setMessageImageViewer(null)}>
-        <View style={{flex:1,backgroundColor:'#05070B',justifyContent:'center',alignItems:'center'}}>
-          {messageImageViewer ? <Image source={{uri:messageImageViewer}} style={{width:'100%',height:'100%'}} resizeMode="contain"/> : null}
-          <Pressable onPress={() => setMessageImageViewer(null)} accessibilityRole="button" accessibilityLabel="Fechar imagem" style={{position:'absolute',top:Platform.OS==='android'?34:54,right:18,width:42,height:42,borderRadius:21,backgroundColor:'rgba(12,20,34,0.76)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.24)'}}>
-            <X size={22} color="#FFFFFF"/>
-          </Pressable>
-        </View>
-      </Modal>
+      {tab === 'Mensagens' && <NativeMessagesScreen {...{
+        ActivityIndicator,
+        Alert,
+        COLORS,
+        ChevronLeft,
+        DeviceEventEmitter,
+        FlatList,
+        Image,
+        ImageIcon,
+        KeyboardAvoidingView,
+        Mic,
+        Modal,
+        MoreHorizontal,
+        NativeMessageMediaPreview,
+        NativeVideoPlayer,
+        Phone,
+        Platform,
+        Play,
+        Pressable,
+        RefreshCw,
+        Search,
+        Send,
+        Sparkles,
+        Text,
+        TextInput,
+        Timer,
+        Trash2,
+        UserRound,
+        VerifiedBadge,
+        Video,
+        View,
+        X,
+        activeConversation,
+        chooseMessageMedia,
+        conversationMenuOpen,
+        conversationSearch,
+        conversations,
+        handleMessageDraftChange,
+        loadCallHistory,
+        loadConversations,
+        loadMessages,
+        messageAudioPlayingId,
+        messageAudioStatus,
+        messageDraft,
+        messageImageViewer,
+        messageMedia,
+        messageRecorderState,
+        messageSending,
+        messages,
+        messagesLoading,
+        openPublicProfile,
+        peerTyping,
+        playMessageAudio,
+        sendNativeMessage,
+        session,
+        setActiveConversation,
+        setConversationMenuOpen,
+        setConversationSearch,
+        setMessageImageViewer,
+        setMessageMedia,
+        setMessages,
+        setTab,
+        styles,
+        supabase,
+        tab,
+        toggleMessageRecording
+      }} />}
       {tab === 'Histórico de chamadas' && <View style={styles.page}>
         <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><RefreshCw size={17} color={COLORS.primary}/></Pressable></View>
         <View style={{height:44,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.border,borderRadius:12,paddingHorizontal:12,marginBottom:10}}>
@@ -3816,114 +3350,78 @@ function AppContent() {
         </View>
         <DonationTicker />
       </KeyboardAvoidingView>}
-      {tab === 'Vídeos' && <View style={{flex:1,backgroundColor:'#05070B'}}>
-        {videosLoading && !videos.length ? (
-          <View style={{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#05070B'}}>
-            <ActivityIndicator size="large" color="#FFFFFF"/>
-            <Text style={{color:'#D7E0EE',fontSize:13,fontWeight:'700',marginTop:14}}>A preparar os vídeos…</Text>
-          </View>
-        ) : null}
-        {!videosLoading && !filteredVideos.length ? (
-          <View style={{flex:1,alignItems:'center',justifyContent:'center',padding:28}}>
-            <View style={{width:76,height:76,borderRadius:26,backgroundColor:'#142B4D',alignItems:'center',justifyContent:'center'}}>
-              <Video size={34} color="#FFFFFF"/>
-            </View>
-            <Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{videoFilter==='Seguindo'?'Ainda não há vídeos de quem segues':videoSearch?'Nenhum vídeo encontrado':'Ainda não há vídeos'}</Text>
-            <Text style={{fontSize:13,color:'#AAB7C9',textAlign:'center',lineHeight:20,marginTop:8}}>{videoFilter==='Seguindo'?'Segue alguns criadores para veres os vídeos deles aqui.':videoSearch?'Experimenta outro nome ou termo de pesquisa.':'Quando a comunidade publicar vídeos, vais encontrá-los aqui em formato vertical.'}</Text>
-            <Pressable onPress={()=>{setVideoSearch('');setVideoFilter('Para ti');setSelectedVideo(videos[0]||null);if(!videos.length)loadVideos();}} style={{marginTop:20,paddingHorizontal:20,paddingVertical:12,borderRadius:22,backgroundColor:COLORS.primary}}>
-              <Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'800'}}>Ver vídeos Para ti</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        <Modal visible={!!selectedVideo} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={closeVideoExperience}>
-          <StatusBar hidden={false} barStyle="light-content" backgroundColor="#05070B" translucent />
-          {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070B'}}>
-            <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#000000'}}>
-              <VideoFeedList
-                videos={filteredVideos.length ? filteredVideos : (selectedVideo ? [selectedVideo] : [])}
-                selectedVideoId={selectedVideo?.id}
-                audioPlayer={musicPlayer}
-                onActiveVideoChange={video => setSelectedVideo(current => String(current?.id) === String(video.id) ? current : video)}
-                onEndReached={() => { void loadVideos(true); }}
-                loadingMore={videoLoadingMore}
-                hasMore={videoHasMore}
-              />
-            </View>
-            <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,12):48,paddingHorizontal:17,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.08)',borderBottomWidth:0}}>
-              <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Fechar vídeos" hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:10}}>
-                  <View style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><ChevronLeft size={27} color="#FFFFFF"/></View>
-                  <Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.6,color:'#FFFFFF'}}>KONECTA</Text>
-                </Pressable>
-                <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
-                  <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}><Search size={22} color="#FFFFFF"/></Pressable>
-                  <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}>
-                    <Bell size={21} color="#FFFFFF"/>
-                    {notifications.filter(item=>!item.read_at).length>0?<View style={{position:'absolute',top:0,right:0,minWidth:17,height:17,paddingHorizontal:4,borderRadius:9,backgroundColor:'#F32655',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#080B14'}}><Text style={{fontSize:9,fontWeight:'900',color:'#FFFFFF'}}>{notifications.filter(item=>!item.read_at).length>9?'9+':notifications.filter(item=>!item.read_at).length}</Text></View>:null}
-                  </Pressable>
-                </View>
-              </View>
-              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,gap:8}}>
-                {['Para ti','Seguindo','Tendências'].map(label=>{const active=videoFilter===label;return <Pressable key={label} onPress={()=>selectVideoFilter(label)} style={{flex:1,minHeight:36,paddingHorizontal:7,alignItems:'center',justifyContent:'center',backgroundColor:'transparent'}}>
-                  <Text style={{fontSize:13,fontWeight:active?'900':'700',color:active?'#FFFFFF':'rgba(255,255,255,0.72)'}}>{label}</Text>{active?<View style={{position:'absolute',bottom:0,width:30,height:2,borderRadius:2,backgroundColor:'#0878FF'}}/>:null}
-                </Pressable>;})}
-              </View>
-              {videoSearchVisible ? <View style={{height:43,marginTop:11,flexDirection:'row',alignItems:'center',paddingHorizontal:13,borderRadius:22,backgroundColor:'rgba(13,20,34,0.96)',borderWidth:1,borderColor:'rgba(255,255,255,0.2)'}}>
-                <Search size={17} color="#FFFFFF"/><TextInput autoFocus style={{flex:1,color:'#FFFFFF',fontSize:13,paddingVertical:0,paddingHorizontal:10}} value={videoSearch} onChangeText={setVideoSearch} placeholder="Pesquisar vídeos ou criadores" placeholderTextColor="rgba(255,255,255,0.62)" returnKeyType="search" onSubmitEditing={()=>selectVideoFilter(videoFilter)}/>
-                {videoSearch ? <Pressable onPress={()=>{setVideoSearch('');setVideoFilter('Para ti');setSelectedVideo(videos[0]||null);}}><X size={17} color="#FFFFFF"/></Pressable> : null}
-              </View> : null}
-            </View>
-            <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:390,zIndex:1}}>
-              <SvgXml xml={VIDEO_BOTTOM_GRADIENT} width="100%" height="100%"/>
-            </View>
-            <View style={{position:'absolute',right:12,bottom:Platform.OS==='android'?148:165,alignItems:'center',gap:15}}>
-              <View style={{width:56,height:59,alignItems:'center',justifyContent:'flex-start'}}>
-                <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:53,height:53,borderRadius:27,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:'#075BEB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                  {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:49,height:49,borderRadius:25}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
-                </Pressable>
-                {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={followingIds.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{position:'absolute',bottom:-1,width:23,height:23,borderRadius:12,backgroundColor:'#0878FF',borderWidth:1.5,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Plus size={14} color="#FFFFFF"/></Pressable>:null}
-              </View>
-              <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo"><Heart size={31} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'none'}/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
-              <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários"><MessageCircle size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
-              <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{minWidth:57,minHeight:57,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo"><Share2 size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'800',color:'#FFFFFF'}}>Partilhar</Text></Pressable>
-              <Pressable onPress={()=>setVideoOptionsOpen(true)} style={{width:52,height:52,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo"><MoreHorizontal size={29} color="#FFFFFF"/><Text style={{fontSize:10,fontWeight:'800',color:'#FFFFFF'}}>Opções</Text></Pressable>
-              {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} accessibilityRole="button" accessibilityLabel="Abrir música deste vídeo" style={{width:54,height:54,alignItems:'center',justifyContent:'center'}}>
-                <Animated.View style={{width:48,height:48,borderRadius:24,borderWidth:2,borderColor:'#FFFFFF',backgroundColor:'#111827',overflow:'hidden',alignItems:'center',justifyContent:'center',transform:[{rotate:videoMusicDiscRotate}]}}>
-                  {selectedVideo.music_track.cover_url ? <Image source={{uri:selectedVideo.music_track.cover_url}} style={{width:44,height:44,borderRadius:22}}/> : <View style={{width:18,height:18,borderRadius:9,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><View style={{width:5,height:5,borderRadius:3,backgroundColor:'#111827'}}/></View>}
-                </Animated.View>
-              </Pressable> : null}
-            </View>
-            <View style={{position:'absolute',left:15,right:82,bottom:Platform.OS==='android'?100:113,paddingTop:8,paddingBottom:7,paddingHorizontal:2,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}>
-              <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8}}>
-                {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:39,height:39,borderRadius:20,backgroundColor:'#075BEB'}}/>:<View style={{width:39,height:39,borderRadius:20,backgroundColor:'#075BEB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-                <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text numberOfLines={1} style={{fontSize:13,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Membro KONECTA'}</Text>{selectedVideo.author?.is_verified===true?<VerifiedBadge size={14}/>:null}</View><Text numberOfLines={1} style={{fontSize:10,color:'#BBC6D6',marginTop:2}}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
-                {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:12,paddingVertical:7,borderRadius:18,borderWidth:1,borderColor:'rgba(255,255,255,0.3)',backgroundColor:followingIds.includes(selectedVideo.author_id)?'rgba(255,255,255,0.1)':'#0874FF'}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{followingIds.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text></Pressable>:null}
-              </Pressable>
-              {!!selectedVideo.caption ? <LinkifiedText style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:10}}>{selectedVideo.caption}</LinkifiedText> : null}
-              {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingHorizontal:0,paddingVertical:5,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}><Music2 size={16} color="#FFFFFF"/><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text><ChevronRight size={15} color="#FFFFFF"/></Pressable> : null}
-              <Text style={{fontSize:10,color:'#BAC5D5',marginTop:8}}>⌃  Desliza para cima para o próximo vídeo</Text>
-            </View>
-            {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:Platform.OS==='android'?228:244,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} comment={comment}/>)}</View> : null}
-            <FloatingVideoHeart trigger={videoHeartBurst}/>
-          </View> : null}
-        </Modal>
-        <NativePostOptionsModal visible={videoOptionsOpen} post={selectedVideo?.post_id?{id:selectedVideo.post_id,author_id:selectedVideo.author_id,body:selectedVideo.caption||'',video_url:selectedVideo.video_url}:null} userId={session?.user?.id} isAdmin={isAdmin} supabase={supabase} onClose={()=>setVideoOptionsOpen(false)} onCompleted={async()=>{setVideoOptionsOpen(false);await loadVideos();if(selectedVideo?.post_id){const refreshed=videos.find(v=>v.post_id===selectedVideo.post_id);if(refreshed)setSelectedVideo(refreshed);else setSelectedVideo(null);}}}/>
-        <Modal visible={videoCommentsVisible} transparent animationType="slide" onRequestClose={()=>setVideoCommentsVisible(false)}>
-          <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(0,0,0,0.48)'}}><View style={{height:'78%',backgroundColor:COLORS.white,borderTopLeftRadius:22,borderTopRightRadius:22,paddingTop:14,paddingHorizontal:16,paddingBottom:Platform.OS==='ios'?24:12}}>
-            <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.border}}><Text style={{fontSize:18,fontWeight:'900',color:COLORS.navy}}>Comentários e respostas</Text><Pressable onPress={()=>setVideoCommentsVisible(false)} style={styles.chatCircle}><X size={19} color={COLORS.text}/></Pressable></View>
-            <ScrollView style={{flex:1}} contentContainerStyle={{paddingVertical:12}} keyboardShouldPersistTaps="handled">{postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id)).map(comment=>{const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);return <View key={comment.id} style={styles.commentItem}><Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,alignSelf:'flex-start'}}><Text style={[styles.author,{fontSize:12}]}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text>{comment.profiles?.is_verified===true?<VerifiedBadge size={14}/>:null}</Pressable><Text style={styles.commentText}>{comment.body}</Text>{comment.sticker?.image_url?(String(comment.sticker.image_url).startsWith('data:image/svg+xml')?<SvgXml xml={decodeURIComponent(String(comment.sticker.image_url).split(',').slice(1).join(','))} width={104} height={104}/>:<Image source={{uri:comment.sticker.image_url}} style={{width:104,height:104,resizeMode:'contain',marginTop:6}}/>):null}<View style={{flexDirection:'row',gap:18,marginTop:7}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Text style={styles.date}>{replies.length} respostas</Text></View>{replies.map(reply=><View key={reply.id} style={{marginLeft:20,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Pressable onPress={()=>openPublicProfile(reply.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,alignSelf:'flex-start'}}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text>{reply.profiles?.is_verified===true?<VerifiedBadge size={14}/>:null}</Pressable><Text style={styles.commentText}>{reply.body}</Text>{reply.sticker?.image_url?(String(reply.sticker.image_url).startsWith('data:image/svg+xml')?<SvgXml xml={decodeURIComponent(String(reply.sticker.image_url).split(',').slice(1).join(','))} width={88} height={88}/>:<Image source={{uri:reply.sticker.image_url}} style={{width:88,height:88,resizeMode:'contain',marginTop:5}}/>):null}<Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>)}</View>;})}{!postComments.length?<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>:null}</ScrollView>
-            <View style={styles.commentComposer}>
-              <Pressable onPress={openCommentStickerPicker} accessibilityRole="button" accessibilityLabel="Abrir loja de stickers" style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginRight:7}}><Text style={{fontSize:20}}>☺</Text></Pressable>
-              <View style={{flex:1}}>
-                {commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:4}}><Text style={styles.date}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={styles.refresh}>Cancelar</Text></Pressable></View>:null}
-                {selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:7,marginBottom:5}}>{String(selectedCommentSticker.image_url||'').startsWith('data:image/svg+xml')?<SvgXml xml={decodeURIComponent(String(selectedCommentSticker.image_url).split(',').slice(1).join(','))} width={42} height={42}/>:<Image source={{uri:selectedCommentSticker.image_url}} style={{width:42,height:42,resizeMode:'contain'}}/>}<Text numberOfLines={1} style={{fontSize:10,color:COLORS.primary,fontWeight:'800',flex:1}}>{selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><X size={16} color={COLORS.muted}/></Pressable></View>:null}
-                <TextInput style={[styles.input,styles.commentInput]} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor={COLORS.muted}/>
-              </View>
-              <Pressable style={styles.sendButton} onPress={publishComment}><Text style={styles.sendButtonText}>Enviar</Text></Pressable>
-            </View>
-          </View></View>
-        </Modal>
-      </View>}
+      {tab === 'Vídeos' && <NativeVideosScreen {...{
+        COLORS,
+        VIDEO_BOTTOM_GRADIENT,
+        styles,
+        ActivityIndicator,
+        Animated,
+        Bell,
+        ChevronLeft,
+        ChevronRight,
+        FloatingVideoComment,
+        FloatingVideoHeart,
+        Heart,
+        Image,
+        LinkifiedText,
+        MessageCircle,
+        MoreHorizontal,
+        Music2,
+        NativePostOptionsModal,
+        Plus,
+        Search,
+        Share2,
+        VerifiedBadge,
+        Video,
+        VideoFeedList,
+        X,
+        closeVideoExperience,
+        commentDraft,
+        commentReplyTo,
+        filteredVideos,
+        followingIds,
+        isAdmin,
+        loadPostComments,
+        loadVideos,
+        notifications,
+        openCommentStickerPicker,
+        openInternalShare,
+        openMusicTrack,
+        openPublicProfile,
+        postComments,
+        publishComment,
+        selectVideoFilter,
+        selectedCommentSticker,
+        selectedVideo,
+        session,
+        setCommentDraft,
+        setCommentReplyTo,
+        setSelectedCommentSticker,
+        setSelectedVideo,
+        setTab,
+        setVideoCommentsVisible,
+        setVideoFilter,
+        setVideoHeartBurst,
+        setVideoOptionsOpen,
+        setVideoSearch,
+        setVideoSearchVisible,
+        supabase,
+        toggleFollow,
+        togglePostLike,
+        videoCommentsVisible,
+        videoFilter,
+        videoHeartBurst,
+        videoInlineComments,
+        videoLoadingMore,
+        videoMetrics,
+        videoMusicDiscRotate,
+        videoOptionsOpen,
+        videoSearch,
+        videoSearchVisible,
+        videos,
+        videosLoading,
+        videoHasMore
+      }} />}
       {tab === 'Música' && <View style={styles.musicPage}>
         <View style={styles.musicHeader}><Pressable onPress={() => setTab('Início')} style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:6,paddingRight:8}} accessibilityRole="button" accessibilityLabel="Voltar ao início"><ChevronLeft size={21} color={COLORS.primary}/><Text style={styles.refresh}>Voltar</Text></Pressable><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor={COLORS.muted}/>
@@ -3970,52 +3468,43 @@ function AppContent() {
           {booksLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList data={books} keyExtractor={b => b.id} numColumns={2} columnWrapperStyle={{gap:12}} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há livros disponíveis.</Text>} renderItem={({item}) => <Pressable style={styles.bookGridTile} onPress={() => openBook(item)}>{item.cover_url ? <Image source={{uri:item.cover_url}} style={styles.bookGridCover} resizeMode="cover"/> : <View style={styles.bookGridCoverFallback}><BookOpen size={42} color={COLORS.primary} style={{marginBottom:12}}/><Text style={styles.bookGridFallbackTitle} numberOfLines={3}>{item.title}</Text></View>}<Text style={styles.bookGridTitle} numberOfLines={2}>{item.title}</Text><Text style={styles.bookGridAuthor} numberOfLines={1}>{item.author?.display_name || item.author?.username || 'Autor KONECTA'}</Text><Text style={styles.bookGridMeta}>{item.book_chapters?.length || 0} capítulos</Text></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil' && <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:24}}>
-        <View style={styles.profileIdentity}>
-          <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
-            {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
-            <View style={styles.profileAvatarEdit}><Plus size={22} color={COLORS.white}/></View>
-          </Pressable>
-          <View style={styles.profileIdentityText}>
-            <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'}</Text>{myProfile?.is_verified === true ? <BadgeCheck size={16} color={COLORS.primary} fill={COLORS.primary}/> : null}</View>
-            <Text style={styles.profileUsername}>{myProfile?.username ? '@'+myProfile.username : session.user.email}</Text>
-            <Text style={styles.profileBio}>A tua presença na comunidade KONECTA.</Text>
-            {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
-          </View>
-        </View>
-        <View style={styles.profileStats}>
-          <View style={styles.profileStat}><Text style={styles.profileStatNumber}>{profileStats.posts}</Text><Text style={styles.profileStatLabel}>Publicações</Text></View>
-          <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.followers}</Text><Text style={styles.profileStatLabel}>Seguidores</Text></Pressable>
-          <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.following}</Text><Text style={styles.profileStatLabel}>A seguir</Text></Pressable>
-        </View>
-        <View style={styles.profileButtons}>
-          <Pressable style={styles.profileEditButton} onPress={() => setProfileTab(profileTab==='Mais'?'Posts':'Mais')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
-          <Pressable style={styles.profileMessageButton} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
-        </View>
-        {profileTab==='Mais' ? <View style={styles.profileEditForm}>
-          <Text style={styles.profileFormTitle}>Editar informações</Text>
-          <TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/>
-          <TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/>
-          <Action title={profileSaving?'A guardar…':'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/>
-          <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable>
-          <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
-        </View> : <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profileTabs}>
-            {['Posts','Videos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
-          </ScrollView>
-          {profileTab==='Posts' || profileTab==='Videos' || profileTab==='Ideias' || profileTab==='Mais' ?
-            <View style={styles.profileGrid}>
-              {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Videos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
-                <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{const snapshot={...p,author_id:session.user.id,video_url:p.video?.video_url||null};void loadPostComments(p.id,{post:snapshot});}}>
-                  {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
-                </Pressable>)}
-              {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
-            </View> : profileTab==='Projectos' ?
-            <View style={styles.profileList}>{projects.filter(p=>p.owner_id===session.user.id).map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!projects.some(p=>p.owner_id===session.user.id)?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> :
-            <View style={styles.profileList}><Text style={styles.empty}>Os teus eventos aparecerão aqui quando forem carregados.</Text></View>}
-          <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
-        </>}
-      </ScrollView>}
+      {tab === 'Perfil' && <NativeProfileScreen {...{
+        BadgeCheck,
+        COLORS,
+        Image,
+        Play,
+        Plus,
+        Pressable,
+        ScrollView,
+        Text,
+        TextInput,
+        View,
+        avatarSaving,
+        changeAvatar,
+        following,
+        followers,
+        handleMainScroll,
+        loadMyProfile,
+        loadPeople,
+        loadPostComments,
+        myProfile,
+        posts,
+        profileNameDraft,
+        profileSaving,
+        profileTab,
+        profileUsernameDraft,
+        projects,
+        saveProfile,
+        session,
+        setProfileNameDraft,
+        setProfileTab,
+        setProfileUsernameDraft,
+        setSelectedEntity,
+        setTab,
+        signOut,
+        styles,
+        supabase
+      }} />}
       {tab === 'Centro de políticas' && <NativePolicyCenterScreen onBack={() => setTab('Mais')} />}
       {tab === 'Planos' && <NativePlansScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Desafios' && <NativeChallengesScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
@@ -4229,620 +3718,13 @@ function AppContent() {
 }
 
 
-class AppErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { error: null, componentStack: '', showDetails: false, attempt: 0 };
-  }
-  static getDerivedStateFromError(error) {
-    return { error };
-  }
-  componentDidCatch(error, info) {
-    console.error('[KONECTA ErrorBoundary]', error?.message, '\n', error?.stack, '\n', info?.componentStack);
-    this.setState({ componentStack: info?.componentStack || '' });
-  }
-  reset = () => this.setState(state => ({
-    error: null,
-    componentStack: '',
-    showDetails: false,
-    attempt: state.attempt + 1
-  }));
-  render() {
-    const { error, componentStack, showDetails, attempt } = this.state;
-    if (!error) return <React.Fragment key={attempt}>{this.props.children}</React.Fragment>;
-    return (
-      <View style={{flex:1,backgroundColor:'#F4F7FC',alignItems:'center',justifyContent:'center',padding:28}}>
-        <NativeText style={{fontSize:25,fontWeight:'900',color:'#4267B2'}}>KONECTA</NativeText>
-        <NativeText style={{fontSize:16,fontWeight:'800',color:'#102D57',marginTop:14,textAlign:'center'}}>Ocorreu um erro nesta página.</NativeText>
-        <NativeText style={{fontSize:13,color:'#667085',marginTop:8,textAlign:'center',lineHeight:20}}>A aplicação continua aberta. Podes tentar carregar novamente esta área.</NativeText>
-        <Pressable onPress={this.reset} style={{marginTop:20,backgroundColor:'#4267B2',paddingHorizontal:22,paddingVertical:12,borderRadius:12}}>
-          <NativeText style={{color:'#FFFFFF',fontWeight:'800'}}>Tentar novamente</NativeText>
-        </Pressable>
-        <Pressable onPress={() => this.setState(state => ({showDetails: !state.showDetails}))} hitSlop={12}>
-          <NativeText style={{color:'#4267B2',fontWeight:'700',marginTop:18}}>{showDetails ? 'Ocultar detalhes' : 'Ver detalhes do erro'}</NativeText>
-        </Pressable>
-        {showDetails ? (
-          <ScrollView style={{maxHeight:220,alignSelf:'stretch',marginTop:12,backgroundColor:'#FFFFFF',borderRadius:12}} contentContainerStyle={{padding:12}}>
-            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054',marginBottom:8}}>{String(error?.message || error)}</NativeText>
-            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054',marginBottom:8}}>{String(error?.stack || '').split('\\n').slice(0,8).join('\\n')}</NativeText>
-            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054'}}>{String(componentStack || '').split('\\n').slice(0,8).join('\\n')}</NativeText>
-            <NativeText selectable style={{fontFamily:Platform.OS==='ios'?'Menlo':'monospace',fontSize:11,color:'#344054'}}>{String(componentStack || '').split('\n').slice(0,8).join('\n')}</NativeText>
-          </ScrollView>
-        ) : null}
-      </View>
-    );
-  }
-}
-const KONECTA_SPLASH_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path fill="#FFFFFF" d="M34 14c-7 0-12 5-12 12v68c0 7 5 12 12 12s12-5 12-12V26c0-7-5-12-12-12Z"/><path fill="#FFFFFF" d="M84 16c5-5 13-5 18 0s5 13 0 18L75 60l27 26c5 5 5 13 0 18s-13 5-18 0L48 68c-4-4-4-12 0-16Z"/></svg>`;
 
-function KonectaBrandSplash() {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setVisible(false), 2300);
-    return () => clearTimeout(timer);
-  }, []);
-  if (!visible) return null;
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, elevation: 999, backgroundColor: '#0B4CCB', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', top: -110, left: -80, width: 420, height: 260, borderRadius: 220, backgroundColor: '#1265E8', opacity: 0.5, transform: [{ rotate: '-14deg' }] }} />
-      <View style={{ position: 'absolute', bottom: -170, left: -100, width: 560, height: 300, borderRadius: 280, backgroundColor: '#1877F2', opacity: 0.72, transform: [{ rotate: '-12deg' }] }} />
-      <View style={{ position: 'absolute', bottom: -205, left: -120, width: 600, height: 300, borderRadius: 300, borderWidth: 18, borderColor: '#063A9D', opacity: 0.7 }} />
-      <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: -24 }}>
-        <SvgXml xml={KONECTA_SPLASH_MARK} width={112} height={112} />
-        <NativeText style={{ color: '#FFFFFF', fontSize: 37, fontWeight: '800', letterSpacing: 3.2, marginTop: 18 }}>KONECTA</NativeText>
-        <NativeText style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 26, textAlign: 'center', marginTop: 54, paddingHorizontal: 34 }}>Conecte-se. Compartilhe. Faça{"\n"}parte desta rede.</NativeText>
-      </View>
-    </View>
-  );
-}
+
+
+
 
 export default function App() {
   return <AppErrorBoundary><View style={{ flex: 1 }}><AppContent /><KonectaBrandSplash /></View></AppErrorBoundary>;
 }
 
-const styles = StyleSheet.create({
-  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  chatHeaderGlyph:{fontSize:21,color:COLORS.text,fontWeight:'700'},
-  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  chatAvatarImage:{width:46,height:46,borderRadius:23},
-  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:COLORS.primary},
-  chatName:{fontSize:15,fontWeight:'800',color:COLORS.text},
-  chatHandle:{fontSize:12,color:COLORS.muted,marginTop:3},
-  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.surfaceSoft,borderRadius:14,padding:7},
-  chatMenuItem:{paddingVertical:13,paddingHorizontal:12},
-  chatMenuText:{fontSize:13,fontWeight:'700',color:COLORS.text},
-  chatToday:{alignSelf:'center',backgroundColor:COLORS.primarySoft,paddingHorizontal:14,paddingVertical:5,borderRadius:14,marginVertical:12},
-  chatTodayText:{color:COLORS.text,fontSize:12,fontWeight:'700'},
-  chatComposer:{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:10},
-  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:28,paddingHorizontal:9,paddingVertical:4,backgroundColor:COLORS.white},
-  chatTool:{width:32,height:38,alignItems:'center',justifyContent:'center'},
-  chatToolGlyph:{fontSize:22,color:COLORS.text},
-  chatTextInput:{flex:1,fontSize:15,paddingVertical:9,color:COLORS.navy},
-  chatSendButton:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
-  chatSendGlyph:{fontSize:20,color:COLORS.white,fontWeight:'900'},
-  chatFilter:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:15,paddingVertical:9,borderRadius:20},
-  chatFilterActive:{backgroundColor:COLORS.primary},
-  chatFilterText:{fontSize:12,fontWeight:'700',color:COLORS.text},
-  callHistoryRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:14,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  safe:{flex:1,backgroundColor:COLORS.statusBar}, aiAttachmentBar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:10,paddingVertical:7,backgroundColor:COLORS.primarySoft,borderRadius:8,marginBottom:8},attachButton:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},attachButtonText:{fontSize:26,fontWeight:'700',color:COLORS.navy}, musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.line},musicCover:{width:54,height:54,borderRadius:8,backgroundColor:COLORS.primarySoft},musicCoverPlaceholder:{width:54,height:54,borderRadius:8,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},musicDuration:{fontSize:11,color:COLORS.muted,marginTop:3},categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:COLORS.primarySoft,marginRight:8},categoryChipActive:{backgroundColor:COLORS.primary},categoryChipText:{fontSize:12,fontWeight:'700',color:COLORS.muted},categoryChipTextActive:{color:COLORS.white}, callHeaderActions:{flexDirection:'row',alignItems:'center',gap:12},callHeaderIcon:{fontSize:20,color:COLORS.navy,fontWeight:'900'}, center:{flex:1,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:COLORS.bg}, muted:{color:COLORS.muted,marginTop:8},
-  authScreen:{flex:1,backgroundColor:COLORS.white},authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:12},authBrandMark:{width:43,height:43,borderRadius:22,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},authBrandMarkText:{fontSize:27,fontWeight:'900',color:COLORS.white},authBrandTitle:{fontSize:22,fontWeight:'900',color:COLORS.primary,letterSpacing:-.5},authBrandSub:{fontSize:11,color:COLORS.muted,marginTop:2},backButton:{padding:9},backButtonText:{fontSize:13,color:COLORS.muted,fontWeight:'600'},authContent:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:500,alignSelf:'center',paddingHorizontal:24,paddingVertical:34},authIntro:{marginBottom:26},authEyebrow:{fontSize:13,fontWeight:'700',color:COLORS.primary,marginBottom:8},authTitle:{fontSize:30,fontWeight:'800',color:COLORS.navy,letterSpacing:-.5},authDescription:{fontSize:15,color:COLORS.muted,lineHeight:22,marginTop:8},authForm:{backgroundColor:COLORS.white},fieldLabel:{fontSize:13,fontWeight:'700',color:COLORS.navy,marginBottom:7,marginTop:8},authInput:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:10,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:COLORS.navy,marginBottom:12},sectionTitle:{fontSize:19,fontWeight:'900',color:COLORS.navy,marginBottom:13,letterSpacing:-.35},input:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:11,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:COLORS.navy,marginBottom:12},action:{backgroundColor:COLORS.primary,padding:16,borderRadius:10,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:COLORS.primarySoft},actionText:{color:COLORS.white,fontWeight:'800',fontSize:15},actionTextSecondary:{color:COLORS.primary},switchText:{textAlign:'center',color:COLORS.primary,fontWeight:'700',marginTop:22},footer:{textAlign:'center',color:COLORS.primary,marginTop:'auto',marginBottom:18,fontSize:12},
-  topbar:{height:58,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:16,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},topLogo:{fontSize:22,fontWeight:'900',color:COLORS.primary,letterSpacing:-.6},topTag:{fontSize:9,color:COLORS.primary,letterSpacing:2,flex:1,fontWeight:'800'},logout:{color:COLORS.primary,fontWeight:'800',fontSize:12,paddingHorizontal:9,paddingVertical:8},
-  page:{flex:1,paddingHorizontal:16,paddingTop:12,backgroundColor:COLORS.bg},homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:COLORS.white,paddingVertical:13,paddingHorizontal:7,borderRadius:15,marginBottom:14,borderWidth:1,borderColor:COLORS.primarySoft},homeShortcut:{alignItems:'center',justifyContent:'center',flex:1,gap:4},homeShortcutIcon:{width:43,height:43,borderRadius:22,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},homeShortcutGlyph:{fontSize:22,color:COLORS.primaryDark,fontWeight:'900'},homeShortcutLabel:{fontSize:10,color:COLORS.primaryDark,fontWeight:'600'},composerAvatar:{width:34,height:34,borderRadius:18,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center',marginRight:9},composerAvatarText:{fontSize:20,color:COLORS.white,fontWeight:'900'},createQuickActions:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:-8,marginBottom:16,paddingHorizontal:3},quickAction:{alignItems:'center',gap:3},quickActionIcon:{fontSize:23,color:COLORS.primary},quickActionLabel:{fontSize:10,color:COLORS.primaryDark},quickPublish:{backgroundColor:COLORS.primary,borderRadius:9,paddingHorizontal:15,paddingVertical:9},quickPublishText:{color:COLORS.white,fontWeight:'800',fontSize:12},storyStripHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9},homePageContent:{paddingBottom:34},homePost:{backgroundColor:'#FFFFFF',paddingHorizontal:12,paddingTop:13,paddingBottom:11,marginHorizontal:0,marginBottom:9,borderRadius:0,borderWidth:0,borderBottomWidth:1,borderColor:'#E4E6EB',overflow:'hidden'},homeAvatarRing:{borderWidth:2,borderColor:'#4267B2',padding:1},homeFeedImage:{width:'100%',aspectRatio:1.25,borderRadius:8,marginVertical:10,backgroundColor:'#F0F2F5'},homePageWithOverlayHeader:{paddingTop:58},nativeHeaderOverlay:{position:'absolute',top:0,left:0,right:0,zIndex:999,elevation:12},homeStories:{gap:8,paddingBottom:12},homeStoryCompact:{width:74,alignItems:'center',gap:6},homeStoryAvatarWrap:{width:66,height:66,borderRadius:33,padding:2,borderWidth:2,borderColor:'#4267B2',backgroundColor:COLORS.white,overflow:'hidden',alignItems:'center',justifyContent:'center'},homeStoryAvatar:{width:'100%',height:'100%',borderRadius:30,backgroundColor:COLORS.primarySoft},homeStoryAvatarCreate:{width:68,height:68,borderRadius:34,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.border,alignItems:'center',justifyContent:'center'},homeStoryPlus:{fontSize:30,color:COLORS.primary,fontWeight:'400'},homeStoryCompactName:{fontSize:11,color:COLORS.text,fontWeight:'600',textAlign:'center',paddingHorizontal:2,maxWidth:72},homeFeedHeader:{marginTop:5,marginBottom:2},welcome:{marginBottom:16},welcomeTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy,letterSpacing:-.5},welcomeSub:{color:COLORS.primary,marginTop:5,fontSize:13},composer:{backgroundColor:COLORS.white,borderRadius:30,paddingHorizontal:13,paddingVertical:9,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.border,marginBottom:15,minHeight:58},composerText:{color:COLORS.muted,flex:1},plus:{fontSize:24,color:COLORS.navy,fontWeight:'700'},feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},refresh:{color:COLORS.navy,fontWeight:'700'},post:{backgroundColor:COLORS.white,borderRadius:0,borderWidth:0,borderBottomWidth:1,borderBottomColor:COLORS.border,paddingVertical:14,paddingHorizontal:0,marginBottom:8,overflow:'hidden'},postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:9},avatar:{width:40,height:40,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},avatarText:{fontWeight:'900',color:COLORS.navy},author:{fontWeight:'700',color:COLORS.text,fontSize:14},date:{fontSize:11,color:COLORS.muted,marginTop:2},postBody:{fontSize:15,lineHeight:22,color:COLORS.text,letterSpacing:0},mediaNote:{color:COLORS.muted,fontSize:12,marginTop:10},empty:{color:COLORS.muted,textAlign:'center',lineHeight:22,marginTop:30,paddingHorizontal:18},draft:{minHeight:180,textAlignVertical:'top',paddingTop:14},bottom:{height:72,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:3,elevation:14},navScroll:{alignItems:'center',paddingHorizontal:4,gap:2},navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},navIcon:{fontSize:20,color:COLORS.primaryDark},navLabel:{fontSize:9,color:COLORS.primaryDark,fontWeight:'700',letterSpacing:-0.2},pushPanel:{backgroundColor:COLORS.white,borderRadius:12,padding:12,marginBottom:12,borderWidth:1,borderColor:COLORS.line},notification:{backgroundColor:COLORS.white,borderRadius:12,padding:14,marginBottom:9,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'flex-start',gap:10},notificationUnread:{borderColor:COLORS.warning,backgroundColor:COLORS.warningSoft},notificationDot:{width:28,height:28,borderRadius:14,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},notificationDotText:{fontSize:18,color:COLORS.navy,fontWeight:'900'},notificationTitle:{fontSize:14,fontWeight:'800',color:COLORS.ink},notificationBody:{fontSize:13,color:COLORS.ink,marginTop:4,lineHeight:19},unreadLabel:{fontSize:9,color:COLORS.warning,fontWeight:'900'},navActive:{color:COLORS.primaryDark,fontWeight:'900'},aiBubble:{maxWidth:'90%',padding:12,borderRadius:14,marginBottom:9},aiNotice:{backgroundColor:COLORS.warningSoft,color:COLORS.warning,padding:10,borderRadius:10,marginBottom:10},aiError:{color:COLORS.danger,fontSize:12,marginBottom:8},personActions:{alignItems:'flex-end',gap:8},feedImage:{width:'100%',aspectRatio:1.12,borderRadius:12,marginVertical:10,marginHorizontal:-16,backgroundColor:COLORS.primarySoft},bookGridTile:{flex:1,minWidth:0,marginBottom:18},bookGridCover:{width:'100%',aspectRatio:0.70,borderRadius:12,backgroundColor:'#F0F2F5'},bookGridCoverFallback:{width:'100%',aspectRatio:0.70,borderRadius:12,backgroundColor:'#E7F3FF',alignItems:'center',justifyContent:'center',padding:12},bookGridGlyph:{fontSize:42,color:'#4267B2',marginBottom:12},bookGridFallbackTitle:{fontSize:14,fontWeight:'800',color:'#123B83',textAlign:'center'},bookGridTitle:{fontSize:13,fontWeight:'800',color:'#1C1E21',marginTop:8},bookGridAuthor:{fontSize:11,color:'#65676B',marginTop:3},bookGridMeta:{fontSize:10,color:'#4267B2',marginTop:3},inlineVideo:{height:130,backgroundColor:COLORS.navy,borderRadius:12,alignItems:'center',justifyContent:'center',marginVertical:9},inlineVideoText:{color:COLORS.white,fontWeight:'800',marginTop:5},videoCard:{backgroundColor:'transparent',borderRadius:0,padding:0,marginBottom:18,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,paddingBottom:16},messageImage:{width:190,height:150,borderRadius:10,marginTop:7},messageTools:{flexDirection:'row',gap:16,marginBottom:6},adminCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:12,borderWidth:1,borderColor:COLORS.line},storyViewer:{flex:1,backgroundColor:COLORS.black,borderRadius:0,padding:12,alignItems:'center',justifyContent:'center',width:'100%',minHeight:'100%'},storyClose:{alignSelf:'flex-start',padding:10,minHeight:44,justifyContent:'center',zIndex:20},storyCloseText:{color:COLORS.white,fontWeight:'800'},storyImage:{width:'100%',flex:1,minHeight:320},storyCaption:{color:COLORS.white,fontSize:16,fontWeight:'700',marginTop:10,textAlign:'center'},storyPicker:{padding:12,backgroundColor:COLORS.bg,borderRadius:10,marginVertical:8,alignItems:'center'},storyRow:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:COLORS.white,borderRadius:12,padding:10,marginBottom:9},storyThumb:{width:58,height:70,borderRadius:9,backgroundColor:COLORS.bg},communityCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.line},createCommunityBox:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginVertical:12,borderWidth:1,borderColor:COLORS.line},communityDescription:{minHeight:70,textAlignVertical:'top'},pickedMedia:{backgroundColor:COLORS.white,borderRadius:12,padding:12,marginBottom:10,borderWidth:1,borderColor:COLORS.line},removeMedia:{color:COLORS.danger,fontWeight:'700',marginTop:8},mediaActions:{flexDirection:'row',gap:10,marginBottom:10},videoPreview:{height:170,backgroundColor:COLORS.navy,borderRadius:12,alignItems:'center',justifyContent:'center',marginBottom:12},videoPlay:{fontSize:38,color:COLORS.gold},videoPreviewLabel:{fontSize:10,fontWeight:'900',letterSpacing:2,color:COLORS.white,marginTop:5},videoOpen:{backgroundColor:COLORS.navy,borderRadius:10,padding:12,alignItems:'center',marginTop:10,marginBottom:7},chapterText:{fontSize:16,color:COLORS.ink,lineHeight:28,paddingBottom:30},bookCard:{backgroundColor:COLORS.white,borderRadius:13,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},bookTitle:{fontSize:16,fontWeight:'900',color:COLORS.ink},bookSubtitle:{fontSize:13,color:COLORS.muted,marginTop:4},bookSynopsis:{fontSize:13,color:COLORS.ink,lineHeight:20,marginVertical:9},postActions:{flexDirection:'row',justifyContent:'space-around',gap:12,borderTopWidth:1,borderColor:COLORS.border,marginTop:10,paddingTop:9},postActionText:{fontSize:12,fontWeight:'600',color:COLORS.muted,paddingVertical:4},likedText:{color:COLORS.danger},commentsBox:{marginTop:12,backgroundColor:COLORS.primarySoft,borderRadius:10,padding:11},commentsTitle:{fontSize:13,fontWeight:'900',color:COLORS.ink,marginBottom:8},commentItem:{paddingVertical:7,borderBottomWidth:1,borderColor:COLORS.line},commentText:{fontSize:13,color:COLORS.ink},commentComposer:{flexDirection:'row',gap:7,alignItems:'center',marginTop:10},commentInput:{flex:1,marginBottom:0,paddingVertical:10},bubble:{maxWidth:'82%',padding:12,borderRadius:15,marginBottom:9},myBubble:{alignSelf:'flex-end',backgroundColor:COLORS.navy,borderBottomRightRadius:4},theirBubble:{alignSelf:'flex-start',backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.line,borderBottomLeftRadius:4},bubbleText:{fontSize:14,color:COLORS.ink,lineHeight:20},bubbleTime:{fontSize:9,color:COLORS.muted,marginTop:5,textAlign:'right'},messageComposer:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:9,paddingBottom:4},messageInput:{flex:1,marginBottom:0},sendButton:{backgroundColor:COLORS.primaryDark,paddingHorizontal:16,paddingVertical:13,borderRadius:11},sendButtonText:{color:COLORS.white,fontWeight:'800'},searchRow:{flexDirection:'row',gap:8,alignItems:'center'},searchInput:{flex:1,marginBottom:12},searchButton:{backgroundColor:COLORS.navy,borderRadius:12,paddingHorizontal:14,paddingVertical:14,marginBottom:12},searchButtonText:{color:COLORS.white,fontWeight:'800',fontSize:12},personRow:{backgroundColor:COLORS.white,padding:13,borderRadius:14,marginBottom:9,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12},profileCard:{backgroundColor:COLORS.white,padding:22,borderRadius:15,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.primarySoft},avatarLarge:{width:70,height:70,borderRadius:35,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginBottom:12},avatarLargeText:{fontSize:28,fontWeight:'900',color:COLORS.navy},
-  safe:{flex:1,backgroundColor:COLORS.statusBar},topbar:{height:62,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:18,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},topLogo:{fontSize:23,fontWeight:'900',color:COLORS.primaryDark,letterSpacing:-.8},topTag:{fontSize:9,color:COLORS.primary,letterSpacing:2,flex:1,fontWeight:'900'},logout:{color:COLORS.primaryDark,fontWeight:'800',fontSize:12,paddingHorizontal:10,paddingVertical:9,backgroundColor:COLORS.primarySoft,borderRadius:10,overflow:'hidden'},
-  page:{flex:1,paddingHorizontal:18,paddingTop:20,backgroundColor:COLORS.bg},sectionTitle:{fontSize:22,fontWeight:'900',color:COLORS.navy,marginBottom:14,letterSpacing:-.6},input:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:COLORS.navy,marginBottom:12},action:{backgroundColor:COLORS.primaryDark,padding:15,borderRadius:13,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:COLORS.primarySoft},actionText:{color:COLORS.white,fontWeight:'800',fontSize:14},actionTextSecondary:{color:COLORS.primaryDark},
-  composer:{backgroundColor:COLORS.white,borderRadius:15,padding:14,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:16,minHeight:62},homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:COLORS.white,paddingVertical:14,paddingHorizontal:8,borderRadius:16,marginBottom:15,borderWidth:1,borderColor:COLORS.primarySoft},homeShortcutIcon:{width:42,height:42,borderRadius:15,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},homeShortcutGlyph:{fontSize:21,color:COLORS.primaryDark,fontWeight:'900'},homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:COLORS.primaryDark,backgroundColor:COLORS.white},homeStoryAvatar:{width:'100%',height:'100%',borderRadius:25,backgroundColor:COLORS.primarySoft},homeStoryAvatarCreate:{width:58,height:58,borderRadius:29,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  post:{backgroundColor:COLORS.white,borderRadius:12,borderWidth:1,borderColor:COLORS.border,paddingVertical:12,paddingHorizontal:12,marginBottom:8,overflow:'hidden'},feedImage:{width:'100%',aspectRatio:1.18,borderRadius:12,marginVertical:12,backgroundColor:COLORS.primarySoft},postActions:{flexDirection:'row',gap:26,borderTopWidth:1,borderColor:COLORS.primarySoft,marginTop:14,paddingTop:13},personRow:{backgroundColor:COLORS.white,padding:14,borderRadius:15,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'center',gap:12},notification:{backgroundColor:COLORS.white,borderRadius:15,padding:15,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'flex-start',gap:11},pushPanel:{backgroundColor:COLORS.white,borderRadius:15,padding:15,marginBottom:14,borderWidth:1,borderColor:COLORS.primarySoft},profileCard:{backgroundColor:COLORS.white,padding:22,borderRadius:18,alignItems:'center',marginBottom:18,borderWidth:1,borderColor:COLORS.primarySoft},bookCard:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},communityCard:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},createCommunityBox:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginVertical:12,borderWidth:1,borderColor:COLORS.primarySoft},adminCard:{backgroundColor:COLORS.white,borderRadius:16,padding:16,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},
-  bottom:{height:72,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:8,elevation:14},navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:4,paddingVertical:7},navIcon:{fontSize:21,color:COLORS.primary},navLabel:{fontSize:10,color:COLORS.primary,fontWeight:'700'},navActive:{color:COLORS.primaryDark,fontWeight:'900'},
-  morePage:{paddingBottom:30},moreIntro:{fontSize:13,color:COLORS.primary,marginTop:-7,marginBottom:18,lineHeight:19},moreGroup:{backgroundColor:COLORS.white,borderRadius:17,paddingHorizontal:14,paddingTop:15,paddingBottom:5,marginBottom:14,borderWidth:1,borderColor:COLORS.primarySoft},moreGroupTitle:{fontSize:12,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:7},moreRow:{minHeight:56,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:12},moreIcon:{width:36,height:36,borderRadius:12,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},moreIconText:{fontSize:19,color:COLORS.primaryDark,fontWeight:'800'},moreLabel:{flex:1,fontSize:14,fontWeight:'700',color:COLORS.navy},moreArrow:{fontSize:25,color:COLORS.primary},moreSignOut:{padding:15,alignItems:'center',marginTop:4},moreSignOutText:{fontSize:13,fontWeight:'800',color:COLORS.danger},
-  headerBrand:{flexDirection:'row',alignItems:'center',gap:9,flex:1},headerMark:{width:39,height:39,borderRadius:22,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center'},headerMarkText:{fontSize:26,fontWeight:'900',color:COLORS.white},headerActions:{flexDirection:'row',alignItems:'center',gap:7},headerIconButton:{width:39,height:39,borderRadius:22,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},headerIcon:{fontSize:21,color:COLORS.navy,fontWeight:'700'},
-  feedFilters:{gap:8,paddingVertical:10,paddingBottom:14},feedFilter:{paddingHorizontal:17,paddingVertical:9,borderRadius:22,backgroundColor:COLORS.primarySoft},feedFilterActive:{backgroundColor:COLORS.primaryDark},feedFilterText:{fontSize:12,fontWeight:'700',color:COLORS.navy},feedFilterTextActive:{color:COLORS.white},
-  safe:{flex:1,backgroundColor:COLORS.statusBar},
-  topbar:{height:62,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  page:{flex:1,paddingHorizontal:14,paddingTop:10,backgroundColor:COLORS.bg},
-  homePageContent:{paddingBottom:24},
-  homeStories:{gap:12,paddingBottom:12},
-  homeStoryCompact:{width:62,alignItems:'center',gap:5},
-  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:COLORS.primaryDark,backgroundColor:COLORS.white},
-  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:COLORS.primarySoft},
-  homeStoryAvatarCreate:{width:58,height:58,borderRadius:29,backgroundColor:COLORS.primaryDark,borderWidth:1,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  homeStoryPlus:{fontSize:30,color:COLORS.white,fontWeight:'400'},
-  homeStoryCompactName:{fontSize:10,color:COLORS.text,fontWeight:'600',textAlign:'center'},
-  feedFilters:{gap:7,paddingVertical:9,paddingBottom:12},
-  feedFilter:{paddingHorizontal:15,paddingVertical:8,borderRadius:22,backgroundColor:COLORS.primarySoft},
-  feedFilterActive:{backgroundColor:COLORS.primaryDark},
-  feedFilterText:{fontSize:12,fontWeight:'700',color:COLORS.navy},
-  feedFilterTextActive:{color:COLORS.white},
-  composer:{backgroundColor:COLORS.primarySoft,borderRadius:26,padding:10,flexDirection:'row',alignItems:'center',borderWidth:0,marginBottom:13,minHeight:52},
-  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center',marginRight:9},
-  composerAvatarText:{fontSize:21,color:COLORS.white,fontWeight:'900'},
-  composerText:{color:COLORS.primaryDark,flex:1,fontSize:14},
-  plus:{fontSize:22,color:COLORS.primaryDark,fontWeight:'700',paddingHorizontal:5},
-  post:{backgroundColor:COLORS.white,borderRadius:12,borderWidth:1,borderColor:COLORS.border,paddingVertical:12,paddingHorizontal:12,marginBottom:8,overflow:'hidden'},
-  postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
-  avatar:{width:40,height:40,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  feedImage:{width:'100%',aspectRatio:1.18,borderRadius:7,marginVertical:10,backgroundColor:COLORS.primarySoft},
-  postActions:{flexDirection:'row',justifyContent:'space-between',gap:12,borderTopWidth:1,borderColor:COLORS.primarySoft,marginTop:12,paddingTop:11},
-  postActionText:{fontSize:12,fontWeight:'700',color:COLORS.muted},
-  postMore:{fontSize:18,color:COLORS.primaryDark,paddingHorizontal:4},
-  sectionTitle:{fontSize:19,fontWeight:'900',color:COLORS.navy,marginBottom:10,letterSpacing:-.4},
-  bottom:{height:68,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:6,elevation:12},
-  navItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
-  navIcon:{fontSize:22,color:COLORS.primaryDark},
-  navLabel:{fontSize:10,color:COLORS.primaryDark,fontWeight:'700'},
-  navActive:{color:COLORS.primaryDark,fontWeight:'900'},
-  videoGridRow:{justifyContent:'space-between',gap:10},videoTile:{width:'48.5%',marginBottom:16},videoTileMedia:{height:220,borderRadius:12,overflow:'hidden',backgroundColor:COLORS.primarySoft,justifyContent:'center',alignItems:'center'},videoTileImage:{width:'100%',height:'100%',position:'absolute'},videoTilePlaceholder:{width:'100%',height:'100%',backgroundColor:COLORS.primarySoft},videoTilePlay:{width:48,height:48,borderRadius:24,backgroundColor:'rgba(0,35,85,0.72)',alignItems:'center',justifyContent:'center'},videoTilePlayText:{fontSize:20,color:COLORS.white,marginLeft:3},videoTileAuthor:{fontSize:12,fontWeight:'800',color:COLORS.navy,marginTop:8},videoTileCaption:{fontSize:11,color:COLORS.primaryDark,marginTop:3,lineHeight:15},selectedVideoView:{flex:1,gap:12},
-  topbar:{height:66,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',paddingHorizontal:14,gap:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},topLogo:{fontSize:24,fontWeight:'900',color:COLORS.primaryDark,letterSpacing:-.7},page:{flex:1,paddingHorizontal:15,paddingTop:13,backgroundColor:COLORS.bg},bottom:{height:72,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:3,elevation:14},navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},navIcon:{fontSize:21,color:COLORS.primaryDark},navLabel:{fontSize:9,color:COLORS.primaryDark,fontWeight:'700',letterSpacing:-0.2},navActive:{color:COLORS.primaryDark,fontWeight:'900'},post:{backgroundColor:COLORS.white,borderRadius:12,borderWidth:1,borderColor:COLORS.border,paddingVertical:12,paddingHorizontal:12,marginBottom:8,overflow:'hidden'},feedImage:{width:'100%',aspectRatio:1.18,borderRadius:8,marginVertical:11,backgroundColor:COLORS.primarySoft},composer:{backgroundColor:COLORS.primarySoft,borderRadius:28,padding:11,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:13,minHeight:54},homeShortcuts:{backgroundColor:'transparent',borderWidth:0,paddingHorizontal:0,paddingVertical:5},homeStoryAvatarWrap:{width:60,height:60,borderRadius:30,padding:3,borderWidth:2,borderColor:COLORS.primaryDark,backgroundColor:COLORS.white},homeStoryAvatarCreate:{width:60,height:60,borderRadius:30,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},sectionTitle:{fontSize:20,fontWeight:'900',color:COLORS.navy,marginBottom:12,letterSpacing:-.45},action:{backgroundColor:COLORS.primaryDark,padding:14,borderRadius:24,alignItems:'center',marginTop:12},actionSecondary:{backgroundColor:COLORS.primarySoft},actionTextSecondary:{color:COLORS.primaryDark},input:{backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:COLORS.navy,marginBottom:12}
-  ,menuButton:{width:44,height:44,borderRadius:12,backgroundColor:COLORS.surfaceSoft,alignItems:'center',justifyContent:'center'}
-  ,menuGlyph:{fontSize:23,color:COLORS.muted}
-  ,homeIconRow:{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:16,paddingVertical:13,backgroundColor:COLORS.white}
-  ,homeRoundIcon:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.surfaceSoft,alignItems:'center',justifyContent:'center',position:'relative'}
-  ,homeIconGlyph:{fontSize:24,color:COLORS.text,fontWeight:'600'}
-  ,homeBadge:{position:'absolute',top:-2,right:-3,backgroundColor:COLORS.danger,borderRadius:10,paddingHorizontal:5,paddingVertical:1}
-  ,homeBadgeText:{fontSize:10,color:COLORS.white,fontWeight:'800'}
-  ,homeStarButton:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.warningSoft,alignItems:'center',justifyContent:'center',marginLeft:'auto'}
-  ,homeStarGlyph:{fontSize:25,color:COLORS.warning}
-  ,createStoryRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:6,marginBottom:8,paddingHorizontal:2}
-  ,createStoryAvatarWrap:{width:52,height:52,position:'relative'}
-  ,createStoryAvatar:{width:48,height:48,borderRadius:24}
-  ,createStoryAvatarFallback:{width:'100%',height:'100%',borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
-  ,createStoryInitial:{fontSize:21,fontWeight:'900',color:COLORS.primary}
-  ,createStoryPlusBadge:{position:'absolute',right:39,bottom:0,width:27,height:27,borderRadius:14,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'}
-  ,createStoryPlusGlyph:{fontSize:14,color:COLORS.white,fontWeight:'900',lineHeight:17}
-  ,createStoryCopy:{gap:3}
-  ,createStoryTitle:{fontSize:15,fontWeight:'800',color:COLORS.navy}
-  ,createStorySubtitle:{fontSize:12,color:COLORS.muted}
-
-  ,aiTopbar:{flexDirection:'row',alignItems:'center',gap:11,paddingVertical:10,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}
-  ,aiBack:{width:38,height:38,borderRadius:19,backgroundColor:COLORS.surfaceSoft,alignItems:'center',justifyContent:'center'}
-  ,aiBackText:{fontSize:29,color:COLORS.text,lineHeight:32}
-  ,aiLogo:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}
-  ,aiLogoText:{fontSize:24,fontWeight:'900',color:COLORS.white}
-  ,aiTitle:{fontSize:17,fontWeight:'900',color:COLORS.primaryDark}
-  ,aiSubtitle:{fontSize:11,color:COLORS.success,marginTop:2}
-  ,aiPaymentFooter:{marginTop:6,paddingHorizontal:9,paddingVertical:7,borderRadius:9,backgroundColor:'#F1F6FF',borderWidth:1,borderColor:'#DFEAF8'}
-  ,aiPaymentTitle:{fontSize:10,fontWeight:'900',color:COLORS.primaryDark,textAlign:'center'}
-  ,aiPaymentText:{fontSize:10,color:COLORS.text,textAlign:'center',marginTop:3}
-  ,aiFeeBox:{marginTop:10,borderWidth:1,borderColor:COLORS.primarySoft,backgroundColor:COLORS.primarySoft,borderRadius:14,padding:12}
-  ,aiFeeTitle:{fontSize:14,fontWeight:'900',color:COLORS.primary}
-  ,aiFeeText:{fontSize:12,color:COLORS.text,marginTop:4}
-  ,aiWelcomeLogo:{width:76,height:76,borderRadius:38,backgroundColor:COLORS.primarySoft,borderWidth:2,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
-  ,aiWelcomeK:{fontSize:38,fontWeight:'900',color:COLORS.primary}
-  ,aiWelcomeTitle:{fontSize:22,fontWeight:'900',color:COLORS.navy,marginTop:15,textAlign:'center'}
-  ,aiWelcomeText:{fontSize:15,color:COLORS.muted,marginTop:5,textAlign:'center'}
-  ,aiLearnButton:{backgroundColor:COLORS.primary,borderRadius:24,paddingHorizontal:20,paddingVertical:13,marginTop:17,marginBottom:18}
-  ,aiLearnText:{fontSize:13,fontWeight:'800',color:COLORS.white}
-  ,createPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:20,paddingTop:26}
-  ,createTitle:{fontSize:27,fontWeight:'900',color:COLORS.navy,marginBottom:20}
-  ,createComposerBox:{height:240,padding:16,backgroundColor:COLORS.primarySoft,borderRadius:20,borderWidth:1,borderColor:COLORS.primarySoft}
-  ,createDraft:{flex:1,fontSize:15,color:COLORS.navy,textAlignVertical:'top'}
-  ,createSelected:{paddingVertical:8,borderTopWidth:1,borderTopColor:COLORS.primarySoft}
-  ,createChips:{flexDirection:'row',alignItems:'center',gap:8}
-  ,createChip:{backgroundColor:COLORS.primarySoft,borderRadius:25,paddingHorizontal:11,paddingVertical:9}
-  ,createChipText:{fontSize:12,fontWeight:'700',color:COLORS.primary}
-  ,createPublishButton:{height:52,backgroundColor:COLORS.primary,borderRadius:28,alignItems:'center',justifyContent:'center',marginTop:20}
-  ,createPublishText:{fontSize:16,fontWeight:'900',color:COLORS.white}
-  ,processingPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:24,paddingTop:38,alignItems:'center'}
-  ,processingCircle:{width:190,height:190,borderRadius:95,borderWidth:9,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
-  ,processingPercent:{fontSize:26,fontWeight:'900',color:COLORS.navy,marginTop:12}
-  ,processingTitle:{fontSize:25,fontWeight:'900',color:COLORS.navy,marginTop:24}
-  ,processingCopy:{fontSize:14,color:COLORS.muted,textAlign:'center',lineHeight:21,marginTop:8}
-  ,processingNotice:{flexDirection:'row',gap:12,alignItems:'flex-start',backgroundColor:COLORS.primarySoft,borderRadius:17,padding:16,marginTop:28,width:'100%'}
-  ,processingShield:{fontSize:28,color:COLORS.primary}
-  ,processingNoticeTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy,marginBottom:5}
-  ,musicPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:17,paddingTop:18}
-  ,musicHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}
-  ,musicTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy}
-  ,musicSearch:{backgroundColor:COLORS.primarySoft,borderRadius:28,paddingHorizontal:17,paddingVertical:12,fontSize:14,color:COLORS.navy,marginTop:13,marginBottom:10}
-  ,musicTabs:{flexDirection:'row',gap:25,marginBottom:12}
-  ,musicTab:{alignItems:'center',paddingVertical:7}
-  ,musicTabText:{fontSize:14,fontWeight:'700',color:COLORS.muted}
-  ,musicTabTextActive:{color:COLORS.navy}
-  ,musicTabUnderline:{height:3,width:30,backgroundColor:COLORS.primary,borderRadius:2,marginTop:6}
-  ,musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,marginBottom:8}
-  ,musicNowLabel:{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:5}
-  ,musicPlaybackRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8}
-  ,musicPlayButton:{backgroundColor:COLORS.primary,paddingHorizontal:16,paddingVertical:9,borderRadius:22}
-  ,musicPlayText:{fontSize:12,fontWeight:'900',color:COLORS.white}
-  ,musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginLeft:6}
-  ,musicSmallButtonText:{fontSize:17,color:COLORS.primary}
-  ,musicUseButton:{backgroundColor:COLORS.primary,borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6}
-  ,musicUseText:{fontSize:12,fontWeight:'900',color:COLORS.white}
-  ,musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:COLORS.primarySoft,backgroundColor:COLORS.primarySoft,marginBottom:14}
-  ,musicAdjustRow:{flexDirection:'row',alignItems:'center',gap:9,marginTop:10}
-  ,musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:COLORS.navy}
-  ,musicAdjustButton:{backgroundColor:COLORS.primarySoft,paddingHorizontal:13,paddingVertical:8,borderRadius:18}
-  ,postMusic:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:COLORS.primarySoft,padding:10,borderRadius:10,marginTop:10}
-  ,postMusicIcon:{fontSize:20,color:COLORS.primary}
-  ,postMusicTitle:{fontSize:13,fontWeight:'800',color:COLORS.navy}
-
-  ,musicPreviewButton:{borderWidth:1,borderColor:COLORS.primary,borderRadius:24,alignItems:'center',justifyContent:'center',paddingVertical:12,marginTop:15}
-  ,musicPreviewText:{fontSize:13,fontWeight:'800',color:COLORS.primary}
-
-  ,musicFavoriteButton:{width:32,height:36,alignItems:'center',justifyContent:'center'}
-  ,musicFavoriteText:{fontSize:21,color:COLORS.danger}
-
-  // Design de perfil, navegação e vídeos recuperado dos estilos enviados anteriormente.
-  ,profilePage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:16}
-  ,profileIdentity:{flexDirection:'row',alignItems:'center',gap:16,marginTop:20,marginBottom:18}
-  ,profileAvatarWrap:{width:88,height:88,position:'relative'}
-  ,profileAvatar:{width:84,height:84,borderRadius:42}
-  ,profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
-  ,profileAvatarInitial:{fontSize:32,fontWeight:'900',color:COLORS.primary}
-  ,profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'}
-  ,profileAvatarEditText:{color:COLORS.white,fontSize:17,fontWeight:'800',lineHeight:20}
-  ,profileIdentityText:{flex:1}
-  ,profileName:{fontSize:18,fontWeight:'800',color:COLORS.navy}
-  ,profileUsername:{fontSize:13,color:COLORS.muted,marginTop:3}
-  ,profileBio:{fontSize:13,color:COLORS.text,marginTop:5}
-  ,profileHint:{fontSize:11,color:COLORS.primary,marginTop:4}
-  ,profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:4,marginBottom:17}
-  ,profileStat:{alignItems:'center',minWidth:82}
-  ,profileStatNumber:{fontSize:17,fontWeight:'800',color:COLORS.navy}
-  ,profileStatLabel:{fontSize:12,color:COLORS.muted,marginTop:2}
-  ,profileButtons:{flexDirection:'row',gap:12,marginBottom:18}
-  ,profileEditButton:{flex:1,backgroundColor:COLORS.primary,borderRadius:24,paddingVertical:12,alignItems:'center'}
-  ,profileEditText:{color:COLORS.white,fontWeight:'700'}
-  ,profileMessageButton:{flex:1,borderWidth:1,borderColor:COLORS.surfaceSoft,borderRadius:24,paddingVertical:12,alignItems:'center'}
-  ,profileMessageText:{color:COLORS.navy,fontWeight:'700'}
-  ,profileTabs:{gap:8,paddingBottom:12}
-  ,profileTab:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:14,paddingVertical:9,borderRadius:20}
-  ,profileTabActive:{backgroundColor:COLORS.primary}
-  ,profileTabText:{fontWeight:'600',color:COLORS.text,fontSize:12}
-  ,profileTabTextActive:{color:COLORS.white}
-  ,profileGrid:{flexDirection:'row',flexWrap:'wrap',gap:4}
-  ,profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:COLORS.primarySoft}
-  ,profileGridImage:{width:'100%',height:'100%'}
-  ,profileGridText:{flex:1,padding:7,justifyContent:'center'}
-  ,profileGridTextBody:{fontSize:10,color:COLORS.navy,lineHeight:14}
-  ,profileGridVideo:{fontSize:10,color:COLORS.primary,fontWeight:'800',marginTop:5}
-  ,profileList:{paddingTop:8}
-  ,profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}
-  ,profileEditForm:{paddingTop:8}
-  ,profileFormTitle:{fontSize:16,fontWeight:'800',color:COLORS.navy,marginBottom:12}
-  ,profileFooter:{textAlign:'center',color:COLORS.muted,marginVertical:20,fontSize:11}
-  ,navIconGlyph:{fontSize:22,color:COLORS.text,fontWeight:'600'}
-  ,navIconGlyphActive:{color:COLORS.primary}
-  ,navCreateCircle:{position:'absolute',top:0,width:52,height:52,borderRadius:26,borderWidth:2,borderColor:COLORS.primary,backgroundColor:COLORS.white,justifyContent:'center',alignItems:'center'}
-  ,navCreatePlus:{fontSize:27,color:COLORS.primary,lineHeight:31}
-  ,videoPage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:15,paddingTop:12}
-  ,videoSubheading:{fontSize:12,color:COLORS.primary,marginTop:-6,marginBottom:10}
-  ,videoFilters:{gap:8,paddingVertical:10,paddingBottom:14}
-  ,videoFilter:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:14,paddingVertical:9,borderRadius:20}
-  ,videoFilterActive:{backgroundColor:COLORS.primary}
-  ,videoFilterText:{fontSize:12,fontWeight:'700',color:COLORS.text}
-  ,videoFilterTextActive:{color:COLORS.white}
-  ,videoFeedItem:{paddingBottom:16,marginBottom:15,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}
-  ,videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:11}
-  ,videoAuthorName:{fontSize:14,fontWeight:'800',color:COLORS.navy}
-  ,videoAuthorHandle:{fontSize:11,color:COLORS.muted,marginTop:3}
-  ,videoMore:{fontSize:19,color:COLORS.text,paddingHorizontal:7}
-  ,videoThumbWrap:{width:'100%',height:205,position:'relative',backgroundColor:COLORS.primarySoft,overflow:'hidden'}
-  ,videoThumb:{width:'100%',height:'100%'}
-  ,videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.primarySoft}
-  ,videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:COLORS.primary,letterSpacing:1}
-  ,videoPlayCircle:{position:'absolute',top:'38%',left:'42%',width:56,height:56,borderRadius:28,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}
-  ,videoPlayGlyph:{fontSize:25,color:COLORS.primary,marginLeft:3}
-  ,videoTitle:{fontSize:16,fontWeight:'800',color:COLORS.navy,marginTop:11,lineHeight:21}
-  ,videoViews:{fontSize:12,color:COLORS.muted,marginTop:4}
-  ,videoActions:{flexDirection:'row',alignItems:'center',gap:25,marginTop:12}
-  ,videoAction:{flexDirection:'row',alignItems:'center',gap:6}
-  ,videoActionIcon:{fontSize:20,color:COLORS.text}
-  ,videoActionText:{fontSize:12,fontWeight:'700',color:COLORS.text}
-  ,videoLiked:{color:COLORS.danger}
-  ,videoBack:{paddingVertical:10}
-  ,videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13}
-  ,videoDetailCaption:{fontSize:15,color:COLORS.navy,lineHeight:22,marginTop:13},
-
-
-  // KONECTA Premium Blue — camada visual aplicada sobre os componentes nativos existentes.
-  safe:{flex:1,backgroundColor:COLORS.statusBar},
-  topbar:{minHeight:58,backgroundColor:COLORS.white,paddingHorizontal:17,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  headerBrand:{flexDirection:'row',alignItems:'center',gap:9},
-  headerMark:{width:34,height:34,borderRadius:12,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
-  headerMarkText:{fontSize:20,fontWeight:'900',color:COLORS.white},
-  topLogo:{fontSize:21,fontWeight:'900',letterSpacing:-.7,color:COLORS.navy},
-  menuButton:{width:40,height:40,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  menuGlyph:{fontSize:21,color:COLORS.navy},
-  page:{flex:1,paddingHorizontal:16,paddingTop:12,backgroundColor:COLORS.bg},
-  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:15,paddingVertical:9,backgroundColor:COLORS.white,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  homeRoundIcon:{width:39,height:39,borderRadius:20,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  homeIconGlyph:{fontSize:20,color:COLORS.primaryDark,fontWeight:'700'},
-  homeShortcuts:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',backgroundColor:COLORS.white,paddingVertical:12,paddingHorizontal:8,borderRadius:18,marginBottom:13,borderWidth:1,borderColor:COLORS.primarySoft},
-  composer:{backgroundColor:COLORS.white,borderRadius:18,padding:13,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:15,minHeight:60},
-  composerAvatar:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  composerAvatarText:{fontSize:16,fontWeight:'900',color:COLORS.primaryDark},
-  composerText:{flex:1,fontSize:14,color:COLORS.primary,marginLeft:10},
-  feedFilter:{backgroundColor:COLORS.primarySoft,paddingHorizontal:15,paddingVertical:9,borderRadius:22,marginRight:7},
-  feedFilterActive:{backgroundColor:COLORS.primary},
-  feedFilterText:{fontSize:12,fontWeight:'700',color:COLORS.primaryDark},
-  feedFilterTextActive:{color:COLORS.white},
-  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,marginBottom:4},
-  sectionTitle:{fontSize:20,fontWeight:'900',color:COLORS.navy,marginBottom:10,letterSpacing:-.45},
-  post:{backgroundColor:COLORS.white,borderRadius:12,borderWidth:1,borderColor:COLORS.border,paddingVertical:12,paddingHorizontal:12,marginBottom:8,overflow:'hidden'},
-  postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
-  avatar:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  avatarText:{fontSize:17,fontWeight:'900',color:COLORS.primaryDark},
-  postBody:{fontSize:15,color:COLORS.text,lineHeight:23,marginTop:2},
-  postActions:{flexDirection:'row',gap:25,borderTopWidth:0,borderColor:'transparent',marginTop:13,paddingTop:4},
-  bottom:{height:70,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:12},
-  navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
-  navIconGlyph:{fontSize:21,color:COLORS.primary,fontWeight:'600'},
-  navIconGlyphActive:{color:COLORS.primary},
-  navLabel:{fontSize:9,color:COLORS.primary,fontWeight:'700',letterSpacing:-.2},
-  navActive:{color:COLORS.primaryDark,fontWeight:'900'},
-  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:COLORS.primary,justifyContent:'center',alignItems:'center',elevation:4},
-  navCreatePlus:{fontSize:25,color:COLORS.white,lineHeight:30},
-  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  chatHeaderGlyph:{fontSize:21,color:COLORS.primaryDark,fontWeight:'800'},
-  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:COLORS.primaryDark},
-  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:COLORS.white},
-  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
-  musicPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:17,paddingTop:18},
-  musicTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy},
-  profilePage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:16},
-  videoPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:16,paddingTop:13},
-
-  // KONECTA native UI — final overrides. Feed posts deliberately remain cardless.
-  safe:{flex:1,backgroundColor:COLORS.statusBar},
-  topbar:{height:62,backgroundColor:COLORS.white,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  headerBrand:{flexDirection:'row',alignItems:'center',gap:10,flex:1},
-  headerMark:{width:38,height:38,borderRadius:12,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
-  headerMarkText:{fontSize:24,fontWeight:'900',color:COLORS.white},
-  topLogo:{fontSize:23,fontWeight:'900',letterSpacing:-0.6,color:COLORS.navy},
-  menuButton:{width:42,height:42,borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  menuGlyph:{fontSize:23,color:COLORS.navy},
-  page:{flex:1,paddingHorizontal:17,paddingTop:14,backgroundColor:COLORS.bg},
-  homeIconRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:9,paddingHorizontal:17,paddingVertical:11,backgroundColor:COLORS.white,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  homeRoundIcon:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  homeIconGlyph:{fontSize:22,color:COLORS.primaryDark,fontWeight:'700'},
-  homeBadge:{position:'absolute',top:-3,right:-4,backgroundColor:COLORS.danger,borderRadius:11,minWidth:19,height:19,paddingHorizontal:4,alignItems:'center',justifyContent:'center'},
-  homeBadgeText:{fontSize:10,color:COLORS.white,fontWeight:'900'},
-  homeStarButton:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.warningSoft,alignItems:'center',justifyContent:'center'},
-  homeStarGlyph:{fontSize:23,color:COLORS.warning},
-  homePageContent:{paddingBottom:28},
-  createStoryRow:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8,marginBottom:5,paddingHorizontal:2},
-  createStoryAvatarWrap:{width:54,height:54,position:'relative'},
-  createStoryAvatar:{width:50,height:50,borderRadius:25},
-  createStoryAvatarFallback:{width:50,height:50,borderRadius:25,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  createStoryInitial:{fontSize:21,fontWeight:'900',color:COLORS.primaryDark},
-  createStoryPlusBadge:{position:'absolute',right:0,bottom:0,width:20,height:20,borderRadius:10,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'},
-  createStoryRing:{borderColor:COLORS.border},
-  createStoryPlusGlyph:{fontSize:13,color:COLORS.white,fontWeight:'900'},
-  createStoryCopy:{gap:3},
-  createStoryTitle:{fontSize:16,fontWeight:'800',color:COLORS.navy},
-  createStorySubtitle:{fontSize:12,color:COLORS.primary},
-  homeStories:{gap:13,paddingBottom:12},
-  homeStoryCompact:{width:66,alignItems:'center',gap:6},
-  homeStoryAvatarWrap:{width:58,height:58,borderRadius:29,padding:3,borderWidth:2,borderColor:COLORS.primary,backgroundColor:COLORS.white},
-  homeStoryAvatar:{width:'100%',height:'100%',borderRadius:26,backgroundColor:COLORS.primarySoft},
-  homeStoryCompactName:{fontSize:10,color:COLORS.text,fontWeight:'700',textAlign:'center'},
-  feedFilters:{gap:8,paddingVertical:10,paddingBottom:14},
-  feedFilter:{paddingHorizontal:16,paddingVertical:9,borderRadius:24,backgroundColor:COLORS.primarySoft,marginRight:0},
-  feedFilterActive:{backgroundColor:COLORS.primary},
-  feedFilterText:{fontSize:12,fontWeight:'800',color:COLORS.primary},
-  feedFilterTextActive:{color:COLORS.white},
-  feedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5,marginBottom:5},
-  sectionTitle:{fontSize:21,fontWeight:'900',color:COLORS.navy,marginBottom:11,letterSpacing:-0.4},
-  composer:{backgroundColor:COLORS.white,borderRadius:17,padding:12,flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:COLORS.primarySoft,marginBottom:14,minHeight:58},
-  composerAvatar:{width:37,height:37,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginRight:10},
-  composerAvatarText:{fontSize:18,fontWeight:'900',color:COLORS.primaryDark},
-  composerText:{flex:1,fontSize:14,color:COLORS.primary,marginLeft:0},
-  plus:{fontSize:22,color:COLORS.primary,fontWeight:'800',paddingHorizontal:5},
-  post:{backgroundColor:COLORS.white,borderRadius:12,borderWidth:1,borderColor:COLORS.border,paddingVertical:12,paddingHorizontal:12,marginBottom:8,overflow:'hidden'},
-  postHead:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:9},
-  avatar:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  avatarText:{fontSize:16,fontWeight:'900',color:COLORS.primaryDark},
-  author:{fontSize:14,fontWeight:'800',color:COLORS.text},
-  date:{fontSize:11,color:COLORS.primary,marginTop:3},
-  postBody:{fontSize:15,color:COLORS.text,lineHeight:23,marginTop:2},
-  feedImage:{width:'100%',aspectRatio:1.2,borderRadius:13,marginVertical:11,backgroundColor:COLORS.primarySoft},
-  postActions:{flexDirection:'row',justifyContent:'space-between',gap:14,borderTopWidth:0,borderColor:'transparent',marginTop:12,paddingTop:5},
-  postActionText:{fontSize:12,fontWeight:'800',color:COLORS.muted},
-  likedText:{color:COLORS.danger},
-  inlineVideo:{height:150,backgroundColor:COLORS.navy,borderRadius:14,alignItems:'center',justifyContent:'center',marginVertical:10,padding:14},
-  inlineVideoText:{fontSize:14,fontWeight:'900',color:COLORS.white},
-  empty:{fontSize:14,color:COLORS.primary,textAlign:'center',lineHeight:22,marginTop:32,paddingHorizontal:20},
-  refresh:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
-  bottom:{height:70,backgroundColor:COLORS.white,borderTopWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingHorizontal:3,elevation:10},
-  navItem:{flex:1,minWidth:0,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:5},
-  navIconGlyph:{fontSize:21,color:COLORS.primary,fontWeight:'700'},
-  navIconGlyphActive:{color:COLORS.primary},
-  navLabel:{fontSize:9,color:COLORS.primary,fontWeight:'700',letterSpacing:-0.2},
-  navActive:{color:COLORS.primaryDark,fontWeight:'900'},
-  navCreateCircle:{position:'absolute',top:-1,width:43,height:43,borderRadius:22,borderWidth:0,backgroundColor:COLORS.primary,justifyContent:'center',alignItems:'center',elevation:4},
-  navCreatePlus:{fontSize:25,color:COLORS.white,lineHeight:30},
-  input:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:14,color:COLORS.navy,marginBottom:12},
-  action:{backgroundColor:COLORS.primary,padding:15,borderRadius:24,alignItems:'center',justifyContent:'center',marginTop:12},
-  actionText:{color:COLORS.white,fontWeight:'900',fontSize:14},
-  actionSecondary:{backgroundColor:COLORS.primarySoft},
-  actionTextSecondary:{color:COLORS.primaryDark},
-  authScreen:{flex:1,backgroundColor:COLORS.white},
-  authHeader:{height:72,flexDirection:'row',alignItems:'center',paddingHorizontal:20,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:12},
-  authBrandMark:{width:44,height:44,borderRadius:14,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
-  authBrandMarkText:{fontSize:27,fontWeight:'900',color:COLORS.white},
-  authBrandTitle:{fontSize:22,fontWeight:'900',color:COLORS.primary},
-  authBrandSub:{fontSize:11,color:COLORS.primary,marginTop:3},
-  authContent:{flexGrow:1,justifyContent:'center',width:'100%',maxWidth:500,alignSelf:'center',paddingHorizontal:24,paddingVertical:32},
-  authIntro:{marginBottom:25},
-  authEyebrow:{fontSize:12,fontWeight:'900',color:COLORS.primary,marginBottom:8},
-  authTitle:{fontSize:29,fontWeight:'900',color:COLORS.navy},
-  authDescription:{fontSize:14,color:COLORS.primary,lineHeight:22,marginTop:8},
-  authInput:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:13,paddingHorizontal:15,paddingVertical:14,fontSize:15,color:COLORS.navy,marginBottom:12},
-  registrationSummary:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:15,padding:14,marginTop:14},
-  registrationSummaryRow:{flexDirection:'row',justifyContent:'space-between',gap:12,paddingVertical:8,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  registrationSummaryLabel:{fontSize:12,color:COLORS.muted},registrationSummaryValue:{fontSize:12,fontWeight:'800',color:COLORS.navy,flexShrink:1,textAlign:'right'},
-  languageChoice:{padding:16,borderRadius:14,borderWidth:1,borderColor:COLORS.primarySoft,marginTop:12,backgroundColor:COLORS.white},
-  languageChoiceActive:{backgroundColor:COLORS.primary,borderColor:COLORS.primary},languageChoiceText:{fontSize:15,fontWeight:'900',color:COLORS.navy},languageChoiceHint:{fontSize:11,color:COLORS.muted,marginTop:4},
-  fieldLabel:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark,marginBottom:7,marginTop:8},
-  switchText:{textAlign:'center',color:COLORS.primaryDark,fontWeight:'800',marginTop:20},
-  footer:{textAlign:'center',color:COLORS.primary,marginTop:'auto',marginBottom:18,fontSize:11},
-  personRow:{backgroundColor:COLORS.white,padding:13,borderRadius:15,marginBottom:9,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'center',gap:11},
-  exploreVideoTile:{flex:1,maxWidth:'33.1%',marginBottom:4,backgroundColor:COLORS.white,overflow:'hidden'},
-  personActions:{alignItems:'flex-end',gap:8},
-  searchRow:{flexDirection:'row',gap:8,alignItems:'center'},
-  searchInput:{flex:1,marginBottom:12},
-  searchButton:{backgroundColor:COLORS.primary,borderRadius:13,paddingHorizontal:14,paddingVertical:13,marginBottom:12},
-  searchButtonText:{color:COLORS.white,fontWeight:'900',fontSize:12},
-  notification:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:9,borderWidth:1,borderColor:COLORS.primarySoft,flexDirection:'row',alignItems:'flex-start',gap:10},
-  notificationUnread:{borderColor:COLORS.primarySoft,backgroundColor:COLORS.primarySoft},
-  notificationTitle:{fontSize:14,fontWeight:'900',color:COLORS.navy},
-  notificationBody:{fontSize:13,color:COLORS.primaryDark,marginTop:4,lineHeight:19},
-  pushPanel:{backgroundColor:COLORS.white,borderRadius:15,padding:14,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},
-  chatCircle:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  chatHeaderGlyph:{fontSize:21,color:COLORS.primaryDark,fontWeight:'900'},
-  chatAvatar:{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'},
-  chatAvatarImage:{width:46,height:46,borderRadius:23},
-  chatAvatarInitial:{fontSize:19,fontWeight:'900',color:COLORS.primaryDark},
-  chatName:{fontSize:15,fontWeight:'900',color:COLORS.text},
-  chatHandle:{fontSize:11,color:COLORS.primary,marginTop:3},
-  chatMenu:{position:'absolute',top:68,right:12,width:235,zIndex:20,elevation:8,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:14,padding:7},
-  chatMenuItem:{paddingVertical:12,paddingHorizontal:12},
-  chatMenuText:{fontSize:13,fontWeight:'800',color:COLORS.primaryDark},
-  chatComposer:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:10},
-  chatInputBox:{flex:1,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:26,paddingHorizontal:10,paddingVertical:4,backgroundColor:COLORS.white},
-  chatTextInput:{flex:1,fontSize:14,paddingVertical:9,color:COLORS.navy},
-  chatSendButton:{width:44,height:44,borderRadius:22,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'},
-  chatSendGlyph:{fontSize:20,color:COLORS.white,fontWeight:'900'},
-  chatFilter:{backgroundColor:COLORS.primarySoft,paddingHorizontal:15,paddingVertical:9,borderRadius:20},
-  chatFilterActive:{backgroundColor:COLORS.primary},
-  chatFilterText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
-  bubble:{maxWidth:'82%',padding:12,borderRadius:16,marginBottom:9},
-  myBubble:{alignSelf:'flex-end',backgroundColor:COLORS.primary,borderBottomRightRadius:4},
-  theirBubble:{alignSelf:'flex-start',backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderBottomLeftRadius:4},
-  bubbleText:{fontSize:14,color:COLORS.navy,lineHeight:20},
-  bubbleTime:{fontSize:9,color:COLORS.primary,marginTop:5,textAlign:'right'},
-  createPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:18,paddingTop:22},
-  createTitle:{fontSize:26,fontWeight:'900',color:COLORS.navy,marginBottom:17},
-  createComposerBox:{minHeight:210,padding:15,backgroundColor:COLORS.white,borderRadius:18,borderWidth:1,borderColor:COLORS.primarySoft},
-  createDraft:{flex:1,fontSize:15,color:COLORS.navy,textAlignVertical:'top',minHeight:100},
-  createSelected:{paddingVertical:9,borderTopWidth:1,borderTopColor:COLORS.primarySoft},
-  createChips:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},
-  createChip:{backgroundColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:13,paddingVertical:10},
-  createChipText:{fontSize:12,fontWeight:'900',color:COLORS.primaryDark},
-  createPublishButton:{height:52,backgroundColor:COLORS.primary,borderRadius:25,alignItems:'center',justifyContent:'center',marginTop:18},
-  createPublishText:{fontSize:15,fontWeight:'900',color:COLORS.white},
-  processingPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:22,paddingTop:32,alignItems:'center'},
-  processingCircle:{width:170,height:170,borderRadius:85,borderWidth:8,borderColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  processingPercent:{fontSize:25,fontWeight:'900',color:COLORS.navy,marginTop:12},
-  processingTitle:{fontSize:23,fontWeight:'900',color:COLORS.navy,marginTop:22},
-  processingCopy:{fontSize:13,color:COLORS.primary,textAlign:'center',lineHeight:21,marginTop:8},
-  processingNotice:{flexDirection:'row',gap:11,alignItems:'flex-start',backgroundColor:COLORS.primarySoft,borderRadius:16,padding:14,marginTop:24,width:'100%'},
-  processingShield:{fontSize:26,color:COLORS.primary},
-  processingNoticeTitle:{fontSize:14,fontWeight:'900',color:COLORS.navy,marginBottom:5},
-  musicPage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:17,paddingTop:18},
-  musicTitle:{fontSize:22,fontWeight:'900',color:COLORS.navy},
-  musicSearch:{backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:24,paddingHorizontal:15,paddingVertical:11,fontSize:14,color:COLORS.navy,marginTop:13,marginBottom:10},
-  musicTabs:{flexDirection:'row',gap:22,marginBottom:12},
-  musicTab:{alignItems:'center',paddingVertical:8},
-  musicTabText:{fontSize:13,fontWeight:'800',color:COLORS.primary},
-  musicTabTextActive:{color:COLORS.navy},
-  musicTabUnderline:{height:3,width:30,backgroundColor:COLORS.primary,borderRadius:2,marginTop:5},
-  musicNow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,marginBottom:8},
-  musicNowLabel:{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:5},
-  musicPlaybackRow:{flexDirection:'row',alignItems:'center',gap:10,marginTop:8},
-  musicPlayButton:{backgroundColor:COLORS.primary,paddingHorizontal:16,paddingVertical:10,borderRadius:22},
-  musicPlayText:{fontSize:12,fontWeight:'900',color:COLORS.white},
-  musicSmallButton:{width:36,height:36,borderRadius:18,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginLeft:5},
-  musicSmallButtonText:{fontSize:17,color:COLORS.primaryDark},
-  musicUseButton:{backgroundColor:COLORS.primary,borderRadius:20,paddingHorizontal:13,paddingVertical:9,marginLeft:6},
-  musicUseText:{fontSize:12,fontWeight:'900',color:COLORS.white},
-  musicEditBox:{padding:14,borderRadius:16,borderWidth:1,borderColor:COLORS.primarySoft,backgroundColor:COLORS.white,marginBottom:14},
-  musicAdjustRow:{flexDirection:'row',alignItems:'center',gap:9,marginTop:10},
-  musicAdjustLabel:{flex:1,fontSize:13,fontWeight:'800',color:COLORS.primaryDark},
-  musicAdjustButton:{backgroundColor:COLORS.primarySoft,paddingHorizontal:13,paddingVertical:8,borderRadius:18},
-  musicTrackRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  musicCover:{width:54,height:54,borderRadius:10,backgroundColor:COLORS.primarySoft},
-  musicCoverPlaceholder:{width:54,height:54,borderRadius:10,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  musicDuration:{fontSize:11,color:COLORS.primary,marginTop:3},
-  categoryChip:{paddingHorizontal:14,paddingVertical:8,borderRadius:18,backgroundColor:COLORS.primarySoft,marginRight:8},
-  categoryChipActive:{backgroundColor:COLORS.primary},
-  categoryChipText:{fontSize:12,fontWeight:'800',color:COLORS.primary},
-  categoryChipTextActive:{color:COLORS.white},
-  profilePage:{flex:1,backgroundColor:COLORS.primarySoft,paddingHorizontal:17},
-  profileIdentity:{flexDirection:'row',alignItems:'center',gap:13,marginTop:18,marginBottom:16},
-  profileAvatarWrap:{width:88,height:88,position:'relative'},
-  profileAvatar:{width:84,height:84,borderRadius:42},
-  profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  profileAvatarInitial:{fontSize:31,fontWeight:'900',color:COLORS.primaryDark},
-  profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'},
-  profileAvatarEditText:{color:COLORS.white,fontSize:16,fontWeight:'900'},
-  profileIdentityText:{flex:1},
-  profileName:{fontSize:18,fontWeight:'900',color:COLORS.navy},
-  profileUsername:{fontSize:12,color:COLORS.primary,marginTop:4},
-  profileBio:{fontSize:13,color:COLORS.primaryDark,marginTop:6,lineHeight:19},
-  profileHint:{fontSize:11,color:COLORS.primaryDark,marginTop:4},
-  profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:6,marginBottom:17},
-  profileStat:{alignItems:'center',minWidth:78},
-  profileStatNumber:{fontSize:18,fontWeight:'900',color:COLORS.navy},
-  profileStatLabel:{fontSize:11,color:COLORS.primary,marginTop:3},
-  profileButtons:{flexDirection:'row',gap:10,marginBottom:17},
-  profileEditButton:{flex:1,backgroundColor:COLORS.primary,borderRadius:23,paddingVertical:12,alignItems:'center'},
-  profileEditText:{color:COLORS.white,fontWeight:'900'},
-  profileMessageButton:{flex:1,borderWidth:1,borderColor:COLORS.primarySoft,borderRadius:23,paddingVertical:12,alignItems:'center',backgroundColor:COLORS.white},
-  profileMessageText:{color:COLORS.navy,fontWeight:'800'},
-  profileTabs:{gap:8,paddingBottom:12},
-  profileTab:{backgroundColor:COLORS.primarySoft,paddingHorizontal:14,paddingVertical:9,borderRadius:20},
-  profileTabActive:{backgroundColor:COLORS.primary},
-  profileTabText:{fontWeight:'800',color:COLORS.primaryDark,fontSize:12},
-  profileTabTextActive:{color:COLORS.white},
-  profileGrid:{flexDirection:'row',flexWrap:'wrap',gap:4},
-  profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:COLORS.primarySoft},
-  profileGridImage:{width:'100%',height:'100%'},
-  profileGridText:{flex:1,padding:7,justifyContent:'center'},
-  profileGridTextBody:{fontSize:10,color:COLORS.primaryDark,lineHeight:14},
-  profileGridVideo:{fontSize:10,color:COLORS.primary,fontWeight:'900',marginTop:5},
-  profileList:{paddingTop:8},
-  profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft},
-  profileEditForm:{paddingTop:8},
-  profileFormTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy,marginBottom:11},
-  profileFooter:{textAlign:'center',color:COLORS.primary,marginVertical:18,fontSize:11},
-  videoSubheading:{fontSize:12,color:COLORS.primary,marginTop:-5,marginBottom:11},
-  videoFilters:{gap:8,paddingVertical:9,paddingBottom:13},
-  videoFilter:{backgroundColor:COLORS.primarySoft,paddingHorizontal:14,paddingVertical:9,borderRadius:21},
-  videoFilterActive:{backgroundColor:COLORS.primary},
-  videoFilterText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
-  videoFilterTextActive:{color:COLORS.white},
-  videoFeedItem:{padding:12,marginBottom:18,backgroundColor:COLORS.white,borderRadius:19,borderWidth:1,borderColor:'#E5EDF8',elevation:2,shadowColor:'#123B83',shadowOpacity:0.06,shadowRadius:10,shadowOffset:{width:0,height:4}},
-  videoFeedAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:10},
-  videoAuthorName:{fontSize:14,fontWeight:'900',color:COLORS.navy},
-  videoAuthorHandle:{fontSize:11,color:COLORS.primary,marginTop:3},
-  videoThumbWrap:{width:'100%',aspectRatio:0.92,position:'relative',backgroundColor:'#DCEBFF',overflow:'hidden',borderRadius:15},
-  videoThumb:{width:'100%',height:'100%'},
-  videoThumbPlaceholder:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.primarySoft},
-  videoThumbPlaceholderText:{fontSize:13,fontWeight:'900',color:COLORS.primary,letterSpacing:1},
-  videoPlayCircle:{position:'absolute',top:'42%',left:'42%',width:58,height:58,borderRadius:29,backgroundColor:'rgba(24,119,242,0.94)',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'rgba(255,255,255,0.92)',elevation:6},
-  videoPlayGlyph:{fontSize:25,color:COLORS.primary,marginLeft:3},
-  videoTitle:{fontSize:16,fontWeight:'900',color:COLORS.navy,marginTop:12,marginBottom:4,lineHeight:23},
-  videoViews:{fontSize:11,color:COLORS.primary,marginTop:4},
-  videoActions:{flexDirection:'row',alignItems:'center',gap:23,marginTop:12},
-  videoAction:{flexDirection:'row',alignItems:'center',gap:6},
-  videoActionIcon:{fontSize:19,color:COLORS.primaryDark},
-  videoActionText:{fontSize:12,fontWeight:'800',color:COLORS.primaryDark},
-  videoLiked:{color:COLORS.danger},
-  videoBack:{paddingVertical:10},
-  videoDetailAuthor:{flexDirection:'row',alignItems:'center',gap:10,marginTop:13},
-  videoDetailCaption:{fontSize:15,color:COLORS.navy,lineHeight:22,marginTop:13},
-  videoOpen:{backgroundColor:COLORS.primary,borderRadius:22,padding:12,alignItems:'center',justifyContent:'center',marginTop:10,marginBottom:7},
-  videoOpenText:{fontSize:13,fontWeight:'900',color:COLORS.white},
-  brand:{flexDirection:'row',alignItems:'center',gap:8},
-  brandText:{fontSize:20,fontWeight:'900',color:COLORS.primary},
-  brandSub:{fontSize:11,color:COLORS.primary},
-  adminCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},
-  bookCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},
-  bookTitle:{fontSize:15,fontWeight:'900',color:COLORS.navy},
-  bookSubtitle:{fontSize:12,color:COLORS.primary,marginTop:4},
-  bookSynopsis:{fontSize:13,color:COLORS.primaryDark,lineHeight:19,marginVertical:8},
-  communityCard:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginBottom:10,borderWidth:1,borderColor:COLORS.primarySoft},
-  createCommunityBox:{backgroundColor:COLORS.white,borderRadius:14,padding:14,marginVertical:10,borderWidth:1,borderColor:COLORS.primarySoft},
-  moreGroup:{backgroundColor:COLORS.white,borderRadius:16,paddingHorizontal:14,paddingTop:14,paddingBottom:5,marginBottom:12,borderWidth:1,borderColor:COLORS.primarySoft},
-  moreGroupTitle:{fontSize:11,fontWeight:'900',color:COLORS.primary,letterSpacing:1,marginBottom:7},
-  moreRow:{minHeight:54,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.primarySoft,gap:11},
-  moreIcon:{width:36,height:36,borderRadius:11,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'},
-  moreIconText:{fontSize:18,color:COLORS.primaryDark,fontWeight:'900'},
-  moreLabel:{flex:1,fontSize:14,fontWeight:'800',color:COLORS.primaryDark},
-  moreArrow:{fontSize:24,color:COLORS.primary},
-  moreIntro:{fontSize:13,color:COLORS.primary,marginTop:-6,marginBottom:17,lineHeight:19},
-  moreSignOut:{padding:14,alignItems:'center',marginTop:4},
-  moreSignOutText:{fontSize:13,fontWeight:'900',color:COLORS.danger},
-});
+const styles = createNativeStyles(COLORS);

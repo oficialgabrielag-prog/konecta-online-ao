@@ -1,0 +1,66 @@
+name: KONECTA Android APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - App.js
+      - app.json
+      - eas.json
+      - package.json
+      - package-lock.json
+      - index.js
+      - src/**
+      - modules/**
+      - plugins/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: konecta-eas-android-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify KONECTA production project
+        run: |
+          node <<'NODE'
+          const app = require('./app.json').expo;
+          const id = app?.extra?.eas?.projectId;
+          if (app?.owner !== 'konectss-team') throw new Error('Expo owner is not konectss-team');
+          if (id !== '527f5bc9-aed7-473d-8901-a28cf73f8cd7') throw new Error('Unexpected EAS project ID');
+          if (app?.updates?.url !== `https://u.expo.dev/${id}`) throw new Error('EAS Updates URL mismatch');
+          if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android package');
+          console.log('Verified KONECTA production project:', app.owner, id, app.android.package);
+          NODE
+
+      - name: Validate Expo configuration
+        run: npx expo config --type public --json > /tmp/konecta-expo-config.json
+
+      - name: Build Android APK on EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
+          npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait

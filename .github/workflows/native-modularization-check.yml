@@ -1,0 +1,88 @@
+name: KONECTA Native Modularization Validation
+
+on:
+  pull_request:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - App.js
+      - src/features/**
+      - src/components/native/**
+      - src/utils/nativeFormatters.js
+      - src/theme/nativeStyles.js
+      - .github/workflows/native-modularization-check.yml
+  push:
+    branches:
+      - refactor/modularize-native-app-2026-12-25
+    paths:
+      - App.js
+      - src/components/native/**
+      - src/utils/nativeFormatters.js
+      - src/components/native/NativePostOptionsModal.js
+      - src/features/videos/NativeVideoPlayerActive.js
+      - src/features/videos/NativeVideosScreen.js
+      - src/features/videos/nativeVideosService.js
+      - src/features/calls/nativeCallHistoryService.js
+      - src/features/profile/NativeProfileScreen.js
+      - src/features/messages/NativeMessagesScreen.js
+      - src/features/explore/NativeExploreScreen.js
+      - src/features/feed/NativeFeedScreen.js
+      - src/theme/nativeStyles.js
+      - .github/workflows/native-modularization-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-imports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Parse native entry and extracted modules
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const parser = require('@babel/parser');
+          const files = [
+            'App.js',
+            'src/theme/nativeStyles.js',
+            'src/components/native/NativeTypography.js',
+            'src/components/native/NativeImage.js',
+            'src/components/native/NativeFeedComponents.js',
+            'src/components/native/NativeAppShell.js',
+            'src/components/native/NativePostOptionsModal.js',
+            'src/features/videos/NativeVideoPlayerActive.js',
+            'src/features/videos/NativeVideosScreen.js',
+            'src/features/videos/nativeVideosService.js',
+            'src/features/calls/nativeCallHistoryService.js',
+            'src/features/profile/NativeProfileScreen.js',
+            'src/features/messages/NativeMessagesScreen.js',
+            'src/features/explore/NativeExploreScreen.js',
+            'src/features/feed/NativeFeedScreen.js',
+            'src/utils/nativeFormatters.js',
+          ];
+          const extensions = ['', '.js', '.jsx', '.ts', '.tsx', '.json'];
+          for (const file of files) {
+            const ast = parser.parse(fs.readFileSync(file, 'utf8'), {
+              sourceType: 'unambiguous',
+              plugins: ['jsx', 'typescript'],
+            });
+            for (const node of ast.program.body) {
+              if (node.type !== 'ImportDeclaration' || !node.source.value.startsWith('.')) continue;
+              const target = path.resolve(path.dirname(file), node.source.value);
+              const exists = extensions.some(ext => fs.existsSync(target + ext)) ||
+                extensions.some(ext => fs.existsSync(path.join(target, 'index' + ext)));
+              if (!exists) throw new Error(file + ' imports missing local module: ' + node.source.value);
+            }
+            console.log('Validated:', file);
+          }
+          NODE

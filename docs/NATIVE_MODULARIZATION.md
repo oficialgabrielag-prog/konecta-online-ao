@@ -1,0 +1,75 @@
+# Organização do aplicativo nativo KONECTA
+
+## Estado desta etapa
+
+O aplicativo já possui módulos independentes para navegação, vídeos, chamadas, componentes, temas e telas auxiliares. Esta refatoração inicia a retirada de responsabilidades do `App.js` sem reescrever a lógica funcional.
+
+## Regra de migração
+
+- Extrair um domínio por vez e manter as mesmas props, eventos e contratos.
+- Não alterar consultas Supabase, armazenamento Cloudinary/Cloudflare, autenticação, regras de publicação ou chamadas durante extrações visuais.
+- Manter dados reais; nenhum mock ou conteúdo fictício deve substituir fontes atuais.
+- Validar imports, lint/typecheck e build Android após cada etapa.
+- Preservar o ponto de entrada Expo e as rotas existentes.
+
+## Módulos existentes
+
+- `src/features/videos`: experiência/lista de vídeos.
+- `src/features/calls`: componentes de chamadas.
+- `src/navigation`: deep links e navegação.
+- `src/components`: componentes reutilizáveis.
+- `src/theme`: tokens e estilos.
+
+## Extração realizada
+
+- Os estilos nativos que estavam no fim de `App.js` foram movidos para `src/theme/nativeStyles.js`.
+- Os wrappers de tipografia (`Text`, `TextInput` e `fontFamilyFor`) foram movidos para `src/components/native/NativeTypography.js`.
+- O otimizador de imagens Cloudinary e o wrapper `Image` foram movidos para `src/components/native/NativeImage.js`.
+- `App.js` importa agora esses módulos e mantém os mesmos nomes usados pelos ecrãs.
+
+## Próximas fronteiras de extração
+
+1. Hooks e contextos de autenticação/estado.
+2. Telas por domínio, preservando a lógica e os serviços existentes.
+3. Serviços e integrações por domínio, sem alterar contratos.
+4. Orquestrador de navegação mais fino em `App.js`.
+
+
+### Componentes de feed extraídos
+
+- `src/components/native/NativeFeedComponents.js`: selo de verificação, recomendações de livros (continua a consultar `author_books`), skeleton, animação de entrada de publicações, controlo de música e animações de interação em vídeos.
+- Os componentes recebem tema, ícones, imagem e callbacks por props para preservar a identidade visual e as integrações já existentes.
+
+
+## Ecrãs nativos separados
+
+Os seguintes ecrãs foram retirados de `AppContent` e passaram a ser componentes próprios. Os estados, os dados, as consultas e as ações continuam a ser fornecidos pelo orquestrador através de props:
+
+- `src/features/feed/NativeFeedScreen.js`
+- `src/features/explore/NativeExploreScreen.js`
+- `src/features/messages/NativeMessagesScreen.js`
+- `src/features/profile/NativeProfileScreen.js`
+- `src/features/videos/NativeVideosScreen.js`
+- `src/features/videos/NativeVideoPlayerActive.js`
+
+A separação é estrutural: esta etapa não reescreve os serviços nem altera o modelo de dados. O ecrã de mensagens mantém também o modal de visualização de imagens associado às mensagens.
+
+O ponto de entrada `App.js` ainda coordena estado partilhado, autenticação, notificações e navegação entre os restantes domínios. As próximas etapas devem reduzir esse orquestrador gradualmente, extraindo hooks e serviços com fronteiras explícitas.
+
+## Validação pendente
+
+O workflow `.github/workflows/native-modularization-check.yml` inclui os novos módulos no parse de JSX e na verificação de imports locais. Até ao último estado consultado, o GitHub não devolveu uma execução desse workflow para estes commits; portanto, ainda não há confirmação de testes automáticos nem de build Android/EAS.
+
+
+## Serviço de histórico de chamadas
+
+- `src/features/calls/nativeCallHistoryService.js` centraliza a consulta das chamadas, participantes e perfis públicos dos interlocutores.
+- O serviço recebe o cliente Supabase e o ID do utilizador por parâmetros, devolve os registos enriquecidos e propaga erros.
+- `AppContent` mantém o controlo do estado de carregamento, alertas e apresentação dos dados. O contrato da consulta e as tabelas existentes foram preservados.
+
+
+## Serviço de carregamento de vídeos
+
+- `src/features/videos/nativeVideosService.js` centraliza a consulta paginada de vídeos publicados, publicações associadas, seguidores, perfis, faixas musicais e métricas de reações/comentários.
+- O serviço recebe o cliente Supabase, o ID do utilizador e o offset; devolve vídeos enriquecidos, IDs seguidos, métricas e metadados de paginação.
+- `AppContent` mantém os setters, referências de paginação, alertas e estados de carregamento. As tabelas e colunas existentes foram mantidas.
