@@ -38,6 +38,7 @@ export default function NativeVideosScreen(props) {
   commentReplyTo,
   filteredVideos,
   followingIds,
+  musicPlayer,
   isAdmin,
   loadPostComments,
   loadVideos,
