@@ -15,6 +15,7 @@ export default function NativeExploreScreen(props) {
     TextInput,
     View,
     exploreCategory,
+    exploreLastY,
     exploreItems,
     exploreLoadingMore,
     exploreQuery,
