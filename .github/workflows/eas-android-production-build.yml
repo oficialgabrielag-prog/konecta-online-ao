@@ -3,6 +3,8 @@ name: KONECTA Android APK Build
 on:
   workflow_dispatch:
   push:
+    paths:
+      - .github/workflows/eas-android-production-build.yml
     branches:
       - konecta-full-experience-evolution-2026-12-14
     paths:
