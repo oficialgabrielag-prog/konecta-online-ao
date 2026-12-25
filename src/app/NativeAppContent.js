@@ -142,7 +142,6 @@ function AppContent() {
   });
   const appState = useNativeAppState();
   const friendSuggestionsRequestedRef = useRef(null);
-  const homeFeedEndReachedArmedRef = useRef(true);
   const {
     session,
     setSession,
@@ -582,9 +581,6 @@ function AppContent() {
     setOrganizationVerifiedOnly
   } = appState;
 
-  useEffect(() => {
-    if (tab === 'Início') homeFeedEndReachedArmedRef.current = true;
-  }, [tab]);
 
 
 
