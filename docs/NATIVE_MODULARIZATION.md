@@ -91,3 +91,19 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - O `App.js` continua responsável pela validação do formulário, alertas, indicador de carregamento, progresso dos passos e actualização da sessão React.
 - Não foram alteradas as tabelas, políticas de acesso, configuração de autenticação ou os metadados enviados.
 - O módulo foi incluído na validação automática de sintaxe e imports.
+
+
+## Serviço de dados das mensagens
+
+- `src/features/messages/nativeMessagesService.js` centraliza consultas de conversas, pré-visualização da última mensagem, contagem de mensagens por ler, leitura de mensagens, actualização de leitura e abertura/criação de conversas directas.
+- Mantém as tabelas e RPC existentes: `conversation_members`, `conversations`, `messages`, `profiles`, `user_blocks` e `start_direct_conversation`.
+- Mantém a lógica de privacidade, expiração das mensagens, estado de leitura e pré-visualização de áudio/anexos/stickers.
+- O `App.js` continua responsável pelos estados de interface, alertas e navegação.
+- O módulo está incluído na validação automática de sintaxe e imports.
+
+
+## Configuração OTA Android
+
+- O workflow `.github/workflows/ota-android-preview.yml` valida a conta Expo activa `konectss-team`, o projecto KONECTA `527f5bc9-aed7-473d-8901-a28cf73f8cd7`, o identificador Android `ao.konecta.app` e o canal `preview`.
+- Foi removida a referência obsoleta à antiga conta/projecto Expo, que fazia a etapa de compatibilidade falhar antes da publicação.
+- O workflow confirma que `EXPO_TOKEN` está presente antes de executar a publicação OTA.

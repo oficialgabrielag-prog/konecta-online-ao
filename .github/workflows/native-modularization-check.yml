@@ -11,6 +11,7 @@ on:
       - src/utils/nativeFormatters.js
       - src/theme/nativeStyles.js
       - .github/workflows/native-modularization-check.yml
+      - .github/workflows/ota-android-preview.yml
   push:
     branches:
       - refactor/modularize-native-app-2026-12-25
@@ -25,6 +26,7 @@ on:
       - src/features/calls/nativeCallHistoryService.js
       - src/features/profile/NativeProfileScreen.js
       - src/features/messages/NativeMessagesScreen.js
+      - src/features/messages/nativeMessagesService.js
       - src/features/explore/NativeExploreScreen.js
       - src/features/feed/NativeFeedScreen.js
       - src/features/feed/nativeFeedService.js
@@ -68,6 +70,7 @@ jobs:
             'src/features/calls/nativeCallHistoryService.js',
             'src/features/profile/NativeProfileScreen.js',
             'src/features/messages/NativeMessagesScreen.js',
+            'src/features/messages/nativeMessagesService.js',
             'src/features/explore/NativeExploreScreen.js',
             'src/features/feed/NativeFeedScreen.js',
             'src/features/feed/nativeFeedService.js',
@@ -90,3 +93,22 @@ jobs:
             console.log('Validated:', file);
           }
           NODE
+
+      - name: Validate active Expo project and OTA channel
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const expectedOwner = 'konectss-team';
+          const expectedProjectId = '527f5bc9-aed7-473d-8901-a28cf73f8cd7';
+          if (app?.owner !== expectedOwner) throw new Error('Expo owner mismatch.');
+          if (app?.android?.package !== 'ao.konecta.app') throw new Error('Android package mismatch.');
+          if (app?.extra?.eas?.projectId !== expectedProjectId) throw new Error('EAS project ID mismatch.');
+          if (app?.updates?.url !== `https://u.expo.dev/${expectedProjectId}`) throw new Error('Expo Updates URL mismatch.');
+          if (app?.runtimeVersion?.policy !== 'fingerprint') throw new Error('Runtime version policy mismatch.');
+          if (!pkg.dependencies?.['expo-updates']) throw new Error('expo-updates dependency missing.');
+          if (require('./eas.json').build?.preview?.channel !== 'preview') throw new Error('Preview channel mismatch.');
+          console.log('Expo project and OTA preview configuration validated.');
+          NODE
+          npx expo config --type public --json > /tmp/konecta-expo-config.json
