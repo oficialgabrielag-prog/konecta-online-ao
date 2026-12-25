@@ -35,6 +35,8 @@ jobs:
         run: npx expo install react-native-reanimated react-native-gesture-handler expo-haptics expo-image expo-linear-gradient expo-blur lottie-react-native
       - name: Install additional UI components
         run: npm install @gorhom/bottom-sheet @shopify/flash-list --save
+      - name: Align Expo SDK patch versions
+        run: npx expo install expo@~58.1.5 expo-notifications@~58.1.12 expo-updates@~58.0.25
       - name: Verify Expo dependency compatibility
         run: |
           npx expo install --check
