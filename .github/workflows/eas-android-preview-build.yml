@@ -44,7 +44,7 @@ jobs:
           node <<'NODE'
           const app = require('./app.json').expo;
           const id = app?.extra?.eas?.projectId;
-          if (app?.owner !== 'konectss-team') throw new Error('Expo owner is not konectss-team');
+          if (app?.owner !== 'konectalite') throw new Error('Expo owner is not konectalite');
           if (!id || id !== '527f5bc9-aed7-473d-8901-a28cf73f8cd7') throw new Error('Unexpected EAS project ID');
           if (app?.updates?.url !== `https://u.expo.dev/${id}`) throw new Error('EAS Updates URL does not match project ID');
           if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android package');
