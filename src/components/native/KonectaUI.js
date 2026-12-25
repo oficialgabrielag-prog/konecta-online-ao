@@ -9,7 +9,7 @@ import {
 } from 'lucide-react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
-import { KONECTA_COLORS } from '../../design-system/tokens';
+import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from '../../design-system/tokens';
 
 // Legacy aliases are kept so existing screens remain compatible while V200
 // progressively adopts the shared design system.
@@ -265,18 +265,18 @@ export function VideoScreen({ video = {}, progress = 0, showBar = false, onProfi
 }
 
 const styles = StyleSheet.create({
-  iconButton: { width: 34, height: 40, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   messageButton: { width: 39, borderRadius: 20, backgroundColor: C.soft },
   dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
-  header: { minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
-  logo: { width: 46, height: 46 },
+  header: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: KONECTA_SPACING.md, paddingVertical: KONECTA_SPACING.sm, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
+  logo: { width: 40, height: 40 },
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
-  brandMark: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#0866FF', alignItems: 'center', justifyContent: 'center', marginRight: 'auto', shadowColor: '#0866FF', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#0866FF', alignItems: 'center', justifyContent: 'center', marginRight: 'auto', shadowColor: '#0866FF', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   brandMarkText: { color: '#FFFFFF', fontSize: 29, lineHeight: 34, fontWeight: '900', letterSpacing: -1.5 },
   brand: { color: C.blue, fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -.7 },
   slogan: { color: C.navy, fontSize: 10.5 },
-  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 4 },
+  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: KONECTA_SPACING.xs, marginLeft: KONECTA_SPACING.xs },
   avatarFallback: { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   stories: { flexGrow: 0, backgroundColor: C.white },
   storiesContent: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, gap: 8 },
@@ -292,8 +292,8 @@ const styles = StyleSheet.create({
   friendSubtitle: { color: C.muted, fontSize: 11, marginTop: 2 },
   friendSeeAll: { color: C.blue, fontSize: 12, fontWeight: '800' },
   friendList: { paddingHorizontal: 13, gap: 12 },
-  friendItem: { width: 112, alignItems: 'center', paddingVertical: 7, paddingHorizontal: 5, borderRadius: 16, backgroundColor: '#F8FAFE' },
-  friendAvatarRing: { width: 74, height: 74, borderRadius: 37, borderWidth: 3, borderColor: '#1877F2', padding: 2, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
+  friendItem: { width: 108, alignItems: 'center', paddingVertical: 6, paddingHorizontal: 4, borderRadius: KONECTA_RADII.lg, backgroundColor: 'transparent' },
+  friendAvatarRing: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: '#1877F2', padding: 2, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
   friendName: { color: C.ink, fontSize: 11.5, fontWeight: '800', textAlign: 'center' },
   friendUsername: { color: C.muted, fontSize: 10, marginTop: 2, textAlign: 'center' },
   friendFollow: { minWidth: 88, marginTop: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, backgroundColor: '#0866FF', alignItems: 'center' },
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   friendFollowingText: { color: '#0866FF' },
   filters: { flexGrow: 0, backgroundColor: C.bg },
   filtersContent: { paddingHorizontal: 14, paddingVertical: 12, gap: 9, alignItems: 'center' },
-  chip: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
+  chip: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
   chipActive: { backgroundColor: C.blue, borderColor: C.blue },
   chipText: { color: C.ink, fontSize: 13, fontWeight: '700' },
   chipTextActive: { color: C.white },
@@ -327,12 +327,12 @@ const styles = StyleSheet.create({
   bookTitle: { color: C.white, fontSize: 12, fontWeight: '900', textAlign: 'center' },
   bookAuthor: { color: C.white, fontSize: 9, textAlign: 'center' },
   bookRead: { color: C.blue, fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 5 },
-  bottomBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8, shadowColor: '#174A88', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: -5 }, elevation: 12 },
+  bottomBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 6, shadowColor: '#174A88', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: -5 }, elevation: 12 },
   bottomBarDark: { backgroundColor: C.night, borderTopColor: '#252A34' },
-  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   navIcon: { minWidth: 34, minHeight: 27, alignItems: 'center', justifyContent: 'center' },
-  createButton: { width: 48, height: 44, borderRadius: 16, backgroundColor: C.blue, shadowColor: C.blue, shadowOpacity: 0.24, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
-  navLabel: { color: C.muted, fontSize: 10, marginTop: 3, fontWeight: '700' },
+  createButton: { width: 42, height: 40, borderRadius: 13, backgroundColor: C.blue, shadowColor: C.blue, shadowOpacity: 0.24, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
+  navLabel: { color: C.muted, fontSize: 9, marginTop: 2, fontWeight: '700' },
   navLabelDark: { color: '#D8DEE9' },
   navLabelActive: { color: C.blue, fontWeight: '800' },
   videoRoot: { flex: 1, backgroundColor: C.night, overflow: 'hidden' },

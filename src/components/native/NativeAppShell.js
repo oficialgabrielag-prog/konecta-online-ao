@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Text as NativeText, Pressable, ScrollView, View, Platform } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import { KONECTA_COLORS } from '../../design-system/tokens';
 
 export class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -26,11 +25,11 @@ export class AppErrorBoundary extends React.Component {
     const { error, componentStack, showDetails, attempt } = this.state;
     if (!error) return <React.Fragment key={attempt}>{this.props.children}</React.Fragment>;
     return (
-      <View style={{flex:1,backgroundColor:KONECTA_COLORS.background,alignItems:'center',justifyContent:'center',padding:28}}>
-        <NativeText style={{fontSize:25,fontWeight:'900',color:KONECTA_COLORS.primary}}>KONECTA</NativeText>
-        <NativeText style={{fontSize:16,fontWeight:'800',color:KONECTA_COLORS.text,marginTop:14,textAlign:'center'}}>Ocorreu um erro nesta página.</NativeText>
+      <View style={{flex:1,backgroundColor:'#F4F7FC',alignItems:'center',justifyContent:'center',padding:28}}>
+        <NativeText style={{fontSize:25,fontWeight:'900',color:'#4267B2'}}>KONECTA</NativeText>
+        <NativeText style={{fontSize:16,fontWeight:'800',color:'#102D57',marginTop:14,textAlign:'center'}}>Ocorreu um erro nesta página.</NativeText>
         <NativeText style={{fontSize:13,color:'#667085',marginTop:8,textAlign:'center',lineHeight:20}}>A aplicação continua aberta. Podes tentar carregar novamente esta área.</NativeText>
-        <Pressable onPress={this.reset} style={{marginTop:20,backgroundColor:KONECTA_COLORS.primary,paddingHorizontal:22,paddingVertical:12,borderRadius:12}}>
+        <Pressable onPress={this.reset} style={{marginTop:20,backgroundColor:'#4267B2',paddingHorizontal:22,paddingVertical:12,borderRadius:12}}>
           <NativeText style={{color:'#FFFFFF',fontWeight:'800'}}>Tentar novamente</NativeText>
         </Pressable>
         <Pressable onPress={() => this.setState(state => ({showDetails: !state.showDetails}))} hitSlop={12}>

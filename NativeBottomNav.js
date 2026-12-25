@@ -5,8 +5,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import * as Haptics from 'expo-haptics';
 import { Home, Plus, UserRound, Play, Star } from 'lucide-react-native';
 import { fonts, theme } from './src/theme/theme';
+import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from './src/design-system/tokens';
 
 const { colors } = theme;
+const BLUE = KONECTA_COLORS.primary;
 const NAV_ICONS = { home: Home, videos: Play, highlights: Star, profile: UserRound };
 const left = [
   { id: 'home', label: 'Início', icon: 'home' },
@@ -69,7 +71,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
             accessibilityRole="button"
             accessibilityLabel="Criar publicação"
           >
-            <Plus size={23} color={colors.white} strokeWidth={2.3}/>
+            <Plus size={23} color={KONECTA_COLORS.white} strokeWidth={2.3}/>
           </Pressable>
           <Text style={[styles.createLabel, dark && styles.createLabelDark]}>Criar</Text>
         </View>
@@ -80,20 +82,20 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: colors.surface, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopWidth: 1, borderTopColor: '#E5EDFA', shadowColor: '#18365F', shadowOpacity: 0.10, shadowRadius: 18, shadowOffset: { width: 0, height: -5 }, elevation: 14 },
+  container: { backgroundColor: KONECTA_COLORS.surface, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopWidth: 1, borderTopColor: KONECTA_COLORS.border, shadowColor: '#18365F', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: -4 }, elevation: 10 },
   containerDark: { backgroundColor: '#05070B', borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopColor: 'rgba(255,255,255,0.13)', shadowOpacity: 0, elevation: 0 },
-  createButtonDark: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#0866FF', marginTop: -8, shadowOpacity: 0.34, shadowRadius: 12, elevation: 8 },
+  createButtonDark: { width: 40, height: 40, borderRadius: 13, backgroundColor: BLUE, marginTop: -6, shadowOpacity: 0.34, shadowRadius: 12, elevation: 8 },
   createLabelDark: { color: '#D7DEEA' },
-  row: { height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
-  tab: { flex: 1, minWidth: 0, height: 52, alignItems: 'center', justifyContent: 'center', gap: 1 },
-  iconPill: { width: 38, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  iconPillActive: { backgroundColor: '#EAF2FF' },
+  row: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: KONECTA_SPACING.xs },
+  tab: { flex: 1, minWidth: 0, height: 50, alignItems: 'center', justifyContent: 'center', gap: 0 },
+  iconPill: { width: 36, height: 29, borderRadius: KONECTA_RADII.md, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  iconPillActive: { backgroundColor: KONECTA_COLORS.primarySoft },
   activeMark: { width: 5, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginTop: 1 },
   activeMarkVisible: { width: 18, backgroundColor: colors.primary },
   unreadDot: { position: 'absolute', top: 0, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
-  tabLabel: { fontSize: 9, lineHeight: 11, fontWeight: '600', maxWidth: 76, textAlign: 'center' },
+  tabLabel: { fontSize: 9, lineHeight: 10, fontWeight: '600', maxWidth: 76, textAlign: 'center' },
   label: { fontSize: 11, maxWidth: 76, textAlign: 'center', letterSpacing: 0.05 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 52, gap: 0 },
-  createButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#0866FF', alignItems: 'center', justifyContent: 'center', shadowColor: '#0866FF', shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 7, marginTop: -8 },
-  createLabel: { fontSize: 11, color: colors.muted, fontFamily: fonts.semibold },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 50, gap: 0 },
+  createButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center', shadowColor: BLUE, shadowOpacity: 0.24, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6, marginTop: -6 },
+  createLabel: { fontSize: 10, color: colors.muted, fontFamily: fonts.semibold },
 });
