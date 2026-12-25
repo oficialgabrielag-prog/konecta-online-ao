@@ -65,7 +65,7 @@ import NativeProfileScreen from '../features/profile/NativeProfileScreen';
 import NativeMessagesScreen from '../features/messages/NativeMessagesScreen';
 import NativeAIScreen from '../features/ai/NativeAIScreen';
 import NativeEventsScreen from '../features/events/NativeEventsScreen';
-import NativeAIScreen from '../features/ai/NativeAIScreen';
+
 import NativeExploreScreen from '../features/explore/NativeExploreScreen';
 import NativeFeedScreen from '../features/feed/NativeFeedScreen';
 import NativeHomeScreen from '../features/home/NativeHomeScreen';
