@@ -36,20 +36,36 @@ export default function NativeFeedScreen(props) {
     togglePostLike,
     visibleFeedPosts
   } = props;
-  const endReachedArmedRef = useRef(true);
+  const contentHeightRef = useRef(0);
+  const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
+  const lastRequestedContentHeightRef = useRef(-1);
+  const maybeLoadNextPage = () => {
+    const { offset, viewport } = scrollMetricsRef.current;
+    const remaining = contentHeightRef.current - offset - viewport;
+    if (remaining > 900) {
+      lastRequestedContentHeightRef.current = -1;
+      return;
+    }
+    if (contentHeightRef.current > 0 && remaining < 900 &&
+        lastRequestedContentHeightRef.current !== contentHeightRef.current &&
+        !loading && !feedLoadingMore) {
+      lastRequestedContentHeightRef.current = contentHeightRef.current;
+      void loadNextFeed();
+    }
+  };
   const handleFeedScroll = event => {
     handleMainScroll(event);
     const n=event.nativeEvent;
-    const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);
-    if(remaining>900)endReachedArmedRef.current=true;
+    scrollMetricsRef.current={offset:Number(n.contentOffset?.y||0),viewport:Number(n.layoutMeasurement?.height||0)};
+    maybeLoadNextPage();
   };
-  const handleFeedEndReached = () => {
-    if(!endReachedArmedRef.current||loading||feedLoadingMore)return;
-    endReachedArmedRef.current=false;
-    void loadNextFeed();
+  const handleFeedEndReached = () => maybeLoadNextPage();
+  const handleContentSizeChange = (_,height) => {
+    contentHeightRef.current=Number(height||0);
+    maybeLoadNextPage();
   };
   const handleRefresh = () => {
-    endReachedArmedRef.current=true;
+    lastRequestedContentHeightRef.current=-1;
     return loadFeed(true);
   };
   return (
@@ -104,6 +120,7 @@ export default function NativeFeedScreen(props) {
             scrollEventThrottle={16}
             onEndReached={handleFeedEndReached}
             onEndReachedThreshold={0.55}
+            onContentSizeChange={handleContentSizeChange}
             refreshControl={<RefreshControl refreshing={loading} onRefresh={handleRefresh}/>}
             contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
             initialNumToRender={5}
