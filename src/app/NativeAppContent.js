@@ -140,9 +140,6 @@ function AppContent() {
     Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold,
   });
   const appState = useNativeAppState();
-  useEffect(() => {
-    if (tab === 'Início') homeFeedEndReachedArmedRef.current = true;
-  }, [tab]);
   const friendSuggestionsRequestedRef = useRef(null);
   const homeFeedEndReachedArmedRef = useRef(true);
   const {
@@ -583,6 +580,10 @@ function AppContent() {
     organizationVerifiedOnly,
     setOrganizationVerifiedOnly
   } = appState;
+
+  useEffect(() => {
+    if (tab === 'Início') homeFeedEndReachedArmedRef.current = true;
+  }, [tab]);
 
 
 
