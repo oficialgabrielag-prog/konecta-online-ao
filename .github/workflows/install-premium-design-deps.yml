@@ -32,7 +32,7 @@ jobs:
       - name: Install existing locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Install Expo-compatible native design libraries
-        run: npx expo install react-native-reanimated react-native-gesture-handler expo-haptics expo-image expo-linear-gradient expo-blur lottie-react-native
+        run: npx expo install react-native-reanimated react-native-worklets react-native-gesture-handler expo-haptics expo-image expo-linear-gradient expo-blur lottie-react-native
       - name: Install additional UI components
         run: npm install @gorhom/bottom-sheet @shopify/flash-list --save
       - name: Align Expo SDK patch versions
