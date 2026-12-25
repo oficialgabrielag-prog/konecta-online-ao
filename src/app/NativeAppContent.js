@@ -51,6 +51,7 @@ import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-goo
 import { fonts, theme } from '../theme/theme';
 import { createNativeStyles } from '../theme/nativeStyles';
 import NativeHeader from '../../NativeHeader';
+import { HomeHeader, Stories, Filters } from '../components/native/KonectaUI';
 import CriarPostPreview from '../../CriarPostPreview';
 import VideoFeedPlayer from '../../VideoFeedPlayer';
 import VideoFeedList from '../features/videos/VideoFeedList';
@@ -1440,7 +1441,14 @@ function AppContent() {
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
       {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
         <View style={{zIndex:30,elevation:12}}>
-        <NativeHeader
+        {tab === 'Início' ? <HomeHeader
+          unread={notifications.filter(item => !item.read_at).length}
+          unreadMessages={unreadMessagesCount}
+          onSearch={() => setTab('Explorar')}
+          onBell={() => setTab('Notificações')}
+          onMessages={() => { setTab('Mensagens'); setActiveConversation(null); setConversationMenuOpen(false); }}
+          onMenu={() => setTab(tab === 'Mais' ? 'Início' : 'Mais')}
+        /> : <NativeHeader
           title="KONECTA"
           isMainScreen
           fullScreen={!['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos', 'Destaques'].includes(tab)}
@@ -1460,8 +1468,7 @@ function AppContent() {
           onBooks={() => { setTab('Biblioteca'); loadBooks(''); }}
           onMenu={() => setTab(tab === 'Mais' ? 'Início' : 'Mais')}
           onCreate={() => setCreateMenuOpen(true)}
-        />
-        </View>
+        />}        </View>
       )}
       {tab === 'Início' && <ScrollView
         style={[styles.page,{backgroundColor:'#F8F9FB',paddingHorizontal:0}]}
@@ -1470,36 +1477,23 @@ function AppContent() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
         onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16}
       >
-        <FlatList horizontal data={stories.slice(0,12)} keyExtractor={story=>String(story.id)}
-          showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeStories}
-          ListHeaderComponent={<Pressable onPress={() => setTab('Histórias')} style={styles.homeStoryCompact} accessibilityRole="button" accessibilityLabel="Criar Story">
-            <View style={[styles.homeStoryAvatarWrap, styles.createStoryRing]}>
-              {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.homeStoryAvatar}/> : <View style={styles.createStoryAvatarFallback}><Text style={styles.createStoryInitial}>{(myProfile?.display_name || 'K').slice(0,1).toUpperCase()}</Text></View>}
-              <View style={styles.createStoryPlusBadge}><Plus size={13} color={COLORS.white} strokeWidth={2.8}/></View>
-            </View>
-            <Text style={styles.homeStoryCompactName} numberOfLines={1}>Criar story</Text>
-          </Pressable>}
-          renderItem={({item:story})=><Pressable style={styles.homeStoryCompact} onPress={() => openStory(story)}>
-            <View style={styles.homeStoryAvatarWrap}>
-              <Image source={{uri:story.photo_url || story.author?.avatar_url}} style={styles.homeStoryAvatar}/>
-            </View>
-            <View style={{flexDirection:'row',alignItems:'center',gap:3,maxWidth:82}}><Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>{story.author?.is_verified===true?<VerifiedBadge size={11}/>:null}</View>
-          </Pressable>}/>
+        <Stories
+          me={{ avatar: myProfile?.avatar_url, name: myProfile?.display_name || 'KONECTA' }}
+          stories={stories.slice(0,12)}
+          onCreate={() => setTab('Histórias')}
+          onOpen={openStory}
+        />
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:'row',gap:8,paddingHorizontal:16,paddingVertical:14,alignItems:'center'}}>
-          {['Para ti','Comunidades','Livros','Vídeos','Eventos'].map(label=>{
-            const active=label==='Para ti'&&feedFilter!=='Seguindo';
-            return <Pressable key={label} onPress={()=>{
-              if(label==='Para ti'){setFeedFilter('Início');return;}
-              if(label==='Comunidades'){setTab('Comunidades');return;}
-              if(label==='Livros'){setTab('Biblioteca');loadBooks('');return;}
-              if(label==='Vídeos'){setTab('Vídeos');return;}
-              if(label==='Eventos'){setTab('Eventos');return;}
-            }} style={{paddingHorizontal:16,paddingVertical:9,borderRadius:20,backgroundColor:active?'#1877F2':'#EEF2F7'}}>
-              <Text style={{fontSize:13,fontWeight:'700',color:active?'#FFFFFF':'#263445'}}>{label}</Text>
-            </Pressable>;
-          })}
-        </ScrollView>
+        <Filters
+          active={feedFilter === 'Seguindo' ? '' : 'Para ti'}
+          onChange={label => {
+            if (label === 'Para ti') { setFeedFilter('Início'); return; }
+            if (label === 'Comunidades') { setTab('Comunidades'); return; }
+            if (label === 'Livros') { setTab('Biblioteca'); loadBooks(''); return; }
+            if (label === 'Vídeos') { setTab('Vídeos'); return; }
+            if (label === 'Eventos') { setTab('Eventos'); return; }
+          }}
+        />
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map((item,index) => {
