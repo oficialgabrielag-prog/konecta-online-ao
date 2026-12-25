@@ -1442,7 +1442,7 @@ function AppContent() {
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
       {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
-        <Animated.View style={{zIndex:30,elevation:12,transform:[{translateY:headerTranslateY}],opacity:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,1],extrapolate:'clamp'})}}>
+        <Animated.View style={{zIndex:30,elevation:12,height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,76],extrapolate:'clamp'}),overflow:'hidden'}}>
         {tab === 'Início' ? <HomeHeader
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
@@ -2404,7 +2404,7 @@ function AppContent() {
       />
       <NativeCallManagerLoader userId={session?.user?.id} />
       {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos', 'Destaques'].includes(tab) && (
-        <Animated.View style={{transform:[{translateY:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[68,0],extrapolate:'clamp'})}],opacity:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,1],extrapolate:'clamp'})}}>
+        <Animated.View style={{height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,88],extrapolate:'clamp'}),overflow:'hidden'}}>
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Vídeos' ? 'videos' : tab === 'Destaques' ? 'highlights' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
