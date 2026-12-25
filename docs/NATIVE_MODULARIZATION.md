@@ -107,3 +107,13 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - O workflow `.github/workflows/ota-android-preview.yml` valida a conta Expo activa `konectss-team`, o projecto KONECTA `527f5bc9-aed7-473d-8901-a28cf73f8cd7`, o identificador Android `ao.konecta.app` e o canal `preview`.
 - Foi removida a referência obsoleta à antiga conta/projecto Expo, que fazia a etapa de compatibilidade falhar antes da publicação.
 - O workflow confirma que `EXPO_TOKEN` está presente antes de executar a publicação OTA.
+
+
+## Refatoração da raiz da aplicação — 25/12/2026
+
+- O entrypoint Expo (`index.js`) carrega agora `src/app/NativeApp.js` directamente; deixou de carregar `./App` em runtime.
+- `App.js` foi reduzido a um re-export de compatibilidade e não contém estado, navegação, serviços ou lógica de ecrãs.
+- A composição principal está em `src/app/NativeApp.js` e `src/app/NativeAppContent.js`.
+- Os estados React foram agrupados em hooks de domínio em `src/app/state/` (core, autenticação, feed/comentários, exploração, publicação, administração/notificações, perfil, mensagens, chamadas, música, livros, vídeos, KONECTA AI, comunidades, histórias, eventos, projectos e organizações).
+- Os serviços existentes de autenticação, feed, mensagens, chamadas e vídeos continuam a ser utilizados; consultas e estruturas de dados reais foram preservadas.
+- Esta etapa separa o entrypoint e o estado por domínio. Alguns handlers de negócio que coordenam vários domínios ainda estão em `NativeAppContent.js` e devem continuar a ser extraídos por feature sem alterar contratos.
