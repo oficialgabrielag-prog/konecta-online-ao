@@ -28,6 +28,7 @@ on:
       - src/features/organizations/NativeCreateOrganizationScreen.js
       - src/features/books/NativeLibraryScreen.js
       - src/features/music/NativeMusicScreen.js
+      - src/features/stories/NativeStoriesScreen.js
       - src/features/explore/NativeExploreScreen.js
       - src/features/profile/NativeProfileScreen.js
       - src/features/profile/NativePublicProfileScreen.js
@@ -84,6 +85,7 @@ jobs:
             'src/features/organizations/NativeCreateOrganizationScreen.js',
             'src/features/books/NativeLibraryScreen.js',
             'src/features/music/NativeMusicScreen.js',
+            'src/features/stories/NativeStoriesScreen.js',
             'src/features/explore/NativeExploreScreen.js',
             'src/features/profile/NativeProfileScreen.js',
             'src/features/profile/NativePublicProfileScreen.js',
