@@ -21,6 +21,7 @@ on:
       - src/features/feed/NativeFeedScreen.js
       - src/features/home/NativeHomeScreen.js
       - src/features/ai/NativeAIScreen.js
+      - src/features/events/NativeEventsScreen.js
       - src/features/explore/NativeExploreScreen.js
       - src/features/profile/NativeProfileScreen.js
       - src/features/profile/NativePublicProfileScreen.js
@@ -70,6 +71,7 @@ jobs:
             'src/features/feed/NativeFeedScreen.js',
             'src/features/home/NativeHomeScreen.js',
             'src/features/ai/NativeAIScreen.js',
+            'src/features/events/NativeEventsScreen.js',
             'src/features/explore/NativeExploreScreen.js',
             'src/features/profile/NativeProfileScreen.js',
             'src/features/profile/NativePublicProfileScreen.js',
