@@ -11,7 +11,7 @@ import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
 
 export const C = {
-  #blue: '#0866FF', ring: '#2D8BFF', navy: '#0866FF', ink: '#0B0F19',
+  blue: '#0866FF', ring: '#2D8BFF', navy: '#0866FF', ink: '#0B0F19',
   line: '#E5EDFA', soft: '#EEF4FF', bg: '#F5F8FF', white: '#FFFFFF',
   red: '#FF1F3D', night: '#05070B', muted: '#667085'
 };
