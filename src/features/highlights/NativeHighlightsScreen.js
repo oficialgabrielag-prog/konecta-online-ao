@@ -113,8 +113,10 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       .filter(item => item.post_id && item.category_resolved !== 'Vídeos' && !!item.display_image_url)
       .sort((a,b) => (Number(b.promotion_priority)||0)-(Number(a.promotion_priority)||0) || (metrics[b.post_id]?.likes || 0) - (metrics[a.post_id]?.likes || 0))
       .slice(0,5);
-    const randomVideos = showcaseVideos.slice().sort(() => Math.random() - 0.5).slice(0,5);
-    return [...pinnedPosts, ...randomVideos];
+    // The service already returns videos newest-first; preserve stable order
+    // so unrelated metric updates do not reshuffle the featured carousel.
+    const featuredVideos = showcaseVideos.slice(0, 5);
+    return [...pinnedPosts, ...featuredVideos];
   }, [items, metrics, showcaseVideos]);
   const [showcaseIndex,setShowcaseIndex]=useState(0);
   const showcaseTurn = useRef(new Animated.Value(0)).current;
