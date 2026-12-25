@@ -7,7 +7,7 @@ export function createFeedScrollController({ state }) {
     const previous = previousMainScrollY.current;
     setHeaderScrolled(y > 10);
     if (y < 12 || y < previous - 3) {
-      Animated.spring(headerTranslateY, { toValue: 0, useNativeDriver: true, speed: 22, bounciness: 0 }).start();
+      Animated.spring(headerTranslateY, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 0 }).start();
     } else if (y > previous + 3 && y > 40) {
       Animated.timing(headerTranslateY, { toValue: -58, duration: 170, useNativeDriver: true }).start();
     }
