@@ -35,6 +35,7 @@ import { fetchNativeCallHistory } from './src/features/calls/nativeCallHistorySe
 import { fetchNativeVideosPage } from './src/features/videos/nativeVideosService';
 import { fetchNativeFeedPage } from './src/features/feed/nativeFeedService';
 import { authenticateNativeUser, registerNativeAccount } from './src/features/auth/nativeAuthService';
+import { fetchNativeConversations, fetchNativeConversationMessages, markNativeConversationRead, findOrCreateNativeConversation } from './src/features/messages/nativeMessagesService';
 import NativeProfileScreen from './src/features/profile/NativeProfileScreen';
 import NativeMessagesScreen from './src/features/messages/NativeMessagesScreen';
 import NativeExploreScreen from './src/features/explore/NativeExploreScreen';
@@ -1046,88 +1047,32 @@ function AppContent() {
 
   const loadConversations = async () => {
     if (!session?.user?.id) return;
-    const { data: memberships, error: memberError } = await supabase.from('conversation_members')
-      .select('conversation_id, last_read_at').eq('user_id', session.user.id);
-    if (memberError) { Alert.alert('Mensagens', memberError.message); return; }
-    const ids = (memberships || []).map(m => m.conversation_id);
-    if (!ids.length) { setConversations([]); setUnreadMessagesCount(0); return; }
-    const { data: convs, error } = await supabase.from('conversations')
-      .select('id, updated_at, created_at, conversation_members(user_id)')
-      .in('id', ids).order('updated_at', { ascending: false });
-    if (error) { Alert.alert('Mensagens', error.message); return; }
-    const otherIds = [...new Set((convs || []).flatMap(c => (c.conversation_members || []).map(m => m.user_id)).filter(id => id !== session.user.id))];
-    const { data: profs } = otherIds.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', otherIds) : { data: [] };
-    const pmap = {};
-    (profs || []).forEach(p => { pmap[p.user_id] = p; });
-    const mapped = await Promise.all((convs || []).map(async c => {
-      const other = (c.conversation_members || []).map(m => m.user_id).find(id => id !== session.user.id);
-      const { data: last } = await supabase.from('messages').select('body, sender_id, created_at, message_type, attachment_url, media_metadata').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      const preview = last?.media_metadata?.is_sticker ? 'Sticker' : (last?.body || (last?.message_type === 'audio' ? 'Mensagem de voz' : last?.attachment_url ? 'Anexo' : 'Conversa iniciada'));
-      return { ...c, otherId: other, person: pmap[other] || {}, lastText: preview, lastAt: last?.created_at || c.updated_at };
-    }));
-    setConversations(mapped);
-
-    // Contagem de mensagens recebidas após o último acesso guardado em conversation_members.
-    const hasNeverRead = (memberships || []).some(member => !member.last_read_at);
-    const readDates = (memberships || []).map(member => member.last_read_at).filter(Boolean).sort();
-    const oldestReadAt = hasNeverRead ? '1970-01-01T00:00:00.000Z' : (readDates[0] || '1970-01-01T00:00:00.000Z');
-    const { data: unreadRows, error: unreadError } = await supabase.from('messages')
-      .select('conversation_id, sender_id, created_at, expires_at')
-      .in('conversation_id', ids)
-      .neq('sender_id', session.user.id)
-      .gte('created_at', oldestReadAt)
-      .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString())
-      .order('created_at', { ascending: false })
-      .limit(1000);
-    if (!unreadError) {
-      const readAtByConversation = new Map((memberships || []).map(member => [member.conversation_id, member.last_read_at]));
-      const count = (unreadRows || []).filter(message => {
-        const lastReadAt = readAtByConversation.get(message.conversation_id);
-        return !lastReadAt || new Date(message.created_at).getTime() > new Date(lastReadAt).getTime();
-      }).length;
-      setUnreadMessagesCount(count);
+    try {
+      const result = await fetchNativeConversations(supabase, session.user.id);
+      setConversations(result.conversations);
+      if (result.unreadCount !== null) setUnreadMessagesCount(result.unreadCount);
+    } catch (error) {
+      Alert.alert('Mensagens', error?.message || 'Não foi possível carregar as conversas.');
     }
   };
 
   const loadMessages = async (conv) => {
     setActiveConversation(conv);
     setMessagesLoading(true);
-    const { data, error } = await supabase.from('messages').select('id, conversation_id, sender_id, body, attachment_url, message_type, media_metadata, created_at, expires_at')
-      .eq('conversation_id', conv.id).or('expires_at.is.null,expires_at.gt.' + new Date().toISOString()).order('created_at', { ascending: true }).limit(150);
+    const { data, error } = await fetchNativeConversationMessages(supabase, conv);
     if (error) Alert.alert('Mensagens', error.message);
     setMessages(data || []);
     setMessagesLoading(false);
-    await supabase.from('conversation_members').update({ last_read_at: new Date().toISOString() }).eq('conversation_id', conv.id).eq('user_id', session.user.id);
+    await markNativeConversationRead(supabase, conv.id, session.user.id);
     await loadConversations();
   };
 
   const openConversationWith = async (targetId) => {
-    const { data: blocked } = await supabase.from('user_blocks').select('blocker_id')
-      .or('and(blocker_id.eq.' + session.user.id + ',blocked_id.eq.' + targetId + '),and(blocker_id.eq.' + targetId + ',blocked_id.eq.' + session.user.id + ')');
-    if (blocked?.length) return Alert.alert('Mensagens', 'Não é possível iniciar esta conversa devido a restrições de privacidade.');
-    const { data: mine } = await supabase.from('conversation_members').select('conversation_id').eq('user_id', session.user.id);
-    const ids = (mine || []).map(m => m.conversation_id);
-    let conv = null;
-    if (ids.length) {
-      const { data: shared } = await supabase.from('conversation_members').select('conversation_id').in('conversation_id', ids).eq('user_id', targetId).limit(1);
-      if (shared?.length) {
-        const result = await supabase.from('conversations').select('id, updated_at, created_at, conversation_members(user_id)').eq('id', shared[0].conversation_id).maybeSingle();
-        conv = result.data;
-      }
-    }
-    if (!conv) {
-      const { data: rpcId, error: rpcError } = await supabase.rpc('start_direct_conversation', { p_target_user_id: targetId });
-      if (!rpcError && rpcId) {
-        const result = await supabase.from('conversations').select('id, updated_at, created_at, conversation_members(user_id)').eq('id', rpcId).maybeSingle();
-        conv = result.data;
-      }
-    }
-    if (!conv) return Alert.alert('Mensagens', 'Não foi possível iniciar a conversa. Verifica as permissões de mensagens.');
-    let person = people.find(p => p.user_id === targetId) || {};
-    if (!person.user_id) { const {data: profile} = await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',targetId).maybeSingle(); person = profile || {}; }
-    const entry = { ...conv, otherId: targetId, person };
+    const result = await findOrCreateNativeConversation(supabase, session.user.id, targetId, people);
+    if (result.blocked) return Alert.alert('Mensagens', 'Não é possível iniciar esta conversa devido a restrições de privacidade.');
+    if (!result.conversation) return Alert.alert('Mensagens', 'Não foi possível iniciar a conversa. Verifica as permissões de mensagens.');
     setTab('Mensagens');
-    await loadMessages(entry);
+    await loadMessages(result.conversation);
   };
 
   const chooseMessageMedia = async (kind) => {
