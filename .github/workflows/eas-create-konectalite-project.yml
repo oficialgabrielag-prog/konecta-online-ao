@@ -6,10 +6,11 @@ on:
     branches:
       - konecta-full-experience-evolution-2026-12-14
     paths:
-      - .github/workflows/eas-create-konectalites-team-project.yml
+      - .github/workflows/eas-create-konectalite-project.yml
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: konecta-eas-project-link
@@ -55,6 +56,17 @@ jobs:
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
           npx --yes eas-cli@latest project:init --account konectalites-team --non-interactive
+          node <<'NODE'
+          const fs = require('fs');
+          const path = 'app.json';
+          const config = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const id = config.expo?.extra?.eas?.projectId;
+          if (!id || id === '527f5bc9-aed7-473d-8901-a28cf73f8cd7') throw new Error('EAS CLI did not create a fresh project ID.');
+          config.expo.updates = config.expo.updates || {};
+          config.expo.updates.url = `https://u.expo.dev/${id}`;
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
+          console.log('Linked fresh EAS project:', id);
+          NODE
 
       - name: Verify new EAS project association
         run: |
@@ -78,3 +90,11 @@ jobs:
           git add app.json
           git commit -m "Link KONECTA to new EAS project under konectalites-team"
           git push origin HEAD:${{ github.ref_name }}
+
+      - name: Dispatch APK preview build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run eas-android-preview-build.yml --ref "${GITHUB_REF_NAME}"
+          echo "APK preview build dispatched."
