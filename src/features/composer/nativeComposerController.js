@@ -1,5 +1,5 @@
 
-export function createComposerController({ supabase, Alert, ImagePicker, fetchImpl, FormDataImpl, loadFeed, state , state }) {
+export function createComposerController({ supabase, Alert, ImagePicker, fetchImpl, FormDataImpl, loadFeed, state }) {
   const { setPickedMedia, setVideoPreviewVisible, setVideoTrimStartMs, setVideoTrimEndMs, setOriginalAudioVolume, videos, session, posts, setUploadProgress, events, setEventCoverUrl, projects, setProjectCoverUrl, setOrganizationMediaBusy, organizations, setOrganizationLogoUrl, setOrganizationCoverUrl, organizationMediaBusy, setTab, draft, setDraft, pickedMedia, shareToMedlink, setShareToMedlink, isProductPost, setIsProductPost, productPrice, setProductPrice, productPhone, setProductPhone, productUrl, setProductUrl, videoTrimStartMs, videoTrimEndMs, originalAudioVolume, pickedMusicTrack, setPickedMusicTrack, musicTrimStartMs, musicTrimEndMs, musicVolume, setPublishing } = state;
   const fetch = fetchImpl;
   const FormData = FormDataImpl;

@@ -1,6 +1,6 @@
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from '../../navigation/deepLinks';
 
-export function createNotificationsController({ supabase, Alert, Notifications, Constants, Platform, Linking, loadPostComments, openPublicProfile, resolveStoryPhotoUrl, openStory, state , state }) {
+export function createNotificationsController({ supabase, Alert, Notifications, Constants, Platform, Linking, loadPostComments, openPublicProfile, resolveStoryPhotoUrl, openStory, state }) {
   const { session, setPushBusy, setPushDeviceToken, setPushStatus, pushDeviceToken, notifications, setNotifications, setNotificationsLoading, isAdmin, setTab, posts, profiles, messages, videos, setSelectedVideo, stories } = state;
 const activateNativePush = async (silent = false) => {
     if (!session?.user?.id || (Platform.OS !== 'android' && Platform.OS !== 'ios')) {

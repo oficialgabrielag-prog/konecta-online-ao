@@ -1,5 +1,5 @@
 
-export function createSharingController({ supabase, Alert, loadMessages, loadConversations, state , state }) {
+export function createSharingController({ supabase, Alert, loadMessages, loadConversations, state }) {
   const { session, shareItem, setShareItem, shareSending, setShareSending, conversations, activeConversation, messages, projects, organizations } = state;
 const sendInternalShare = async (conversation) => {
     if (!shareItem || !session?.user?.id || shareSending) return;

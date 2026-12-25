@@ -1,7 +1,7 @@
 import { authenticateNativeUser, registerNativeAccount } from './nativeAuthService';
 import { normalizeRegistrationBirthDate } from '../../utils/nativeFormatters';
 
-export function createAuthController({ supabase, Alert, state , state }) {
+export function createAuthController({ supabase, Alert, state }) {
   const { setRegisterData, email, password, registerStep, setRegisterStep, registerData, session, setSession, authMode, registerBusy, setRegisterBusy } = state;
 const updateRegisterField = (key, value) => setRegisterData(current => ({...current,[key]:value}));
 

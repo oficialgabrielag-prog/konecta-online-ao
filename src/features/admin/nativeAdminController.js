@@ -1,5 +1,5 @@
 
-export function createAdminController({ supabase, Alert, state , state }) {
+export function createAdminController({ supabase, Alert, state }) {
   const { session, setIsAdmin, setModerationItems, setModerationLoading, setModerationBusy, moderationReason, setModerationReason, profiles, setAdminSubscriptionRequests, setAdminSubscriptionsLoading, subscriptionDecisionBusy, setSubscriptionDecisionBusy } = state;
 const loadAdminAccess = async () => {
     if (!session?.user?.id) { setIsAdmin(false); return; }

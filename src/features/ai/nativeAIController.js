@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 
-export function createAIController({ supabase, Alert, ImagePicker, SUPABASE_URL, SUPABASE_ANON_KEY, fetchImpl, state , state }) {
+export function createAIController({ supabase, Alert, ImagePicker, SUPABASE_URL, SUPABASE_ANON_KEY, fetchImpl, state }) {
   const { session, setAiConversations, setAiHistoryLoading, setAiError, setAiPaused, setAiHistoryOpen, setAiConversationId, setAiMessages, setAiAttachment, aiConversationId, aiDraft, setAiDraft, aiAttachment, aiBusy, setAiBusy, aiPaused } = state;
   const fetch = fetchImpl;
 const loadAIConversations = async () => {

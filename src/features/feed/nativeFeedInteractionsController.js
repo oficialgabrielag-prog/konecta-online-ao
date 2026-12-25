@@ -1,5 +1,5 @@
 
-export function createFeedInteractionsController({ supabase, Alert, state , state }) {
+export function createFeedInteractionsController({ supabase, Alert, state }) {
   const { session, postReactions, setPostReactions, tab, setTab, posts, profiles, setExpandedPostId, setPostCommentsReturnTab, setExpandedPostSnapshot, setPostComments, setCommentReplyTo, setExpandedCommentThreads, setCommentDraft, setSelectedCommentSticker, setCommentStickerPickerOpen, setCommentStickers, setCommentStickersLoading, expandedPostId, commentReplyTo, commentDraft, selectedCommentSticker, myProfile } = state;
 const togglePostLike = async (postId) => {
     const current = postReactions[postId] || { count: 0, liked: false };
