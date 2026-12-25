@@ -1,15 +1,25 @@
 import React from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { Search, Bell, MessageCircle, Menu, Plus, BadgeCheck, Users, BookOpen, PlayCircle } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Search, Bell, MessageCircle, Menu, Plus, BadgeCheck, Users, BookOpen,
+  PlayCircle, Heart, MessageSquare, Send, Bookmark, MoreHorizontal,
+  Home, Star, UserRound, Volume2, Check, UserPlus
+} from 'lucide-react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
 
-const C = { blue: '#0A66F0', ring: '#1597F5', navy: '#0B3D91', ink: '#0B0F19', line: '#E5E9F0', soft: '#F1F3F7', bg: '#F7F9FC', white: '#FFFFFF', red: '#FF1F3D' };
+export const C = {
+  blue: '#0A66F0', ring: '#1597F5', navy: '#0B3D91', ink: '#0B0F19',
+  line: '#E5E9F0', soft: '#F1F3F7', bg: '#F7F9FC', white: '#FFFFFF',
+  red: '#FF1F3D', night: '#05070B', muted: '#667085'
+};
 
-function Icon({ icon: IconComponent, size = 28, onPress, label, circle, badge }) {
+function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={[styles.iconButton, circle && styles.iconCircle]}>
-      <IconComponent size={size} color={C.ink} strokeWidth={2.2}/>
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
+      style={[styles.iconButton, style]}>
+      <IconComponent size={size} color={color} strokeWidth={2.15}/>
       {badge ? <View style={styles.dot}/> : null}
     </Pressable>
   );
@@ -24,16 +34,16 @@ export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onB
         <Text numberOfLines={1} adjustsFontSizeToFit style={styles.slogan}>Ideias que unem. Pessoas que realizam.</Text>
       </View>
       <View style={styles.headerIcons}>
-        <Icon icon={Search} onPress={onSearch} label="Pesquisar"/>
-        <Icon icon={Bell} onPress={onBell} label="Notificações" badge={unread > 0}/>
-        <Icon icon={MessageCircle} size={25} circle onPress={onMessages} label="Mensagens" badge={unreadMessages > 0}/>
-        <Icon icon={Menu} size={31} onPress={onMenu} label="Menu"/>
+        <IconButton icon={Search} onPress={onSearch} label="Pesquisar"/>
+        <IconButton icon={Bell} onPress={onBell} label="Notificações" badge={unread > 0}/>
+        <IconButton icon={MessageCircle} size={24} onPress={onMessages} label="Mensagens" badge={unreadMessages > 0} style={styles.messageButton}/>
+        <IconButton icon={Menu} size={29} onPress={onMenu} label="Menu"/>
       </View>
     </View>
   );
 }
 
-function Avatar({ uri, name = '?', size = 62 }) {
+function Avatar({ uri, name = '?', size = 48 }) {
   const box = { width: size, height: size, borderRadius: size / 2 };
   if (uri) return <Image source={{ uri }} style={box}/>;
   return <View style={[box, styles.avatarFallback]}><Text style={{ color: C.white, fontWeight: '900', fontSize: size * .38 }}>{String(name || '?').slice(0,1).toUpperCase()}</Text></View>;
@@ -51,12 +61,12 @@ export function Stories({ stories = [], onCreate, onOpen }) {
       </Pressable>
       {stories.map(story => {
         const name = story.author?.display_name || story.author?.username || story.name || 'Membro';
-        const avatar = story.photo_url || story.author?.avatar_url || story.avatar;
+        const avatar = story.photo_url || story.author?.avatar_url || story.avatar || story.photo;
         const verified = story.author?.is_verified === true || story.verified === true;
         return (
           <Pressable key={String(story.id)} style={styles.story} onPress={() => onOpen?.(story)}>
             <View style={styles.ring}>
-              <Avatar uri={avatar} name={name}/>
+              <Avatar uri={avatar} name={name} size={62}/>
               {verified ? <View style={styles.verified}><BadgeCheck size={22} color={C.white} fill={C.blue}/></View> : null}
             </View>
             <Text style={styles.storyName} numberOfLines={2}>{name}</Text>
@@ -85,23 +95,156 @@ export function Filters({ active = 'Para ti', onChange }) {
   );
 }
 
+export function PostCard({ post = {}, onLike, onSave, onComment, onShare }) {
+  const author = typeof post.author === 'string' ? post.author : (post.author?.display_name || post.author?.username || post.username || 'Membro');
+  const avatar = post.avatar || post.author?.avatar_url || post.author?.avatar || post.photo_url;
+  const verified = post.verified === true || post.author?.is_verified === true;
+  const body = post.text || post.content || '';
+  const image = post.image || post.image_url || post.media_url;
+  return (
+    <View style={styles.post}>
+      <View style={styles.postHeader}>
+        <Avatar uri={avatar} name={author} size={44}/>
+        <View style={styles.postAuthorBlock}>
+          <View style={styles.authorLine}>
+            <Text numberOfLines={1} style={styles.authorName}>{author}</Text>
+            {verified ? <BadgeCheck size={16} color={C.blue} fill={C.white}/> : null}
+          </View>
+          <Text style={styles.postMeta}>{post.time || post.created_at_label || 'Agora'} · Público</Text>
+        </View>
+        <IconButton icon={MoreHorizontal} size={23} label="Mais opções"/>
+      </View>
+      {body ? <Text style={styles.postBody}>{body}</Text> : null}
+      {image ? <Image source={{ uri: image }} style={styles.postImage} resizeMode="cover"/> : null}
+      <View style={styles.postActions}>
+        <Pressable onPress={onLike} style={styles.action}><Heart size={22} color={post.liked ? C.red : C.ink} fill={post.liked ? C.red : 'transparent'}/><Text style={styles.actionText}>{Number(post.likes || 0)}</Text></Pressable>
+        <Pressable onPress={onComment} style={styles.action}><MessageSquare size={21} color={C.ink}/><Text style={styles.actionText}>{Number(post.comments || 0)}</Text></Pressable>
+        <Pressable onPress={onShare} style={styles.action}><Send size={20} color={C.ink}/></Pressable>
+        <View style={{ flex: 1 }}/>
+        <Pressable onPress={onSave} style={styles.action}><Bookmark size={21} color={post.saved ? C.blue : C.ink} fill={post.saved ? C.blue : 'transparent'}/></Pressable>
+      </View>
+      <View style={styles.postDivider}/>
+    </View>
+  );
+}
+
+export function BookRow({ books = [], onRead }) {
+  if (!books.length) return null;
+  return (
+    <View style={styles.bookSection}>
+      <View style={styles.bookHeading}><BookOpen size={20} color={C.blue}/><Text style={styles.bookHeadingText}>Recomendação de livros</Text></View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bookList}>
+        {books.map(book => (
+          <Pressable key={String(book.id)} onPress={() => onRead?.(book)} style={styles.bookItem}>
+            <View style={[styles.bookCover, { backgroundColor: book.color || C.navy }]}>
+              <Text numberOfLines={4} style={styles.bookTitle}>{book.title}</Text>
+              {!!book.author && <Text numberOfLines={2} style={styles.bookAuthor}>{book.author}</Text>}
+            </View>
+            <Text style={styles.bookRead}>Ler livro</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const NAV_ITEMS = [
+  { id: 'home', label: 'Início', icon: Home },
+  { id: 'videos', label: 'Vídeos', icon: PlayCircle },
+  { id: 'create', label: 'Criar', icon: Plus },
+  { id: 'highlights', label: 'Destaques', icon: Star },
+  { id: 'profile', label: 'Perfil', icon: UserRound }
+];
+
+export function BottomBar({ active = 'home', onPress, dark = false }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.bottomBar, dark && styles.bottomBarDark, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      {NAV_ITEMS.map(item => {
+        const selected = active === item.id;
+        const IconComponent = item.icon;
+        const isCreate = item.id === 'create';
+        return (
+          <Pressable key={item.id} onPress={() => onPress?.(item.id)} style={styles.navItem} accessibilityRole="button" accessibilityLabel={item.label}>
+            <View style={[styles.navIcon, isCreate && styles.createButton]}>
+              <IconComponent size={isCreate ? 27 : 24} color={isCreate ? C.white : selected ? C.blue : (dark ? '#D8DEE9' : C.ink)} strokeWidth={isCreate ? 2.8 : 2.1}/>
+            </View>
+            {!isCreate ? <Text style={[styles.navLabel, dark && styles.navLabelDark, selected && styles.navLabelActive]}>{item.label}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function VideoTop({ tab = 'Para ti', onTab, onSearch, onBell }) {
+  return (
+    <View style={styles.videoTop}>
+      <View style={styles.videoTabs}>
+        {['Seguindo', 'Para ti'].map(name => (
+          <Pressable key={name} onPress={() => onTab?.(name)} style={styles.videoTab}>
+            <Text style={[styles.videoTabText, tab === name && styles.videoTabTextActive]}>{name}</Text>
+            {tab === name ? <View style={styles.videoTabUnderline}/> : null}
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.videoTopActions}>
+        <IconButton icon={Search} size={25} color={C.white} onPress={onSearch} label="Pesquisar vídeos"/>
+        <IconButton icon={Bell} size={24} color={C.white} onPress={onBell} label="Notificações"/>
+      </View>
+    </View>
+  );
+}
+
+export function VideoScreen({ video = {}, progress = 0, showBar = false, onProfile, onFollow, onLike, onComment, onShare, children }) {
+  const username = video.username || video.handle || video.author || 'Membro';
+  const caption = video.text || video.caption || '';
+  return (
+    <View style={styles.videoRoot}>
+      {children}
+      <View pointerEvents="box-none" style={styles.videoOverlay}>
+        <View style={styles.videoRightActions}>
+          <Pressable onPress={onProfile} style={styles.videoAvatarWrap}>
+            <Avatar uri={video.avatar} name={username} size={46}/>
+            <View style={styles.followPlus}><Plus size={13} color={C.white} strokeWidth={3}/></View>
+          </Pressable>
+          <Pressable onPress={onLike} style={styles.videoAction}><Heart size={29} color={C.white} fill={video.liked ? C.red : 'transparent'}/><Text style={styles.videoActionText}>{Number(video.likes || 0)}</Text></Pressable>
+          <Pressable onPress={onComment} style={styles.videoAction}><MessageSquare size={27} color={C.white}/><Text style={styles.videoActionText}>{Number(video.comments || 0)}</Text></Pressable>
+          <Pressable onPress={onShare} style={styles.videoAction}><Send size={26} color={C.white}/><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
+          <View style={styles.videoAction}><Volume2 size={24} color={C.white}/></View>
+        </View>
+        <View style={styles.videoInfo}>
+          <View style={styles.videoUserLine}>
+            <Text style={styles.videoUsername}>@{String(username).replace(/^@/, '')}</Text>
+            {video.verified ? <BadgeCheck size={17} color="#49A6FF" fill={C.white}/> : null}
+            <Pressable onPress={onFollow} style={styles.followButton}><Text style={styles.followText}>{video.following ? 'A seguir' : 'Seguir'}</Text></Pressable>
+          </View>
+          {!!caption && <Text numberOfLines={3} style={styles.videoCaption}>{caption}</Text>}
+          <Text numberOfLines={1} style={styles.videoMusic}>♫  {video.music || 'Áudio original KONECTA'}</Text>
+        </View>
+        {showBar ? <View style={styles.videoProgressTrack}><View style={[styles.videoProgressFill, { width: Math.max(0, Math.min(1, progress)) * 100 + '%' }]}/></View> : null}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  iconButton: { width: 34, height: 40, alignItems: 'center', justifyContent: 'center' },
+  messageButton: { width: 39, borderRadius: 20, backgroundColor: C.soft },
+  dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
   header: { minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.white },
   logo: { width: 46, height: 46 },
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
   brand: { color: C.blue, fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -.5 },
   slogan: { color: C.navy, fontSize: 10.5 },
-  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6 },
-  iconButton: { width: 34, height: 40, alignItems: 'center', justifyContent: 'center' },
-  iconCircle: { width: 40, borderRadius: 20, backgroundColor: C.soft },
-  dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
+  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 4 },
+  avatarFallback: { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   stories: { flexGrow: 0, backgroundColor: C.white },
   storiesContent: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 10, gap: 6 },
   story: { width: 76, alignItems: 'center' },
   ring: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: C.ring, alignItems: 'center', justifyContent: 'center' },
   emptyStory: { width: 62, height: 62, borderRadius: 31, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  avatarFallback: { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   plus: { position: 'absolute', right: -5, bottom: -3, width: 27, height: 27, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   verified: { position: 'absolute', right: -4, bottom: -3 },
   storyName: { marginTop: 6, fontSize: 11.5, color: C.ink, textAlign: 'center' },
@@ -111,4 +254,56 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: C.blue, borderColor: C.blue },
   chipText: { color: C.ink, fontSize: 13, fontWeight: '700' },
   chipTextActive: { color: C.white },
+  post: { backgroundColor: C.white, paddingTop: 13 },
+  postHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, paddingBottom: 10 },
+  postAuthorBlock: { flex: 1, minWidth: 0, marginLeft: 10 },
+  authorLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  authorName: { color: C.ink, fontSize: 15, fontWeight: '800', flexShrink: 1 },
+  postMeta: { color: C.muted, fontSize: 11, marginTop: 2 },
+  postBody: { color: C.ink, fontSize: 15, lineHeight: 22, paddingHorizontal: 13, paddingBottom: 10 },
+  postImage: { width: '100%', height: 250, backgroundColor: C.soft },
+  postActions: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 11, gap: 22 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  actionText: { color: C.ink, fontSize: 12, fontWeight: '600' },
+  postDivider: { height: 8, backgroundColor: C.bg },
+  bookSection: { backgroundColor: '#EEF4FF', paddingVertical: 12, marginBottom: 8 },
+  bookHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 13 },
+  bookHeadingText: { color: C.ink, fontSize: 14, fontWeight: '800' },
+  bookList: { paddingHorizontal: 13, paddingTop: 10, gap: 12 },
+  bookItem: { width: 92 },
+  bookCover: { width: 92, height: 120, borderRadius: 5, padding: 8, justifyContent: 'space-between' },
+  bookTitle: { color: C.white, fontSize: 12, fontWeight: '900', textAlign: 'center' },
+  bookAuthor: { color: C.white, fontSize: 9, textAlign: 'center' },
+  bookRead: { color: C.blue, fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 5 },
+  bottomBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 7 },
+  bottomBarDark: { backgroundColor: C.night, borderTopColor: '#252A34' },
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  navIcon: { minWidth: 34, minHeight: 27, alignItems: 'center', justifyContent: 'center' },
+  createButton: { width: 44, height: 38, borderRadius: 13, backgroundColor: C.blue },
+  navLabel: { color: C.muted, fontSize: 9.5, marginTop: 2, fontWeight: '600' },
+  navLabelDark: { color: '#D8DEE9' },
+  navLabelActive: { color: C.blue, fontWeight: '800' },
+  videoRoot: { flex: 1, backgroundColor: C.night, overflow: 'hidden' },
+  videoOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
+  videoRightActions: { position: 'absolute', right: 11, bottom: 118, alignItems: 'center', gap: 20 },
+  videoAvatarWrap: { marginBottom: 4 },
+  followPlus: { position: 'absolute', bottom: -6, alignSelf: 'center', width: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.white },
+  videoAction: { alignItems: 'center', gap: 4 },
+  videoActionText: { color: C.white, fontSize: 11, fontWeight: '700', textShadowColor: '#000', textShadowRadius: 3 },
+  videoInfo: { paddingHorizontal: 14, paddingBottom: 22, paddingRight: 74 },
+  videoUserLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 },
+  videoUsername: { color: C.white, fontSize: 15, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 4 },
+  followButton: { borderWidth: 1, borderColor: C.white, borderRadius: 5, paddingHorizontal: 10, paddingVertical: 4, marginLeft: 4 },
+  followText: { color: C.white, fontSize: 11, fontWeight: '800' },
+  videoCaption: { color: C.white, fontSize: 13, lineHeight: 18, marginBottom: 7, textShadowColor: '#000', textShadowRadius: 4 },
+  videoMusic: { color: C.white, fontSize: 11, textShadowColor: '#000', textShadowRadius: 4 },
+  videoProgressTrack: { height: 2, backgroundColor: 'rgba(255,255,255,.35)', marginHorizontal: 10, marginBottom: 5 },
+  videoProgressFill: { height: 2, backgroundColor: C.white },
+  videoTop: { position: 'absolute', top: 4, left: 0, right: 0, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  videoTabs: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  videoTab: { alignItems: 'center', justifyContent: 'center', height: 42 },
+  videoTabText: { color: 'rgba(255,255,255,.72)', fontSize: 14, fontWeight: '700' },
+  videoTabTextActive: { color: C.white, fontWeight: '900' },
+  videoTabUnderline: { width: 22, height: 2, borderRadius: 2, backgroundColor: C.white, marginTop: 4 },
+  videoTopActions: { position: 'absolute', right: 10, top: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }
 });
