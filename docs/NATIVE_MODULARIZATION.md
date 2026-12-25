@@ -82,3 +82,12 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - A integração já existente com o feed público da MEDLINK continua activa apenas no carregamento inicial; a junção e ordenação dos resultados são feitas pelo serviço.
 - `App.js` continua responsável pelo cache em AsyncStorage, estados React, alertas e apresentação. Nenhuma fonte de dados fictícia foi introduzida.
 - O novo módulo foi incluído na validação automática de sintaxe e imports.
+
+
+## Serviço de autenticação e registo nativo
+
+- `src/features/auth/nativeAuthService.js` centraliza as chamadas de início de sessão e criação de conta via Supabase Auth.
+- O serviço mantém a verificação de unicidade do nome de utilizador na tabela `profiles` e os metadados actuais de registo, incluindo nome, username, província, município, idioma, data de nascimento e país.
+- O `App.js` continua responsável pela validação do formulário, alertas, indicador de carregamento, progresso dos passos e actualização da sessão React.
+- Não foram alteradas as tabelas, políticas de acesso, configuração de autenticação ou os metadados enviados.
+- O módulo foi incluído na validação automática de sintaxe e imports.

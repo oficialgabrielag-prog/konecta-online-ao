@@ -34,6 +34,7 @@ import NativeVideosScreen from './src/features/videos/NativeVideosScreen';
 import { fetchNativeCallHistory } from './src/features/calls/nativeCallHistoryService';
 import { fetchNativeVideosPage } from './src/features/videos/nativeVideosService';
 import { fetchNativeFeedPage } from './src/features/feed/nativeFeedService';
+import { authenticateNativeUser, registerNativeAccount } from './src/features/auth/nativeAuthService';
 import NativeProfileScreen from './src/features/profile/NativeProfileScreen';
 import NativeMessagesScreen from './src/features/messages/NativeMessagesScreen';
 import NativeExploreScreen from './src/features/explore/NativeExploreScreen';
@@ -2304,7 +2305,7 @@ function AppContent() {
     if (authMode==='login') {
       if (!email.trim() || !password) return Alert.alert('Preenche os campos','Indica o email e a palavra-passe.');
       try {
-        const result=await supabase.auth.signInWithPassword({email:email.trim(),password});
+        const result = await authenticateNativeUser(supabase, email.trim(), password);
         if(result.error) Alert.alert('Autenticação',result.error.message);
       } catch (error) {
         Alert.alert('Autenticação',error?.message||'Não foi possível iniciar sessão. Verifica a ligação e tenta novamente.');
@@ -2327,27 +2328,8 @@ function AppContent() {
     if(missingFields.length) return Alert.alert('Verifica os teus dados','Falta preencher: '+missingFields.join(', ')+'. Volta ao passo indicado e corrige apenas esse campo.');
     setRegisterBusy(true);
     try {
-      const {data:existingUsername,error:usernameCheckError}=await supabase.from('profiles').select('user_id').eq('username',cleanUsername).maybeSingle();
-      if(usernameCheckError) throw usernameCheckError;
-      if(existingUsername) return Alert.alert('Nome de utilizador','Este nome já está em uso. Escolhe outro.');
-      const result=await supabase.auth.signUp({
-        email:normalizedEmail,
-        password:d.password,
-        options:{data:{
-          // Metadados alinhados com o registo web (full_name, username, province,
-          // municipality e language); mantêm-se aliases já usados pela app nativa.
-          full_name:d.fullName.trim(),
-          username:cleanUsername,
-          province:d.province.trim(),
-          municipality:String(d.municipality||'').trim(),
-          language:d.language==='en'?'en':'pt',
-          display_name:d.fullName.trim(),
-          birth_date:normalizedBirthDate,
-          country:d.country.trim(),
-          preferred_language:d.language==='en'?'en':'pt'
-        }}
-      });
-      if(result.error) throw result.error;
+      const result = await registerNativeAccount(supabase, d, normalizedBirthDate);
+      if(result.usernameTaken) return Alert.alert('Nome de utilizador','Este nome já está em uso. Escolhe outro.');
       if(result.data?.session) setSession(result.data.session);
       setRegisterStep(6);
       if(!result.data?.session) Alert.alert('Confirma o email','Enviámos um link de confirmação. Continua a personalizar a tua experiência enquanto confirmas o endereço.');
