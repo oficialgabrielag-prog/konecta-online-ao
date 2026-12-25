@@ -4,6 +4,7 @@ export default function NativeMessagesScreen(props) {
   const {
     ActivityIndicator,
     Alert,
+    COLORS,
     ChevronLeft,
     DeviceEventEmitter,
     FlatList,
@@ -14,6 +15,7 @@ export default function NativeMessagesScreen(props) {
     Modal,
     MoreHorizontal,
     NativeMessageMediaPreview,
+    NativeVideoPlayer,
     Phone,
     Platform,
     Play,
