@@ -11,6 +11,7 @@ on:
       - src/utils/nativeFormatters.js
       - src/theme/nativeStyles.js
       - .github/workflows/native-modularization-check.yml
+      - .github/workflows/ota-android-preview.yml
   push:
     branches:
       - refactor/modularize-native-app-2026-12-25
