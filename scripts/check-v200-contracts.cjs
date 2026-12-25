@@ -6,6 +6,7 @@ const read = file => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
 const app = read('src/app/NativeAppContent.js');
 const home = read('src/features/home/NativeHomeScreen.js');
 const ai = read('src/features/ai/NativeAIScreen.js');
+const messages = read('src/features/messages/NativeMessagesScreen.js');
 const events = read('src/features/events/NativeEventsScreen.js');
 const communities = read('src/features/communities/NativeCommunitiesScreen.js');
 const projects = read('src/features/projects/NativeProjectsScreen.js');
@@ -27,6 +28,8 @@ const tokens = read('src/design-system/tokens.js');
 const checks = [
   ['Home screen is a dedicated feature', app.includes("import NativeHomeScreen from '../features/home/NativeHomeScreen';") && app.includes('<NativeHomeScreen')],
   ['KONECTA AI screen is a dedicated feature', app.includes("import NativeAIScreen from '../features/ai/NativeAIScreen';") && app.includes('<NativeAIScreen') && ai.includes('sendAIMessage') && ai.includes('loadAIConversations')],
+  ['KONECTA AI history surfaces use semantic V200 colors', ai.includes('backgroundColor:COLORS.bg') && ai.includes('backgroundColor:COLORS.primarySoft') && ai.includes('COLORS.line')],
+  ['Messages use semantic text colors rather than the legacy navy alias', messages.includes('COLORS.text') && !messages.includes('COLORS.navy')],
   ['Events UI is a dedicated feature with real event actions', app.includes("import NativeEventsScreen from '../features/events/NativeEventsScreen';") && app.includes('<NativeEventsScreen') && events.includes('respondToEvent') && events.includes('createEvent')],
   ['Communities UI is a dedicated feature with real creation and detail navigation', app.includes("import NativeCommunitiesScreen from '../features/communities/NativeCommunitiesScreen';") && app.includes('<NativeCommunitiesScreen') && communities.includes('createCommunity') && communities.includes('setSelectedEntity')],
   ['Projects UI is a dedicated feature with real creation and application actions', app.includes("import NativeProjectsScreen from '../features/projects/NativeProjectsScreen';") && app.includes('<NativeProjectsScreen') && projects.includes('createProject') && projects.includes('applyToProject')],
@@ -47,7 +50,7 @@ const checks = [
   ['Public profile rejects stale async responses', publicProfile.includes('loadRequestRef.current===requestId') && publicProfile.includes('if(!isCurrent())return;')],
   ['Public profile remains available through compatibility export', extraScreens.includes("export { NativePublicProfileScreen } from './src/features/profile/NativePublicProfileScreen';")],
   ['Highlights remains available through legacy entry point', legacyHighlights.includes("export { default } from './src/features/highlights';")],
-  ['Theme is backed by shared V200 design tokens', theme.includes("from '../design-system/tokens'") && tokens.includes("primary: '#0866FF'")],
+  ['Theme is backed by shared V200 design tokens', theme.includes("from '../design-system/tokens'") && tokens.includes("primary: '#0866FF'") && theme.includes('navy: KONECTA_COLORS.text')],
 ];
 
 let failed = 0;
