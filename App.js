@@ -32,6 +32,7 @@ import VideoFeedPlayer from './VideoFeedPlayer';
 import VideoFeedList from './src/features/videos/VideoFeedList';
 import NativeVideosScreen from './src/features/videos/NativeVideosScreen';
 import { fetchNativeCallHistory } from './src/features/calls/nativeCallHistoryService';
+import { fetchNativeVideosPage } from './src/features/videos/nativeVideosService';
 import NativeProfileScreen from './src/features/profile/NativeProfileScreen';
 import NativeMessagesScreen from './src/features/messages/NativeMessagesScreen';
 import NativeExploreScreen from './src/features/explore/NativeExploreScreen';
@@ -1386,56 +1387,14 @@ function AppContent() {
     if (append) setVideoLoadingMore(true);
     else setVideosLoading(true);
     try {
-      const { data, error } = await supabase.from('videos')
-        .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
-        .eq('status', 'published').order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 4);
-    if (error) Alert.alert('Vídeos', error.message);
-    else {
-      const rows = data || [];
-      videoFetchedCountRef.current = offset + rows.length;
-      const postIds = [...new Set(rows.map(v => v.post_id).filter(Boolean))];
-      const [postsResult, followsResult] = await Promise.all([
-        postIds.length ? supabase.from('posts').select('id, body, music_track_id, music_start_ms, music_end_ms, music_volume, visibility, status').in('id', postIds) : Promise.resolve({data:[]}),
-        supabase.from('follows').select('following_id').eq('follower_id', session.user.id)
-      ]);
-      const postMap = {}; (postsResult.data || []).forEach(p => { postMap[p.id] = p; });
-      const followedIds = (followsResult.data || []).map(f => f.following_id).filter(Boolean);
-      setFollowingIds(followedIds);
-      const visibleRows = rows.filter(v => {
-        if (v.author_id === session.user.id) return true;
-        const post = postMap[v.post_id];
-        if (post?.status && !['published', 'approved'].includes(String(post.status).toLowerCase())) return false;
-        const visibility = post?.visibility || 'public';
-        if (visibility === 'private') return false;
-        if (visibility === 'followers' || visibility === 'friends') return followedIds.includes(v.author_id);
-        return true;
-      });
-      const authorIds = [...new Set(visibleRows.map(v => v.author_id).filter(Boolean))];
-      const authorsResult = authorIds.length
-        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', authorIds)
-        : {data:[]};
-      const authors = {}; (authorsResult.data || []).forEach(a => { authors[a.user_id] = a; });
-      const captions = {}; (postsResult.data || []).forEach(p => { captions[p.id] = p.body || ''; });
-      const trackIds=[...new Set([...visibleRows.map(v=>v.music_track_id),(postsResult.data||[]).map(p=>p.music_track_id)].flat().filter(Boolean))];
-      const trackRes=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
-      const trackMap={};(trackRes.data||[]).forEach(t=>trackMap[t.id]=t);
-      const mapped = visibleRows.map(v => ({ ...v, author: authors[v.author_id] || {}, caption: captions[v.post_id] || '', music_volume: v.music_volume ?? postMap[v.post_id]?.music_volume ?? 0.8, music_start_ms: v.music_start_ms ?? postMap[v.post_id]?.music_start_ms ?? 0, music_end_ms: v.music_end_ms ?? postMap[v.post_id]?.music_end_ms ?? null, original_audio_volume: v.video_volume ?? v.original_audio_volume ?? 0.8, music_track:trackMap[v.music_track_id]||trackMap[postMap[v.post_id]?.music_track_id]||(v.music_url?{audio_url:v.music_url,title:v.music_title||'Música do vídeo'}:null) }));
-      setVideos(current => append ? [...current.filter(item => !mapped.some(next => String(next.id) === String(item.id))), ...mapped] : mapped);
-      setVideoHasMore(rows.length === 5);
-      const ids = [...new Set(mapped.map(v => v.post_id).filter(Boolean))];
-      if (ids.length) {
-        const [reactionResult, commentResult] = await Promise.all([
-          supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids),
-          supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published')
-        ]);
-        const metrics = {};
-        mapped.forEach(v => { if (v.post_id) metrics[v.post_id] = {likes:0,comments:0,liked:false}; });
-        (reactionResult.data || []).forEach(r => { if(metrics[r.post_id]) { metrics[r.post_id].likes++; if(r.user_id===session?.user?.id) metrics[r.post_id].liked=true; } });
-        (commentResult.data || []).forEach(r => { if(metrics[r.post_id]) metrics[r.post_id].comments++; });
-        setVideoMetrics(current => append ? { ...current, ...metrics } : metrics);
+      const result = await fetchNativeVideosPage(supabase, session.user.id, offset);
+      videoFetchedCountRef.current = result.nextOffset;
+      setFollowingIds(result.followedIds);
+      setVideos(current => append ? [...current.filter(item => !result.videos.some(next => String(next.id) === String(item.id))), ...result.videos] : result.videos);
+      setVideoHasMore(result.hasMore);
+      if (result.postIds.length) {
+        setVideoMetrics(current => append ? { ...current, ...result.metrics } : result.metrics);
       } else if (!append) setVideoMetrics({});
-
-    }
     } catch (loadError) {
       Alert.alert('Vídeos', loadError?.message || 'Não foi possível carregar os vídeos.');
     } finally {
