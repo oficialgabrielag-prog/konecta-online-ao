@@ -77,6 +77,7 @@ jobs:
             'src/features/videos/nativeVideosService.js',
             'src/features/calls/nativeCallHistoryService.js',
             'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/nativeProfileController.js',
             'src/features/messages/NativeMessagesScreen.js',
             'src/features/messages/nativeMessagesService.js',
             'src/features/explore/NativeExploreScreen.js',
