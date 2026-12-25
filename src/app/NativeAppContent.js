@@ -72,6 +72,7 @@ import NativeLibraryScreen from '../features/books/NativeLibraryScreen';
 import NativeCreateOrganizationScreen from '../features/organizations/NativeCreateOrganizationScreen';
 import NativeMusicScreen from '../features/music/NativeMusicScreen';
 import NativeStoriesScreen from '../features/stories/NativeStoriesScreen';
+import NativeAdminScreen from '../features/admin/NativeAdminScreen';
 
 import NativeExploreScreen from '../features/explore/NativeExploreScreen';
 import NativeFeedScreen from '../features/feed/NativeFeedScreen';
@@ -1839,16 +1840,25 @@ function AppContent() {
         chooseOrganizationAsset={chooseOrganizationAsset}
         createOrganization={createOrganization}
       />}
-      {tab === 'Admin' && isAdmin && <View style={styles.page}>
-        <View style={[styles.feedHeader,{alignItems:'center'}]}><Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início" hitSlop={10} style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginRight:8}}><NativeText style={{fontSize:28,lineHeight:30,color:COLORS.primary,fontWeight:'500'}}>‹</NativeText></Pressable><Text style={[styles.sectionTitle,{flex:1}]}>Painel de Administração</Text><Pressable onPress={() => adminSection === 'moderation' ? loadModerationInbox() : loadAdminSubscriptionRequests()}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
-          {[['moderation','Moderação'],['subscriptions','Pedidos de planos']].map(([id,label])=><Pressable key={id} onPress={() => setAdminSection(id)} style={[styles.chatFilter,adminSection===id&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,adminSection===id&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
-        </ScrollView>
-        {adminSection === 'moderation' ? <>
-          <TextInput style={styles.input} value={moderationReason} onChangeText={setModerationReason} placeholder="Motivo da rejeição (mínimo 3 caracteres)" placeholderTextColor={COLORS.muted}/>
-          {moderationLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={moderationItems} keyExtractor={item => item.queue_id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não há conteúdos pendentes de moderação.</Text>} renderItem={({item}) => <View style={styles.adminCard}><View style={styles.feedHeader}><Text style={styles.author}>{String(item.content_type || 'conteúdo').toUpperCase()}</Text><Text style={styles.date}>Prioridade {item.priority || 0}</Text></View><Text style={styles.bookTitle}>{item.author?.display_name || item.author?.username || 'Membro KONECTA'}</Text><Text style={styles.bookSynopsis}>{item.body || item.caption || item.content_excerpt || 'Conteúdo multimédia'}</Text>{item.video_url ? <NativeVideoPlayer uri={item.video_url}/> : null}{Array.isArray(item.media_urls) && item.media_urls[0] && !item.video_url ? <Image source={{uri:item.media_urls[0]}} style={styles.feedImage} resizeMode="cover"/> : null}<Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''} · {item.status}</Text><View style={styles.mediaActions}><Action title={moderationBusy ? 'A processar…' : 'Aprovar'} onPress={() => decideModeration(item,'approve')} disabled={moderationBusy}/><Action title="Rejeitar" secondary onPress={() => decideModeration(item,'reject')} disabled={moderationBusy}/></View></View>}/>}
-        </> : adminSubscriptionsLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={adminSubscriptionRequests} keyExtractor={item => item.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não existem pedidos de planos.</Text>} renderItem={({item}) => <View style={styles.adminCard}><Text style={styles.author}>{item.profiles?.display_name || item.profiles?.username || 'Utilizador KONECTA'}</Text><Text style={styles.bookTitle}>{item.subscription_plans?.name || 'Plano KONECTA'}</Text><Text style={styles.date}>{item.status} · {Number(item.subscription_plans?.price_amount || 0).toLocaleString('pt-AO')} {item.subscription_plans?.currency || 'Kz'}</Text><Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>{item.status !== 'approved' && item.status !== 'rejected' ? <View style={styles.mediaActions}><Action title={subscriptionDecisionBusy ? 'A processar…' : 'Aprovar e ativar'} onPress={() => reviewAdminSubscription(item,'approved')} disabled={subscriptionDecisionBusy}/><Action title="Rejeitar" secondary onPress={() => reviewAdminSubscription(item,'rejected')} disabled={subscriptionDecisionBusy}/></View> : null}</View>}/>}
-      </View>}
+      {tab === 'Admin' && isAdmin && <NativeAdminScreen
+        state={appState}
+        styles={styles}
+        COLORS={COLORS}
+        Action={Action}
+        Image={Image}
+        NativeVideoPlayer={NativeVideoPlayer}
+        ActivityIndicator={ActivityIndicator}
+        FlatList={FlatList}
+        Pressable={Pressable}
+        ScrollView={ScrollView}
+        TextInput={TextInput}
+        View={View}
+        setTab={setTab}
+        loadModerationInbox={loadModerationInbox}
+        loadAdminSubscriptionRequests={loadAdminSubscriptionRequests}
+        decideModeration={decideModeration}
+        reviewAdminSubscription={reviewAdminSubscription}
+      />}
       <Modal visible={!!pdfReaderBook} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setPdfReaderBook(null)}><View style={{flex:1,backgroundColor:'#fff',paddingTop:Platform.OS==='android'?StatusBar.currentHeight||0:0}}><View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#E4E6EB'}}><Pressable onPress={()=>setPdfReaderBook(null)}><View style={{flexDirection:'row',alignItems:'center',gap:2}}><ChevronLeft size={17} color={COLORS.primary}/><Text style={{fontSize:16,color:COLORS.primary,fontWeight:'800'}}>Biblioteca</Text></View></Pressable><Text numberOfLines={1} style={{flex:1,textAlign:'center',fontWeight:'800',color:'#1C1E21',marginHorizontal:12}}>{pdfReaderBook?.title||'Leitor PDF'}</Text><Text style={{color:'#65676B',fontSize:12}}>PDF</Text></View>{pdfReaderBook?.pdf_url ? <NativePdfReader uri={pdfReaderBook.pdf_url} page={pdfReaderPage} onPageChanged={setPdfReaderPage}/> : null}</View></Modal>
       <StoryViewer
         story={selectedStory}
