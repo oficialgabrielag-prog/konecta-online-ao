@@ -4,6 +4,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from '../../../NativeIcon';
 import { theme } from '../../theme/theme';
 import { KONECTA_COLORS, KONECTA_RADII } from '../../design-system/tokens';
+import { fetchNativeHighlights } from './nativeHighlightsService';
 
 const C = { ...theme.colors, ...KONECTA_COLORS, blue: KONECTA_COLORS.primary, ink: KONECTA_COLORS.text, line: KONECTA_COLORS.border, soft: KONECTA_COLORS.surfaceSoft };
 const Play = props => <KonectaIcon name="play" {...props} />;
@@ -93,89 +94,18 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const loadHighlights=async()=>{
     setLoading(true);
     try {
-      const now=new Date().toISOString();
-      const {data:pinRows,error:pinError}=await supabase.from('platform_pins').select('*')
-        .eq('is_active',true)
-        .or('starts_at.is.null,starts_at.lte.'+now)
-        .or('expires_at.is.null,expires_at.gt.'+now)
-        .order('promotion_priority',{ascending:false})
-        .order('priority',{ascending:false})
-        .order('created_at',{ascending:false})
-        .limit(60);
-      if(pinError)throw pinError;
-      const pins=(pinRows||[]).filter(pin=>String(pin.content_type||'').toLowerCase()!=='reel'&&!String(pin.route||pin.link_url||'').startsWith('/r/'));
-      if(!pins.length){setItems([]);setMetrics({});}
-      
-
-      const postIds=[...new Set(pins.map(p=>p.post_id||p.content_id).filter(Boolean).map(String))];
-      const videoIds=[...new Set(pins.map(p=>p.video_id).filter(Boolean).map(String))];
-      const [postsRes,mediaRes,videosRes,showcaseVideosRes,reactionsRes,commentsRes,pinMediaRes]=await Promise.all([
-        postIds.length?supabase.from('posts').select('id,body,author_id,created_at,music_track_id,community_id').in('id',postIds):Promise.resolve({data:[]}),
-        postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
-        postIds.length||videoIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').or([postIds.length?'post_id.in.('+postIds.join(',')+')':null,videoIds.length?'id.in.('+videoIds.join(',')+')':null].filter(Boolean).join(',')):Promise.resolve({data:[]}),
-        supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').not('video_url','is',null).order('created_at',{ascending:false}).limit(40),
-        postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[]}),
-        postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
-        pins.length?supabase.from('app_announcements').select('announcement_key,body,action_url').in('announcement_key',pins.map(p=>'pin_media:'+p.id)):Promise.resolve({data:[]})
-      ]);
-      const postsById={};(postsRes.data||[]).forEach(p=>postsById[String(p.id)]=p);
-      const mediaByPost={};(mediaRes.data||[]).forEach(m=>{if(!mediaByPost[m.post_id])mediaByPost[m.post_id]=[];mediaByPost[m.post_id].push(m);});
-      const videosByPost={};const videosById={};(videosRes.data||[]).forEach(v=>{if(v.post_id)videosByPost[String(v.post_id)]=v;videosById[String(v.id)]=v;});
-      const pinMedia={};(pinMediaRes.data||[]).forEach(row=>{const id=String(row.announcement_key||'').replace(/^pin_media:/,'');let parsed={};try{parsed=typeof row.body==='string'?JSON.parse(row.body):{};}catch{}pinMedia[id]=parsed.image_url||row.action_url||null;});
-      const authorIds=[...new Set([...(postsRes.data||[]).map(p=>p.author_id),...(videosRes.data||[]).map(v=>v.author_id),...(showcaseVideosRes.data||[]).map(v=>v.author_id)].filter(Boolean))];
-      const trackIds=[...new Set([...(postsRes.data||[]).map(p=>p.music_track_id),...(videosRes.data||[]).map(v=>v.music_track_id),...(showcaseVideosRes.data||[]).map(v=>v.music_track_id)].filter(Boolean))];
-      const [profilesRes,tracksRes]=await Promise.all([
-        authorIds.length?supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',authorIds):Promise.resolve({data:[]}),
-        trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]})
-      ]);
-      const profiles={};(profilesRes.data||[]).forEach(p=>profiles[p.user_id]=p);
-      const tracks={};(tracksRes.data||[]).forEach(t=>tracks[t.id]=t);
-      const counts={};postIds.forEach(id=>counts[id]={likes:0,comments:0,liked:false});
-      (reactionsRes.data||[]).forEach(r=>{if(counts[r.post_id]){counts[r.post_id].likes++;if(r.user_id===userId)counts[r.post_id].liked=true;}});
-      (commentsRes.data||[]).forEach(c=>{if(counts[c.post_id])counts[c.post_id].comments++;});
-
-      const hydrated=pins.map(pin=>{
-        const postId=String(pin.post_id||pin.content_id||'');
-        const post=postsById[postId]||null;
-        const video=(pin.video_id&&videosById[String(pin.video_id)])||videosByPost[postId]||null;
-        const media=mediaByPost[postId]||[];
-        const image=pin.image_url||pin.thumbnail_url||pin.media_url||pin.cover_url||pin.photo_url||pin.image||media.find(m=>m.media_type==='image')?.media_url||video?.thumbnail_url||pinMedia[String(pin.id)]||null;
-        const videoUrl=pin.video_url||video?.video_url||null;
-        const track=tracks[post?.music_track_id||video?.music_track_id]||pin.music_track||null;
-        const author=profiles[post?.author_id||video?.author_id]||{};
-        const raw=String(pin.content_type||pin.category||'').toLowerCase();
-        let resolved='Todos';
-        if(video||videoUrl||raw.includes('video')||raw.includes('vídeo'))resolved='Vídeos';
-        else if(track||pin.audio_url||raw.includes('music')||raw.includes('música'))resolved='Música';
-        else if(raw.includes('event'))resolved='Eventos';
-        else if(raw.includes('communit')||raw.includes('comun'))resolved='Comunidades';
-        else if(image)resolved='Fotos';
-        return {...pin,post_id:postId||null,author_id:post?.author_id||video?.author_id||pin.author_id||null,video_id:video?.id||pin.video_id||null,video_url:videoUrl,
-          display_image_url:image,author_name:author.display_name||author.username||pin.author_name||'KONECTA',
-          author_avatar:author.avatar_url||null,body:post?.body||pin.summary||pin.description||'',
-          created_at:post?.created_at||video?.created_at||pin.created_at||pin.updated_at,
-          music_track:track,category_resolved:resolved,content_type:raw,
-          _post:post,_video:video};
-      });
-      const randomVideoItems=(showcaseVideosRes.data||[])
-        .filter(video=>video.video_url)
-        .map(video=>({
-          id:'showcase-video:'+video.id,video_id:video.id,post_id:video.post_id||null,author_id:video.author_id||null,
-          video_url:video.video_url,display_image_url:video.thumbnail_url||null,category_resolved:'Vídeos',
-          author_name:profiles[video.author_id]?.display_name||profiles[video.author_id]?.username||'KONECTA',
-          author_avatar:profiles[video.author_id]?.avatar_url||null,
-          body:'',title:null,created_at:video.created_at,_video:video,
-          music_track:tracks[video.music_track_id]||null
-        }));
-      setShowcaseVideos(randomVideoItems);
-      setItems(hydrated);
-      setMetrics(counts);
+      const result = await fetchNativeHighlights(supabase, userId);
+      setItems(result.items);
+      setShowcaseVideos(result.showcaseVideos);
+      setMetrics(result.metrics);
     } catch(error) {
       console.warn('[KONECTA Destaques] falha ao carregar:', error?.message || error);
       setItems([]);
       setShowcaseVideos([]);
       setMetrics({});
-    } finally {setLoading(false);}
+    } finally {
+      setLoading(false);
+    }
   };
   useEffect(()=>{loadHighlights();},[supabase,userId]);
   const showcaseItems = useMemo(() => {
