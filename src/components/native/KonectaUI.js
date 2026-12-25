@@ -33,7 +33,13 @@ function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, la
 export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onBell, onMessages, onMenu }) {
   return (
     <View style={styles.header}>
-      {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>}
+      <View style={styles.brandLockup}>
+        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>}
+        <View style={styles.brandCopy}>
+          <Text style={styles.brand}>KONECTA</Text>
+          <Text numberOfLines={1} style={styles.slogan}>Ideias que unem. Pessoas que realizam.</Text>
+        </View>
+      </View>
       <View style={styles.headerIcons}>
         <IconButton icon={Search} onPress={onSearch} label="Pesquisar"/>
         <IconButton icon={Bell} onPress={onBell} label="Notificações" badge={unread > 0}/>
@@ -268,15 +274,16 @@ const styles = StyleSheet.create({
   iconButton: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   messageButton: { width: 39, borderRadius: 20, backgroundColor: C.soft },
   dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
-  header: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: KONECTA_SPACING.md, paddingVertical: KONECTA_SPACING.sm, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
-  logo: { width: 40, height: 40 },
+  header: { minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 7, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
+  logo: { width: 52, height: 52 },
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
-  brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#0866FF', alignItems: 'center', justifyContent: 'center', marginRight: 'auto', shadowColor: '#0866FF', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  brandMarkText: { color: '#FFFFFF', fontSize: 29, lineHeight: 34, fontWeight: '900', letterSpacing: -1.5 },
-  brand: { color: C.blue, fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -.7 },
-  slogan: { color: C.navy, fontSize: 10.5 },
-  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: KONECTA_SPACING.xs, marginLeft: KONECTA_SPACING.xs },
+  brandLockup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
+  brandMark: { width: 48, height: 54, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
+  brandMarkText: { color: C.blue, fontSize: 53, lineHeight: 58, fontWeight: '900', fontStyle: 'italic', letterSpacing: -5 },
+  brand: { color: C.blue, fontSize: 24, lineHeight: 27, fontWeight: '900', letterSpacing: -.7 },
+  slogan: { color: C.ink, fontSize: 9.5, lineHeight: 12, marginTop: 1 },
+  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   avatarFallback: { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   stories: { flexGrow: 0, backgroundColor: C.white },
   storiesContent: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, gap: 8 },
