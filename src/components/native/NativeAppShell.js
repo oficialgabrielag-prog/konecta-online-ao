@@ -49,7 +49,7 @@ export class AppErrorBoundary extends React.Component {
 
 const KONECTA_SPLASH_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path fill="#FFFFFF" d="M34 14c-7 0-12 5-12 12v68c0 7 5 12 12 12s12-5 12-12V26c0-7-5-12-12-12Z"/><path fill="#FFFFFF" d="M84 16c5-5 13-5 18 0s5 13 0 18L75 60l27 26c5 5 5 13 0 18s-13 5-18 0L48 68c-4-4-4-12 0-16Z"/></svg>`;
 
-function KonectaBrandSplash() {
+export function KonectaBrandSplash() {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const timer = setTimeout(() => setVisible(false), 2300);
