@@ -31,6 +31,10 @@ import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
 import VideoFeedList from './src/features/videos/VideoFeedList';
 import NativeVideosScreen from './src/features/videos/NativeVideosScreen';
+import NativeProfileScreen from './src/features/profile/NativeProfileScreen.js';
+import NativeMessagesScreen from './src/features/messages/NativeMessagesScreen.js';
+import NativeExploreScreen from './src/features/explore/NativeExploreScreen.js';
+import NativeFeedScreen from './src/features/feed/NativeFeedScreen.js';
 import NativeVideoPlayerActive from './src/features/videos/NativeVideoPlayerActive';
 import StoryViewer from './StoryViewer';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
@@ -2902,65 +2906,40 @@ function AppContent() {
           })}
         <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text><Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text><Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text><Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text></View>
       </ScrollView>}
-      {tab === 'Feed' && <FlatList
-        style={styles.page}
-        data={visibleFeedPosts}
-        keyExtractor={item => String(item.id)}
-        extraData={{ profiles, postReactions }}
-        renderItem={({ item }) => {
-          const profile = profiles[item.author_id] || {};
-          return <View style={styles.post}>
-            <View style={styles.postHead}>
-              {profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
-              <View style={{ flex: 1 }}>
-                <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
-                  <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>
-                  {profile.is_verified === true ? <VerifiedBadge size={15}/> : null}
-                </Pressable>
-                <Text style={styles.date}>{item.created_at ? new Date(item.created_at).toLocaleString() : ''}</Text>
-              </View>
-              <Pressable onPress={() => setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
-            </View>
-            {item.body ? <ExpandablePostText text={item.body} style={styles.postBody} onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id, { post: item })}/> : null}
-            {item.is_product ? <View style={{ marginTop: 8, marginBottom: 5, padding: 10, borderRadius: 10, backgroundColor: '#EAF3FF', borderWidth: 1, borderColor: '#D8E7FA' }}>
-              <Text style={{ fontSize: 10, fontWeight: '900', color: COLORS.primary, letterSpacing: .5 }}>PRODUTO À VENDA</Text>
-              <Text style={{ fontSize: 17, fontWeight: '900', color: COLORS.navy, marginTop: 2 }}>{Number(item.product_price || 0).toLocaleString('pt-AO')} Kz</Text>
-              {item.product_phone ? <Text style={{ fontSize: 12, color: COLORS.primaryDark, marginTop: 3 }}>Contacto: {item.product_phone}</Text> : null}
-            </View> : null}
-            {item.image_url ? <Pressable onPress={() => loadPostComments(item.id, { post: item })} style={{ marginHorizontal: -16 }}>
-              <Image source={{ uri: item.image_url }} style={[styles.feedImage, { borderRadius: 0 }]} resizeMode="cover"/>
-            </Pressable> : null}
-            {item.video_url ? <View style={{ marginHorizontal: -16 }}><NativeVideoPlayer uri={item.video_url}/></View> : null}
-            {item.music_track ? <Pressable onPress={() => openMusicTrack(item.music_track, { startMs: item.music_start_ms || 0, endMs: item.music_end_ms || null, volume: item.music_volume ?? 1 })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: COLORS.line, marginTop: 8, marginBottom: 2 }}>
-              {item.music_track.cover_url ? <Image source={{ uri: item.music_track.cover_url }} style={{ width: 42, height: 42, borderRadius: 8 }}/> : <View style={{ width: 42, height: 42, borderRadius: 8, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Music2 size={20} color={COLORS.primary}/></View>}
-              <View style={{ flex: 1 }}><Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.navy }}>{item.music_track.title || 'Faixa musical'}</Text><Text style={{ fontSize: 11, color: COLORS.muted }}>{item.music_track.artist || 'Biblioteca KONECTA'} · Música da publicação</Text></View>
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }}><Play size={15} color={COLORS.white} fill={COLORS.white}/></View>
-            </Pressable> : null}
-            {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <View style={styles.postActions}>
-              <Pressable onPress={() => togglePostLike(item.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Heart size={19} color={postReactions[item.id]?.liked ? COLORS.danger : COLORS.muted} fill={postReactions[item.id]?.liked ? COLORS.danger : 'none'}/>
-                <Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count || 0}</Text>
-              </Pressable>
-              <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar · {Number(item.comments_count || 0)}</Text></Pressable>
-              <Pressable onPress={() => openInternalShare({ type: 'post', id: item.id, title: (item.body || 'Publicação KONECTA').slice(0,80) })}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
-            </View>}
-          </View>;
-        }}
-        ListHeaderComponent={<View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>}
-        ListEmptyComponent={loading ? <ActivityIndicator color={COLORS.navy} style={{ marginTop: 24 }}/> : <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>}
-        ListFooterComponent={feedLoadingMore ? <ActivityIndicator color={COLORS.primary} style={{ paddingVertical: 18 }}/> : <View style={{ height: 24 }}/>}
-        onScroll={handleMainScroll}
-        scrollEventThrottle={16}
-        onEndReached={loadNextFeed}
-        onEndReachedThreshold={0.55}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
-        contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
-        initialNumToRender={5}
-        maxToRenderPerBatch={5}
-        updateCellsBatchingPeriod={50}
-        windowSize={7}
-        removeClippedSubviews={Platform.OS === 'android'}
-      />}
+      {tab === 'Feed' && <NativeFeedScreen {...{
+        ActivityIndicator,
+        COLORS,
+        ExpandablePostText,
+        FlatList,
+        Heart,
+        Image,
+        MessageCircle,
+        MoreHorizontal,
+        Music2,
+        NativeVideoPlayer,
+        Platform,
+        Play,
+        Pressable,
+        RefreshControl,
+        Text,
+        VerifiedBadge,
+        View,
+        feedLoadingMore,
+        handleMainScroll,
+        loadFeed,
+        loadNextFeed,
+        loading,
+        openInternalShare,
+        openMedlinkApp,
+        openMusicTrack,
+        openPublicProfile,
+        postReactions,
+        profiles,
+        setPostOptionsPost,
+        styles,
+        togglePostLike,
+        visibleFeedPosts
+      }} />}
       {tab === 'Comentários' && <Modal visible={true} animationType="slide" onRequestClose={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }}><KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
         <View style={styles.feedHeader}>
           <Pressable onPress={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar ao feed</Text></Pressable>
@@ -3037,117 +3016,39 @@ function AppContent() {
           </View>
         </> : <Text style={styles.empty}>Seleciona um comentário para ver a conversa.</Text>}
       </KeyboardAvoidingView>}
-      {tab === 'Explorar' && <View style={[styles.page,{minHeight:0}]}>
-        {exploreTabsVisible ? <Text style={styles.sectionTitle}>Explorar</Text> : null}
-
-        {/* Separadores fixos: altura limitada e scroll apenas na horizontal. */}
-        <ScrollView
-          horizontal
-          style={{height:44,flexGrow:0,flexShrink:0}}
-          contentContainerStyle={{height:44,alignItems:'center',gap:8,paddingBottom:0}}
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=>(
-            <Pressable
-              key={label}
-              onPress={()=>loadExploreCategory(label)}
-              style={[
-                styles.chatFilter,
-                {height:36,paddingVertical:0,justifyContent:'center',flexShrink:0},
-                exploreCategory===label&&styles.chatFilterActive
-              ]}
-            >
-              <Text style={[styles.chatFilterText,exploreCategory===label&&{color:COLORS.white}]}>{label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {/* Pesquisa permanece fixa entre os separadores e os resultados. */}
-        {exploreTabsVisible ? <View style={[styles.searchRow,{height:52,flexGrow:0,flexShrink:0,marginTop:4,marginBottom:8}]}>
-          <TextInput
-            style={[styles.input,styles.searchInput,{height:44,minHeight:44,paddingVertical:0,marginBottom:0}]}
-            value={exploreQuery}
-            onChangeText={setExploreQuery}
-            placeholder="Pesquisar nesta secção"
-            placeholderTextColor={COLORS.muted}
-            onSubmitEditing={()=>loadExploreCategory(exploreCategory)}
-            returnKeyType="search"
-          />
-          <Pressable
-            style={[styles.searchButton,{height:44,justifyContent:'center',alignItems:'center',marginBottom:0,paddingVertical:0}]}
-            onPress={()=>loadExploreCategory(exploreCategory)}
-          >
-            <Text style={styles.searchButtonText}>Pesquisar</Text>
-          </Pressable>
-        </View> : null}
-        {exploreCategory === 'Pessoas' ? <Pressable onPress={() => { const next = !peopleNearbyOnly; setPeopleNearbyOnly(next); void loadExploreCategory('Pessoas', exploreQuery, next); }} style={{alignSelf:'flex-start',paddingHorizontal:14,paddingVertical:9,borderRadius:20,backgroundColor:peopleNearbyOnly?COLORS.primary:COLORS.primarySoft,marginBottom:9}}><Text style={{fontSize:12,fontWeight:'800',color:peopleNearbyOnly?COLORS.white:COLORS.primaryDark}}>{peopleNearbyOnly ? '✓ Sugestões na tua localização' : 'Pessoas da tua região · opcional'}</Text></Pressable> : null}
-
-        {/* Apenas esta área cresce e desloca-se verticalmente. */}
-        <View style={{flex:1,minHeight:0}}>
-          {peopleLoading ? (
-            <View style={{flex:1,minHeight:0,alignItems:'center',justifyContent:'center'}}>
-              <ActivityIndicator size="large" color={COLORS.navy}/>
-            </View>
-          ) : (
-            <FlatList
-              key={exploreCategory==='Vídeos'?'explore-videos':exploreCategory==='Publicações'?'explore-publications':'explore-list'}
-              style={{flex:1,minHeight:0}}
-              onScroll={event=>{
-                const y=Math.max(0,event.nativeEvent.contentOffset.y||0);
-                if(y<12){setExploreTabsVisible(true);}
-                else if(y>exploreLastY.current+5){setExploreTabsVisible(false);}
-                exploreLastY.current=y;
-              }}
-              scrollEventThrottle={16}
-              onEndReached={loadMoreExplorePublications}
-              onEndReachedThreshold={0.55}
-              ListFooterComponent={exploreLoadingMore?<ActivityIndicator color={COLORS.primary} style={{paddingVertical:18}}/>:null}
-              data={exploreItems}
-              numColumns={1}
-              keyExtractor={item=>String(item.id||item.user_id)}
-              contentContainerStyle={{paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
-              columnWrapperStyle={undefined}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>}
-              renderItem={({item})=>(
-                <Pressable
-                  onPress={()=>{
-                    if(item.kind==='Pessoa')openPublicProfile(item.user_id);
-                    else if(item.kind==='Publicação' && item.video_url){const v=videos.find(x=>x.post_id===item.id);if(v)setSelectedVideo(v);else setSelectedVideo({id:item.id,post_id:item.id,author_id:item.author_id,video_url:item.video_url,caption:item.body,author:item.author||{}});setTab('Vídeos');}
-                    else if(item.kind==='Publicação')loadPostComments(item.id,{post:item});
-                    else if(item.kind==='Vídeo'){setSelectedVideo(item);setTab('Vídeos');}
-                    else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
-                    else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
-                  }}
-                  style={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{flex:1,marginBottom:20,minWidth:0,marginHorizontal:0}:styles.personRow}
-                >
-                  {exploreCategory==='Vídeos'||exploreCategory==='Publicações'?(
-                    <View style={{width:'100%',aspectRatio:0.92,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:14,borderWidth:1,borderColor:COLORS.line}}>
-                      {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
-                      {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
-                      {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.48)',paddingHorizontal:5,paddingVertical:4,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
-                    </View>
-                  ):(
-                    <>
-                      <View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>
-                        {item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url
-                          ? <Image source={{uri:item.avatar_url||item.logo_url||item.cover_url||item.image_url||item.thumbnail_url}} style={styles.avatar}/>
-                          : <Text style={styles.avatarText}>{String(item.title||'K').slice(0,1).toUpperCase()}</Text>}
-                      </View>
-                      <View style={{flex:1,minWidth:0}}>
-                        <Text style={styles.author} numberOfLines={1}>{item.title||'Conteúdo KONECTA'}</Text>
-                        <Text style={styles.date} numberOfLines={2}>{item.subtitle||item.description||item.kind}</Text>
-                      </View>
-                      <ChevronRight size={18} color={COLORS.primary}/>
-                    </>
-                  )}
-                </Pressable>
-              )}
-            />
-          )}
-        </View>
-      </View>}
+      {tab === 'Explorar' && <NativeExploreScreen {...{
+        ActivityIndicator,
+        Alert,
+        COLORS,
+        ChevronRight,
+        FlatList,
+        Image,
+        Play,
+        Pressable,
+        ScrollView,
+        Text,
+        TextInput,
+        View,
+        exploreCategory,
+        exploreItems,
+        exploreLoadingMore,
+        exploreQuery,
+        exploreTabsVisible,
+        loadExploreCategory,
+        loadMoreExplorePublications,
+        loadPostComments,
+        openPublicProfile,
+        peopleLoading,
+        peopleNearbyOnly,
+        setExploreQuery,
+        setExploreTabsVisible,
+        setPeopleNearbyOnly,
+        setSelectedEntity,
+        setSelectedVideo,
+        setTab,
+        styles,
+        videos
+      }} />}
       {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={22} color={COLORS.navy}/></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
         <View style={styles.createComposerBox}>
@@ -3193,60 +3094,73 @@ function AppContent() {
         <Text style={styles.processingCopy}>A preparar e enviar a tua publicação para a comunidade.</Text>
         <View style={styles.processingNotice}><ShieldCheck size={25} color={COLORS.primary}/><View style={{flex:1}}><Text style={styles.processingNoticeTitle}>O teu conteúdo está em moderação</Text><Text style={styles.processingCopy}>A publicação ficará visível para todos depois de ser aprovada pela equipa KONECTA.</Text></View></View>
       </View>}
-      {tab === 'Mensagens' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
-        {activeConversation ? <>
-          <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:12,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}}>
-            <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><ChevronLeft size={22} color={COLORS.text}/></Pressable>
-            <View style={styles.chatAvatar}>{activeConversation.person?.avatar_url ? <Image source={{uri:activeConversation.person.avatar_url}} style={styles.chatAvatarImage}/> : <Text style={styles.chatAvatarInitial}>{(activeConversation.person?.display_name || activeConversation.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
-            <View style={{flex:1}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.chatName}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Membro KONECTA'}</Text>{activeConversation.person?.is_verified===true?<VerifiedBadge size={15}/>:null}</View><Text style={styles.chatHandle}>@{activeConversation.person?.username || 'konecta'}</Text></View>
-            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Phone size={19} color={COLORS.text}/></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-video-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Video size={19} color={COLORS.text}/></Pressable>
-            <Pressable style={styles.chatCircle} onPress={() => setConversationMenuOpen(value => !value)}><MoreHorizontal size={21} color={COLORS.text}/></Pressable>
-          </View>
-          {conversationMenuOpen ? <View style={styles.chatMenu}>
-            <Pressable style={[styles.chatMenuItem,{flexDirection:'row',alignItems:'center',gap:9}]} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Timer size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Histórico de chamadas</Text></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><UserRound size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Ver perfil</Text></View></Pressable>
-            <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); Alert.alert('Limpar conversa', 'Queres apagar permanentemente todas as mensagens desta conversa?', [{text:'Cancelar',style:'cancel'},{text:'Apagar',style:'destructive',onPress:async()=>{const {error}=await supabase.from('messages').delete().eq('conversation_id',activeConversation.id);if(error)Alert.alert('Mensagens',error.message);else{setMessages([]);await loadConversations();}}}]); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><Trash2 size={17} color={COLORS.danger}/><Text style={[styles.chatMenuText,{color:COLORS.danger}]}>Limpar conversa</Text></View></Pressable>
-          </View> : null}
-          {messagesLoading ? <ActivityIndicator color={COLORS.navy}/> : <FlatList style={{flex:1}} data={messages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:12,flexGrow:1}} ListHeaderComponent={<View style={styles.chatToday}><Text style={styles.chatTodayText}>Hoje</Text></View>} ListEmptyComponent={<Text style={styles.empty}>Ainda não há mensagens. Envia a primeira.</Text>} renderItem={({item}) => <View style={[styles.bubble, item.sender_id === session.user.id ? styles.myBubble : styles.theirBubble]}>{item.media_metadata?.shared_content ? <Pressable onPress={()=>DeviceEventEmitter.emit('konecta:open-internal-link',item.media_metadata.shared_content.url)} style={{marginBottom:7,padding:11,borderRadius:12,backgroundColor:item.sender_id===session.user.id?'rgba(255,255,255,0.16)':'#EAF3FF',minWidth:185}}><Text style={{fontSize:9,fontWeight:'900',color:item.sender_id===session.user.id?'#FFFFFF':COLORS.primary,letterSpacing:.6}}>CONTEÚDO PARTILHADO</Text><Text numberOfLines={2} style={{fontSize:13,fontWeight:'900',color:item.sender_id===session.user.id?'#FFFFFF':COLORS.navy,marginTop:4}}>{item.media_metadata.shared_content.title||'Abrir conteúdo KONECTA'}</Text><Text style={{fontSize:10,fontWeight:'800',color:item.sender_id===session.user.id?'#DCEBFF':COLORS.primary,marginTop:7}}>Ver conteúdo  ›</Text></Pressable> : (item.media_metadata?.is_sticker ? null : <Text style={[styles.bubbleText,item.sender_id === session.user.id && {color:COLORS.white}]}>{item.body || (item.attachment_url ? 'Anexo' : '')}</Text>)}{item.attachment_url && ['image','sticker'].includes(item.message_type) ? <Pressable onPress={() => setMessageImageViewer(item.attachment_url)} accessibilityRole="button" accessibilityLabel="Abrir imagem em ecrã inteiro"><Image source={{uri:item.attachment_url}} style={styles.messageImage} resizeMode="cover"/></Pressable> : null}{item.attachment_url && item.message_type === 'video' ? <NativeVideoPlayer uri={item.attachment_url}/> : null}{item.attachment_url && item.message_type === 'audio' ? <Pressable onPress={() => playMessageAudio(item)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingVertical:10,paddingHorizontal:12,borderRadius:18,backgroundColor:item.sender_id===session.user.id?'rgba(255,255,255,0.16)':COLORS.primarySoft}}><Play size={17} color={item.sender_id===session.user.id?COLORS.white:COLORS.primary}/><Text style={{fontSize:13,fontWeight:'700',color:item.sender_id===session.user.id?COLORS.white:COLORS.navy}}>{messageAudioPlayingId===item.id&&messageAudioStatus.playing?'A reproduzir áudio':'Ouvir mensagem de voz'}</Text></Pressable> : null}<Text style={[styles.bubbleTime,item.sender_id === session.user.id && {color:COLORS.primarySoft}]}>{item.created_at ? new Date(item.created_at).toLocaleTimeString() : ''}</Text></View>}/>}
-          {peerTyping ? <Text style={{fontSize:11,color:COLORS.muted,fontStyle:'italic',paddingHorizontal:12,paddingBottom:4}}>{activeConversation.person?.display_name || activeConversation.person?.username || 'A pessoa'} está a escrever…</Text> : null}
-          <View style={{paddingVertical:8}}>
-            {messageRecorderState.isRecording ? <Text style={[styles.removeMedia,{color:COLORS.danger,marginBottom:5}]}>● A gravar mensagem de voz… toca no microfone para terminar</Text> : null}
-            {messageMedia ? <View style={{marginBottom:10,padding:10,borderRadius:16,backgroundColor:COLORS.surface,borderWidth:1,borderColor:COLORS.border}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8}}><Text style={{fontSize:12,fontWeight:'800',color:COLORS.navy}}>Pré-visualização do anexo</Text><Pressable onPress={() => setMessageMedia(null)}><Text style={styles.removeMedia}>Remover ×</Text></Pressable></View><NativeMessageMediaPreview media={messageMedia}/><Text numberOfLines={1} style={[styles.date,{marginTop:7}]}>{messageMedia.fileName||'Ficheiro seleccionado'}</Text></View> : null}
-            <View style={styles.chatComposer}>
-              <View style={styles.chatInputBox}>
-                <Pressable onPress={() => chooseMessageMedia('image')} style={styles.chatTool}><ImageIcon size={20} color={COLORS.text}/></Pressable>
-                <Pressable onPress={() => setTab('Stickers')} style={styles.chatTool} accessibilityRole="button" accessibilityLabel="Abrir stickers"><Text style={{fontSize:19}}>😊</Text></Pressable>
-                <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={handleMessageDraftChange} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
-                <Pressable onPress={toggleMessageRecording} style={styles.chatTool} accessibilityRole="button" accessibilityLabel={messageRecorderState.isRecording?'Parar gravação':'Gravar mensagem de voz'}><Mic size={19} color={messageRecorderState.isRecording?COLORS.danger:COLORS.text}/></Pressable>
-              </View>
-              <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending || (!messageDraft.trim() && !messageMedia)} onPress={sendNativeMessage} accessibilityRole="button" accessibilityLabel="Enviar mensagem"><Send size={19} color={COLORS.white}/></Pressable>
-            </View>
-          </View>
-        </> : <>
-          <View style={[styles.feedHeader,{alignItems:'center',gap:10}]}>
-            <Pressable onPress={() => setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início" style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
-              <ChevronLeft size={21} color={COLORS.primary}/>
-            </Pressable>
-            <Text style={[styles.sectionTitle,{flex:1}]}>Mensagens</Text>
-            <Pressable onPress={loadConversations} accessibilityRole="button" accessibilityLabel="Atualizar conversas"><Text style={styles.refresh}>Atualizar</Text></Pressable>
-          </View>
-          <TextInput style={{marginTop:10,marginBottom:8,backgroundColor:COLORS.surfaceSoft,borderRadius:28,paddingHorizontal:18,paddingVertical:13,color:COLORS.navy}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor={COLORS.muted}/>
-          <Pressable onPress={() => setTab('KONECTA AI')} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}}>
-            <View style={{width:52,height:52,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,fontWeight:'900',color:COLORS.white}}>K</Text><Sparkles size={11} color={COLORS.warning}/></View>
-            <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'800',color:COLORS.navy}}>KONECTA AI <Text style={{fontSize:11,color:COLORS.primary}}>AI</Text></Text><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}}>Pergunta-me qualquer coisa</Text></View><Text style={{fontSize:12,color:COLORS.muted}}>Abrir</Text>
-          </Pressable>
-          <FlatList data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={[styles.personRow,{paddingVertical:15,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}]}><View style={{width:54,height:54,borderRadius:27,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:54,height:54,borderRadius:27}}/> : <Text style={{fontSize:20,fontWeight:'800',color:COLORS.primary}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Pressable onPress={()=>openPublicProfile(item.person?.user_id||item.person?.id)} style={{flexDirection:'row',alignItems:'center',gap:5,alignSelf:'flex-start'}}><Text style={{fontSize:16,fontWeight:'700',color:COLORS.navy}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text>{item.person?.is_verified===true?<VerifiedBadge size={15}/>:null}</Pressable><Text style={{fontSize:13,color:COLORS.muted,marginTop:3}} numberOfLines={1}>{item.lastText}</Text></View><Text style={{fontSize:11,color:COLORS.muted}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></Pressable>}/>
-        </>}
-      </KeyboardAvoidingView>}
-      <Modal visible={!!messageImageViewer} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setMessageImageViewer(null)}>
-        <View style={{flex:1,backgroundColor:'#05070B',justifyContent:'center',alignItems:'center'}}>
-          {messageImageViewer ? <Image source={{uri:messageImageViewer}} style={{width:'100%',height:'100%'}} resizeMode="contain"/> : null}
-          <Pressable onPress={() => setMessageImageViewer(null)} accessibilityRole="button" accessibilityLabel="Fechar imagem" style={{position:'absolute',top:Platform.OS==='android'?34:54,right:18,width:42,height:42,borderRadius:21,backgroundColor:'rgba(12,20,34,0.76)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.24)'}}>
-            <X size={22} color="#FFFFFF"/>
-          </Pressable>
-        </View>
-      </Modal>
+      {tab === 'Mensagens' && <NativeMessagesScreen {...{
+        ActivityIndicator,
+        Alert,
+        COLORS,
+        ChevronLeft,
+        DeviceEventEmitter,
+        FlatList,
+        Image,
+        ImageIcon,
+        KeyboardAvoidingView,
+        Mic,
+        Modal,
+        MoreHorizontal,
+        NativeMessageMediaPreview,
+        NativeVideoPlayer,
+        Phone,
+        Platform,
+        Play,
+        Pressable,
+        RefreshCw,
+        Search,
+        Send,
+        Sparkles,
+        Text,
+        TextInput,
+        Timer,
+        Trash2,
+        UserRound,
+        VerifiedBadge,
+        Video,
+        View,
+        X,
+        activeConversation,
+        chooseMessageMedia,
+        conversationMenuOpen,
+        conversationSearch,
+        conversations,
+        handleMessageDraftChange,
+        loadCallHistory,
+        loadConversations,
+        loadMessages,
+        messageAudioPlayingId,
+        messageAudioStatus,
+        messageDraft,
+        messageImageViewer,
+        messageMedia,
+        messageRecorderState,
+        messageSending,
+        messages,
+        messagesLoading,
+        openPublicProfile,
+        peerTyping,
+        playMessageAudio,
+        sendNativeMessage,
+        session,
+        setActiveConversation,
+        setConversationMenuOpen,
+        setConversationSearch,
+        setMessageImageViewer,
+        setMessageMedia,
+        setMessages,
+        setTab,
+        styles,
+        supabase,
+        tab,
+        toggleMessageRecording
+      }} />}
       {tab === 'Histórico de chamadas' && <View style={styles.page}>
         <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><RefreshCw size={17} color={COLORS.primary}/></Pressable></View>
         <View style={{height:44,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.border,borderRadius:12,paddingHorizontal:12,marginBottom:10}}>
@@ -3629,52 +3543,43 @@ function AppContent() {
           {booksLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:24}}/> : <FlatList data={books} keyExtractor={b => b.id} numColumns={2} columnWrapperStyle={{gap:12}} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há livros disponíveis.</Text>} renderItem={({item}) => <Pressable style={styles.bookGridTile} onPress={() => openBook(item)}>{item.cover_url ? <Image source={{uri:item.cover_url}} style={styles.bookGridCover} resizeMode="cover"/> : <View style={styles.bookGridCoverFallback}><BookOpen size={42} color={COLORS.primary} style={{marginBottom:12}}/><Text style={styles.bookGridFallbackTitle} numberOfLines={3}>{item.title}</Text></View>}<Text style={styles.bookGridTitle} numberOfLines={2}>{item.title}</Text><Text style={styles.bookGridAuthor} numberOfLines={1}>{item.author?.display_name || item.author?.username || 'Autor KONECTA'}</Text><Text style={styles.bookGridMeta}>{item.book_chapters?.length || 0} capítulos</Text></Pressable>}/>}
         </>}
       </View>}
-      {tab === 'Perfil' && <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:24}}>
-        <View style={styles.profileIdentity}>
-          <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
-            {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
-            <View style={styles.profileAvatarEdit}><Plus size={22} color={COLORS.white}/></View>
-          </Pressable>
-          <View style={styles.profileIdentityText}>
-            <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'}</Text>{myProfile?.is_verified === true ? <BadgeCheck size={16} color={COLORS.primary} fill={COLORS.primary}/> : null}</View>
-            <Text style={styles.profileUsername}>{myProfile?.username ? '@'+myProfile.username : session.user.email}</Text>
-            <Text style={styles.profileBio}>A tua presença na comunidade KONECTA.</Text>
-            {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
-          </View>
-        </View>
-        <View style={styles.profileStats}>
-          <View style={styles.profileStat}><Text style={styles.profileStatNumber}>{profileStats.posts}</Text><Text style={styles.profileStatLabel}>Publicações</Text></View>
-          <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.followers}</Text><Text style={styles.profileStatLabel}>Seguidores</Text></Pressable>
-          <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.following}</Text><Text style={styles.profileStatLabel}>A seguir</Text></Pressable>
-        </View>
-        <View style={styles.profileButtons}>
-          <Pressable style={styles.profileEditButton} onPress={() => setProfileTab(profileTab==='Mais'?'Posts':'Mais')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
-          <Pressable style={styles.profileMessageButton} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
-        </View>
-        {profileTab==='Mais' ? <View style={styles.profileEditForm}>
-          <Text style={styles.profileFormTitle}>Editar informações</Text>
-          <TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/>
-          <TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/>
-          <Action title={profileSaving?'A guardar…':'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/>
-          <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable>
-          <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
-        </View> : <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profileTabs}>
-            {['Posts','Videos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
-          </ScrollView>
-          {profileTab==='Posts' || profileTab==='Videos' || profileTab==='Ideias' || profileTab==='Mais' ?
-            <View style={styles.profileGrid}>
-              {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Videos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
-                <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{const snapshot={...p,author_id:session.user.id,video_url:p.video?.video_url||null};void loadPostComments(p.id,{post:snapshot});}}>
-                  {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
-                </Pressable>)}
-              {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
-            </View> : profileTab==='Projectos' ?
-            <View style={styles.profileList}>{projects.filter(p=>p.owner_id===session.user.id).map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!projects.some(p=>p.owner_id===session.user.id)?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> :
-            <View style={styles.profileList}><Text style={styles.empty}>Os teus eventos aparecerão aqui quando forem carregados.</Text></View>}
-          <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
-        </>}
-      </ScrollView>}
+      {tab === 'Perfil' && <NativeProfileScreen {...{
+        BadgeCheck,
+        COLORS,
+        Image,
+        Play,
+        Plus,
+        Pressable,
+        ScrollView,
+        Text,
+        TextInput,
+        View,
+        avatarSaving,
+        changeAvatar,
+        following,
+        followers,
+        handleMainScroll,
+        loadMyProfile,
+        loadPeople,
+        loadPostComments,
+        myProfile,
+        posts,
+        profileNameDraft,
+        profileSaving,
+        profileTab,
+        profileUsernameDraft,
+        projects,
+        saveProfile,
+        session,
+        setProfileNameDraft,
+        setProfileTab,
+        setProfileUsernameDraft,
+        setSelectedEntity,
+        setTab,
+        signOut,
+        styles,
+        supabase
+      }} />}
       {tab === 'Centro de políticas' && <NativePolicyCenterScreen onBack={() => setTab('Mais')} />}
       {tab === 'Planos' && <NativePlansScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
       {tab === 'Desafios' && <NativeChallengesScreen supabase={supabase} userId={session.user.id} onBack={() => setTab('Mais')} />}
