@@ -117,3 +117,6 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - Os estados React foram agrupados em hooks de domínio em `src/app/state/` (core, autenticação, feed/comentários, exploração, publicação, administração/notificações, perfil, mensagens, chamadas, música, livros, vídeos, KONECTA AI, comunidades, histórias, eventos, projectos e organizações).
 - Os serviços existentes de autenticação, feed, mensagens, chamadas e vídeos continuam a ser utilizados; consultas e estruturas de dados reais foram preservadas.
 - Esta etapa separa o entrypoint e o estado por domínio. Alguns handlers de negócio que coordenam vários domínios ainda estão em `NativeAppContent.js` e devem continuar a ser extraídos por feature sem alterar contratos.
+
+
+- Componentes de apresentação internos (links, vídeos inline, previews de mensagem, identidade da marca, acções e ticker) passaram para `src/components/native/NativeAppPrimitives.js`.
