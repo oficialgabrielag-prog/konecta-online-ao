@@ -17,7 +17,7 @@ const CheckCircle2 = props => <KonectaIcon name="verified" {...props} />;
 const Circle = props => <KonectaIcon name="circle" {...props} />;
 
 const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
-function VerifiedBadge({size=17}) { return <View accessibilityLabel="Conta verificada" style={{width:size,height:size,borderRadius:size/2,backgroundColor:'#1877F2',alignItems:'center',justifyContent:'center'}}><KonectaIcon name="check" size={size*0.66} color="#FFFFFF" strokeWidth={3}/></View>; }
+function VerifiedBadge({size=17}) { return <View accessibilityLabel="Conta verificada" style={{width:size,height:size,borderRadius:size/2,backgroundColor:C.blue,alignItems:'center',justifyContent:'center'}}><KonectaIcon name="check" size={size*0.66} color="#FFFFFF" strokeWidth={3}/></View>; }
 
 function ProfileLinkText({children,style}) {
   const parts=String(children||'').split(/((?:https?:\/\/|www\.)[^\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi);
@@ -984,13 +984,15 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <Header title="Perfil" subtitle="KONECTA" onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!profile?<Text style={s.note}>Este perfil não está disponível.</Text>:<>
-      {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{width:'100%',height:130,borderRadius:14,backgroundColor:C.soft,marginBottom:12}}/>:null}
-      <View style={{flexDirection:'row',alignItems:'center',gap:13,marginBottom:14}}>
-        {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft}}/>:<View style={{width:76,height:76,borderRadius:38,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-        <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={s.lineTitle}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={18}/>:null}</View><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
+      {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{width:'100%',height:142,borderRadius:18,backgroundColor:C.soft,marginBottom:12}}/>:null}
+      <View style={{flexDirection:'row',alignItems:'center',gap:13,marginBottom:14,padding:13,borderRadius:18,backgroundColor:C.primarySoft}}>
+        <View style={{width:88,height:88,borderRadius:44,borderWidth:2.5,borderColor:C.blue,padding:2,alignItems:'center',justifyContent:'center',backgroundColor:C.white}}>
+          {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:78,height:78,borderRadius:39,backgroundColor:C.soft}}/>:<View style={{width:78,height:78,borderRadius:39,backgroundColor:C.white,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+        </View>
+        <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'}}><Text style={[s.lineTitle,{fontSize:17}]}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={18}/>:null}</View><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
       </View>
       {profile.bio?<Text style={s.note}>{profile.bio}</Text>:null}
-      <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10}}>
+      <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10,backgroundColor:C.white}}>
         <View style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.posts}</Text><Text style={s.lineDescription}>Publicações</Text></View>
         <Pressable onPress={()=>showPeople('followers')} style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.followers}</Text><Text style={s.lineDescription}>Seguidores</Text></Pressable>
         <Pressable onPress={()=>showPeople('following')} style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.following}</Text><Text style={s.lineDescription}>A seguir</Text></Pressable>
@@ -1009,7 +1011,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         </Pressable>)}
       </Section>:<Section title="Conteúdos">
         {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres os conteúdos.</Text>:<>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:9}}>
             {['Publicações','Vídeos','Projetos'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={[s.category,profileSection===label&&s.categoryActive]}><Text style={[s.categoryText,profileSection===label&&{color:C.white}]}>{label}</Text></Pressable>)}
           </ScrollView>
           {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
@@ -1029,7 +1031,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
             </View>
           </View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
           {profileSection==='Vídeos'?(videos.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:7,paddingTop:8}}>
-            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'31.8%',aspectRatio:0.72,borderRadius:10,overflow:'hidden',backgroundColor:C.navy,alignItems:'center',justifyContent:'center'}}>
+            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'31.8%',aspectRatio:0.72,borderRadius:12,overflow:'hidden',backgroundColor:C.blue,alignItems:'center',justifyContent:'center'}}>
               {video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
               <View style={{width:34,height:34,borderRadius:17,backgroundColor:'rgba(0,0,0,0.45)',alignItems:'center',justifyContent:'center'}}><Play size={17} color={C.white} fill={C.white}/></View>
               <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:6,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
