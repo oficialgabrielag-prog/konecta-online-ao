@@ -20,23 +20,38 @@ export default function NativeHomeScreen({
     posts, profiles, homePostLayoutsRef, postImageRatios, setPostImageRatios,
     postReactions, musicStatus, activeMusicTrack, musicPlayer
   } = state;
-  const endReachedArmedRef = useRef(true);
+  const contentHeightRef = useRef(0);
+  const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
+  const lastRequestedContentHeightRef = useRef(-1);
+  const maybeLoadNextPage = () => {
+    const { offset, viewport } = scrollMetricsRef.current;
+    const remaining = contentHeightRef.current - offset - viewport;
+    if (remaining > 1200) {
+      lastRequestedContentHeightRef.current = -1;
+      return;
+    }
+    if (contentHeightRef.current > 0 && remaining < 720 &&
+        lastRequestedContentHeightRef.current !== contentHeightRef.current) {
+      lastRequestedContentHeightRef.current = contentHeightRef.current;
+      void loadNextFeed();
+    }
+  };
 
   return (
     <ScrollView
       style={[styles.page,{backgroundColor:'#FFFFFF',paddingHorizontal:0}]}
       contentContainerStyle={styles.homePageContent}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => {endReachedArmedRef.current=true;return loadFeed(true);}}/>}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => {lastRequestedContentHeightRef.current=-1;return loadFeed(true);}}/>}
       onScroll={event=>{
         onFeedScroll(event);
         const n=event.nativeEvent;
-        const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);
-        if(remaining>1200)endReachedArmedRef.current=true;
-        if(remaining<720&&endReachedArmedRef.current){
-          endReachedArmedRef.current=false;
-          void loadNextFeed();
-        }
+        scrollMetricsRef.current={offset:Number(n.contentOffset?.y||0),viewport:Number(n.layoutMeasurement?.height||0)};
+        maybeLoadNextPage();
+      }}
+      onContentSizeChange={(_,height)=>{
+        contentHeightRef.current=Number(height||0);
+        maybeLoadNextPage();
       }}
       scrollEventThrottle={16}
     >
