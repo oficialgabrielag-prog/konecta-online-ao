@@ -105,8 +105,8 @@ function PostMusicControl({ track, isPlaying, progress, onPress, TextComponent=T
       {bars.map((bar,index)=><Animated.View key={index} style={{width:3,height:14,borderRadius:2,backgroundColor:'#4267B2',transform:[{scaleY:bar}]}}/>)}
     </View>
     <View style={{flex:1,minWidth:0}}>
-      <TextComponent numberOfLines={1} style={{fontSize:12,fontWeight:'700',color:'#65676B'}}>{track?.title || 'Faixa musical'}</Text>
-      <TextComponent numberOfLines={1} style={{fontSize:11,color:'#8A8D91',marginTop:1}}>{track?.artist || 'Artista KONECTA'}</Text>
+      <TextComponent numberOfLines={1} style={{fontSize:12,fontWeight:'700',color:'#65676B'}}> {track?.title || 'Faixa musical'}</TextComponent>
+      <TextComponent numberOfLines={1} style={{fontSize:11,color:'#8A8D91',marginTop:1}}> {track?.artist || 'Artista KONECTA'}</TextComponent>
       <View style={{height:2,backgroundColor:'#E9EDF2',borderRadius:2,overflow:'hidden',marginTop:5}}>
         <View style={{height:2,width:Math.max(0,Math.min(100,progress||0))+'%',backgroundColor:'#4267B2'}}/>
       </View>
