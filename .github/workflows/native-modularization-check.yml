@@ -25,6 +25,7 @@ on:
       - src/features/calls/nativeCallHistoryService.js
       - src/features/profile/NativeProfileScreen.js
       - src/features/messages/NativeMessagesScreen.js
+      - src/features/messages/nativeMessagesService.js
       - src/features/explore/NativeExploreScreen.js
       - src/features/feed/NativeFeedScreen.js
       - src/features/feed/nativeFeedService.js
@@ -68,6 +69,7 @@ jobs:
             'src/features/calls/nativeCallHistoryService.js',
             'src/features/profile/NativeProfileScreen.js',
             'src/features/messages/NativeMessagesScreen.js',
+            'src/features/messages/nativeMessagesService.js',
             'src/features/explore/NativeExploreScreen.js',
             'src/features/feed/NativeFeedScreen.js',
             'src/features/feed/nativeFeedService.js',
