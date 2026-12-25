@@ -19,6 +19,7 @@ on:
       - src/features/feed/nativeFeedScrollController.js
       - src/features/feed/nativeFeedDataController.js
       - src/features/profile/NativeProfileScreen.js
+      - src/features/profile/NativePublicProfileScreen.js
       - src/features/profile/nativeProfileController.js
       - src/app/NativeAppContent.js
       - .github/workflows/validate-premium-design.yml
@@ -62,6 +63,7 @@ jobs:
             'src/features/feed/nativeFeedScrollController.js',
             'src/features/feed/nativeFeedDataController.js',
             'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/NativePublicProfileScreen.js',
             'src/features/profile/nativeProfileController.js',
             'src/app/NativeAppContent.js',
           ];
