@@ -6,6 +6,7 @@ const read = file => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
 const app = read('src/app/NativeAppContent.js');
 const home = read('src/features/home/NativeHomeScreen.js');
 const ai = read('src/features/ai/NativeAIScreen.js');
+const events = read('src/features/events/NativeEventsScreen.js');
 const feed = read('src/features/feed/NativeFeedScreen.js');
 const feedData = read('src/features/feed/nativeFeedDataController.js');
 const highlightScreen = read('src/features/highlights/NativeHighlightsScreen.js');
@@ -19,6 +20,7 @@ const tokens = read('src/design-system/tokens.js');
 const checks = [
   ['Home screen is a dedicated feature', app.includes("import NativeHomeScreen from '../features/home/NativeHomeScreen';") && app.includes('<NativeHomeScreen')],
   ['KONECTA AI screen is a dedicated feature', app.includes("import NativeAIScreen from '../features/ai/NativeAIScreen';") && app.includes('<NativeAIScreen') && ai.includes('sendAIMessage') && ai.includes('loadAIConversations')],
+  ['Events UI is a dedicated feature with real event actions', app.includes("import NativeEventsScreen from '../features/events/NativeEventsScreen';") && app.includes('<NativeEventsScreen') && events.includes('respondToEvent') && events.includes('createEvent')],
   ['Home owns its feed layout and real callbacks', home.includes('FriendSuggestions') && home.includes('PostActions') && home.includes('loadPostComments')],
   ['Home pagination is keyed to measured content height', home.includes('onContentSizeChange') && home.includes('contentHeightRef') && home.includes('lastRequestedContentHeightRef')],
   ['Feed pagination is keyed to measured content height', feed.includes('onContentSizeChange={handleContentSizeChange}') && feed.includes('lastRequestedContentHeightRef')],
