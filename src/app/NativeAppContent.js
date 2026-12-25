@@ -140,7 +140,7 @@ function AppContent() {
     Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold,
   });
   const appState = useNativeAppState();
-  const friendSuggestionsRequestedRef = useRef(false);
+  const friendSuggestionsRequestedRef = useRef(null);
   const {
     session,
     setSession,
@@ -1040,7 +1040,7 @@ function AppContent() {
   
 
   useEffect(() => { if (session && tab === 'Explorar') loadExploreCategory(exploreCategory,''); }, [session, tab]);
-  useEffect(() => { if (session?.user?.id && tab === 'Início' && !friendSuggestionsRequestedRef.current) { friendSuggestionsRequestedRef.current = true; loadExploreCategory('Pessoas', ''); } }, [session?.user?.id, tab]);
+  useEffect(() => { if (session?.user?.id && tab === 'Início' && friendSuggestionsRequestedRef.current !== session.user.id) { friendSuggestionsRequestedRef.current = session.user.id; loadExploreCategory('Pessoas', ''); } }, [session?.user?.id, tab]);
   useEffect(() => { if (session && tab === 'Perfil') { loadMyProfile(); loadProfileOverview(); } }, [session, tab]);
 
   
@@ -2192,6 +2192,7 @@ function AppContent() {
         posts,
         profilePosts,
         profileStats,
+        setSelectedVideo,
         profileNameDraft,
         profileSaving,
         profileTab,
