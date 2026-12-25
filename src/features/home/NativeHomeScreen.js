@@ -5,7 +5,7 @@ import { NativeVideoPlayer, ExpandablePostText } from '../../components/native/N
 import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl } from '../../components/native/NativeFeedComponents';
 import { Text } from '../../components/native/NativeTypography';
 import { Image } from '../../components/native/NativeImage';
-import { Stories, Filters, FriendSuggestions } from '../../components/native/KonectaUI';
+import { Stories, Filters } from '../../components/native/KonectaUI';
 import { PostActions } from '../../components/PostActions';
 
 export default function NativeHomeScreen({
@@ -64,7 +64,6 @@ export default function NativeHomeScreen({
         if(label==='Vídeos'){setTab('Vídeos');return;}
         if(label==='Eventos'){setTab('Eventos');return;}
       }}/>
-      <FriendSuggestions people={people.filter(person=>person.user_id!==session?.user?.id)} followingIds={followingIds} onFollow={toggleFollow} onOpenProfile={openPublicProfile} onSeeAll={()=>{setTab('Explorar');loadExploreCategory('Pessoas','');}}/>
       {loading&&posts.length===0?<HomeFeedSkeleton/>:
        posts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
        posts.filter(item=>!item.video_url&&(feedFilter!=='Seguindo'||followingIds.includes(item.author_id))).map((item,index)=>{
