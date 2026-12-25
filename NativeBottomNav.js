@@ -22,7 +22,6 @@ function NavTab({ item, active, color, unread, onPress }) {
         {(() => { const Icon = NAV_ICONS[item.id] || Home; return <Icon size={25} color={color} strokeWidth={2.05}/>; })()}
         {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot} /> : null}
       </View>
-      <Text numberOfLines={1} style={[styles.label, { color, fontFamily: active ? fonts.bold : fonts.medium }]}>{item.label}</Text>
       <View style={[styles.activeMark, active && styles.activeMarkVisible]} />
     </Pressable>
   );
@@ -65,7 +64,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: colors.surface, borderTopLeftRadius: 23, borderTopRightRadius: 23, borderTopWidth: 1, borderTopColor: '#E9EEF6', shadowColor: '#18365F', shadowOpacity: 0.10, shadowRadius: 18, shadowOffset: { width: 0, height: -5 }, elevation: 14 },
+  container: { backgroundColor: colors.surface, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopWidth: 3, borderTopColor: '#0878FF', shadowColor: '#18365F', shadowOpacity: 0.10, shadowRadius: 18, shadowOffset: { width: 0, height: -5 }, elevation: 14 },
   containerDark: { backgroundColor: '#05070B', borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTopColor: 'rgba(255,255,255,0.13)', shadowOpacity: 0, elevation: 0 },
   createButtonDark: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#0878FF', marginTop: -17, shadowOpacity: 0.34, shadowRadius: 12, elevation: 8 },
   createLabelDark: { color: '#D7DEEA' },
@@ -78,6 +77,6 @@ const styles = StyleSheet.create({
   unreadDot: { position: 'absolute', top: 0, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
   label: { fontSize: 11, maxWidth: 76, textAlign: 'center', letterSpacing: 0.05 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 70, gap: 1 },
-  createButton: { width: 58, height: 58, borderRadius: 20, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 7, marginTop: -18 },
+  createButton: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 7, marginTop: -18 },
   createLabel: { fontSize: 11, color: colors.muted, fontFamily: fonts.semibold },
 });
