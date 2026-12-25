@@ -24,6 +24,7 @@ on:
       - src/features/profile/NativePublicProfileScreen.js
       - src/features/profile/nativeProfileController.js
       - src/app/NativeAppContent.js
+      - scripts/check-v200-contracts.cjs
       - .github/workflows/validate-premium-design.yml
 
 permissions:
@@ -79,6 +80,8 @@ jobs:
             console.log('Syntax OK:', file);
           }
           NODE
+      - name: Verify V200 architecture contracts
+        run: node scripts/check-v200-contracts.cjs
       - name: Check Expo dependency compatibility
         run: |
           npx expo install --check
