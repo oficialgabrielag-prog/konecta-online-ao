@@ -549,4 +549,4 @@ export const createNativeStyles = COLORS => StyleSheet.create({
   moreIntro:{fontSize:13,color:COLORS.primary,marginTop:-6,marginBottom:17,lineHeight:19},
   moreSignOut:{padding:14,alignItems:'center',marginTop:4},
   moreSignOutText:{fontSize:13,fontWeight:'900',color:COLORS.danger},
-}));
+});
