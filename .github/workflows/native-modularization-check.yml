@@ -11,6 +11,7 @@ on:
       - src/components/native/NativePostOptionsModal.js
       - src/features/videos/NativeVideoPlayerActive.js
       - src/features/videos/NativeVideosScreen.js
+      - src/features/videos/nativeVideosService.js
       - src/features/calls/nativeCallHistoryService.js
       - src/features/profile/NativeProfileScreen.js
       - src/features/messages/NativeMessagesScreen.js
@@ -51,6 +52,7 @@ jobs:
             'src/components/native/NativePostOptionsModal.js',
             'src/features/videos/NativeVideoPlayerActive.js',
             'src/features/videos/NativeVideosScreen.js',
+            'src/features/videos/nativeVideosService.js',
             'src/features/calls/nativeCallHistoryService.js',
             'src/features/profile/NativeProfileScreen.js',
             'src/features/messages/NativeMessagesScreen.js',
