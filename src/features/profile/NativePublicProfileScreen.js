@@ -132,7 +132,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
     const requestId=++loadRequestRef.current;
     const isCurrent=()=>loadRequestRef.current===requestId;
     if(!profileUserId){setLoading(false);return;}
-    setLoading(true);
+    setLoading(true);setBusy(false);
     try{
       const pRes=await supabase.from('profiles')
         .select('user_id,display_name,username,bio,avatar_url,cover_url,province,municipality,visibility,created_at,is_verified')
@@ -226,11 +226,14 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
   const toggleFollow=async()=>{
     if(!userId)return Alert.alert('Seguir','Inicia sessão para seguir este membro.');
     if(!profileUserId||userId===profileUserId||busy)return;
+    const requestId=loadRequestRef.current;
+    const targetProfileId=profileUserId;
     const previous=following;
     setFollowing(!previous);setBusy(true);
     const result=previous
-      ? await supabase.from('follows').delete().match({follower_id:userId,following_id:profileUserId})
-      : await supabase.from('follows').insert({follower_id:userId,following_id:profileUserId});
+      ? await supabase.from('follows').delete().match({follower_id:userId,following_id:targetProfileId})
+      : await supabase.from('follows').insert({follower_id:userId,following_id:targetProfileId});
+    if(requestId!==loadRequestRef.current)return;
     setBusy(false);
     if(result.error&&result.error.code!=='23505'){setFollowing(previous);Alert.alert('Seguir',result.error.message);}
     else setStats(s=>({...s,followers:Math.max(0,s.followers+(previous?-1:1))}));
@@ -238,22 +241,29 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
 
   const toggleProfilePostLike=async(postId)=>{
     if(!userId)return Alert.alert('Gostos','Inicia sessão para gostar desta publicação.');
+    const requestId=loadRequestRef.current;
     const current=postMetrics[postId]||{likes:0,comments:0,liked:false};
     const result=current.liked
       ?await supabase.from('post_reactions').delete().match({post_id:postId,user_id:userId})
       :await supabase.from('post_reactions').insert({post_id:postId,user_id:userId,reaction:'like'});
+    if(requestId!==loadRequestRef.current)return;
     if(result.error)return Alert.alert('Gostos',result.error.message);
     setPostMetrics(map=>({...map,[postId]:{...current,likes:Math.max(0,current.likes+(current.liked?-1:1)),liked:!current.liked}}));
   };
 
   const showPeople=async(mode)=>{
-    setPeopleMode(mode);
+    const requestId=loadRequestRef.current;
+    const targetProfileId=profileUserId;
+    setPeopleMode(mode);setPeople([]);
     const field=mode==='followers'?'follower_id':'following_id';
-    const {data,error}=await supabase.from('follows').select(field).eq(mode==='followers'?'following_id':'follower_id',profileUserId).limit(100);
+    const {data,error}=await supabase.from('follows').select(field).eq(mode==='followers'?'following_id':'follower_id',targetProfileId).limit(100);
+    if(requestId!==loadRequestRef.current)return;
     if(error){Alert.alert('Rede',error.message);setPeople([]);return;}
     const ids=(data||[]).map(row=>row[field]).filter(Boolean);
     if(!ids.length){setPeople([]);return;}
     const result=await supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids);
+    if(requestId!==loadRequestRef.current)return;
+    if(result.error){Alert.alert('Rede',result.error.message);setPeople([]);return;}
     setPeople(result.data||[]);
   };
 
