@@ -1,34 +1,33 @@
 import React from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { Search, Bell, MessageCircle, Menu, Plus, BadgeCheck, Users, BookOpen, PlayCircle, CalendarDays } from 'lucide-react-native';
+import { Search, Bell, MessageCircle, Menu, Plus, BadgeCheck, Users, BookOpen, PlayCircle } from 'lucide-react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
 
-const C = { blue: '#0A66F0', navy: '#0B3D91', ink: '#111827', gray: '#6B7280', line: '#E5E7EB', white: '#FFFFFF', red: '#FF2D55' };
+const C = { blue: '#0A66F0', ring: '#1597F5', navy: '#0B3D91', ink: '#0B0F19', line: '#E5E9F0', soft: '#F1F3F7', bg: '#F7F9FC', white: '#FFFFFF', red: '#FF1F3D' };
 
-const HEADER_ICONS = { 'search-outline': Search, 'notifications-outline': Bell, 'chatbubble-ellipses-outline': MessageCircle, menu: Menu };
-function Icon({ name, size = 25, color = C.ink, onPress, label }) {
-  const IconComponent = HEADER_ICONS[name] || Menu;
-  return <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={styles.iconButton}><IconComponent size={size} color={color} strokeWidth={2}/></Pressable>;
+function Icon({ icon: IconComponent, size = 28, onPress, label, circle, badge }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={[styles.iconButton, circle && styles.iconCircle]}>
+      <IconComponent size={size} color={C.ink} strokeWidth={2.2}/>
+      {badge ? <View style={styles.dot}/> : null}
+    </Pressable>
+  );
 }
 
-function BrandMark() {
-  return <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>;
-}
-
-export function HomeHeader({ unread = 0, unreadMessages = 0, onSearch, onBell, onMessages, onMenu }) {
+export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onBell, onMessages, onMenu }) {
   return (
     <View style={styles.header}>
-      <BrandMark/>
+      {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <Text style={styles.bigK}>K</Text>}
       <View style={styles.brandCopy}>
-        <Text style={styles.brand}>KONECTA</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.brand}>KONECTA</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={styles.slogan}>Ideias que unem. Pessoas que realizam.</Text>
       </View>
       <View style={styles.headerIcons}>
-        <Icon name="search-outline" onPress={onSearch} label="Pesquisar"/>
-        <View><Icon name="notifications-outline" onPress={onBell} label="Notificações"/>{unread > 0 ? <View style={styles.dot}/> : null}</View>
-        <View><Icon name="chatbubble-ellipses-outline" onPress={onMessages} label="Mensagens"/>{unreadMessages > 0 ? <View style={styles.dot}/> : null}</View>
-        <Icon name="menu" size={29} onPress={onMenu} label="Menu"/>
+        <Icon icon={Search} onPress={onSearch} label="Pesquisar"/>
+        <Icon icon={Bell} onPress={onBell} label="Notificações" badge={unread > 0}/>
+        <Icon icon={MessageCircle} size={25} circle onPress={onMessages} label="Mensagens" badge={unreadMessages > 0}/>
+        <Icon icon={Menu} size={31} onPress={onMenu} label="Menu"/>
       </View>
     </View>
   );
@@ -40,66 +39,76 @@ function Avatar({ uri, name = '?', size = 62 }) {
   return <View style={[box, styles.avatarFallback]}><Text style={{ color: C.white, fontWeight: '900', fontSize: size * .38 }}>{String(name || '?').slice(0,1).toUpperCase()}</Text></View>;
 }
 
-export function Stories({ me, stories = [], onCreate, onOpen }) {
+export function Stories({ stories = [], onCreate, onOpen }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stories} contentContainerStyle={styles.storiesContent}>
       <Pressable style={styles.story} onPress={onCreate} accessibilityRole="button" accessibilityLabel="Criar Story">
-        <View style={styles.ring}><Avatar uri={me?.avatar} name={me?.name}/></View>
-        <View style={styles.plus}><Plus size={18} color={C.blue} strokeWidth={2.5}/></View>
+        <View style={styles.ring}>
+          <View style={styles.emptyStory}><Plus size={30} color="#B8BFCB" strokeWidth={2}/></View>
+          <View style={styles.plus}><Plus size={19} color={C.blue} strokeWidth={3}/></View>
+        </View>
         <Text style={styles.storyName} numberOfLines={1}>O teu Story</Text>
       </Pressable>
       {stories.map(story => {
         const name = story.author?.display_name || story.author?.username || story.name || 'Membro';
         const avatar = story.photo_url || story.author?.avatar_url || story.avatar;
         const verified = story.author?.is_verified === true || story.verified === true;
-        return <Pressable key={String(story.id)} style={styles.story} onPress={() => onOpen?.(story)}>
-          <View style={styles.ring}><Avatar uri={avatar} name={name}/></View>
-          {verified ? <View style={styles.verified}><BadgeCheck size={16} color="#1D9BF0" fill="#FFFFFF"/></View> : null}
-          <Text style={styles.storyName} numberOfLines={2}>{name}</Text>
-        </Pressable>;
+        return (
+          <Pressable key={String(story.id)} style={styles.story} onPress={() => onOpen?.(story)}>
+            <View style={styles.ring}>
+              <Avatar uri={avatar} name={name}/>
+              {verified ? <View style={styles.verified}><BadgeCheck size={22} color={C.white} fill={C.blue}/></View> : null}
+            </View>
+            <Text style={styles.storyName} numberOfLines={2}>{name}</Text>
+          </Pressable>
+        );
       })}
     </ScrollView>
   );
 }
 
-const FILTERS = [['Para ti', null], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', CalendarDays]];
+const FILTERS = [['Para ti', null], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', null]];
 
 export function Filters({ active = 'Para ti', onChange }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={styles.filtersContent}>
-      {FILTERS.map(([name, icon]) => {
+      {FILTERS.map(([name, IconComponent]) => {
         const selected = name === active;
-        return <Pressable key={name} onPress={() => onChange?.(name)} style={[styles.chip, selected && styles.chipActive]}>
-          {icon ? React.createElement(icon, { size: 17, color: selected ? C.white : C.ink, strokeWidth: 2 }) : null}
-          <Text style={[styles.chipText, selected && styles.chipTextActive]}>{name}</Text>
-        </Pressable>;
+        return (
+          <Pressable key={name} onPress={() => onChange?.(name)} style={[styles.chip, selected && styles.chipActive]}>
+            {IconComponent ? <IconComponent size={19} color={selected ? C.white : C.ink} strokeWidth={2}/> : null}
+            <Text style={[styles.chipText, selected && styles.chipTextActive]}>{name}</Text>
+          </Pressable>
+        );
       })}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, paddingTop: 7, paddingBottom: 8, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
-  brandMark: { width: 42, height: 42, borderRadius: 13, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
-  brandMarkText: { color: C.white, fontSize: 27, fontWeight: '900', fontStyle: 'italic' },
+  header: { minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.white },
+  logo: { width: 46, height: 46 },
+  bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
-  brand: { color: C.blue, fontSize: 22, lineHeight: 25, fontWeight: '900', letterSpacing: -.5 },
-  slogan: { color: C.navy, fontSize: 9, marginTop: 1 },
-  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 5, marginLeft: 5 },
-  iconButton: { width: 34, height: 42, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 5, right: 4, width: 9, height: 9, borderRadius: 5, backgroundColor: C.red, borderWidth: 1, borderColor: C.white },
+  brand: { color: C.blue, fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -.5 },
+  slogan: { color: C.navy, fontSize: 10.5 },
+  headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6 },
+  iconButton: { width: 34, height: 40, alignItems: 'center', justifyContent: 'center' },
+  iconCircle: { width: 40, borderRadius: 20, backgroundColor: C.soft },
+  dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
   stories: { flexGrow: 0, backgroundColor: C.white },
-  storiesContent: { paddingHorizontal: 10, paddingVertical: 10, gap: 10 },
-  story: { width: 72, alignItems: 'center' },
-  ring: { padding: 2, borderRadius: 38, borderWidth: 2.5, borderColor: C.blue },
+  storiesContent: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 10, gap: 6 },
+  story: { width: 76, alignItems: 'center' },
+  ring: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: C.ring, alignItems: 'center', justifyContent: 'center' },
+  emptyStory: { width: 62, height: 62, borderRadius: 31, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center' },
   avatarFallback: { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
-  plus: { position: 'absolute', top: 48, right: 0, width: 21, height: 21, borderRadius: 11, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', elevation: 3 },
-  verified: { position: 'absolute', top: 49, right: 3, backgroundColor: C.white, borderRadius: 10 },
-  storyName: { marginTop: 5, fontSize: 11, color: C.ink, textAlign: 'center' },
-  filters: { flexGrow: 0, backgroundColor: C.white },
-  filtersContent: { paddingHorizontal: 12, paddingVertical: 11, gap: 8, alignItems: 'center' },
-  chip: { height: 39, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
+  plus: { position: 'absolute', right: -5, bottom: -3, width: 27, height: 27, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', elevation: 3 },
+  verified: { position: 'absolute', right: -4, bottom: -3 },
+  storyName: { marginTop: 6, fontSize: 11.5, color: C.ink, textAlign: 'center' },
+  filters: { flexGrow: 0, backgroundColor: C.bg },
+  filtersContent: { paddingHorizontal: 12, paddingVertical: 10, gap: 8, alignItems: 'center' },
+  chip: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 15, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
   chipActive: { backgroundColor: C.blue, borderColor: C.blue },
-  chipText: { color: C.ink, fontSize: 12, fontWeight: '700' },
+  chipText: { color: C.ink, fontSize: 13, fontWeight: '700' },
   chipTextActive: { color: C.white },
 });
