@@ -74,9 +74,9 @@ export default function NativeAIScreen({
       {aiPaused?<Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text>:null}
       {aiError?<Text style={styles.aiError}>{aiError}</Text>:null}
       <Modal visible={aiHistoryOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={()=>setAiHistoryOpen(false)}>
-        <SafeAreaView style={{flex:1,backgroundColor:'#F5F8FF'}}>
-          <View style={{minHeight:62,flexDirection:'row',alignItems:'center',paddingHorizontal:16,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#E2EBF8'}}>
-            <Pressable onPress={()=>setAiHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Fechar histórico" style={{width:42,height:42,borderRadius:21,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}>
+        <SafeAreaView style={{flex:1,backgroundColor:COLORS.bg}}>
+          <View style={{minHeight:62,flexDirection:'row',alignItems:'center',paddingHorizontal:16,backgroundColor:COLORS.white,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
+            <Pressable onPress={()=>setAiHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Fechar histórico" style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
               <ChevronLeft size={22} color={COLORS.primary}/>
             </Pressable>
             <View style={{flex:1,marginLeft:10}}>
@@ -98,7 +98,7 @@ export default function NativeAIScreen({
               contentContainerStyle={{padding:14,paddingBottom:30,flexGrow:aiConversations.length===0?1:0}}
               ListEmptyComponent={
                 <View style={{flex:1,alignItems:'center',justifyContent:'center',paddingTop:70}}>
-                  <View style={{width:64,height:64,borderRadius:32,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',marginBottom:14}}>
+                  <View style={{width:64,height:64,borderRadius:32,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginBottom:14}}>
                     <Text style={{fontSize:27,color:COLORS.primary,fontWeight:'900'}}>K</Text>
                   </View>
                   <Text style={{fontSize:15,fontWeight:'800',color:COLORS.navy}}>Ainda sem conversas guardadas</Text>
@@ -106,8 +106,8 @@ export default function NativeAIScreen({
                 </View>
               }
               renderItem={({item})=>
-                <Pressable onPress={()=>openAIConversation(item.id)} style={{backgroundColor:'#FFFFFF',borderRadius:16,padding:15,marginBottom:10,borderWidth:1,borderColor:'#E4ECF7',flexDirection:'row',alignItems:'center',gap:12}}>
-                  <View style={{width:40,height:40,borderRadius:13,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}>
+                <Pressable onPress={()=>openAIConversation(item.id)} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginBottom:10,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12}}>
+                  <View style={{width:40,height:40,borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
                     <Text style={{fontSize:18,fontWeight:'900',color:COLORS.primary}}>K</Text>
                   </View>
                   <View style={{flex:1}}>
