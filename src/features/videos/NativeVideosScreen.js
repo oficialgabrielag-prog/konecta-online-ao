@@ -123,10 +123,12 @@ export default function NativeVideosScreen(props) {
                 </View>
                 <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,12):48,paddingHorizontal:17,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.08)',borderBottomWidth:0}}>
                   <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                    <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Fechar vídeos" hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:10}}>
-                      <View style={{width:42,height:42,alignItems:'center',justifyContent:'center'}}><ChevronLeft size={27} color="#FFFFFF"/></View>
+                    <View style={{flexDirection:'row',alignItems:'center',gap:9,flex:1}}>
+                      <View style={{width:38,height:38,borderRadius:12,backgroundColor:'#0A66F0',alignItems:'center',justifyContent:'center'}}>
+                        <Text style={{fontSize:25,fontWeight:'900',fontStyle:'italic',color:'#FFFFFF'}}>K</Text>
+                      </View>
                       <Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.6,color:'#FFFFFF'}}>KONECTA</Text>
-                    </Pressable>
+                    </View>
                     <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
                       <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}><Search size={22} color="#FFFFFF"/></Pressable>
                       <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}>
