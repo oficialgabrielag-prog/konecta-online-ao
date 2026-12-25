@@ -59,3 +59,10 @@ O ponto de entrada `App.js` ainda coordena estado partilhado, autenticação, no
 ## Validação pendente
 
 O workflow `.github/workflows/native-modularization-check.yml` inclui os novos módulos no parse de JSX e na verificação de imports locais. Até ao último estado consultado, o GitHub não devolveu uma execução desse workflow para estes commits; portanto, ainda não há confirmação de testes automáticos nem de build Android/EAS.
+
+
+## Serviço de histórico de chamadas
+
+- `src/features/calls/nativeCallHistoryService.js` centraliza a consulta das chamadas, participantes e perfis públicos dos interlocutores.
+- O serviço recebe o cliente Supabase e o ID do utilizador por parâmetros, devolve os registos enriquecidos e propaga erros.
+- `AppContent` mantém o controlo do estado de carregamento, alertas e apresentação dos dados. O contrato da consulta e as tabelas existentes foram preservados.
