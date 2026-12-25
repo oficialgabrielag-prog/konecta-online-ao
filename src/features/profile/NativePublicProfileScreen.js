@@ -47,13 +47,13 @@ function VerifiedBadge({ size = 17 }) {
 }
 
 function ProfileLinkText({ children, style }) {
-  const parts = String(children || '').split(/((?:https?:\\/\\/|www\\.)[^\\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/gi);
+  const parts = String(children || '').split(/(\s+)/);
   return (
     <Text style={style}>
       {parts.map((part, index) => {
         const clean = part.replace(/[),.!?;:]+$/, '');
-        const isWeb = /^(https?:\\/\\/|www\\.)/i.test(clean);
-        const isEmail = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(clean);
+        const isWeb = clean.startsWith('https://') || clean.startsWith('http://') || clean.startsWith('www.');
+        const isEmail = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$/i.test(clean);
         if (!isWeb && !isEmail) return part;
         const url = isEmail ? 'mailto:' + clean : (clean.startsWith('www.') ? 'https://' + clean : clean);
         return (
