@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { NativeText, Pressable, ScrollView, View } from 'react-native';
+import { Text as NativeText, Pressable, ScrollView, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-class AppErrorBoundary extends React.Component {
+export class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
     this.state = { error: null, componentStack: '', showDetails: false, attempt: 0 };
