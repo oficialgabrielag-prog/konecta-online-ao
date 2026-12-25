@@ -28,7 +28,7 @@ export function createExploreController({ supabase, Alert, state }) {
     try {
       let rows = [];
       if (category === 'Pessoas') {
-        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality, is_verified').neq('user_id', session.user.id).eq('visibility','public').order('display_name').limit(60);
+        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality, is_verified').neq('user_id', session.user.id).eq('visibility','public').order('display_name').limit(200);
         if (useNearby) {
           if (myProfile?.municipality) q = q.eq('municipality', myProfile.municipality);
           else if (myProfile?.province) q = q.eq('province', myProfile.province);
