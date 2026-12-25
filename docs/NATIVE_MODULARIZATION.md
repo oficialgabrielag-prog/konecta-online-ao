@@ -134,3 +134,5 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - Os controladores recebem estado e setters reais; mensagens continuam a usar `nativeMessagesService`, chamadas `nativeCallHistoryService` e tabelas existentes.
 
 - Música, vídeos e histórias passaram para controladores independentes em `src/features/music`, `src/features/videos` e `src/features/stories`, mantendo os serviços existentes e os registos Supabase reais.
+
+- Administração/moderação, KONECTA AI, autenticação/registo, notificações push e internas, interacções de feed/comentários, publicação/uploads e partilha por mensagem passaram para controladores próprios em `src/features/*`.
