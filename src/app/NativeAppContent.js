@@ -26,7 +26,7 @@ import { createOrganizationsController } from '../features/organizations/nativeO
 import { createCommunitiesController } from '../features/communities/nativeCommunitiesController';
 import { formatRelativeTime, _formatMusicTime, normalizeRegistrationBirthDate } from '../utils/nativeFormatters';
 import NativePostOptionsModal from '../components/native/NativePostOptionsModal';
-import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl, FloatingVideoHeart, FloatingVideoComment } from '../components/native/NativeFeedComponents';
+import { VerifiedBadge, FloatingVideoHeart, FloatingVideoComment } from '../components/native/NativeFeedComponents';
 import { Text, TextInput } from '../components/native/NativeTypography';
 import { Image } from '../components/native/NativeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -51,7 +51,7 @@ import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-goo
 import { fonts, theme } from '../theme/theme';
 import { createNativeStyles } from '../theme/nativeStyles';
 import NativeHeader from '../../NativeHeader';
-import { HomeHeader, Stories, Filters, FriendSuggestions } from '../components/native/KonectaUI';
+import { HomeHeader } from '../components/native/KonectaUI';
 import CriarPostPreview from '../../CriarPostPreview';
 import VideoFeedPlayer from '../../VideoFeedPlayer';
 import VideoFeedList from '../features/videos/VideoFeedList';
