@@ -1,13 +1,15 @@
 import React from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Search, Bell, MessageCircle, Menu, Plus, BadgeCheck, Users, BookOpen, PlayCircle, CalendarDays } from 'lucide-react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
 
 const C = { blue: '#0A66F0', navy: '#0B3D91', ink: '#111827', gray: '#6B7280', line: '#E5E7EB', white: '#FFFFFF', red: '#FF2D55' };
 
+const HEADER_ICONS = { 'search-outline': Search, 'notifications-outline': Bell, 'chatbubble-ellipses-outline': MessageCircle, menu: Menu };
 function Icon({ name, size = 25, color = C.ink, onPress, label }) {
-  return <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={styles.iconButton}><Ionicons name={name} size={size} color={color}/></Pressable>;
+  const IconComponent = HEADER_ICONS[name] || Menu;
+  return <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={styles.iconButton}><IconComponent size={size} color={color} strokeWidth={2}/></Pressable>;
 }
 
 function BrandMark() {
@@ -43,7 +45,7 @@ export function Stories({ me, stories = [], onCreate, onOpen }) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stories} contentContainerStyle={styles.storiesContent}>
       <Pressable style={styles.story} onPress={onCreate} accessibilityRole="button" accessibilityLabel="Criar Story">
         <View style={styles.ring}><Avatar uri={me?.avatar} name={me?.name}/></View>
-        <View style={styles.plus}><Ionicons name="add" size={18} color={C.blue}/></View>
+        <View style={styles.plus}><Plus size={18} color={C.blue} strokeWidth={2.5}/></View>
         <Text style={styles.storyName} numberOfLines={1}>O teu Story</Text>
       </Pressable>
       {stories.map(story => {
@@ -52,7 +54,7 @@ export function Stories({ me, stories = [], onCreate, onOpen }) {
         const verified = story.author?.is_verified === true || story.verified === true;
         return <Pressable key={String(story.id)} style={styles.story} onPress={() => onOpen?.(story)}>
           <View style={styles.ring}><Avatar uri={avatar} name={name}/></View>
-          {verified ? <View style={styles.verified}><MaterialCommunityIcons name="check-decagram" size={16} color="#1D9BF0"/></View> : null}
+          {verified ? <View style={styles.verified}><BadgeCheck size={16} color="#1D9BF0" fill="#FFFFFF"/></View> : null}
           <Text style={styles.storyName} numberOfLines={2}>{name}</Text>
         </Pressable>;
       })}
@@ -60,7 +62,7 @@ export function Stories({ me, stories = [], onCreate, onOpen }) {
   );
 }
 
-const FILTERS = [['Para ti', null], ['Comunidades', 'people-outline'], ['Livros', 'book-outline'], ['Vídeos', 'play-circle-outline'], ['Eventos', 'calendar-outline']];
+const FILTERS = [['Para ti', null], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', CalendarDays]];
 
 export function Filters({ active = 'Para ti', onChange }) {
   return (
@@ -68,7 +70,7 @@ export function Filters({ active = 'Para ti', onChange }) {
       {FILTERS.map(([name, icon]) => {
         const selected = name === active;
         return <Pressable key={name} onPress={() => onChange?.(name)} style={[styles.chip, selected && styles.chipActive]}>
-          {icon ? <Ionicons name={icon} size={17} color={selected ? C.white : C.ink}/> : null}
+          {icon ? React.createElement(icon, { size: 17, color: selected ? C.white : C.ink, strokeWidth: 2 }) : null}
           <Text style={[styles.chipText, selected && styles.chipTextActive]}>{name}</Text>
         </Pressable>;
       })}
