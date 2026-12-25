@@ -6,10 +6,12 @@ export function createFeedScrollController({ state }) {
     const y = Math.max(0, event.nativeEvent.contentOffset.y || 0);
     const previous = previousMainScrollY.current;
     setHeaderScrolled(y > 10);
+    // headerTranslateY drives animated height, which requires the JS driver.
+    // Keep both directions on the same driver to avoid native/JS driver conflicts.
     if (y < 12 || y < previous - 3) {
       Animated.spring(headerTranslateY, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 0 }).start();
     } else if (y > previous + 3 && y > 40) {
-      Animated.timing(headerTranslateY, { toValue: -58, duration: 170, useNativeDriver: true }).start();
+      Animated.timing(headerTranslateY, { toValue: -58, duration: 170, useNativeDriver: false }).start();
     }
     previousMainScrollY.current = y;
 
