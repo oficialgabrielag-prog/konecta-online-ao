@@ -936,6 +936,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         });
         const profileVideos=[...profileVideosById.values()].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
         setVideos(profileVideos);
+        setProfileSection(profileVideos.length ? 'Vídeos' : 'Publicações');
         setProjects(projectRes.error?[]:projectRes.data||[]);
         setStats(s=>({...s,posts:postRes.data?.length||0,videos:profileVideos.length,projects:projectRes.data?.length||0}));
       }else{
