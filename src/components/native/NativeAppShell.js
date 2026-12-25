@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Text as NativeText, Pressable, ScrollView, View } from 'react-native';
+import { Text as NativeText, Pressable, ScrollView, View, Platform } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 export class AppErrorBoundary extends React.Component {
