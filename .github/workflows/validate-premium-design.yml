@@ -7,6 +7,7 @@ on:
     paths:
       - NativeHeader.js
       - NativeBottomNav.js
+      - NativeExtraScreens.js
       - src/components/native/NativeImage.js
       - src/components/native/KonectaUI.js
       - src/components/native/NativeAppShell.js
@@ -45,6 +46,7 @@ jobs:
           const files = [
             'NativeHeader.js',
             'NativeBottomNav.js',
+            'NativeExtraScreens.js',
             'src/components/native/NativeImage.js',
             'src/components/native/KonectaUI.js',
             'src/components/native/NativeAppShell.js',
