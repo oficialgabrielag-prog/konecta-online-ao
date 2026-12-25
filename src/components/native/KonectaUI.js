@@ -1,4 +1,5 @@
 import React from 'react';
+import * as Haptics from 'expo-haptics';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -10,14 +11,14 @@ import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
 
 export const C = {
-  blue: '#0866FF', ring: '#2D8BFF', navy: '#075BDB', ink: '#0B0F19',
+  #blue: '#0866FF', ring: '#2D8BFF', navy: '#0866FF', ink: '#0B0F19',
   line: '#E5EDFA', soft: '#EEF4FF', bg: '#F5F8FF', white: '#FFFFFF',
   red: '#FF1F3D', night: '#05070B', muted: '#667085'
 };
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress?.(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
       style={[styles.iconButton, style]}>
       <IconComponent size={size} color={color} strokeWidth={2.15}/>
       {badge ? <View style={styles.dot}/> : null}
@@ -52,7 +53,7 @@ function Avatar({ uri, name = '?', size = 48 }) {
 export function Stories({ stories = [], onCreate, onOpen }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stories} contentContainerStyle={styles.storiesContent}>
-      <Pressable style={styles.story} onPress={onCreate} accessibilityRole="button" accessibilityLabel="Criar Story">
+      <Pressable style={styles.story} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onCreate?.(); }} accessibilityRole="button" accessibilityLabel="Criar Story">
         <View style={styles.ring}>
           <View style={styles.emptyStory}><Plus size={30} color="#B8BFCB" strokeWidth={2}/></View>
           <View style={styles.plus}><Plus size={19} color={C.blue} strokeWidth={3}/></View>
@@ -64,7 +65,7 @@ export function Stories({ stories = [], onCreate, onOpen }) {
         const avatar = story.photo_url || story.author?.avatar_url || story.avatar || story.photo;
         const verified = story.author?.is_verified === true || story.verified === true;
         return (
-          <Pressable key={String(story.id)} style={styles.story} onPress={() => onOpen?.(story)}>
+          <Pressable key={String(story.id)} style={styles.story} onPress={() => { Haptics.selectionAsync().catch(() => {}); onOpen?.(story); }}>
             <View style={styles.ring}>
               <Avatar uri={avatar} name={name} size={62}/>
               {verified ? <View style={styles.verified}><BadgeCheck size={22} color={C.white} fill={C.blue}/></View> : null}
@@ -85,7 +86,7 @@ export function Filters({ active = 'Para ti', onChange }) {
       {FILTERS.map(([name, IconComponent]) => {
         const selected = name === active;
         return (
-          <Pressable key={name} onPress={() => onChange?.(name)} style={[styles.chip, selected && styles.chipActive]}>
+          <Pressable key={name} onPress={() => { Haptics.selectionAsync().catch(() => {}); onChange?.(name); }} style={[styles.chip, selected && styles.chipActive]}>
             {IconComponent ? <IconComponent size={19} color={selected ? C.white : C.ink} strokeWidth={2}/> : null}
             <Text style={[styles.chipText, selected && styles.chipTextActive]}>{name}</Text>
           </Pressable>
@@ -117,11 +118,11 @@ export function PostCard({ post = {}, onLike, onSave, onComment, onShare }) {
       {body ? <Text style={styles.postBody}>{body}</Text> : null}
       {image ? <Image source={{ uri: image }} style={styles.postImage} resizeMode="cover"/> : null}
       <View style={styles.postActions}>
-        <Pressable onPress={onLike} style={styles.action}><Heart size={22} color={post.liked ? C.red : C.ink} fill={post.liked ? C.red : 'transparent'}/><Text style={styles.actionText}>{Number(post.likes || 0)}</Text></Pressable>
-        <Pressable onPress={onComment} style={styles.action}><MessageSquare size={21} color={C.ink}/><Text style={styles.actionText}>{Number(post.comments || 0)}</Text></Pressable>
-        <Pressable onPress={onShare} style={styles.action}><Send size={20} color={C.ink}/></Pressable>
+        <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onLike?.(); }} style={styles.action}><Heart size={22} color={post.liked ? C.red : C.ink} fill={post.liked ? C.red : 'transparent'}/><Text style={styles.actionText}>{Number(post.likes || 0)}</Text></Pressable>
+        <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onComment?.(); }} style={styles.action}><MessageSquare size={21} color={C.ink}/><Text style={styles.actionText}>{Number(post.comments || 0)}</Text></Pressable>
+        <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onShare?.(); }} style={styles.action}><Send size={20} color={C.ink}/></Pressable>
         <View style={{ flex: 1 }}/>
-        <Pressable onPress={onSave} style={styles.action}><Bookmark size={21} color={post.saved ? C.blue : C.ink} fill={post.saved ? C.blue : 'transparent'}/></Pressable>
+        <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onSave?.(); }} style={styles.action}><Bookmark size={21} color={post.saved ? C.blue : C.ink} fill={post.saved ? C.blue : 'transparent'}/></Pressable>
       </View>
       <View style={styles.postDivider}/>
     </View>
@@ -165,7 +166,7 @@ export function BottomBar({ active = 'home', onPress, dark = false }) {
         const IconComponent = item.icon;
         const isCreate = item.id === 'create';
         return (
-          <Pressable key={item.id} onPress={() => onPress?.(item.id)} style={styles.navItem} accessibilityRole="button" accessibilityLabel={item.label}>
+          <Pressable key={item.id} onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress?.(item.id); }} style={styles.navItem} accessibilityRole="button" accessibilityLabel={item.label}>
             <View style={[styles.navIcon, isCreate && styles.createButton]}>
               <IconComponent size={isCreate ? 27 : 24} color={isCreate ? C.white : selected ? C.blue : (dark ? '#D8DEE9' : C.ink)} strokeWidth={isCreate ? 2.8 : 2.1}/>
             </View>
