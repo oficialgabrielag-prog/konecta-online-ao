@@ -1,4 +1,5 @@
 import React from 'react';
+import { Play } from 'lucide-react-native';
 import { ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StatusBar, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,7 +88,7 @@ export default function NativeVideosScreen(props) {
   videoHasMore
   } = props;
   const insets = useSafeAreaInsets();
-  const navBottom = Math.max(insets.bottom, 7) + 76;
+  const navBottom = Math.max(insets.bottom, 7) + 54;
   const actionRailBottom = navBottom + 48;
   const inlineCommentBottom = navBottom + 128;
   const safeFollowing = Array.isArray(following) ? following : (Array.isArray(followingIds) ? followingIds : []);
@@ -103,7 +104,7 @@ export default function NativeVideosScreen(props) {
             {!videosLoading && !filteredVideos.length ? (
               <View style={{flex:1,alignItems:'center',justifyContent:'center',padding:28}}>
                 <View style={{width:76,height:76,borderRadius:26,backgroundColor:'#142B4D',alignItems:'center',justifyContent:'center'}}>
-                  <Video size={34} color="#FFFFFF"/>
+                  <Play size={34} color="#FFFFFF"/>
                 </View>
                 <Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{videoFilter==='Seguindo'?'Ainda não há vídeos de quem segues':videoSearch?'Nenhum vídeo encontrado':'Ainda não há vídeos'}</Text>
                 <Text style={{fontSize:13,color:'#AAB7C9',textAlign:'center',lineHeight:20,marginTop:8}}>{videoFilter==='Seguindo'?'Segue alguns criadores para veres os vídeos deles aqui.':videoSearch?'Experimenta outro nome ou termo de pesquisa.':'Quando a comunidade publicar vídeos, vais encontrá-los aqui em formato vertical.'}</Text>
