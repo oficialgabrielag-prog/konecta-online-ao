@@ -1,8 +1,8 @@
 export const colors = {
-  // Identidade KONECTA: azul profundo, branco e acentos azuis.
+  // Identidade KONECTA: azul puro, branco e superfícies claras.
   primary: '#0866FF',
   primaryDark: '#0755D8',
-  navy: '#075BDB',
+  navy: '#0866FF',
   background: '#F5F8FF',
   surface: '#FFFFFF',
   text: '#17263D',
