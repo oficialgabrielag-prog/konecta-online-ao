@@ -33,14 +33,15 @@ function getCachedFeedCursor(cached) {
   return { created_at: oldest.created_at, id: oldest.id };
 }
 
-export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state }) {
+export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state, requestGenerationRef }) {
   const { session, setLoading, posts, setPosts, setFeedHasMore, feedCursorRef, profiles, setProfiles, setPostReactions, feedHasMore, feedLoadingMoreRef, setFeedLoadingMore } = state;
   // Invalidate in-flight pagination whenever a fresh feed load starts.
   // This prevents an older page response from overwriting a newer refresh.
-  let feedRequestGeneration = 0;
+  // The controller is recreated during React renders, so this counter must live in a stable ref.
+  const generationRef = requestGenerationRef || { current: 0 };
   const loadFeed = async (force = false) => {
-    const requestGeneration = ++feedRequestGeneration;
-    const isCurrentRequest = () => requestGeneration === feedRequestGeneration;
+    const requestGeneration = ++generationRef.current;
+    const isCurrentRequest = () => requestGeneration === generationRef.current;
     const cacheKey = session?.user?.id ? 'konecta_feed_v3_' + session.user.id : null;
     let cached = null;
     if (cacheKey) {
@@ -115,8 +116,8 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
     feedLoadingMoreRef.current = true;
     setFeedLoadingMore(true);
     const cursor = feedCursorRef.current;
-    const requestGeneration = feedRequestGeneration;
-    const isCurrentRequest = () => requestGeneration === feedRequestGeneration;
+    const requestGeneration = generationRef.current
+    const isCurrentRequest = () => requestGeneration === generationRef.current;
     try {
       const page = await fetchNativeFeedPage(supabase, {
         userId: session.user.id,
