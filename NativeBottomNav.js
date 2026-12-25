@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { Home, Plus, UserRound, Video, Star } from 'lucide-react-native';
 import { fonts, theme } from './src/theme/theme';
 
@@ -16,12 +18,18 @@ const right = [
 ];
 
 function NavTab({ item, active, color, unread, onPress }) {
+  const scale = useSharedValue(active ? 1 : 0.94);
+  useEffect(() => {
+    scale.value = withSpring(active ? 1 : 0.94, { damping: 15, stiffness: 190, mass: 0.65 });
+  }, [active, scale]);
+  const animatedIconStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
   return (
     <Pressable style={styles.tab} onPress={onPress} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: active }} hitSlop={4}>
-      <View style={[styles.iconPill, active && styles.iconPillActive]}>
+      <Animated.View style={[styles.iconPill, active && styles.iconPillActive, animatedIconStyle]}>
         {(() => { const Icon = NAV_ICONS[item.id] || Home; return <Icon size={25} color={color} strokeWidth={2.05}/>; })()}
         {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot} /> : null}
-      </View>
+      </Animated.View>
       <View style={[styles.activeMark, active && styles.activeMarkVisible]} />
     </Pressable>
   );
@@ -29,6 +37,7 @@ function NavTab({ item, active, color, unread, onPress }) {
 
 export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu, dark = false }) {
   const insets = useSafeAreaInsets();
+  const triggerHaptic = () => Haptics.selectionAsync().catch(() => {});
   const renderTab = item => {
     const active = current === item.id;
     const color = dark ? (active ? '#FFFFFF' : '#AEB8C9') : (active ? colors.primary : colors.textSubtle);
@@ -40,6 +49,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
         color={color}
         unread={unread}
         onPress={() => {
+          triggerHaptic();
           if (item.requiresAuth && !user) return onOpenAuth?.();
           onSelect?.(item.id);
         }}
@@ -52,7 +62,12 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
       <View style={styles.row}>
         {left.map(renderTab)}
         <View style={styles.center}>
-          <Pressable onPress={onOpenCreateMenu} style={[styles.createButton, dark && styles.createButtonDark]} accessibilityRole="button" accessibilityLabel="Criar publicação">
+          <Pressable
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onOpenCreateMenu?.(); }}
+            style={[styles.createButton, dark && styles.createButtonDark]}
+            accessibilityRole="button"
+            accessibilityLabel="Criar publicação"
+          >
             <Plus size={31} color={colors.white} strokeWidth={2.3}/>
           </Pressable>
           <Text style={[styles.createLabel, dark && styles.createLabelDark]}>Criar</Text>
