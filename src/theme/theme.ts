@@ -4,7 +4,8 @@ import { KONECTA_COLORS, KONECTA_RADII, KONECTA_ELEVATION, KONECTA_TYPOGRAPHY } 
 // originate from the V200 design-system tokens.
 export const colors = {
   ...KONECTA_COLORS,
-  navy: KONECTA_COLORS.primary,
+  // Legacy text alias now resolves to the semantic text color, not the brand accent.
+  navy: KONECTA_COLORS.text,
   statusBar: KONECTA_COLORS.statusBar,
   callBackground: KONECTA_COLORS.callBackground,
   callMuted: KONECTA_COLORS.callMuted,
