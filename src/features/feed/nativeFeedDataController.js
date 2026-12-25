@@ -1,5 +1,38 @@
 import { fetchNativeFeedPage } from './nativeFeedService';
 
+/**
+ * Restore only a real Supabase cursor from cache.
+ * MEDLINK posts use synthetic IDs (medlink:...) and must never be sent
+ * to the Supabase posts.id keyset filter.
+ */
+function getCachedFeedCursor(cached) {
+  const saved = cached?.cursor;
+  if (saved?.created_at && saved?.id && !String(saved.id).startsWith('medlink:')) {
+    return { created_at: saved.created_at, id: saved.id };
+  }
+
+  const nativePosts = (Array.isArray(cached?.posts) ? cached.posts : [])
+    .filter(post =>
+      post &&
+      post.origin !== 'medlink' &&
+      !String(post.id || '').startsWith('medlink:') &&
+      post.created_at &&
+      post.id
+    );
+
+  if (!nativePosts.length) return null;
+
+  // Backward-compatible fallback for caches written before cursor persistence.
+  const oldest = nativePosts.reduce((candidate, post) => {
+    const a = Date.parse(candidate.created_at);
+    const b = Date.parse(post.created_at);
+    if (b < a) return post;
+    if (b === a && String(post.id) < String(candidate.id)) return post;
+    return candidate;
+  });
+  return { created_at: oldest.created_at, id: oldest.id };
+}
+
 export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state }) {
   const { session, setLoading, posts, setPosts, setFeedHasMore, feedCursorRef, profiles, setProfiles, setPostReactions, feedHasMore, feedLoadingMoreRef, setFeedLoadingMore } = state;
   const loadFeed = async (force = false) => {
@@ -11,10 +44,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
         cached = raw ? JSON.parse(raw) : null;
         if (cached?.posts) {
           setPosts(cached.posts.filter(post => !post.video_url));
-          const cachedTail = cached.posts[cached.posts.length - 1];
-          feedCursorRef.current = cachedTail?.created_at && cachedTail?.id
-            ? { created_at: cachedTail.created_at, id: cachedTail.id }
-            : null;
+          feedCursorRef.current = getCachedFeedCursor(cached);
           setFeedHasMore((cached.posts || []).length >= 15);
           setProfiles(cached.profiles || {});
           setPostReactions(cached.reactions || {});
@@ -51,7 +81,8 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
           savedAt: Date.now(),
           posts: page.posts,
           profiles: page.profiles,
-          reactions: page.reactions
+          reactions: page.reactions,
+          cursor: page.cursor
         })).catch(() => {});
       }
     } catch (error) {
@@ -97,7 +128,8 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
             savedAt: Date.now(),
             posts: merged,
             profiles: { ...profiles, ...page.profiles },
-            reactions: { ...postReactions, ...page.reactions }
+            reactions: { ...postReactions, ...page.reactions },
+            cursor: feedCursorRef.current
           })
         ).catch(() => {});
         return merged;
