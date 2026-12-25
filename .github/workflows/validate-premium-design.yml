@@ -10,6 +10,8 @@ on:
       - src/components/native/NativeImage.js
       - src/components/native/KonectaUI.js
       - src/components/native/NativeAppShell.js
+      - src/features/highlights/**
+      - src/design-system/**
       - src/theme/theme.ts
       - .github/workflows/validate-premium-design.yml
 
@@ -41,6 +43,9 @@ jobs:
             'src/components/native/NativeImage.js',
             'src/components/native/KonectaUI.js',
             'src/components/native/NativeAppShell.js',
+            'src/features/highlights/NativeHighlightsScreen.js',
+            'src/features/highlights/index.js',
+            'src/design-system/tokens.js',
             'src/theme/theme.ts',
           ];
           for (const file of files) {
@@ -55,3 +60,5 @@ jobs:
         run: |
           npx expo install --check
           npx expo-doctor
+      - name: Bundle Android JavaScript with Metro
+        run: npx expo export --platform android --output-dir /tmp/konecta-android-export

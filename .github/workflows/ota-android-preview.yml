@@ -49,8 +49,8 @@ jobs:
           const fs = require('fs');
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
           const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          const expectedOwner = 'konectss-team';
-          const expectedProjectId = '527f5bc9-aed7-473d-8901-a28cf73f8cd7';
+          const expectedOwner = 'konectalites-team';
+          const expectedProjectId = 'de57b311-283d-4793-8275-5174c0eeedda';
           if (app?.owner !== expectedOwner) throw new Error('KONECTA Expo owner mismatch.');
           if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
           if (app?.extra?.eas?.projectId !== expectedProjectId) throw new Error('Unexpected EAS project ID.');
