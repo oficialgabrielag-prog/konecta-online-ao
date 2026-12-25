@@ -2,6 +2,11 @@ name: KONECTA - Create new EAS project in konectalite
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - .github/workflows/eas-create-konectalite-project.yml
 
 permissions:
   contents: write
