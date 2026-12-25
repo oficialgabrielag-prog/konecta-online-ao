@@ -47,6 +47,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
       try {
         const raw = await AsyncStorage.getItem(cacheKey);
         cached = raw ? JSON.parse(raw) : null;
+        if (!isCurrentRequest()) return;
         if (cached?.posts) {
           setPosts(cached.posts.filter(post => !post.video_url));
           feedCursorRef.current = getCachedFeedCursor(cached);
@@ -56,7 +57,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
         }
         if (!force && cached?.savedAt && Date.now() - cached.savedAt < 120000 &&
             (cached.posts || []).some(post => post?.origin === 'medlink')) {
-          setLoading(false);
+          if (isCurrentRequest()) setLoading(false);
           return;
         }
       } catch (_) {
@@ -64,6 +65,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
       }
     }
 
+    if (!isCurrentRequest()) return;
     if (force) {
       feedCursorRef.current = null;
       feedLoadingMoreRef.current = false;
