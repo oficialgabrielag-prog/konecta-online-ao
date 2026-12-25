@@ -44,6 +44,7 @@ const checks = [
   ['Feed screen receives the real comments callback', feed.includes('loadPostComments,') && app.includes('        loadPostComments,') ],
   ['MEDLINK synthetic IDs are excluded from Supabase cursor recovery', feedData.includes("post.origin !== 'medlink'") && feedData.includes("startsWith('medlink:')")],
   ['Feed cache persists a real cursor separately', feedData.includes('cursor: page.cursor') && feedData.includes('cursor: feedCursorRef.current')],
+  ['Feed request generation survives React re-renders', app.includes('const feedRequestGenerationRef = useRef(0)') && app.includes('requestGenerationRef: feedRequestGenerationRef') && feedData.includes('const generationRef = requestGenerationRef || { current: 0 }') && !feedData.includes('let feedRequestGeneration = 0')],
   ['Highlights pricing is read from promotion_levels', highlightService.includes(".from('promotion_levels')") && highlightService.includes('promotionLevels')],
   ['Highlights UI renders database-driven levels', highlightScreen.includes('promotionLevels.map(plan=>') && !highlightScreen.includes("'1 dia · 500 Kz'")],
   ['Highlights carousel uses stable ordering', !highlightScreen.includes('Math.random()')],
