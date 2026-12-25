@@ -10,3 +10,5 @@ Esta pasta contém uma demonstração visual navegável do design KONECTA V200.
 ## Publicação
 
 O workflow `.github/workflows/deploy-v200-preview.yml` publica esta pasta no GitHub Pages quando há alterações neste ramo. A primeira publicação depende de o GitHub Pages estar disponível e autorizado nas definições do repositório.
+
+Prévia publicada a partir do ramo `v200-web-preview`.
