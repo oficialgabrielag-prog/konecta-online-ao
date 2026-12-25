@@ -33,3 +33,9 @@ O aplicativo já possui módulos independentes para navegação, vídeos, chamad
 2. Telas por domínio, preservando a lógica e os serviços existentes.
 3. Serviços e integrações por domínio, sem alterar contratos.
 4. Orquestrador de navegação mais fino em `App.js`.
+
+
+### Componentes de feed extraídos
+
+- `src/components/native/NativeFeedComponents.js`: selo de verificação, recomendações de livros (continua a consultar `author_books`), skeleton, animação de entrada de publicações, controlo de música e animações de interação em vídeos.
+- Os componentes recebem tema, ícones, imagem e callbacks por props para preservar a identidade visual e as integrações já existentes.
