@@ -73,3 +73,12 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - `src/features/videos/nativeVideosService.js` centraliza a consulta paginada de vídeos publicados, publicações associadas, seguidores, perfis, faixas musicais e métricas de reações/comentários.
 - O serviço recebe o cliente Supabase, o ID do utilizador e o offset; devolve vídeos enriquecidos, IDs seguidos, métricas e metadados de paginação.
 - `AppContent` mantém os setters, referências de paginação, alertas e estados de carregamento. As tabelas e colunas existentes foram mantidas.
+
+
+## Serviço de dados do feed
+
+- `src/features/feed/nativeFeedService.js` centraliza a consulta paginada às publicações, imagens, vídeos associados, faixas musicais, contagem de comentários, reações e perfis.
+- O serviço mantém as tabelas e colunas existentes e recebe o cliente Supabase, o ID do utilizador e os parâmetros de paginação.
+- A integração já existente com o feed público da MEDLINK continua activa apenas no carregamento inicial; a junção e ordenação dos resultados são feitas pelo serviço.
+- `App.js` continua responsável pelo cache em AsyncStorage, estados React, alertas e apresentação. Nenhuma fonte de dados fictícia foi introduzida.
+- O novo módulo foi incluído na validação automática de sintaxe e imports.
