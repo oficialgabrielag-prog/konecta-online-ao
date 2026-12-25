@@ -172,7 +172,7 @@
     "owner": "konectalites-team",
     "extra": {
       "eas": {
-        "projectId": "527f5bc9-aed7-473d-8901-a28cf73f8cd7"
+        "projectId": "de57b311-283d-4793-8275-5174c0eeedda"
       }
     },
     "runtimeVersion": {
@@ -185,7 +185,7 @@
       "requestHeaders": {
         "expo-channel-name": "preview"
       },
-      "url": "https://u.expo.dev/527f5bc9-aed7-473d-8901-a28cf73f8cd7"
+      "url": "https://u.expo.dev/de57b311-283d-4793-8275-5174c0eeedda"
     }
   }
 }
