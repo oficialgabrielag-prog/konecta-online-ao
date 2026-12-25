@@ -140,7 +140,11 @@ function AppContent() {
     Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold,
   });
   const appState = useNativeAppState();
+  useEffect(() => {
+    if (tab === 'Início') homeFeedEndReachedArmedRef.current = true;
+  }, [tab]);
   const friendSuggestionsRequestedRef = useRef(null);
+  const homeFeedEndReachedArmedRef = useRef(true);
   const {
     session,
     setSession,
@@ -1477,8 +1481,20 @@ function AppContent() {
         style={[styles.page,{backgroundColor:'#FFFFFF',paddingHorizontal:0}]}
         contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
-        onScroll={event=>{handleMainScroll(event);const n=event.nativeEvent;const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);if(remaining<900)loadNextFeed();}} scrollEventThrottle={16}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => {homeFeedEndReachedArmedRef.current=true;return loadFeed(true);}}/>}
+        onScroll={event=>{
+          handleMainScroll(event);
+          const n=event.nativeEvent;
+          const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);
+          // Trigger one page per approach to the end. As new items extend the
+          // list, the threshold rearms; repeated 60fps scroll events cannot
+          // exhaust pages in a burst or hammer Supabase.
+          if(remaining>1200)homeFeedEndReachedArmedRef.current=true;
+          if(remaining<720&&homeFeedEndReachedArmedRef.current){
+            homeFeedEndReachedArmedRef.current=false;
+            void loadNextFeed();
+          }
+        }} scrollEventThrottle={16}
       >
         <Stories
           me={{ avatar: myProfile?.avatar_url, name: myProfile?.display_name || 'KONECTA' }}
