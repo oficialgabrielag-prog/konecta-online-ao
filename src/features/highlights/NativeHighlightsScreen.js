@@ -78,14 +78,15 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const [metrics,setMetrics]=useState({});
   const heroEntrance = useRef(new Animated.Value(0)).current;
   const priceTickerX = useRef(new Animated.Value(0)).current;
+  const [priceTickerContentWidth,setPriceTickerContentWidth] = useState(1120);
   useEffect(() => {
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(priceTickerX,{toValue:-1120,duration:28000,useNativeDriver:true}),
+      Animated.timing(priceTickerX,{toValue:-priceTickerContentWidth,duration:Math.max(14000,Math.round(priceTickerContentWidth*28)),useNativeDriver:true}),
       Animated.timing(priceTickerX,{toValue:0,duration:0,useNativeDriver:true})
     ]));
     loop.start();
     return () => loop.stop();
-  },[priceTickerX]);
+  },[priceTickerX,priceTickerContentWidth]);
   useEffect(() => {
     Animated.timing(heroEntrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
     return () => heroEntrance.stopAnimation();
@@ -177,7 +178,10 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
     <View style={{flexDirection:'row',gap:8,marginBottom:14}}><Pressable onPress={()=>{setViewMode('normal');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='normal'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='normal'?C.white:C.ink}}>Destaques normais</Text></Pressable><Pressable onPress={()=>{setViewMode('top');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='top'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='top'?C.white:C.ink}}>Mais destacados</Text></Pressable></View>
     {viewMode==='normal'&&promotionLevels.length>0?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:C.primarySoft,justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:C.primaryTint}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
-        {[0,1].map(copy=><View key={copy} style={{flexDirection:'row',alignItems:'center',gap:22,paddingHorizontal:14}}>
+        {[0,1].map(copy=><View key={copy} onLayout={copy===0?event=>{
+          const width=Number(event.nativeEvent?.layout?.width||0);
+          if(width>0)setPriceTickerContentWidth(current=>Math.abs(current-width)<1?current:width);
+        }:undefined} style={{flexDirection:'row',alignItems:'center',gap:22,paddingHorizontal:14}}>
           {promotionLevels.map(plan=>{
             const hours=Number(plan.duration_hours)||0;
             const days=hours/24;
