@@ -1,0 +1,102 @@
+import React, { useRef } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Globe, MoreHorizontal, Pause, Play, MessageCircle } from '../../app/nativeAppConstants';
+import { NativeVideoPlayer, ExpandablePostText } from '../../components/native/NativeAppPrimitives';
+import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl } from '../../components/native/NativeFeedComponents';
+import { Text } from '../../components/native/NativeTypography';
+import { Image } from '../../components/native/NativeImage';
+import { Stories, Filters, FriendSuggestions } from '../../components/native/KonectaUI';
+import { PostActions } from '../../components/PostActions';
+
+export default function NativeHomeScreen({
+  state, styles, COLORS, supabase, onFeedScroll, loadFeed, loadNextFeed,
+  openStory, setTab, setFeedFilter, loadBooks, loadExploreCategory,
+  toggleFollow, openPublicProfile, openMedlinkApp, setPostOptionsPost,
+  formatRelativeTime, loadPostComments, openMusicTrack, togglePostLike,
+  openInternalShare, openBook
+}) {
+  const {
+    loading, myProfile, stories, feedFilter, people, session, followingIds,
+    posts, profiles, homePostLayoutsRef, postImageRatios, setPostImageRatios,
+    postReactions, musicStatus, activeMusicTrack, musicPlayer
+  } = state;
+  const endReachedArmedRef = useRef(true);
+
+  return (
+    <ScrollView
+      style={[styles.page,{backgroundColor:'#FFFFFF',paddingHorizontal:0}]}
+      contentContainerStyle={styles.homePageContent}
+      showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => {endReachedArmedRef.current=true;return loadFeed(true);}}/>}
+      onScroll={event=>{
+        onFeedScroll(event);
+        const n=event.nativeEvent;
+        const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);
+        if(remaining>1200)endReachedArmedRef.current=true;
+        if(remaining<720&&endReachedArmedRef.current){
+          endReachedArmedRef.current=false;
+          void loadNextFeed();
+        }
+      }}
+      scrollEventThrottle={16}
+    >
+      <Stories me={{avatar:myProfile?.avatar_url,name:myProfile?.display_name||'KONECTA'}} stories={stories.slice(0,12)} onCreate={()=>setTab('Histórias')} onOpen={openStory}/>
+      <Filters active={feedFilter==='Seguindo'?'Seguindo':'Para ti'} onChange={label=>{
+        if(label==='Para ti'){setFeedFilter('Início');return;}
+        if(label==='Seguindo'){setFeedFilter('Seguindo');return;}
+        if(label==='Comunidades'){setTab('Comunidades');return;}
+        if(label==='Livros'){setTab('Biblioteca');loadBooks('');return;}
+        if(label==='Vídeos'){setTab('Vídeos');return;}
+        if(label==='Eventos'){setTab('Eventos');return;}
+      }}/>
+      <FriendSuggestions people={people.filter(person=>person.user_id!==session?.user?.id)} followingIds={followingIds} onFollow={toggleFollow} onOpenProfile={openPublicProfile} onSeeAll={()=>{setTab('Explorar');loadExploreCategory('Pessoas','');}}/>
+      {loading&&posts.length===0?<HomeFeedSkeleton/>:
+       posts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
+       posts.filter(item=>!item.video_url&&(feedFilter!=='Seguindo'||followingIds.includes(item.author_id))).map((item,index)=>{
+        const profile=profiles[item.author_id]||{};
+        return <React.Fragment key={'home-post-'+String(item.id)}>
+          <HomePostEntrance onLayout={({nativeEvent})=>{const layout=nativeEvent?.layout;if(layout)homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height};}}>
+            <Pressable style={styles.homePost} onPress={()=>item.origin==='medlink'&&openMedlinkApp()}>
+              <View style={styles.postHead}>
+                <Pressable onPress={()=>item.origin==='medlink'?openMedlinkApp():openPublicProfile(item.author_id)}>
+                  {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}/>:
+                  <View style={[styles.avatar,styles.homeAvatarRing,stories.some(story=>String(story.author_id)===String(item.author_id))&&{borderColor:'#F4A62A',borderWidth:3,padding:1}]}><Text style={styles.avatarText}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+                </Pressable>
+                <View style={{flex:1}}>
+                  <Pressable onPress={()=>item.origin==='medlink'?openMedlinkApp():openPublicProfile(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start'}}>
+                    <Text style={styles.author}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={16}/>:null}
+                  </Pressable>
+                  <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.date}>{item.created_at?formatRelativeTime(item.created_at):'agora'}</Text><Text style={styles.date}>·</Text><Globe size={11} color={COLORS.muted}/></View>
+                </View>
+                <Pressable onPress={()=>setPostOptionsPost(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><MoreHorizontal size={21} color={COLORS.muted}/></Pressable>
+              </View>
+              {item.body?<ExpandablePostText text={item.body} style={styles.postBody} onPress={()=>item.origin==='medlink'?openMedlinkApp():loadPostComments(item.id,{post:item})}/>:null}
+              {item.is_product?<View style={{marginTop:8,marginBottom:5,padding:10,borderRadius:10,backgroundColor:'#EAF3FF',borderWidth:1,borderColor:'#D8E7FA'}}>
+                <Text style={{fontSize:10,fontWeight:'900',color:COLORS.primary,letterSpacing:.5}}>PRODUTO À VENDA</Text>
+                <Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy,marginTop:2}}>{Number(item.product_price||0).toLocaleString('pt-AO')} Kz</Text>
+                {item.product_phone?<Text style={{fontSize:12,color:COLORS.primaryDark,marginTop:3}}>Contacto: {item.product_phone}</Text>:null}
+              </View>:null}
+              {item.music_track?<PostMusicControl TextComponent={Text} PauseIcon={Pause} PlayIcon={Play} track={item.music_track} isPlaying={!!musicStatus.playing&&activeMusicTrack?.id===item.music_track.id} progress={musicStatus.duration>0&&activeMusicTrack?.id===item.music_track.id?musicStatus.currentTime/musicStatus.duration*100:0} onPress={()=>{if(activeMusicTrack?.id===item.music_track.id&&musicStatus.playing)musicPlayer.pause();else openMusicTrack(item.music_track,{startMs:item.music_start_ms,endMs:item.music_end_ms,volume:item.music_volume});}}/>:null}
+              {item.image_url?<Pressable onPress={()=>loadPostComments(item.id,{post:item})} style={{marginHorizontal:-12}}>
+                <Image source={{uri:item.image_url}} style={[styles.homeFeedImage,{aspectRatio:Math.max(0.8,Math.min(1.25,postImageRatios[item.id]||1.18)),borderRadius:0}]} resizeMode="cover" onLoad={({nativeEvent})=>{const w=nativeEvent?.source?.width,h=nativeEvent?.source?.height;if(w>0&&h>0)setPostImageRatios(current=>current[item.id]===w/h?current:{...current,[item.id]:w/h});}}/>
+              </Pressable>:null}
+              {item.video_url?<View style={{marginHorizontal:-12}}><NativeVideoPlayer uri={item.video_url}/></View>:null}
+              {item.origin==='medlink'?<Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}>
+                <MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count||0)} comentários</Text>
+              </Pressable>:<PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count||0} comments={item.comments_count||0} onLike={()=>togglePostLike(item.id)} onComment={()=>loadPostComments(item.id)} onShare={()=>openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>}
+            </Pressable>
+          </HomePostEntrance>
+          {index===0?<FeedRecommendations colors={COLORS} ImageComponent={Image} supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>:null}
+        </React.Fragment>;
+      })}
+      <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}>
+        <Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text>
+        <Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text>
+        <Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text>
+        <Text selectable style={{fontSize:13,color:COLORS.navy,fontWeight:'900',letterSpacing:.3,marginTop:4}}>0040 .0000. 9802. 0995.1012.6</Text>
+        <Text style={{fontSize:12,color:COLORS.muted,marginTop:7}}>Express: +244 976 848 444</Text>
+        <Text style={{fontSize:10,color:COLORS.muted,marginTop:6}}>Confirma sempre os dados com a administração antes de efetuar pagamentos.</Text>
+      </View>
+    </ScrollView>
+  );
+}
