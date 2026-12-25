@@ -14,7 +14,3 @@ export default function NativeVideoPlayerActive({ uri, autoPlay = false, backgro
   }, [player, autoPlay]);
   return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor}} nativeControls contentFit="contain"/>;
 }
-function NativeVideoPlayer({ uri, autoPlay = false }) {
-  if (!uri) return <View style={styles.inlineVideo}><Text style={styles.inlineVideoText}>Vídeo indisponível</Text></View>;
-  return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay}/>;
-}
