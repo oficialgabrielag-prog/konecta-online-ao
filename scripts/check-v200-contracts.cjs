@@ -10,6 +10,7 @@ const events = read('src/features/events/NativeEventsScreen.js');
 const communities = read('src/features/communities/NativeCommunitiesScreen.js');
 const projects = read('src/features/projects/NativeProjectsScreen.js');
 const organizations = read('src/features/organizations/NativeOrganizationsScreen.js');
+const createOrganization = read('src/features/organizations/NativeCreateOrganizationScreen.js');
 const library = read('src/features/books/NativeLibraryScreen.js');
 const feed = read('src/features/feed/NativeFeedScreen.js');
 const feedData = read('src/features/feed/nativeFeedDataController.js');
@@ -28,6 +29,7 @@ const checks = [
   ['Communities UI is a dedicated feature with real creation and detail navigation', app.includes("import NativeCommunitiesScreen from '../features/communities/NativeCommunitiesScreen';") && app.includes('<NativeCommunitiesScreen') && communities.includes('createCommunity') && communities.includes('setSelectedEntity')],
   ['Projects UI is a dedicated feature with real creation and application actions', app.includes("import NativeProjectsScreen from '../features/projects/NativeProjectsScreen';") && app.includes('<NativeProjectsScreen') && projects.includes('createProject') && projects.includes('applyToProject')],
   ['Organizations UI is a dedicated feature with real following and filters', app.includes("import NativeOrganizationsScreen from '../features/organizations/NativeOrganizationsScreen';") && app.includes('<NativeOrganizationsScreen') && organizations.includes('toggleOrganizationFollow') && organizations.includes('organizationVerifiedOnly')],
+  ['Organization registration is separate and uses real media and creation actions', app.includes("import NativeCreateOrganizationScreen from '../features/organizations/NativeCreateOrganizationScreen';") && app.includes('<NativeCreateOrganizationScreen') && createOrganization.includes('chooseOrganizationAsset') && createOrganization.includes('createOrganization')],
   ['Book library UI is a dedicated feature with real PDF and review routes', app.includes("import NativeLibraryScreen from '../features/books/NativeLibraryScreen';") && app.includes('<NativeLibraryScreen') && library.includes('NativeBookReviews') && library.includes('setPdfReaderBook')],
   ['Home owns its feed layout and real callbacks', home.includes('FriendSuggestions') && home.includes('PostActions') && home.includes('loadPostComments')],
   ['Home pagination is keyed to measured content height', home.includes('onContentSizeChange') && home.includes('contentHeightRef') && home.includes('lastRequestedContentHeightRef')],
