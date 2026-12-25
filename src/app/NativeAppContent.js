@@ -1456,7 +1456,7 @@ function AppContent() {
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
       {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
-        <Animated.View style={{zIndex:30,elevation:12,height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,64],extrapolate:'clamp'}),overflow:'hidden'}}>
+        <Animated.View style={{zIndex:30,elevation:12,height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,76],extrapolate:'clamp'}),overflow:'hidden'}}>
         {tab === 'Início' ? <HomeHeader
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
