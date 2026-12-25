@@ -23,11 +23,13 @@ O aplicativo já possui módulos independentes para navegação, vídeos, chamad
 ## Extração realizada
 
 - Os estilos nativos que estavam no fim de `App.js` foram movidos para `src/theme/nativeStyles.js`.
-- `App.js` agora consome `createNativeStyles(COLORS)` e mantém a mesma paleta e os mesmos nomes de estilos.
+- Os wrappers de tipografia (`Text`, `TextInput` e `fontFamilyFor`) foram movidos para `src/components/native/NativeTypography.js`.
+- O otimizador de imagens Cloudinary e o wrapper `Image` foram movidos para `src/components/native/NativeImage.js`.
+- `App.js` importa agora esses módulos e mantém os mesmos nomes usados pelos ecrãs.
 
 ## Próximas fronteiras de extração
 
-1. Utilitários puros e componentes de texto/imagem.
-2. Hooks e contextos de autenticação/estado.
-3. Telas por domínio, preservando a lógica e os serviços existentes.
+1. Hooks e contextos de autenticação/estado.
+2. Telas por domínio, preservando a lógica e os serviços existentes.
+3. Serviços e integrações por domínio, sem alterar contratos.
 4. Orquestrador de navegação mais fino em `App.js`.

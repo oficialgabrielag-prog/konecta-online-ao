@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Text, TextInput } from './src/components/native/NativeTypography';
+import { Image } from './src/components/native/NativeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator, Alert, Animated, AppState, BackHandler, FlatList, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
@@ -91,23 +93,6 @@ const BookOpen = props => <KonectaIcon name="book" {...props} />;
 
 const COLORS = { ...theme.colors, navy: theme.colors.navy, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
 
-function fontFamilyFor(style) {
-  const flat = StyleSheet.flatten(style) || {};
-  if (flat.fontFamily) return flat.fontFamily;
-  const weight = String(flat.fontWeight || '400');
-  if (weight === 'bold' || Number(weight) >= 800) return fonts.extrabold;
-  if (Number(weight) >= 700) return fonts.bold;
-  if (Number(weight) >= 600) return fonts.semibold;
-  if (Number(weight) >= 500) return fonts.medium;
-  return fonts.regular;
-}
-function Text({ style, ...props }) {
-  return <NativeText {...props} style={[{ fontFamily: fontFamilyFor(style), color: theme.colors.text }, style]} />;
-}
-function TextInput({ style, ...props }) {
-  return <NativeTextInput {...props} style={[{ fontFamily: fonts.regular, color: theme.colors.text }, style]} />;
-}
-
 function LinkifiedText({ children, style }) {
   const parts = String(children || '').split(/((?:https?:\/\/|www\.)[^\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|#[A-ZÀ-ÿ0-9_]+|@[A-Z0-9._]{2,30})/gi);
   return <Text style={style}>{parts.map((part, index) => {
@@ -128,23 +113,6 @@ function LinkifiedText({ children, style }) {
   })}</Text>;
 }
 
-
-// Cloudinary: entrega variantes comprimidas dimensionadas para ecrãs móveis.
-function optimizedImageUri(uri, style) {
-  if (typeof uri !== 'string' || !uri.startsWith('http')) return uri;
-  if (!uri.includes('res.cloudinary.com/') || !uri.includes('/image/upload/')) return uri;
-  if (/\/image\/upload\/(?:c_limit|f_auto|q_auto)\b/.test(uri)) return uri;
-  const rawWidth = Array.isArray(style) ? style.reduce((v, item) => item?.width || v, 720) : (style?.width || 720);
-  const width = Math.max(160, Math.min(960, Math.round((typeof rawWidth === 'number' ? rawWidth : 720) * 2.2)));
-  return uri.replace('/image/upload/', '/image/upload/c_limit,w_' + width + '/f_auto/q_auto:eco/');
-}
-function Image(props) {
-  const source = props.source;
-  const nextSource = source && !Array.isArray(source) && typeof source === 'object' && source.uri
-    ? { ...source, uri: optimizedImageUri(source.uri, props.style) }
-    : source;
-  return <NativeImage {...props} source={nextSource} />;
-}
 
 function NativeVideoPlayerActive({ uri, autoPlay = false }) {
   const player = useVideoPlayer(uri, instance => {
