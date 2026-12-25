@@ -45,7 +45,7 @@ export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLIN
         if (cached?.posts) {
           setPosts(cached.posts.filter(post => !post.video_url));
           feedCursorRef.current = getCachedFeedCursor(cached);
-          setFeedHasMore((cached.posts || []).length >= 15);
+          setFeedHasMore(Boolean(feedCursorRef.current) && (cached.posts || []).length >= 15);
           setProfiles(cached.profiles || {});
           setPostReactions(cached.reactions || {});
         }
