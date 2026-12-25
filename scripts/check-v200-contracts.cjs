@@ -1,0 +1,44 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const read = file => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+const app = read('src/app/NativeAppContent.js');
+const home = read('src/features/home/NativeHomeScreen.js');
+const feed = read('src/features/feed/NativeFeedScreen.js');
+const feedData = read('src/features/feed/nativeFeedDataController.js');
+const highlightScreen = read('src/features/highlights/NativeHighlightsScreen.js');
+const highlightService = read('src/features/highlights/nativeHighlightsService.js');
+const publicProfile = read('src/features/profile/NativePublicProfileScreen.js');
+const extraScreens = read('NativeExtraScreens.js');
+const legacyHighlights = read('DestaqueScreen.js');
+const theme = read('src/theme/theme.ts');
+const tokens = read('src/design-system/tokens.js');
+
+const checks = [
+  ['Home screen is a dedicated feature', app.includes("import NativeHomeScreen from '../features/home/NativeHomeScreen';") && app.includes('<NativeHomeScreen')],
+  ['Home owns its feed layout and real callbacks', home.includes('FriendSuggestions') && home.includes('PostActions') && home.includes('loadPostComments')],
+  ['Home pagination is keyed to measured content height', home.includes('onContentSizeChange') && home.includes('contentHeightRef') && home.includes('lastRequestedContentHeightRef')],
+  ['Feed pagination is keyed to measured content height', feed.includes('onContentSizeChange={handleContentSizeChange}') && feed.includes('lastRequestedContentHeightRef')],
+  ['Feed screen receives the real comments callback', feed.includes('loadPostComments,') && app.includes('        loadPostComments,') ],
+  ['MEDLINK synthetic IDs are excluded from Supabase cursor recovery', feedData.includes("post.origin !== 'medlink'") && feedData.includes("startsWith('medlink:')")],
+  ['Feed cache persists a real cursor separately', feedData.includes('cursor: page.cursor') && feedData.includes('cursor: feedCursorRef.current')],
+  ['Highlights pricing is read from promotion_levels', highlightService.includes(".from('promotion_levels')") && highlightService.includes('promotionLevels')],
+  ['Highlights UI renders database-driven levels', highlightScreen.includes('promotionLevels.map(plan=>') && !highlightScreen.includes("'1 dia · 500 Kz'")],
+  ['Highlights carousel uses stable ordering', !highlightScreen.includes('Math.random()')],
+  ['Public profile rejects stale async responses', publicProfile.includes('loadRequestRef.current===requestId') && publicProfile.includes('if(!isCurrent())return;')],
+  ['Public profile remains available through compatibility export', extraScreens.includes("export { NativePublicProfileScreen } from './src/features/profile/NativePublicProfileScreen';")],
+  ['Highlights remains available through legacy entry point', legacyHighlights.includes("export { default } from './src/features/highlights';")],
+  ['Theme is backed by shared V200 design tokens', theme.includes("from '../design-system/tokens'") && tokens.includes("primary: '#0866FF'")],
+];
+
+let failed = 0;
+for (const [name, passed] of checks) {
+  if (passed) console.log('PASS', name);
+  else {
+    failed += 1;
+    console.error('FAIL', name);
+  }
+}
+console.log('V200 architecture checks:', checks.length - failed + '/' + checks.length, 'passed');
+if (failed) process.exitCode = 1;
