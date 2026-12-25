@@ -120,3 +120,10 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 
 
 - Componentes de apresentação internos (links, vídeos inline, previews de mensagem, identidade da marca, acções e ticker) passaram para `src/components/native/NativeAppPrimitives.js`.
+
+
+## Controladores de funcionalidades sociais — 25/12/2026
+
+- Os controladores de eventos, projectos, organizações e comunidades foram movidos para `src/features/*/native*Controller.js`.
+- Cada controlador recebe o cliente Supabase, `Alert` e o estado/setters do respectivo domínio; mantém as tabelas e formas de escrita já usadas pela aplicação.
+- `NativeAppContent.js` passou a ligar os controladores por dependência explícita e deixou de definir estes 12 handlers de dados.

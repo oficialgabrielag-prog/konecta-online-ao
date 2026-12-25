@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LinkifiedText, NativeVideoPlayer, ExpandablePostText, NativeMessageMediaPreview, Brand, Action, DonationTicker } from '../components/native/NativeAppPrimitives';
 import { ChevronLeft, MEDLINK_PUBLIC_FEED_URL, MEDLINK_APK_URL, VIDEO_BOTTOM_GRADIENT, ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus, ChevronRight, Check, Circle, ShieldCheck, CheckSquare, Square, Paperclip, X, BookOpen } from './nativeAppConstants';
 import useNativeAppState from './state/useNativeAppState';
+import { createEventsController } from '../features/events/nativeEventsController';
+import { createProjectsController } from '../features/projects/nativeProjectsController';
+import { createOrganizationsController } from '../features/organizations/nativeOrganizationsController';
+import { createCommunitiesController } from '../features/communities/nativeCommunitiesController';
 import { formatRelativeTime, _formatMusicTime, normalizeRegistrationBirthDate } from '../utils/nativeFormatters';
 import NativePostOptionsModal from '../components/native/NativePostOptionsModal';
 import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl, FloatingVideoHeart, FloatingVideoComment } from '../components/native/NativeFeedComponents';
@@ -555,6 +559,15 @@ function AppContent() {
     organizationVerifiedOnly,
     setOrganizationVerifiedOnly
   } = appState;
+
+  const { loadEvents, createEvent, respondToEvent } =
+    createEventsController({ supabase, Alert, state: appState });
+  const { loadProjects, createProject, applyToProject } =
+    createProjectsController({ supabase, Alert, state: appState });
+  const { loadOrganizations, createOrganization, toggleOrganizationFollow } =
+    createOrganizationsController({ supabase, Alert, state: appState });
+  const { loadCommunities, createCommunity, toggleCommunityMembership } =
+    createCommunitiesController({ supabase, Alert, state: appState });
 
 
 
@@ -1885,238 +1898,33 @@ function AppContent() {
     }
   }, [session, isAdmin, tab]);
 
-  const loadEvents = async () => {
-    setEventsLoading(true);
-    const { data, error } = await supabase.from('events')
-      .select('*, event_attendees(event_id,user_id,response)')
-      .order('starts_at', { ascending: true }).limit(30);
-    if (error) {
-      Alert.alert('Eventos', error.message);
-      setEvents([]);
-    } else {
-      const rows = data || [];
-      const ids = [...new Set(rows.map(e => e.organizer_id).filter(Boolean))];
-      const { data: profs } = ids.length
-        ? await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id', ids)
-        : { data: [] };
-      const map = {};
-      (profs || []).forEach(p => { map[p.user_id] = p; });
-      setEvents(rows.map(e => ({
-        ...e,
-        participant_count: (e.event_attendees || []).filter(a => a.response === 'going').length,
-        my_response: (e.event_attendees || []).find(a => a.user_id === session?.user?.id)?.response || null,
-        organizer: map[e.organizer_id] || {}
-      })));
-    }
-    setEventsLoading(false);
-  };
+  
 
-  const createEvent = async () => {
-    const title = eventTitle.trim();
-    if (title.length < 2 || !eventStartsAt.trim()) return Alert.alert('Novo evento', 'Indica um título com pelo menos 2 caracteres e a data do evento.');
-    const starts = new Date(eventStartsAt);
-    if (Number.isNaN(starts.getTime()) || starts.getTime() < Date.now() - 60000) return Alert.alert('Novo evento', 'A data do evento é inválida ou já passou.');
-    setEventBusy(true);
-    const now = new Date().toISOString();
-    const { data, error } = await supabase.from('events').insert({
-      organizer_id: session.user.id, title, description: eventDescription.trim(),
-      starts_at: starts.toISOString(), ends_at: starts.toISOString(),
-      cover_photo_url: eventCoverUrl || null,
-      venue: eventVenue.trim() || 'Angola', format: 'presencial', event_type: 'event',
-      category: 'Comunidade', capacity: 100, visibility: 'public', status: 'scheduled',
-      created_at: now, updated_at: now
-    }).select().single();
-    if (!error && data) {
-      await supabase.from('event_attendees').upsert({
-        event_id: data.id, user_id: session.user.id, response: 'going', responded_at: now
-      }, { onConflict: 'event_id,user_id' });
-      setEventTitle(''); setEventDescription(''); setEventVenue(''); setShowCreateEvent(false);setEventTitle(''); setEventDescription(''); setEventVenue(''); setEventCoverUrl(''); setShowCreateEvent(false);
-      await loadEvents();
-      Alert.alert('Evento criado', 'O evento foi registado na KONECTA.');
-    } else Alert.alert('Eventos', error?.message || 'Não foi possível criar o evento.');
-    setEventBusy(false);
-  };
+  
 
-  const respondToEvent = async (event, response = 'going') => {
-    const currentCount = Number(event.participant_count || 0);
-    if (response === 'going' && event.capacity && currentCount >= event.capacity && event.my_response !== 'going') {
-      return Alert.alert('Eventos', 'Este evento já atingiu a capacidade.');
-    }
-    const { error } = await supabase.from('event_attendees').upsert({
-      event_id: event.id, user_id: session.user.id, response, responded_at: new Date().toISOString()
-    }, { onConflict: 'event_id,user_id' });
-    if (error) Alert.alert('Eventos', error.message);
-    else await loadEvents();
-  };
+  
 
-  const loadProjects = async () => {
-    setProjectsLoading(true);
-    const { data, error } = await supabase.from('projects')
-      .select('id,title,slug,description,summary,category,status,visibility,cover_url,owner_id,created_at,project_members(user_id,status),project_tasks(id)')
-      .order('created_at', { ascending: false }).limit(80);
-    if (error) {
-      Alert.alert('Projetos', error.message);
-      setProjects([]);
-    } else {
-      const rows = data || [];
-      const ids = [...new Set(rows.map(p => p.owner_id).filter(Boolean))];
-      const { data: profs } = ids.length
-        ? await supabase.from('profiles').select('user_id,display_name,username, is_verified').in('user_id', ids)
-        : { data: [] };
-      const map = {};
-      (profs || []).forEach(p => { map[p.user_id] = p; });
-      setProjects(rows.map(p => ({
-        ...p, members_count: p.project_members?.length || 0,
-        tasks_count: p.project_tasks?.length || 0, owner: map[p.owner_id] || {}
-      })));
-    }
-    setProjectsLoading(false);
-  };
+  
 
-  const createProject = async () => {
-    const title = projectTitle.trim();
-    if (title.length < 2) return Alert.alert('Novo projeto', 'O título do projeto deve ter pelo menos 2 caracteres.');
-    setProjectBusy(true);
-    const slugBase = title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'projeto';
-    const now = new Date().toISOString();
-    const { data, error } = await supabase.from('projects').insert({
-      owner_id: session.user.id, title, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, visibility: 'public',      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, cover_url: projectCoverUrl || null, visibility: 'public',
-      status: 'active', created_at: now, updated_at: now
-    }).select().single();
-    if (!error && data) {
-      await supabase.from('project_members').upsert({
-        project_id: data.id, user_id: session.user.id, member_role: 'owner', status: 'active', joined_at: now
-      }, { onConflict: 'project_id,user_id' });
-      setProjectTitle(''); setProjectDescription(''); setProjectSubcategory(''); setProjectCoverUrl('');
-      await loadProjects();
-      Alert.alert('Projeto criado', 'O projeto já está disponível na KONECTA.');
-    } else Alert.alert('Projetos', error?.message || 'Não foi possível criar o projeto.');
-    setProjectBusy(false);
-  };
+  
 
-  const applyToProject = async (projectId) => {
-    const message = projectApplicationMessage.trim();
-    if (message.length < 8) return Alert.alert('Candidatura', 'Escreve uma breve apresentação com pelo menos 8 caracteres.');
-    setProjectBusy(true);
-    const { error } = await supabase.from('project_applications').insert({
-      project_id: projectId, applicant_id: session.user.id, message, skills: [],
-      status: 'pending', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    });
-    setProjectBusy(false);
-    if (error) Alert.alert('Candidatura', error.code === '23505' ? 'Já existe uma candidatura tua para este projeto.' : error.message);
-    else { setProjectApplicationMessage(''); Alert.alert('Candidatura enviada', 'O responsável pelo projeto poderá analisar a tua candidatura.'); }
-  };
+  
 
-  const loadOrganizations = async () => {
-    setOrganizationsLoading(true);
-    const { data, error } = await supabase.from('organizations')
-      .select('id,name,slug,category,description,province,municipality,logo_url,cover_url,owner_id,verification_status,organization_followers(user_id),organization_members(user_id,membership_status)')
-      .order('created_at', { ascending: false }).limit(80);
-    if (error) {
-      Alert.alert('Organizações', error.message);
-      setOrganizations([]);
-    } else {
-      setOrganizations((data || []).map(o => ({
-        ...o,
-        followers_count: o.organization_followers?.length || 0,
-        members_count: o.organization_members?.length || 0,
-        followed: (o.organization_followers || []).some(f => f.user_id === session?.user?.id)
-      })));
-    }
-    setOrganizationsLoading(false);
-  };
+  
 
-  const createOrganization = async () => {
-    const name = organizationName.trim();
-    if (name.length < 2) return Alert.alert('Nova organização', 'O nome deve ter pelo menos 2 caracteres.');
-    setOrganizationBusy(true);
-    const slugBase = name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'organizacao';
-    const now = new Date().toISOString();
-    const { data, error } = await supabase.from('organizations').insert({
-      owner_id: session.user.id, name, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      category: organizationCategory,
-      subcategory: organizationSubcategory.trim() || null,
-      description: organizationDescription.trim(),
-      mission: organizationMission.trim() || null,
-      logo_url: organizationLogoUrl || null,
-      cover_url: organizationCoverUrl || null,
-      website_url: organizationWebsite.trim() || null,
-      contact_email: organizationEmail.trim() || null,
-      contact_phone: organizationPhone.trim() || null,
-      address: organizationAddress.trim() || null,
-      province: organizationProvince.trim() || 'Angola',
-      municipality: organizationMunicipality.trim() || '',
-      verification_status: 'unverified', visibility: 'public', status: 'active',
-      created_at: now, updated_at: now
-    }).select().single();
-    if (!error && data) {
-      await supabase.from('organization_members').upsert({
-        organization_id: data.id, user_id: session.user.id, member_role: 'owner',
-        membership_status: 'active', joined_at: now
-      }, { onConflict: 'organization_id,user_id' });
-      setOrganizationName(''); setOrganizationSubcategory(''); setOrganizationDescription(''); setOrganizationMission('');
-      setOrganizationWebsite(''); setOrganizationEmail(''); setOrganizationPhone(''); setOrganizationAddress('');
-      setOrganizationMunicipality(''); setOrganizationLogoUrl(''); setOrganizationCoverUrl('');
-      await loadOrganizations();
-      Alert.alert('Organização criada', 'A organização já está registada na KONECTA.');
-    } else Alert.alert('Organizações', error?.message || 'Não foi possível criar a organização.');
-    setOrganizationBusy(false);
-  };
+  
 
-  const toggleOrganizationFollow = async (organization) => {
-    const existing = organization.followed;
-    const result = existing
-      ? await supabase.from('organization_followers').delete().match({ organization_id: organization.id, user_id: session.user.id })
-      : await supabase.from('organization_followers').insert({ organization_id: organization.id, user_id: session.user.id });
-    if (result.error && result.error.code !== '23505') Alert.alert('Organizações', result.error.message);
-    else await loadOrganizations();
-  };
+  
 
   useEffect(() => { if (session && tab === 'Eventos') loadEvents(); }, [session, tab]);
   useEffect(() => { if (session && tab === 'Projetos') loadProjects(); }, [session, tab]);
   useEffect(() => { if (session && tab === 'Organizações') loadOrganizations(); }, [session, tab]);
 
-  const loadCommunities = async () => {
-    setCommunitiesLoading(true);
-    const { data, error } = await supabase.from('communities')
-      .select('id, name, slug, description, owner_id, avatar_url, cover_url, visibility, created_at, community_members(user_id)')
-      .order('created_at', { ascending: false }).limit(60);
-    if (error) Alert.alert('Comunidades', error.message);
-    else setCommunities((data || []).map(c => ({
-      ...c,
-      member_count: c.community_members?.length || 0,
-      joined: c.owner_id === session.user.id || (c.community_members || []).some(m => m.user_id === session.user.id)
-    })));
-    setCommunitiesLoading(false);
-  };
+  
 
-  const createCommunity = async () => {
-    const name = communityName.trim();
-    const description = communityDescription.trim();
-    if (!name) return Alert.alert('Comunidade', 'Escreve o nome da comunidade.');
-    if (!description) return Alert.alert('Comunidade', 'Escreve uma descrição para a comunidade.');
-    setCommunityBusy(true);
-    const slugBase = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'comunidade';
-    const { data, error } = await supabase.from('communities').insert({
-      name, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      description, owner_id: session.user.id,
-      visibility: 'public', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }).select('id').single();
-    if (error) { setCommunityBusy(false); return Alert.alert('Comunidade', error.message); }
-    const { error: memberError } = await supabase.from('community_members').insert({ community_id: data.id, user_id: session.user.id, joined_at: new Date().toISOString() });
-    setCommunityName(''); setCommunityDescription(''); setCommunityBusy(false); setShowCreateCommunity(false);
-    if (memberError) Alert.alert('Comunidade criada', 'A comunidade foi criada, mas não foi possível registar a tua adesão: ' + memberError.message);
-    await loadCommunities();
-  };
+  
 
-  const toggleCommunityMembership = async (community) => {
-    const result = community.joined
-      ? await supabase.from('community_members').delete().match({ community_id: community.id, user_id: session.user.id })
-      : await supabase.from('community_members').insert({ community_id: community.id, user_id: session.user.id, joined_at: new Date().toISOString() });
-    if (result.error && result.error.code !== '23505') return Alert.alert('Comunidade', result.error.message);
-    await loadCommunities();
-  };
+  
 
   useEffect(() => { if (session && tab === 'Comunidades') loadCommunities(); }, [session, tab]);
 
