@@ -2201,8 +2201,8 @@ function AppContent() {
         View,
         avatarSaving,
         changeAvatar,
-        following={profileStats.following}
-        followers={profileStats.followers},
+        following: profileStats.following,
+        followers: profileStats.followers,
         handleMainScroll,
         loadMyProfile,
         loadPeople,
