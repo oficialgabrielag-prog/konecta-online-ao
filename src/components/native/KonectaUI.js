@@ -84,7 +84,7 @@ export function Stories({ stories = [], me, onCreate, onOpen }) {
   );
 }
 
-const FILTERS = [['Para ti', null], ['Seguindo', UserPlus], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', null]];
+const FILTERS = [['Para ti', null], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', null]];
 
 export function FriendSuggestions({ people = [], followingIds = [], onFollow, onOpenProfile, onSeeAll }) {
   if (!people.length) return null;
