@@ -7,6 +7,9 @@ on:
     paths:
       - .github/workflows/eas-android-preview-build.yml
       - src/**
+      - src/app/**
+      - src/features/videos/**
+      - src/components/native/**
       - NativeHeader.js
       - NativeBottomNav.js
       - Native*.js
