@@ -20,7 +20,7 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
       supabase.from('follows').select('follower_id', {count:'exact', head:true}).eq('following_id', userId),
       supabase.from('follows').select('following_id', {count:'exact', head:true}).eq('follower_id', userId),
       supabase.from('posts').select('id, body, created_at, status').eq('author_id', userId).eq('status','published').order('created_at',{ascending:false}).limit(35),
-      supabase.from('videos').select('post_id, video_url, thumbnail_url, status').eq('author_id', userId).eq('status','published').limit(30)
+      supabase.from('videos').select('id, post_id, video_url, thumbnail_url, caption, created_at, status').eq('author_id', userId).eq('status','published').limit(60)
     ]);
     setProfileStats({posts:postCount.count || 0,followers:followerCount.count || 0,following:followingCount.count || 0});
     const rows=ownPosts.data || [];
@@ -30,7 +30,17 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
     (media.data || []).forEach(m=>{ if(!imageMap[m.post_id] && m.media_type==='image') imageMap[m.post_id]=m.media_url; });
     const videoMap={};
     (ownVideos.data || []).forEach(v=>{ if(v.post_id) videoMap[v.post_id]=v; });
-    setProfilePosts(rows.map(p=>({...p,image_url:imageMap[p.id] || null,video:videoMap[p.id] || null})));
+    const postRows=rows.map(p=>({...p,image_url:imageMap[p.id] || null,video:videoMap[p.id] || null}));
+    const attachedVideoPosts=new Set(postRows.filter(p=>p.video).map(p=>String(p.id)));
+    const standaloneVideos=(ownVideos.data || []).filter(video=>video.video_url && (!video.post_id || !attachedVideoPosts.has(String(video.post_id)))).map(video=>({
+      id:video.post_id || 'video:'+String(video.id),
+      body:video.caption || '',
+      created_at:video.created_at,
+      status:'published',
+      image_url:video.thumbnail_url || null,
+      video
+    }));
+    setProfilePosts([...postRows,...standaloneVideos].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)));
   };
 
   const toggleFollow = async (targetId) => {
