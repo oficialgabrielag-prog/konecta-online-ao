@@ -3030,6 +3030,7 @@ function AppContent() {
         TextInput,
         View,
         exploreCategory,
+        exploreLastY,
         exploreItems,
         exploreLoadingMore,
         exploreQuery,
