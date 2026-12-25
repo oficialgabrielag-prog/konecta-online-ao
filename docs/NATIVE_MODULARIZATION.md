@@ -39,3 +39,23 @@ O aplicativo já possui módulos independentes para navegação, vídeos, chamad
 
 - `src/components/native/NativeFeedComponents.js`: selo de verificação, recomendações de livros (continua a consultar `author_books`), skeleton, animação de entrada de publicações, controlo de música e animações de interação em vídeos.
 - Os componentes recebem tema, ícones, imagem e callbacks por props para preservar a identidade visual e as integrações já existentes.
+
+
+## Ecrãs nativos separados
+
+Os seguintes ecrãs foram retirados de `AppContent` e passaram a ser componentes próprios. Os estados, os dados, as consultas e as ações continuam a ser fornecidos pelo orquestrador através de props:
+
+- `src/features/feed/NativeFeedScreen.js`
+- `src/features/explore/NativeExploreScreen.js`
+- `src/features/messages/NativeMessagesScreen.js`
+- `src/features/profile/NativeProfileScreen.js`
+- `src/features/videos/NativeVideosScreen.js`
+- `src/features/videos/NativeVideoPlayerActive.js`
+
+A separação é estrutural: esta etapa não reescreve os serviços nem altera o modelo de dados. O ecrã de mensagens mantém também o modal de visualização de imagens associado às mensagens.
+
+O ponto de entrada `App.js` ainda coordena estado partilhado, autenticação, notificações e navegação entre os restantes domínios. As próximas etapas devem reduzir esse orquestrador gradualmente, extraindo hooks e serviços com fronteiras explícitas.
+
+## Validação pendente
+
+O workflow `.github/workflows/native-modularization-check.yml` inclui os novos módulos no parse de JSX e na verificação de imports locais. Até ao último estado consultado, o GitHub não devolveu uma execução desse workflow para estes commits; portanto, ainda não há confirmação de testes automáticos nem de build Android/EAS.
