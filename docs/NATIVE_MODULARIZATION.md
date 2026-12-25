@@ -132,3 +132,5 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 
 - Pesquisa/exploração, conversas/mensagens, histórico de chamadas e biblioteca de livros passaram a ter controladores próprios em `src/features/*/native*Controller.js`.
 - Os controladores recebem estado e setters reais; mensagens continuam a usar `nativeMessagesService`, chamadas `nativeCallHistoryService` e tabelas existentes.
+
+- Música, vídeos e histórias passaram para controladores independentes em `src/features/music`, `src/features/videos` e `src/features/stories`, mantendo os serviços existentes e os registos Supabase reais.

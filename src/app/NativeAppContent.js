@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LinkifiedText, NativeVideoPlayer, ExpandablePostText, NativeMessageMediaPreview, Brand, Action, DonationTicker } from '../components/native/NativeAppPrimitives';
 import { ChevronLeft, MEDLINK_PUBLIC_FEED_URL, MEDLINK_APK_URL, VIDEO_BOTTOM_GRADIENT, ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus, ChevronRight, Check, Circle, ShieldCheck, CheckSquare, Square, Paperclip, X, BookOpen } from './nativeAppConstants';
 import useNativeAppState from './state/useNativeAppState';
+import { createMusicController } from '../features/music/nativeMusicController';
+import { createVideosController } from '../features/videos/nativeVideosController';
+import { createStoriesController } from '../features/stories/nativeStoriesController';
 import { createExploreController } from '../features/explore/nativeExploreController';
 import { createMessagesController } from '../features/messages/nativeMessagesController';
 import { createCallsController } from '../features/calls/nativeCallsController';
@@ -577,6 +580,12 @@ function AppContent() {
     createMessagesController({ supabase, Alert, ImagePicker, AudioModule, setAudioModeAsync, uploadToStorage: (...args) => uploadToStorage(...args), state: appState });
   const { loadCallHistory } = createCallsController({ supabase, Alert, state: appState });
   const { loadBooks, openBook } = createBooksController({ supabase, Alert, state: appState });
+  const { loadMusicLibrary, chooseMusicForPost, adjustMusicTrim, changeMusicVolume, openMusicTrack, toggleMusicFavorite } =
+    createMusicController({ supabase, Alert, AsyncStorage, state: appState });
+  const { loadVideos, handleVideoTouchStart, handleVideoTouchEnd, selectVideoFilter, closeVideoExperience } =
+    createVideosController({ supabase, Alert, fetchNativeVideosPage, state: appState });
+  const { resolveStoryPhotoUrl, loadStories, openStory, toggleStoryReaction, replyToStoryByMessage, chooseStoryPhoto, publishStory } =
+    createStoriesController({ supabase, Alert, ImagePicker, uploadToStorage: (...args) => uploadToStorage(...args), openConversationWith, state: appState });
   const { loadEvents, createEvent, respondToEvent } =
     createEventsController({ supabase, Alert, state: appState });
   const { loadProjects, createProject, applyToProject } =
@@ -841,39 +850,8 @@ function AppContent() {
   filteredVideosRef.current = filteredVideos;
   selectedVideoRef.current = selectedVideo;
 
-  const handleVideoTouchStart = event => {
-    const native = event?.nativeEvent || {};
-    const touch = native.touches?.[0] || native.changedTouches?.[0] || native;
-    videoTouchStartRef.current = {
-      x: Number(touch.pageX ?? touch.locationX ?? 0),
-      y: Number(touch.pageY ?? touch.locationY ?? 0),
-    };
-  };
-
-  const handleVideoTouchEnd = event => {
-    const start = videoTouchStartRef.current;
-    videoTouchStartRef.current = null;
-    if (!start) return;
-
-    const native = event?.nativeEvent || {};
-    const touch = native.changedTouches?.[0] || native;
-    const endX = Number(touch.pageX ?? touch.locationX ?? start.x);
-    const endY = Number(touch.pageY ?? touch.locationY ?? start.y);
-    const dx = endX - start.x;
-    const dy = endY - start.y;
-
-    // Ignora toques simples e movimentos predominantemente horizontais.
-    if (Math.abs(dy) < 52 || Math.abs(dy) < Math.abs(dx) * 1.15) return;
-
-    const list = filteredVideosRef.current || [];
-    if (!list.length) return;
-    const current = selectedVideoRef.current;
-    const index = list.findIndex(video => String(video.id) === String(current?.id));
-    const nextIndex = dy < 0 ? (index < 0 ? 0 : index + 1) : index - 1;
-    const next = list[nextIndex];
-    if (next) setSelectedVideo(next);
-  };
-
+  
+  
   // A pesquisa apresenta o primeiro resultado diretamente no feed vertical, sem uma lista separada.
   useEffect(() => {
     if (!videoSearch.trim()) return;
@@ -881,26 +859,8 @@ function AppContent() {
     if (firstResult && String(firstResult.id) !== String(selectedVideo?.id)) setSelectedVideo(firstResult);
   }, [videoSearch, filteredVideos, selectedVideo?.id]);
 
-  const selectVideoFilter = filter => {
-    const query = videoSearch.trim().toLowerCase();
-    const next = videos.filter(video => {
-      const matches = !query || String(video.caption || '').toLowerCase().includes(query)
-        || String(video.author?.display_name || '').toLowerCase().includes(query)
-        || String(video.author?.username || '').toLowerCase().includes(query);
-      return matches && (filter !== 'Seguindo' || followingIds.includes(video.author_id));
-    }).sort((a, b) => filter === 'Tendências'
-      ? ((videoMetrics[b.post_id]?.likes || 0) + (videoMetrics[b.post_id]?.comments || 0)) - ((videoMetrics[a.post_id]?.likes || 0) + (videoMetrics[a.post_id]?.comments || 0))
-      : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
-    setVideoFilter(filter);
-    setSelectedVideo(next[0] || null);
-  };
-
-  const closeVideoExperience = () => {
-    setSelectedVideo(null);
-    setVideoCommentsVisible(false);
-    setTab('Início');
-  };
-
+  
+  
 
 
 
@@ -1257,66 +1217,9 @@ function AppContent() {
   }, [session, tab]);
 
 
-  const loadMusicLibrary = async () => {
-    setMusicLoading(true);
-    const [tracksResult, categoriesResult] = await Promise.all([
-      supabase.from('music_tracks')
-        .select('id, title, artist, album, category_id, audio_url, cover_url, duration_ms, duration, status, rights_confirmed, published_at, created_at')
-        .eq('status', 'published')
-        .eq('rights_confirmed', true)
-        .order('title', { ascending: true })
-        .limit(40),
-      supabase.from('music_categories')
-        .select('id, name, slug, is_active, sort_order')
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true })
-    ]);
-    if (tracksResult.error) {
-      Alert.alert('Biblioteca musical', tracksResult.error.message);
-      setMusicTracks([]);
-    } else {
-      setMusicTracks(tracksResult.data || []);
-    }
-    if (categoriesResult.error) {
-      setMusicCategories([]);
-    } else {
-      setMusicCategories(categoriesResult.data || []);
-    }
-    setMusicLoading(false);
-  };
-
-  const chooseMusicForPost = (track) => {
-    if (!track?.id || !track?.audio_url) return Alert.alert('Música', 'Esta faixa ainda não está disponível para utilização.');
-    const duration = Math.max(1000, Number(track.duration_ms || (track.duration ? track.duration * 1000 : 180000)));
-    setPickedMusicTrack(track);
-    setMusicTrimStartMs(0);
-    setMusicTrimEndMs(duration);
-    setMusicVolume(0.8);
-    setTab('Criar');
-    // Ao associar uma faixa a um vídeo, abre imediatamente o Studio para pré-visualização e mistura.
-    if (pickedMedia?.kind === 'video') setVideoPreviewVisible(true);
-  };
-  const adjustMusicTrim = (edge, delta) => {
-    const duration = Math.max(1000, Number(pickedMusicTrack?.duration_ms || (pickedMusicTrack?.duration ? pickedMusicTrack.duration * 1000 : 180000)));
-    if (edge === 'start') setMusicTrimStartMs(current => Math.max(0, Math.min(musicTrimEndMs - 1000, current + delta)));
-    else setMusicTrimEndMs(current => Math.max(musicTrimStartMs + 1000, Math.min(duration, current + delta)));
-  };
-  const changeMusicVolume = (delta) => setMusicVolume(current => { const next = Math.max(0, Math.min(1, Number((current + delta).toFixed(2)))); try { musicPlayer.volume = next; } catch {} return next; });
-
-  const openMusicTrack = async (track, clip = null) => {
-    if (!track?.audio_url) return Alert.alert('Música', 'Este ficheiro ainda não tem um endereço de reprodução.');
-    try {
-      setActiveMusicTrack({ ...track, _clipStartMs: clip?.startMs ?? null, _clipEndMs: clip?.endMs ?? null });
-      musicPlayer.loop = false;
-      musicPlayer.volume = clip?.volume ?? 1;
-      musicPlayer.replace({ uri: track.audio_url, name: [track.title, track.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
-      if (clip?.startMs > 0) await musicPlayer.seekTo(clip.startMs / 1000);
-      musicPlayer.play();
-    } catch (error) {
-      Alert.alert('Música', error?.message || 'Não foi possível reproduzir esta faixa.');
-    }
-  };
-
+  
+      
+  
   useEffect(() => {
     if (selectedStory || tab !== 'Início' || !feedAutoMusicPostRef.current) return;
     const post = posts.find(item => String(item.id) === String(feedAutoMusicPostRef.current));
@@ -1336,8 +1239,7 @@ function AppContent() {
 
   useEffect(() => { if (session && tab === 'Música') loadMusicLibrary(); }, [session, tab]);
   useEffect(() => { AsyncStorage.getItem('konecta_music_favorites').then(raw => { if (raw) setMusicFavorites(JSON.parse(raw)); }).catch(() => {}); }, []);
-  const toggleMusicFavorite = (trackId) => setMusicFavorites(current => { const next = current.includes(trackId) ? current.filter(id => id !== trackId) : [...current, trackId]; AsyncStorage.setItem('konecta_music_favorites', JSON.stringify(next)).catch(() => {}); return next; });
-  useEffect(() => {
+    useEffect(() => {
     if (musicStatus.playing && activeMusicTrack?._clipEndMs && musicStatus.currentTime * 1000 >= activeMusicTrack._clipEndMs) musicPlayer.pause();
   }, [musicStatus.currentTime, musicStatus.playing, activeMusicTrack?._clipEndMs]);
   useEffect(() => {
@@ -1355,31 +1257,7 @@ function AppContent() {
 
   useEffect(() => { if (session && tab === 'Biblioteca') loadBooks(''); }, [session, tab]);
 
-  const loadVideos = async (append = false) => {
-    if (videoPageLoadingRef.current) return;
-    videoPageLoadingRef.current = true;
-    if (!append) videoFetchedCountRef.current = 0;
-    const offset = append ? videoFetchedCountRef.current : 0;
-    if (append) setVideoLoadingMore(true);
-    else setVideosLoading(true);
-    try {
-      const result = await fetchNativeVideosPage(supabase, session.user.id, offset);
-      videoFetchedCountRef.current = result.nextOffset;
-      setFollowingIds(result.followedIds);
-      setVideos(current => append ? [...current.filter(item => !result.videos.some(next => String(next.id) === String(item.id))), ...result.videos] : result.videos);
-      setVideoHasMore(result.hasMore);
-      if (result.postIds.length) {
-        setVideoMetrics(current => append ? { ...current, ...result.metrics } : result.metrics);
-      } else if (!append) setVideoMetrics({});
-    } catch (loadError) {
-      Alert.alert('Vídeos', loadError?.message || 'Não foi possível carregar os vídeos.');
-    } finally {
-      videoPageLoadingRef.current = false;
-      setVideosLoading(false);
-      setVideoLoadingMore(false);
-    }
-  };
-
+  
   useEffect(() => { if (session && tab === 'Vídeos') loadVideos(); }, [session, tab]);
 
   useEffect(() => {
@@ -1412,118 +1290,11 @@ function AppContent() {
 
 
 
-  const resolveStoryPhotoUrl = async (story) => {
-    const raw = String(story?.photo_url || '').trim();
-    if (!raw) return null;
-    const signObject = async (bucket, path) => {
-      if (!bucket || !path) return null;
-      try { const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600); return data?.signedUrl || null; } catch { return null; }
-    };
-    const storageMarker = '/storage/v1/object/';
-    const markerIndex = raw.indexOf(storageMarker);
-    if (markerIndex >= 0) {
-      const segments = raw.slice(markerIndex + storageMarker.length).split('/');
-      const accessType = segments.shift();
-      const bucket = decodeURIComponent(segments.shift() || '');
-      const objectPath = decodeURIComponent(segments.join('/').split('?')[0] || '');
-      if (['public', 'sign'].includes(accessType) && bucket && objectPath) {
-        return (await signObject(bucket, objectPath)) || raw;
-      }
-    }
-    if (raw.startsWith('https://') || raw.startsWith('http://')) return raw;
-    const path = story?.storage_key || raw.replace(/^\/+/, '');
-    return (await signObject('stories', path)) || (await signObject('konecta-media', path)) || raw;
-  };
-
-  const loadStories = async () => {
-    setStoriesLoading(true);
-    const now = new Date().toISOString();
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, storage_provider, storage_key, music_track_id, music_url, music_title, music_start_ms, music_end_ms, music_volume, created_at, expires_at')
-      .gte('created_at', cutoff).or('expires_at.is.null,expires_at.gt.' + now)
-      .order('created_at', { ascending: false }).limit(15);
-    if (error) { console.warn('[KONECTA Stories] Falha ao carregar:', error.message); setStories([]); }
-    else {
-      const rows = data || [];
-      const ids = [...new Set(rows.map(x => x.author_id).filter(Boolean))];
-      const { data: authors } = ids.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', ids) : { data: [] };
-      const map = {}; (authors || []).forEach(p => { map[p.user_id] = p; });
-      const trackIds = [...new Set(rows.map(x => x.music_track_id).filter(Boolean))];
-      const trackResult = trackIds.length ? await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url,duration_ms').in('id', trackIds) : {data:[]};
-      const tracks = {}; (trackResult.data || []).forEach(track => { tracks[track.id] = track; });
-      const hydrated = await Promise.all(rows.map(async x => ({...x, photo_url: await resolveStoryPhotoUrl(x), author: map[x.author_id] || {}, music_track: tracks[x.music_track_id] || null})));
-      setStories(hydrated);
-    }
-    setStoriesLoading(false);
-  };
-
-  const openStory = async (story) => {
-    try { musicPlayer.pause(); musicPlayer.loop = false; } catch {}
-    try { messageAudioPlayer.pause(); } catch {}
-    setSelectedStory(story);
-    if(session?.user?.id) {
-      const viewResult = await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
-      if(viewResult.error) console.warn('[KONECTA Stories] Não foi possível registar visualização:',viewResult.error.message);
-      if(story.author_id===session.user.id) {
-        const {count,error:viewCountError}=await supabase.from('story_views').select('story_id',{count:'exact',head:true}).eq('story_id',story.id);
-        if(viewCountError) console.warn('[KONECTA Stories] Não foi possível contar visualizações:',viewCountError.message);
-        else setStoryViewCounts(map=>({...map,[story.id]:count||0}));
-      }
-    }
-    const {data,error}=await supabase.from('story_reactions').select('user_id').eq('story_id',story.id);
-    if(error) console.warn('[KONECTA Stories] Não foi possível carregar gostos:',error.message);
-    else {const rows=data||[];setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));}
-  };
-  const toggleStoryReaction=async(story)=>{
-    if(!session?.user?.id)return;
-    const current=storyReactionMap[story.id]||{count:0,reacted:false};
-    const next={count:Math.max(0,current.count+(current.reacted?-1:1)),reacted:!current.reacted};
-    setStoryReactionMap(map=>({...map,[story.id]:next}));
-    try {
-      const result=current.reacted
-        ? await supabase.from('story_reactions').delete().match({story_id:story.id,user_id:session.user.id})
-        : await supabase.from('story_reactions').upsert({story_id:story.id,user_id:session.user.id,reaction_type:'adoro'},{onConflict:'story_id,user_id'});
-      if(result.error) console.warn('[KONECTA] reação local mantida:',result.error.message);
-    } catch(error) { console.warn('[KONECTA] reação local mantida:',error?.message||error); }
-  };
-  const replyToStoryByMessage=async(story)=>{await openConversationWith(story.author_id);setMessageDraft('A responder ao teu story: '+(story.caption||'Gostei do teu story.'));setSelectedStory(null);};
-
-  const chooseStoryPhoto = async () => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.65 });
-      if (!result.canceled && result.assets?.[0]) {
-        const asset = result.assets[0];
-        if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
-        setStoryMedia({ ...asset, kind: 'image' });
-      }
-    } catch (error) { console.warn('[KONECTA Stories] Seleção de imagem:', error?.message || error); }
-  };
-
-  const publishStory = async () => {
-    if (!storyMedia) { console.warn('[KONECTA Stories] Nenhuma fotografia selecionada.'); return; }
-    setStoryBusy(true);
-    try {
-      const uploadedStory = await uploadToStorage(storyMedia, 'stories');
-      const photoUrl = uploadedStory.url;
-      const now = new Date();
-      const { error } = await supabase.from('stories').insert({
-        author_id: session.user.id, caption: storyCaption.trim(), photo_url: photoUrl,
-        storage_provider: uploadedStory.storageProvider || null, storage_key: uploadedStory.storageKey || null,
-        music_track_id: storyMusicTrack?.id || null, music_url: storyMusicTrack?.audio_url || null, music_title: storyMusicTrack?.title || null, music_start_ms: 0,
-        music_end_ms: storyMusicTrack?.duration_ms || null, ...(storyMusicTrack ? { music_volume: 0.75 } : {}),
-        visibility: 'public', created_at: now.toISOString(),
-        expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
-      });
-      if (error) throw error;
-      setStoryCaption(''); setStoryMedia(null); setStoryMusicTrack(null); setStoryMusicPickerOpen(false);
-      await loadStories();
-      console.info('[KONECTA Stories] Story publicado com sucesso.');
-    } catch (error) { console.warn('[KONECTA Stories] Falha ao publicar:', error?.message || error); Alert.alert('Publicação do Story', error?.message || 'Não foi possível publicar. Verifica a ligação e tenta novamente.'); }
-    finally { setStoryBusy(false); }
-  };
-
+  
+  
+      
+  
+  
   useEffect(() => { if (session && (tab === 'Histórias' || (tab === 'Início' && stories.length === 0))) loadStories(); }, [session, tab, stories.length]);
   const loadAdminAccess = async () => {
     if (!session?.user?.id) { setIsAdmin(false); return; }
