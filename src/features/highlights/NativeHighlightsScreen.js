@@ -57,7 +57,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 42 },
   lineTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   note: { fontSize: 13, color: C.muted, lineHeight: 20, marginBottom: 6 },
-  highlightCard: { backgroundColor: C.white, borderRadius: 18, padding: 14, marginBottom: 15, borderWidth: 1, borderColor: C.line, shadowColor: '#173B69', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  highlightCard: { backgroundColor: C.white, borderRadius: 18, padding: 14, marginBottom: 15, borderWidth: 1, borderColor: C.line, shadowColor: C.blue, shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   highlightImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, marginBottom: 10, backgroundColor: C.soft },
   highlightActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: 1, borderTopColor: C.line, marginTop: 12, paddingTop: 12 },
   highlightAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 },
@@ -229,11 +229,11 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   };
 
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <View style={s.backRow}><Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={s.backButton}><ChevronLeft size={19} color="#1877F2"/><Text style={s.backText}>Voltar</Text></Pressable></View>
+    <View style={s.backRow}><Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={s.backButton}><ChevronLeft size={19} color={C.blue}/><Text style={s.backText}>Voltar</Text></Pressable></View>
     {viewMode==='normal'?<Animated.View style={[s.promoHero,{opacity:heroEntrance,transform:[{translateY:heroEntrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]}>
       <View style={s.promoHeroTop}>
         <Text style={s.promoEyebrow}>KONECTA  /  VITRINE</Text>
-        <View style={s.promoMark}><Text style={{fontSize:22,color:'#173B69'}}>★</Text></View>
+        <View style={s.promoMark}><Text style={{fontSize:22,color:C.blue}}>★</Text></View>
       </View>
       <Text style={s.promoTitle}>Ideias que merecem ser vistas.</Text>
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
