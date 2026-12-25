@@ -1,0 +1,49 @@
+name: KONECTA V200 Android bundle validation
+
+on:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - src/app/NativeAppContent.js
+      - src/components/native/KonectaUI.js
+      - src/features/home/NativeHomeScreen.js
+      - .github/workflows/v200-ui-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  android-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Parse modified native screens
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const parser = require('@babel/parser');
+          const files = [
+            'src/app/NativeAppContent.js',
+            'src/components/native/KonectaUI.js',
+            'src/features/home/NativeHomeScreen.js',
+          ];
+          for (const file of files) {
+            parser.parse(fs.readFileSync(file, 'utf8'), {
+              sourceType: 'unambiguous',
+              plugins: ['jsx', 'typescript'],
+            });
+            console.log('Parsed:', file);
+          }
+          NODE
+      - name: Export Android JavaScript bundle
+        run: npx expo export --platform android --output-dir /tmp/konecta-v200-android-export
