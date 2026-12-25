@@ -103,10 +103,10 @@ export default function NativeExploreScreen(props) {
                   onEndReachedThreshold={0.55}
                   ListFooterComponent={exploreLoadingMore?<ActivityIndicator color={COLORS.primary} style={{paddingVertical:18}}/>:null}
                   data={exploreItems}
-                  numColumns={1}
+                  numColumns={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?3:1}
                   keyExtractor={item=>String(item.id||item.user_id)}
-                  contentContainerStyle={{paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
-                  columnWrapperStyle={undefined}
+                  contentContainerStyle={{paddingHorizontal:4,paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
+                  columnWrapperStyle={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{gap:8}:undefined}
                   keyboardShouldPersistTaps="handled"
                   ListEmptyComponent={<Text style={styles.empty}>Ainda não há resultados nesta secção.</Text>}
                   renderItem={({item})=>(
@@ -119,13 +119,14 @@ export default function NativeExploreScreen(props) {
                         else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
                         else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
                       }}
-                      style={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{flex:1,marginBottom:20,minWidth:0,marginHorizontal:0}:styles.personRow}
+                      style={exploreCategory==='Vídeos'||exploreCategory==='Publicações'?{flex:1,marginBottom:12,minWidth:0,marginHorizontal:0}:styles.personRow}
                     >
                       {exploreCategory==='Vídeos'||exploreCategory==='Publicações'?(
-                        <View style={{width:'100%',aspectRatio:0.92,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:14,borderWidth:1,borderColor:COLORS.line}}>
+                        <View style={{width:'100%',aspectRatio:exploreCategory==='Vídeos'?0.72:0.95,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:14,borderWidth:1,borderColor:COLORS.line}}>
                           {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
                           {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
                           {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.48)',paddingHorizontal:5,paddingVertical:4,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
+                          {exploreCategory==='Vídeos'?<View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:7,paddingVertical:7,backgroundColor:'rgba(0,0,0,0.45)'}}><Text numberOfLines={2} style={{fontSize:10,fontWeight:'800',color:COLORS.white}}>{item.caption||item.title||'Vídeo KONECTA'}</Text></View>:null}
                         </View>
                       ):(
                         <>
