@@ -167,6 +167,7 @@ export const createNativeStyles = COLORS => StyleSheet.create({
 
   // Design de perfil, navegação e vídeos recuperado dos estilos enviados anteriormente.
   ,profilePage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:16}
+  ,profileCover:{width:'100%',height:124,borderRadius:16,marginTop:8,marginBottom:10,backgroundColor:COLORS.primarySoft}
   ,profileIdentity:{flexDirection:'row',alignItems:'center',gap:13,marginTop:16,marginBottom:16,padding:14,borderRadius:20,backgroundColor:COLORS.primarySoft}
   ,profileAvatarWrap:{width:88,height:88,position:'relative',borderRadius:44,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.primary,padding:2}
   ,profileAvatar:{width:80,height:80,borderRadius:40,backgroundColor:COLORS.surface}
