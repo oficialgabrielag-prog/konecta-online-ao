@@ -33,6 +33,7 @@ import VideoFeedList from './src/features/videos/VideoFeedList';
 import NativeVideosScreen from './src/features/videos/NativeVideosScreen';
 import { fetchNativeCallHistory } from './src/features/calls/nativeCallHistoryService';
 import { fetchNativeVideosPage } from './src/features/videos/nativeVideosService';
+import { fetchNativeFeedPage } from './src/features/feed/nativeFeedService';
 import NativeProfileScreen from './src/features/profile/NativeProfileScreen';
 import NativeMessagesScreen from './src/features/messages/NativeMessagesScreen';
 import NativeExploreScreen from './src/features/explore/NativeExploreScreen';
@@ -725,114 +726,101 @@ function AppContent() {
         if (cached?.posts) {
           setPosts(cached.posts.filter(post => !post.video_url));
           const cachedTail = cached.posts[cached.posts.length - 1];
-          feedCursorRef.current = cachedTail?.created_at && cachedTail?.id ? { created_at: cachedTail.created_at, id: cachedTail.id } : null;
+          feedCursorRef.current = cachedTail?.created_at && cachedTail?.id
+            ? { created_at: cachedTail.created_at, id: cachedTail.id }
+            : null;
           setFeedHasMore((cached.posts || []).length >= 15);
           setProfiles(cached.profiles || {});
           setPostReactions(cached.reactions || {});
         }
-        if (!force && cached?.savedAt && Date.now() - cached.savedAt < 120000 && (cached.posts || []).some(post => post?.origin === 'medlink')) {
+        if (!force && cached?.savedAt && Date.now() - cached.savedAt < 120000 &&
+            (cached.posts || []).some(post => post?.origin === 'medlink')) {
           setLoading(false);
           return;
         }
-      } catch (_) { cached = null; }
+      } catch (_) {
+        cached = null;
+      }
     }
-    if (force) { feedCursorRef.current = null; setFeedHasMore(true); }
+
+    if (force) {
+      feedCursorRef.current = null;
+      setFeedHasMore(true);
+    }
     setLoading(true);
-    const { data, error } = await supabase.from('posts')
-      .select('id, body, author_id, community_id, created_at, status, music_track_id, music_start_ms, music_end_ms, music_volume, is_product, product_price, product_currency, product_phone')
-      .eq('status', 'published')
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(15);
-    if (error) {
+    try {
+      const page = await fetchNativeFeedPage(supabase, {
+        userId: session?.user?.id,
+        limit: 15,
+        includeMedlink: true,
+        medlinkFeedUrl: MEDLINK_PUBLIC_FEED_URL
+      });
+      feedCursorRef.current = page.cursor;
+      setFeedHasMore(page.hasMore);
+      setPosts(page.posts);
+      setPostReactions(page.reactions);
+      setProfiles(page.profiles);
+      if (cacheKey) {
+        AsyncStorage.setItem(cacheKey, JSON.stringify({
+          savedAt: Date.now(),
+          posts: page.posts,
+          profiles: page.profiles,
+          reactions: page.reactions
+        })).catch(() => {});
+      }
+    } catch (error) {
       if (!cached?.posts) setPosts([]);
-      Alert.alert('Feed', cached?.posts?.length ? 'Sem ligação. A mostrar as publicações guardadas.' : error.message);
-    } else {
-      const rows = data || [];
-      const tail = rows[rows.length - 1];
-      feedCursorRef.current = tail?.created_at && tail?.id ? { created_at: tail.created_at, id: tail.id } : null;
-      setFeedHasMore(rows.length === 15);
-      const ids = rows.map(p => p.id).filter(Boolean);
-      const trackIds = [...new Set(rows.map(p => p.music_track_id).filter(Boolean))];
-      const [mediaResult, videoResult, musicResult, commentsResult] = await Promise.all([
-        ids.length ? supabase.from('post_media').select('post_id, media_url, media_type, position').in('post_id', ids).eq('media_type', 'image').order('position', { ascending: true }) : Promise.resolve({data:[]}),
-        ids.length ? supabase.from('videos').select('post_id, video_url, status').in('post_id', ids).eq('status', 'published') : Promise.resolve({data:[]}),
-        trackIds.length ? supabase.from('music_tracks').select('id, title, artist, audio_url, cover_url').in('id', trackIds) : Promise.resolve({data:[]}),
-        ids.length ? supabase.from('post_comments').select('post_id').in('post_id', ids).eq('status', 'published') : Promise.resolve({data:[]})
-      ]);
-      const images = {};
-      (mediaResult.data || []).forEach(m => { if (!images[m.post_id]) images[m.post_id] = m.media_url; });
-      const videoMap = {};
-      (videoResult.data || []).forEach(v => { videoMap[v.post_id] = v.video_url; });
-      const musicMap = {};
-      (musicResult.data || []).forEach(track => { musicMap[track.id] = track; });
-      const commentCounts = {};
-      (commentsResult.data || []).forEach(comment => { commentCounts[comment.post_id] = (commentCounts[comment.post_id] || 0) + 1; });
-      const mapped = rows.filter(p => !videoMap[p.id]).map(p => ({ ...p, image_url: images[p.id] || null, video_url: null, music_track: musicMap[p.music_track_id] || null, comments_count: commentCounts[p.id] || 0 }));
-      let medlinkMapped = [];
-      const medlinkProfiles = {};
-      try {
-        const medlinkResponse = await fetch(MEDLINK_PUBLIC_FEED_URL, { headers: { Accept: 'application/json' } });
-        if (medlinkResponse.ok) {
-          const medlinkPayload = await medlinkResponse.json();
-          medlinkMapped = (Array.isArray(medlinkPayload?.posts) ? medlinkPayload.posts : []).map(post => {
-            const authorKey = 'medlink:' + String(post.author_id);
-            medlinkProfiles[authorKey] = { user_id: authorKey, display_name: post.author_name || 'Membro MEDLINK', avatar_url: post.avatar_url || null, is_verified: false, origin: 'medlink' };
-            return { id: 'medlink:' + String(post.id), origin: 'medlink', source_post_id: post.id, author_id: authorKey, body: post.content || '', created_at: post.created_at, status: 'published', image_url: null, video_url: null, music_track: null, comments_count: Number(post.comments_count || 0) };
-          });
-        }
-      } catch (medlinkError) {
-        console.warn('[KONECTA] MEDLINK feed indisponível:', medlinkError?.message || medlinkError);
-      }
-      const mergedMapped = [...mapped, ...medlinkMapped].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-      setPosts(mergedMapped);
-      const reactionMap = {};
-      if (ids.length) {
-        const { data: reactions } = await supabase.from('post_reactions').select('post_id, user_id').in('post_id', ids);
-        (reactions || []).forEach(r => {
-          if (!reactionMap[r.post_id]) reactionMap[r.post_id] = { count: 0, liked: false };
-          reactionMap[r.post_id].count += 1;
-          if (r.user_id === session?.user?.id) reactionMap[r.post_id].liked = true;
-        });
-      }
-      setPostReactions(reactionMap);
-      const authorIds = [...new Set(rows.map(p => p.author_id).filter(Boolean))];
-      const profileMap = { ...medlinkProfiles };
-      if (authorIds.length) {
-        const result = await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', authorIds);
-        (result.data || []).forEach(p => { profileMap[p.user_id] = p; });
-      }
-      setProfiles(profileMap);
-      if (cacheKey) AsyncStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts: mergedMapped, profiles: profileMap, reactions: reactionMap })).catch(() => {});
+      Alert.alert(
+        'Feed',
+        cached?.posts?.length
+          ? 'Sem ligação. A mostrar as publicações guardadas.'
+          : error?.message || 'Não foi possível carregar as publicações.'
+      );
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const loadNextFeed = async () => {
     if (!session?.user?.id || !feedHasMore || feedLoadingMoreRef.current || !feedCursorRef.current) return;
-    feedLoadingMoreRef.current = true; setFeedLoadingMore(true);
+    feedLoadingMoreRef.current = true;
+    setFeedLoadingMore(true);
     const cursor = feedCursorRef.current;
     try {
-      const {data,error} = await supabase.from('posts').select('id, body, author_id, community_id, created_at, status, music_track_id, music_start_ms, music_end_ms, music_volume, is_product, product_price, product_currency, product_phone')
-        .eq('status','published').or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
-        .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(15);
-      if(error) throw error; const rows=data||[]; if(!rows.length){setFeedHasMore(false);return;}
-      const tail=rows[rows.length-1];feedCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setFeedHasMore(rows.length===15);
-      const ids=rows.map(p=>p.id).filter(Boolean),trackIds=[...new Set(rows.map(p=>p.music_track_id).filter(Boolean))];
-      const [mr,vr,mur,cr]=await Promise.all([
-        ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).eq('media_type','image').order('position',{ascending:true}):Promise.resolve({data:[]}),
-        ids.length?supabase.from('videos').select('post_id,video_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
-        trackIds.length?supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):Promise.resolve({data:[]}),
-        ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
-      ]);
-      const im={},vm={},mm={},commentCounts={};(mr.data||[]).forEach(x=>{if(!im[x.post_id])im[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>vm[x.post_id]=x.video_url);(mur.data||[]).forEach(x=>mm[x.id]=x);(cr.data||[]).forEach(x=>commentCounts[x.post_id]=(commentCounts[x.post_id]||0)+1);
-      const mapped=rows.filter(p=>!vm[p.id]).map(p=>({...p,image_url:im[p.id]||null,video_url:null,music_track:mm[p.music_track_id]||null,comments_count:commentCounts[p.id]||0}));
-      const reactions={};if(ids.length){const {data}=await supabase.from('post_reactions').select('post_id,user_id').in('post_id',ids);(data||[]).forEach(x=>{if(!reactions[x.post_id])reactions[x.post_id]={count:0,liked:false};reactions[x.post_id].count++;if(x.user_id===session.user.id)reactions[x.post_id].liked=true;});}
-      const authorIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))],authorMap={};if(authorIds.length){const res=await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds);(res.data||[]).forEach(x=>authorMap[x.user_id]=x);}
-      setProfiles(current=>({...current,...authorMap}));setPostReactions(current=>({...current,...reactions}));
-      setPosts(current=>{const seen=new Set(current.map(x=>String(x.id)));const merged=[...current,...mapped.filter(x=>!seen.has(String(x.id)))];AsyncStorage.setItem('konecta_feed_v3_'+session.user.id,JSON.stringify({savedAt:Date.now(),posts:merged,profiles:{...profiles,...authorMap},reactions:{...postReactions,...reactions}})).catch(()=>{});return merged;});
-    }catch(error){console.warn('[KONECTA Feed] Próxima página:',error?.message||error);}
-    finally{feedLoadingMoreRef.current=false;setFeedLoadingMore(false);}
+      const page = await fetchNativeFeedPage(supabase, {
+        userId: session.user.id,
+        cursor,
+        limit: 15
+      });
+      if (page.empty) {
+        setFeedHasMore(false);
+        return;
+      }
+
+      feedCursorRef.current = page.cursor;
+      setFeedHasMore(page.hasMore);
+      setProfiles(current => ({ ...current, ...page.profiles }));
+      setPostReactions(current => ({ ...current, ...page.reactions }));
+      setPosts(current => {
+        const seen = new Set(current.map(post => String(post.id)));
+        const merged = [...current, ...page.posts.filter(post => !seen.has(String(post.id)))];
+        AsyncStorage.setItem(
+          'konecta_feed_v3_' + session.user.id,
+          JSON.stringify({
+            savedAt: Date.now(),
+            posts: merged,
+            profiles: { ...profiles, ...page.profiles },
+            reactions: { ...postReactions, ...page.reactions }
+          })
+        ).catch(() => {});
+        return merged;
+      });
+    } catch (error) {
+      console.warn('[KONECTA Feed] Próxima página:', error?.message || error);
+    } finally {
+      feedLoadingMoreRef.current = false;
+      setFeedLoadingMore(false);
+    }
   };
 
   useEffect(() => { if (session) { loadFeed(); loadMyProfile(); } }, [session]);
