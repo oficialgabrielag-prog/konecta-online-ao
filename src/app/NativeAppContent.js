@@ -153,6 +153,7 @@ function AppContent() {
   });
   const appState = useNativeAppState();
   const friendSuggestionsRequestedRef = useRef(null);
+  const feedRequestGenerationRef = useRef(0);
   const {
     session,
     setSession,
@@ -596,7 +597,7 @@ function AppContent() {
 
 
   const { loadFeed, loadNextFeed } =
-    createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state: appState });
+    createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state: appState, requestGenerationRef: feedRequestGenerationRef });
   const { handleMainScroll } = createFeedScrollController({ state: appState });
   const { openMedlinkApp } = createMedlinkController({ Linking, MEDLINK_APK_URL, Alert });
   const { chooseMedia, uploadToStorage, chooseEntityCover, chooseOrganizationAsset, publishPost } =
