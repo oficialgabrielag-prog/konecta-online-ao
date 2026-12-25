@@ -66,3 +66,10 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - `src/features/calls/nativeCallHistoryService.js` centraliza a consulta das chamadas, participantes e perfis públicos dos interlocutores.
 - O serviço recebe o cliente Supabase e o ID do utilizador por parâmetros, devolve os registos enriquecidos e propaga erros.
 - `AppContent` mantém o controlo do estado de carregamento, alertas e apresentação dos dados. O contrato da consulta e as tabelas existentes foram preservados.
+
+
+## Serviço de carregamento de vídeos
+
+- `src/features/videos/nativeVideosService.js` centraliza a consulta paginada de vídeos publicados, publicações associadas, seguidores, perfis, faixas musicais e métricas de reações/comentários.
+- O serviço recebe o cliente Supabase, o ID do utilizador e o offset; devolve vídeos enriquecidos, IDs seguidos, métricas e metadados de paginação.
+- `AppContent` mantém os setters, referências de paginação, alertas e estados de carregamento. As tabelas e colunas existentes foram mantidas.
