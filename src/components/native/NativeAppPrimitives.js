@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, DeviceEventEmitter, Linking, NativeText, Pressable, View } from 'react-native';
+import { Alert, Animated, DeviceEventEmitter, Linking, Text as NativeText, Pressable, View } from 'react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
 import { Mic } from '../../app/nativeAppConstants';
