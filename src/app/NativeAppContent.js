@@ -1985,6 +1985,7 @@ function AppContent() {
         FlatList={FlatList}
         Pressable={Pressable}
         ScrollView={ScrollView}
+        TextInput={TextInput}
         View={View}
         Heart={Heart}
         Music2={Music2}
