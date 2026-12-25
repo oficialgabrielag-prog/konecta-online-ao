@@ -28,6 +28,9 @@ export const KONECTA_COLORS = Object.freeze({
   white: '#FFFFFF',
   black: '#071629',
   night: '#05070B',
+  statusBar: '#0866FF',
+  callBackground: '#0A1630',
+  callMuted: '#B8C5D9',
   backdrop: 'rgba(7,22,41,0.56)',
 });
 
@@ -48,6 +51,7 @@ export const KONECTA_TYPOGRAPHY = Object.freeze({
     extrabold: 'PlusJakartaSans_800ExtraBold',
     serif: 'Lora_400Regular',
     serifBold: 'Lora_700Bold',
+    serifItalic: 'Lora_400Regular_Italic',
   }),
   sizes: Object.freeze({ xs: 10, sm: 12, md: 14, body: 15, lg: 18, xl: 22, display: 30 }),
   lineHeights: Object.freeze({ compact: 1.2, body: 1.5, relaxed: 1.65 }),
@@ -60,6 +64,6 @@ export const KONECTA_MOTION = Object.freeze({
 });
 
 export const KONECTA_ELEVATION = Object.freeze({
-  subtle: Object.freeze({ shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }),
+  subtle: Object.freeze({ shadowOpacity: 0.055, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 }),
   raised: Object.freeze({ shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 4 }),
 });
