@@ -1,11 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Search, MessageCircle, Menu, ArrowLeft } from 'lucide-react-native';
+import { Search, MessageCircle, Menu, ArrowLeft, Bell } from 'lucide-react-native';
 import { fonts } from './src/theme/theme';
 
 const BLUE = '#1877F2';
 const LINE = '#E8EEF6';
-const HEADER_ICONS = { search: Search, messages: MessageCircle };
+const HEADER_ICONS = { search: Search, messages: MessageCircle, notifications: Bell };
 
 export default function NativeHeader({
   unreadNotifications = 0,
@@ -68,6 +68,7 @@ export default function NativeHeader({
         </Pressable>
         <View style={styles.actions}>
           <Action name="search" label="Pesquisar" onPress={onSearch} />
+          <Action name="notifications" label="Notificações" onPress={onNotifications} badge={unreadNotifications} />
           <Action name="messages" label="Mensagens" onPress={onMessages} badge={unreadMessages} />
           <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Abrir menu" style={styles.menuButton} hitSlop={4}>
             <Menu size={26} color="#111827" strokeWidth={2}/>
