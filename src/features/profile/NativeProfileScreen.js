@@ -44,15 +44,16 @@ export default function NativeProfileScreen(props) {
   } = props;
   return (
         <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:24}}>
+            {myProfile?.cover_url ? <Image source={{uri:myProfile.cover_url}} style={styles.profileCover} resizeMode="cover"/> : null}
             <View style={styles.profileIdentity}>
               <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
                 {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
                 <View style={styles.profileAvatarEdit}><Plus size={22} color={COLORS.white}/></View>
               </Pressable>
               <View style={styles.profileIdentityText}>
-                <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'}</Text>{myProfile?.is_verified === true ? <BadgeCheck size={16} color={COLORS.primary} fill={COLORS.primary}/> : null}</View>
+                <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.profileName}>{myProfile?.display_name || 'Membro KONECTA'}</Text>{myProfile?.is_verified === true ? <BadgeCheck size={17} color={COLORS.primary} fill={COLORS.primary}/> : null}</View>
                 <Text style={styles.profileUsername}>{myProfile?.username ? '@'+myProfile.username : session.user.email}</Text>
-                <Text style={styles.profileBio}>A tua presença na comunidade KONECTA.</Text>
+                {myProfile?.bio ? <Text style={styles.profileBio}>{myProfile.bio}</Text> : <Text style={styles.profileBio}>A tua presença na comunidade KONECTA.</Text>}
                 {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
               </View>
             </View>
