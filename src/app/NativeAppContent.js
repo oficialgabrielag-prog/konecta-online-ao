@@ -1521,6 +1521,7 @@ function AppContent() {
         handleMainScroll,
         loadFeed,
         loadNextFeed,
+        loadPostComments,
         loading,
         openInternalShare,
         openMedlinkApp,
