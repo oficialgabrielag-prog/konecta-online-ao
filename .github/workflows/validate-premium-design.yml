@@ -51,6 +51,7 @@ jobs:
             'src/components/native/KonectaUI.js',
             'src/components/native/NativeAppShell.js',
             'src/features/highlights/NativeHighlightsScreen.js',
+            'src/features/highlights/nativeHighlightsService.js',
             'src/features/highlights/index.js',
             'src/design-system/tokens.js',
             'src/theme/theme.ts',
