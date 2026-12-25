@@ -71,6 +71,7 @@ const s = StyleSheet.create({
 export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic, onOpenAuthor }) {
   const [items,setItems]=useState([]);
   const [showcaseVideos,setShowcaseVideos]=useState([]);
+  const [promotionLevels,setPromotionLevels]=useState([]);
   const [loading,setLoading]=useState(true);
   const [category,setCategory]=useState('Todos');
   const [viewMode,setViewMode]=useState('normal');
@@ -98,11 +99,13 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       setItems(result.items);
       setShowcaseVideos(result.showcaseVideos);
       setMetrics(result.metrics);
+      setPromotionLevels(result.promotionLevels || []);
     } catch(error) {
       console.warn('[KONECTA Destaques] falha ao carregar:', error?.message || error);
       setItems([]);
       setShowcaseVideos([]);
       setMetrics({});
+      setPromotionLevels([]);
     } finally {
       setLoading(false);
     }
@@ -172,10 +175,18 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <View style={s.promoRule}/>
     </Animated.View>:<View style={[s.promoHero,{backgroundColor:C.blue}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
     <View style={{flexDirection:'row',gap:8,marginBottom:14}}><Pressable onPress={()=>{setViewMode('normal');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='normal'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='normal'?C.white:C.ink}}>Destaques normais</Text></Pressable><Pressable onPress={()=>{setViewMode('top');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='top'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='top'?C.white:C.ink}}>Mais destacados</Text></Pressable></View>
-    {viewMode==='normal'?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:C.primarySoft,justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:C.primaryTint}}>
+    {viewMode==='normal'&&promotionLevels.length>0?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:C.primarySoft,justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:C.primaryTint}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
         {[0,1].map(copy=><View key={copy} style={{flexDirection:'row',alignItems:'center',gap:22,paddingHorizontal:14}}>
-          {['1 dia · 500 Kz','2 dias · 1.000 Kz','3 dias · 1.500 Kz','1 semana · 5.000 Kz','3 meses · 20.000 Kz','1 ano · 150.000 Kz'].map(price=><Text key={price} style={{fontSize:12,fontWeight:'900',color:C.blue}}>{price}</Text>)}
+          {promotionLevels.map(plan=>{
+            const hours=Number(plan.duration_hours)||0;
+            const days=hours/24;
+            const duration=hours===168?'1 semana':hours===2160?'3 meses':hours===8760?'1 ano':days===1?'1 dia':days>0?Math.round(days)+' dias':'duração a confirmar';
+            const amount=Number(plan.price_amount)||0;
+            const currency=plan.currency==='AOA'?'Kz':(plan.currency||'');
+            const price=amount.toLocaleString('pt-AO',{maximumFractionDigits:0});
+            return <Text key={String(copy)+'-'+plan.id} style={{fontSize:12,fontWeight:'900',color:C.blue}}>{plan.name} · {duration} · {price} {currency}</Text>;
+          })}
         </View>)}
       </Animated.View>
     </View>:null}
