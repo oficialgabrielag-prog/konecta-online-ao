@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 
 export default function NativeFeedScreen(props) {
   const {
@@ -35,6 +35,22 @@ export default function NativeFeedScreen(props) {
     togglePostLike,
     visibleFeedPosts
   } = props;
+  const endReachedArmedRef = useRef(true);
+  const handleFeedScroll = event => {
+    handleMainScroll(event);
+    const n=event.nativeEvent;
+    const remaining=(n.contentSize?.height||0)-(n.contentOffset?.y||0)-(n.layoutMeasurement?.height||0);
+    if(remaining>900)endReachedArmedRef.current=true;
+  };
+  const handleFeedEndReached = () => {
+    if(!endReachedArmedRef.current||loading||feedLoadingMore)return;
+    endReachedArmedRef.current=false;
+    void loadNextFeed();
+  };
+  const handleRefresh = () => {
+    endReachedArmedRef.current=true;
+    return loadFeed(true);
+  };
   return (
     <FlatList
             style={styles.page}
@@ -83,11 +99,11 @@ export default function NativeFeedScreen(props) {
             ListHeaderComponent={<View style={styles.feedHeader}><Text style={styles.sectionTitle}>Feed</Text><Pressable onPress={() => loadFeed(true)}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>}
             ListEmptyComponent={loading ? <ActivityIndicator color={COLORS.navy} style={{ marginTop: 24 }}/> : <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>}
             ListFooterComponent={feedLoadingMore ? <ActivityIndicator color={COLORS.primary} style={{ paddingVertical: 18 }}/> : <View style={{ height: 24 }}/>}
-            onScroll={handleMainScroll}
+            onScroll={handleFeedScroll}
             scrollEventThrottle={16}
-            onEndReached={loadNextFeed}
+            onEndReached={handleFeedEndReached}
             onEndReachedThreshold={0.55}
-            refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
+            refreshControl={<RefreshControl refreshing={loading} onRefresh={handleRefresh}/>}
             contentContainerStyle={{ paddingBottom: 24, flexGrow: 1 }}
             initialNumToRender={5}
             maxToRenderPerBatch={5}
