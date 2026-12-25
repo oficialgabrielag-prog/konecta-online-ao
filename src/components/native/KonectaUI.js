@@ -76,6 +76,41 @@ export function Stories({ stories = [], me, onCreate, onOpen }) {
 
 const FILTERS = [['Para ti', null], ['Seguindo', UserPlus], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', null]];
 
+export function FriendSuggestions({ people = [], followingIds = [], onFollow, onOpenProfile, onSeeAll }) {
+  if (!people.length) return null;
+  return (
+    <View style={styles.friendSection}>
+      <View style={styles.friendHeading}>
+        <View style={{flex:1}}>
+          <Text style={styles.friendTitle}>Pessoas para conhecer</Text>
+          <Text style={styles.friendSubtitle}>Descobre novos membros da comunidade</Text>
+        </View>
+        <Pressable onPress={onSeeAll} hitSlop={8}><Text style={styles.friendSeeAll}>Ver todos</Text></Pressable>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.friendList}>
+        {people.map(person => {
+          const followed = followingIds.includes(person.user_id);
+          const name = person.display_name || person.username || 'Membro';
+          return (
+            <View key={person.user_id} style={styles.friendItem}>
+              <Pressable onPress={() => onOpenProfile?.(person.user_id)} style={styles.friendAvatarRing}>
+                <Avatar uri={person.avatar_url} name={name} size={66}/>
+              </Pressable>
+              <Pressable onPress={() => onOpenProfile?.(person.user_id)} style={{width:100}}>
+                <Text numberOfLines={1} style={styles.friendName}>{name}</Text>
+                <Text numberOfLines={1} style={styles.friendUsername}>@{person.username || 'membro'}</Text>
+              </Pressable>
+              <Pressable onPress={() => onFollow?.(person.user_id)} style={[styles.friendFollow, followed && styles.friendFollowing]}>
+                <Text style={[styles.friendFollowText, followed && styles.friendFollowingText]}>{followed ? 'A seguir' : 'Seguir'}</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 export function Filters({ active = 'Para ti', onChange }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={styles.filtersContent}>
@@ -247,6 +282,20 @@ const styles = StyleSheet.create({
   plus: { position: 'absolute', right: -5, bottom: -3, width: 27, height: 27, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   verified: { position: 'absolute', right: -4, bottom: -3 },
   storyName: { marginTop: 6, fontSize: 11.5, color: C.ink, textAlign: 'center' },
+  friendSection: { backgroundColor: C.white, paddingTop: 13, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#EEF2F8' },
+  friendHeading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15, marginBottom: 11 },
+  friendTitle: { color: C.ink, fontSize: 15, fontWeight: '900' },
+  friendSubtitle: { color: C.muted, fontSize: 11, marginTop: 2 },
+  friendSeeAll: { color: C.blue, fontSize: 12, fontWeight: '800' },
+  friendList: { paddingHorizontal: 13, gap: 12 },
+  friendItem: { width: 112, alignItems: 'center', paddingVertical: 7, paddingHorizontal: 5, borderRadius: 16, backgroundColor: '#F8FAFE' },
+  friendAvatarRing: { width: 74, height: 74, borderRadius: 37, borderWidth: 3, borderColor: '#1877F2', padding: 2, alignItems: 'center', justifyContent: 'center', marginBottom: 7 },
+  friendName: { color: C.ink, fontSize: 11.5, fontWeight: '800', textAlign: 'center' },
+  friendUsername: { color: C.muted, fontSize: 10, marginTop: 2, textAlign: 'center' },
+  friendFollow: { minWidth: 88, marginTop: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, backgroundColor: '#0866FF', alignItems: 'center' },
+  friendFollowing: { backgroundColor: '#EAF2FF', borderWidth: 1, borderColor: '#D3E3FF' },
+  friendFollowText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  friendFollowingText: { color: '#0866FF' },
   filters: { flexGrow: 0, backgroundColor: C.bg },
   filtersContent: { paddingHorizontal: 14, paddingVertical: 12, gap: 9, alignItems: 'center' },
   chip: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.white },
