@@ -1486,14 +1486,6 @@ function AppContent() {
             <View style={{flexDirection:'row',alignItems:'center',gap:3,maxWidth:82}}><Text style={styles.homeStoryCompactName} numberOfLines={1}>{story.author?.display_name || story.author?.username || 'Membro'}</Text>{story.author?.is_verified===true?<VerifiedBadge size={11}/>:null}</View>
           </Pressable>}/>
 
-        <View style={{paddingHorizontal:14,paddingBottom:8}}>
-          <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:4,borderRadius:10,backgroundColor:'#EAF3FF',marginBottom:5}}>
-            <Text style={{fontSize:9,fontWeight:'900',letterSpacing:.6,color:COLORS.primary}}>PUBLICIDADE</Text>
-          </View>
-          <View style={{alignItems:'center'}}>
-            <BannerAd unitId="ca-app-pub-6416409704289308/9696286250" size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} requestOptions={{requestNonPersonalizedAdsOnly:true}} />
-          </View>
-        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:'row',gap:8,paddingHorizontal:16,paddingVertical:14,alignItems:'center'}}>
           {['Para ti','Comunidades','Livros','Vídeos','Eventos'].map(label=>{
             const active=label==='Para ti'&&feedFilter!=='Seguindo';
@@ -1508,26 +1500,6 @@ function AppContent() {
             </Pressable>;
           })}
         </ScrollView>
-        {feedFilter!=='Seguindo' && posts.length>1 ? <View style={{paddingTop:8,paddingBottom:12}}>
-          <View style={{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
-            <View><Text style={{fontSize:16,fontWeight:'900',color:COLORS.navy}}>Em destaque para ti</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:2}}>Publicações com maior interação recente</Text></View>
-            <View style={{paddingHorizontal:9,paddingVertical:5,borderRadius:12,backgroundColor:COLORS.primarySoft}}><Text style={{fontSize:10,fontWeight:'800',color:COLORS.primary}}>RECOMENDADO</Text></View>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:14,gap:10}}>
-            {[...posts].filter(post=>post.status==='published' || !post.status).sort((a,b)=>(Number(postReactions[b.id]?.count||0)-Number(postReactions[a.id]?.count||0))).slice(0,6).map(post=>{
-              const profile=profiles[post.author_id]||{};
-              return <Pressable key={'featured-'+post.id} onPress={()=>loadPostComments(post.id,{post})} style={{width:218,minHeight:112,padding:12,borderRadius:16,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.border,justifyContent:'space-between'}}>
-                <View style={{flexDirection:'row',alignItems:'center',gap:7}}>
-                  {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:26,height:26,borderRadius:13}}/>:<View style={{width:26,height:26,borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:11,fontWeight:'900',color:COLORS.primary}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-                  <Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.navy,flex:1}}>{profile.display_name||profile.username||'Comunidade KONECTA'}</Text>
-                  <BadgeCheck size={13} color={COLORS.primary}/>
-                </View>
-                <Text numberOfLines={2} style={{fontSize:12,lineHeight:17,color:COLORS.text,marginTop:8}}>{post.body||'Descobre esta publicação da comunidade.'}</Text>
-                <View style={{flexDirection:'row',alignItems:'center',gap:5,marginTop:8}}><Heart size={13} color={COLORS.primary}/><Text style={{fontSize:10,color:COLORS.muted,fontWeight:'700'}}>{Number(postReactions[post.id]?.count||0)} interações</Text><Text style={{fontSize:10,color:COLORS.primary,fontWeight:'800',marginLeft:'auto'}}>Ver publicação ›</Text></View>
-              </Pressable>;
-            })}
-          </ScrollView>
-        </View> : null}
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
           posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id))).map((item,index) => {
