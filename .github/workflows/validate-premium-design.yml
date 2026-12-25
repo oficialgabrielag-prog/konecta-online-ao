@@ -15,6 +15,7 @@ on:
       - src/theme/theme.ts
       - src/theme/nativeStyles.js
       - src/features/videos/NativeVideosScreen.js
+      - src/app/NativeAppContent.js
       - .github/workflows/validate-premium-design.yml
 
 permissions:
@@ -51,6 +52,7 @@ jobs:
             'src/theme/theme.ts',
             'src/theme/nativeStyles.js',
             'src/features/videos/NativeVideosScreen.js',
+            'src/app/NativeAppContent.js',
           ];
           for (const file of files) {
             parser.parse(fs.readFileSync(file, 'utf8'), {
