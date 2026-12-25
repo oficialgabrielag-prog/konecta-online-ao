@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Search, MessageCircle, Menu, ArrowLeft, Bell } from 'lucide-react-native';
 import { fonts } from './src/theme/theme';
 
-const BLUE = '#1877F2';
-const LINE = '#E8EEF6';
+const BLUE = '#0866FF';
+const LINE = '#E5EDFA';
 const HEADER_ICONS = { search: Search, messages: MessageCircle, notifications: Bell };
 
 export default function NativeHeader({
@@ -82,15 +82,15 @@ export default function NativeHeader({
 const styles = StyleSheet.create({
   screenContainer: { minHeight: 58, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
   screenBack: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#EAF2FF' },
-  screenTitle: { flex: 1, marginLeft: 12, color: '#123A8C', fontFamily: fonts.bold, fontSize: 16 },
+  screenTitle: { flex: 1, marginLeft: 12, color: '#075BDB', fontFamily: fonts.bold, fontSize: 16 },
   screenSpacer: { width: 42 },
   container: { width: '100%', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
-  toolbar: { minHeight: 78, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 9 },
+  toolbar: { minHeight: 78, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 0, paddingVertical: 6 },
-  brandMark: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#1877F2', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  brandMark: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#0866FF', alignItems: 'center', justifyContent: 'center', shadowColor: '#1877F2', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   brandMarkText: { color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 27, lineHeight: 32 },
   brandCopy: { justifyContent: 'center' },
-  logo: { color: '#0756CF', fontFamily: fonts.extrabold, fontSize: 23, letterSpacing: -0.45 },
+  logo: { color: '#0866FF', fontFamily: fonts.extrabold, fontSize: 23, letterSpacing: -0.45 },
   tagline: { color: '#526174', fontFamily: fonts.medium, fontSize: 7.2, marginTop: 1, maxWidth: 190 },
   actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0, gap: 9, marginLeft: 7 },
   action: { width: 40, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
