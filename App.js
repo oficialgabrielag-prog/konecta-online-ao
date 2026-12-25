@@ -121,7 +121,7 @@ function LinkifiedText({ children, style }) {
 
 function NativeVideoPlayer({ uri, autoPlay = false }) {
   if (!uri) return <View style={styles.inlineVideo}><Text style={styles.inlineVideoText}>Vídeo indisponível</Text></View>;
-  return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay}/>;
+  return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay} backgroundColor={COLORS.navy}/>;
 }
 
 function ExpandablePostText({text,style,onPress}) {
