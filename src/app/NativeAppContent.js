@@ -1041,7 +1041,7 @@ function AppContent() {
 
   useEffect(() => { if (session && tab === 'Explorar') loadExploreCategory(exploreCategory,''); }, [session, tab]);
   useEffect(() => { if (session?.user?.id && tab === 'Início' && !friendSuggestionsRequestedRef.current) { friendSuggestionsRequestedRef.current = true; loadExploreCategory('Pessoas', ''); } }, [session?.user?.id, tab]);
-  useEffect(() => { if (session && tab === 'Perfil') loadProfileOverview(); }, [session, tab]);
+  useEffect(() => { if (session && tab === 'Perfil') { loadMyProfile(); loadProfileOverview(); } }, [session, tab]);
 
   
 
