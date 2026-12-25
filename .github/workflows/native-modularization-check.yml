@@ -1,6 +1,16 @@
 name: KONECTA Native Modularization Validation
 
 on:
+  pull_request:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - App.js
+      - src/features/**
+      - src/components/native/**
+      - src/utils/nativeFormatters.js
+      - src/theme/nativeStyles.js
+      - .github/workflows/native-modularization-check.yml
   push:
     branches:
       - refactor/modularize-native-app-2026-12-25
