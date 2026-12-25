@@ -69,6 +69,7 @@ import NativeCommunitiesScreen from '../features/communities/NativeCommunitiesSc
 import NativeProjectsScreen from '../features/projects/NativeProjectsScreen';
 import NativeOrganizationsScreen from '../features/organizations/NativeOrganizationsScreen';
 import NativeLibraryScreen from '../features/books/NativeLibraryScreen';
+import NativeCreateOrganizationScreen from '../features/organizations/NativeCreateOrganizationScreen';
 
 import NativeExploreScreen from '../features/explore/NativeExploreScreen';
 import NativeFeedScreen from '../features/feed/NativeFeedScreen';
@@ -1820,43 +1821,22 @@ function AppContent() {
         setSelectedEntity={setSelectedEntity}
         toggleOrganizationFollow={toggleOrganizationFollow}
       />}
-      {tab === 'Criar Organização' && <ScrollView style={styles.page} contentContainerStyle={{paddingBottom:30}}>
-        <Pressable onPress={()=>setTab('Organizações')} style={{paddingVertical:8}}><View style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Voltar às organizações</Text></View></Pressable>
-        <Text style={[styles.sectionTitle,{fontSize:25}]}>Criar Organização</Text>
-        <Text style={{fontSize:13,color:COLORS.muted,lineHeight:20,marginBottom:16}}>Regista uma igreja, partido, movimento, associação, ONG, escola, autor ou outra instituição na KONECTA.</Text>
-        <Text style={styles.fieldLabel}>Nome da organização</Text>
-        <TextInput style={styles.input} value={organizationName} onChangeText={setOrganizationName} placeholder="Nome oficial" placeholderTextColor={COLORS.muted}/>
-        <Text style={styles.fieldLabel}>Tipo de organização</Text>
-        <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
-          {[
-            ['Igrejas','church'],['Partidos Políticos','political_party'],['Movimentos Cívicos','civic_movement'],['Escritores e Poetas','writer_poet'],['Associações','association'],['ONGs','ngo'],['Escolas e Universidades','school_university'],['Outras Instituições','other']
-          ].map(([label,value])=><Pressable key={value} onPress={()=>setOrganizationCategory(value)} style={[styles.chatFilter,organizationCategory===value&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationCategory===value&&{color:COLORS.white}]}>{label}</Text></Pressable>)}
-        </View>
-        <Text style={styles.fieldLabel}>Província</Text>
-        <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:14}}>
-          {['Luanda','Bengo','Benguela','Bié','Cabinda','Cuando','Cubango','Cuanza Norte','Cuanza Sul','Cunene','Huambo','Huíla','Icolo e Bengo','Lunda Norte','Lunda Sul','Malanje','Moxico','Moxico Leste','Namibe','Uíge','Zaire'].map(p=><Pressable key={p} onPress={()=>setOrganizationProvince(p)} style={[styles.chatFilter,organizationProvince===p&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,organizationProvince===p&&{color:COLORS.white}]}>{p}</Text></Pressable>)}
-        </View>
-        <Text style={styles.fieldLabel}>Logótipo e imagem de capa</Text>
-        <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
-          <Pressable style={[styles.chatFilter,{flex:1,alignItems:'center'}]} onPress={()=>chooseOrganizationAsset('logo')} disabled={organizationMediaBusy}><Text style={styles.chatFilterText}>{organizationLogoUrl?'Logótipo carregado':'＋ Carregar logótipo'}</Text></Pressable>
-          <Pressable style={[styles.chatFilter,{flex:1,alignItems:'center'}]} onPress={()=>chooseOrganizationAsset('cover')} disabled={organizationMediaBusy}><Text style={styles.chatFilterText}>{organizationCoverUrl?'Capa carregada':'＋ Carregar capa'}</Text></Pressable>
-        </View>
-        {organizationMediaBusy?<ActivityIndicator color={COLORS.primary} style={{marginBottom:10}}/>:null}
-        <Text style={styles.fieldLabel}>Subcategoria / área específica (opcional)</Text>
-        <TextInput style={styles.input} value={organizationSubcategory} onChangeText={setOrganizationSubcategory} placeholder="Ex.: juventude, ensino superior, literatura…" placeholderTextColor={COLORS.muted}/>
-        <Text style={styles.fieldLabel}>Descrição</Text>
-        <TextInput style={[styles.input,{minHeight:85,textAlignVertical:'top'}]} value={organizationDescription} onChangeText={setOrganizationDescription} multiline placeholder="Apresenta a organização…" placeholderTextColor={COLORS.muted}/>
-        <Text style={styles.fieldLabel}>Missão e objetivos</Text>
-        <TextInput style={[styles.input,{minHeight:75,textAlignVertical:'top'}]} value={organizationMission} onChangeText={setOrganizationMission} multiline placeholder="Qual é a missão da organização?" placeholderTextColor={COLORS.muted}/>
-        <Text style={styles.fieldLabel}>Contactos e localização</Text>
-        <TextInput style={styles.input} value={organizationWebsite} onChangeText={setOrganizationWebsite} autoCapitalize="none" placeholder="Website (opcional)" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={organizationEmail} onChangeText={setOrganizationEmail} autoCapitalize="none" keyboardType="email-address" placeholder="E-mail institucional" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={organizationPhone} onChangeText={setOrganizationPhone} keyboardType="phone-pad" placeholder="Telefone" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={organizationAddress} onChangeText={setOrganizationAddress} placeholder="Morada / endereço" placeholderTextColor={COLORS.muted}/>
-        <TextInput style={styles.input} value={organizationMunicipality} onChangeText={setOrganizationMunicipality} placeholder="Município" placeholderTextColor={COLORS.muted}/>
-        <Text style={styles.date}>A organização será criada como não verificada. O selo de verificação depende de análise própria.</Text>
-        <Action title={organizationBusy?'A criar…':'Criar Organização'} onPress={createOrganization} disabled={organizationBusy||organizationMediaBusy||organizationName.trim().length<2}/>
-      </ScrollView>}
+      {tab === 'Criar Organização' && <NativeCreateOrganizationScreen
+        state={appState}
+        styles={styles}
+        COLORS={COLORS}
+        Action={Action}
+        Image={Image}
+        ChevronLeft={ChevronLeft}
+        ActivityIndicator={ActivityIndicator}
+        Pressable={Pressable}
+        ScrollView={ScrollView}
+        TextInput={TextInput}
+        View={View}
+        setTab={setTab}
+        chooseOrganizationAsset={chooseOrganizationAsset}
+        createOrganization={createOrganization}
+      />}
       {tab === 'Admin' && isAdmin && <View style={styles.page}>
         <View style={[styles.feedHeader,{alignItems:'center'}]}><Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início" hitSlop={10} style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginRight:8}}><NativeText style={{fontSize:28,lineHeight:30,color:COLORS.primary,fontWeight:'500'}}>‹</NativeText></Pressable><Text style={[styles.sectionTitle,{flex:1}]}>Painel de Administração</Text><Pressable onPress={() => adminSection === 'moderation' ? loadModerationInbox() : loadAdminSubscriptionRequests()}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:12}}>
