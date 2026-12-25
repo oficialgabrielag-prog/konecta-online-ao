@@ -15,6 +15,7 @@ on:
       - 'components/**'
       - 'screens/**'
       - 'assets/**'
+      - '.github/workflows/ota-android-preview.yml'
 
 permissions:
   contents: read
@@ -48,15 +49,16 @@ jobs:
           const fs = require('fs');
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
           const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          const expectedProjectId = '99d58205-d269-4913-82c2-30b3b3854b96';
-          if (app?.owner !== 'konectasocial') throw new Error('KONECTA owner is not KonectaSocial.');
+          const expectedOwner = 'konectss-team';
+          const expectedProjectId = '527f5bc9-aed7-473d-8901-a28cf73f8cd7';
+          if (app?.owner !== expectedOwner) throw new Error('KONECTA Expo owner mismatch.');
           if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
           if (app?.extra?.eas?.projectId !== expectedProjectId) throw new Error('Unexpected EAS project ID.');
           if (app?.updates?.url !== `https://u.expo.dev/${expectedProjectId}`) throw new Error('Expo Updates URL mismatch.');
           if (app?.runtimeVersion?.policy !== 'fingerprint') throw new Error('Runtime version must use fingerprint policy.');
           if (!pkg.dependencies?.['expo-updates']) throw new Error('expo-updates is missing from package.json.');
           if (require('./eas.json').build?.preview?.channel !== 'preview') throw new Error('Preview build is not assigned to the preview channel.');
-          console.log('OTA configuration validated for @konectasocial/konecta / Android / preview.');
+          console.log(`OTA configuration validated for @${expectedOwner}/konecta / Android / preview.`);
           NODE
           npx expo config --type public > /dev/null
 
@@ -64,4 +66,6 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
+          set -euo pipefail
+          test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
           npx --yes eas-cli@latest update --branch preview --platform android --message "KONECTA Android OTA ${GITHUB_SHA}" --non-interactive
