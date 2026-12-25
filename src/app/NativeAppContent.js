@@ -51,7 +51,7 @@ import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-goo
 import { fonts, theme } from '../theme/theme';
 import { createNativeStyles } from '../theme/nativeStyles';
 import NativeHeader from '../../NativeHeader';
-import { HomeHeader, Stories, Filters } from '../components/native/KonectaUI';
+import { HomeHeader, Stories, Filters, FriendSuggestions } from '../components/native/KonectaUI';
 import CriarPostPreview from '../../CriarPostPreview';
 import VideoFeedPlayer from '../../VideoFeedPlayer';
 import VideoFeedList from '../features/videos/VideoFeedList';
@@ -140,6 +140,7 @@ function AppContent() {
     Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold,
   });
   const appState = useNativeAppState();
+  const friendSuggestionsRequestedRef = useRef(false);
   const {
     session,
     setSession,
@@ -1039,6 +1040,7 @@ function AppContent() {
   
 
   useEffect(() => { if (session && tab === 'Explorar') loadExploreCategory(exploreCategory,''); }, [session, tab]);
+  useEffect(() => { if (session?.user?.id && tab === 'Início' && !friendSuggestionsRequestedRef.current) { friendSuggestionsRequestedRef.current = true; loadExploreCategory('Pessoas', ''); } }, [session?.user?.id, tab]);
   useEffect(() => { if (session && tab === 'Perfil') loadProfileOverview(); }, [session, tab]);
 
   
@@ -1440,7 +1442,7 @@ function AppContent() {
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.statusBar} translucent={false}/>
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
       {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
-        <View style={{zIndex:30,elevation:12}}>
+        <Animated.View style={{zIndex:30,elevation:12,height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,76],extrapolate:'clamp'}),overflow:'hidden'}}>
         {tab === 'Início' ? <HomeHeader
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
@@ -1494,6 +1496,13 @@ function AppContent() {
             if (label === 'Vídeos') { setTab('Vídeos'); return; }
             if (label === 'Eventos') { setTab('Eventos'); return; }
           }}
+        />
+        <FriendSuggestions
+          people={people.filter(person => person.user_id !== session?.user?.id)}
+          followingIds={followingIds}
+          onFollow={toggleFollow}
+          onOpenProfile={openPublicProfile}
+          onSeeAll={() => { setTab('Explorar'); loadExploreCategory('Pessoas', ''); }}
         />
         {loading && posts.length === 0 ? <HomeFeedSkeleton/> :
           posts.length === 0 ? <Text style={styles.empty}>Ainda não há publicações disponíveis.</Text> :
@@ -2394,6 +2403,7 @@ function AppContent() {
       />
       <NativeCallManagerLoader userId={session?.user?.id} />
       {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos', 'Destaques'].includes(tab) && (
+        <Animated.View style={{height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,88],extrapolate:'clamp'}),overflow:'hidden'}}>
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Vídeos' ? 'videos' : tab === 'Destaques' ? 'highlights' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
@@ -2406,6 +2416,7 @@ function AppContent() {
           onOpenAuth={() => { setAuthMode('login'); setSession(null); }}
           onOpenCreateMenu={() => setCreateMenuOpen(true)}
         />
+        </Animated.View>
       )}
     </SafeAreaView>
   );
