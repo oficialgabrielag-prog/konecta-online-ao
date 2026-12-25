@@ -9,11 +9,15 @@ import {
 } from 'lucide-react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
+import { KONECTA_COLORS } from '../../design-system/tokens';
 
+// Legacy aliases are kept so existing screens remain compatible while V200
+// progressively adopts the shared design system.
 export const C = {
-  blue: '#0866FF', ring: '#2D8BFF', navy: '#0866FF', ink: '#0B0F19',
-  line: '#E5EDFA', soft: '#EEF4FF', bg: '#F5F8FF', white: '#FFFFFF',
-  red: '#FF1F3D', night: '#05070B', muted: '#667085'
+  blue: KONECTA_COLORS.primary, ring: KONECTA_COLORS.primaryLight, navy: KONECTA_COLORS.primary,
+  ink: KONECTA_COLORS.text, line: KONECTA_COLORS.border, soft: KONECTA_COLORS.surfaceBlue,
+  bg: KONECTA_COLORS.background, white: KONECTA_COLORS.white, red: KONECTA_COLORS.danger,
+  night: KONECTA_COLORS.night, muted: KONECTA_COLORS.muted
 };
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
