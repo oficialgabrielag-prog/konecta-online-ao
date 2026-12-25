@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Text as NativeText, Pressable, ScrollView, View, Platform } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 export class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -57,7 +58,7 @@ export function KonectaBrandSplash() {
   }, []);
   if (!visible) return null;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, elevation: 999, backgroundColor: '#0B4CCB', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <LinearGradient colors={["#0866FF", "#0755D8", "#0647B8"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, elevation: 999, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', top: -110, left: -80, width: 420, height: 260, borderRadius: 220, backgroundColor: '#1265E8', opacity: 0.5, transform: [{ rotate: '-14deg' }] }} />
       <View style={{ position: 'absolute', bottom: -170, left: -100, width: 560, height: 300, borderRadius: 280, backgroundColor: '#1877F2', opacity: 0.72, transform: [{ rotate: '-12deg' }] }} />
       <View style={{ position: 'absolute', bottom: -205, left: -120, width: 600, height: 300, borderRadius: 300, borderWidth: 18, borderColor: '#063A9D', opacity: 0.7 }} />
@@ -66,6 +67,6 @@ export function KonectaBrandSplash() {
         <NativeText style={{ color: '#FFFFFF', fontSize: 37, fontWeight: '800', letterSpacing: 3.2, marginTop: 18 }}>KONECTA</NativeText>
         <NativeText style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 26, textAlign: 'center', marginTop: 54, paddingHorizontal: 34 }}>Conecte-se. Compartilhe. Faça{"\n"}parte desta rede.</NativeText>
       </View>
-    </View>
+    </LinearGradient>
   );
 }
