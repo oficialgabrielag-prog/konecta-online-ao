@@ -8,74 +8,27 @@ on:
       - .github/workflows/mobile-native-check.yml
       - app.json
 permissions:
-  contents: write
-concurrency:
-  group: konecta-eas-association-${{ github.ref }}
-  cancel-in-progress: false
+  contents: read
 jobs:
-  associate-eas-project:
+  validate-eas-project:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-          token: ${{ github.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Validate KONECTA identity and new Expo owner
+      - name: Validate KONECTA Expo identity and EAS association
         run: |
           node <<'NODE'
-          const fs = require('fs');
-          const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
-          if (config?.owner !== 'konectss-team') throw new Error('Expected Expo owner konectss-team.');
+          const config = require('./app.json').expo;
+          const id = config?.extra?.eas?.projectId;
+          if (config?.owner !== 'konectalites-team') throw new Error('Expected Expo owner konectalites-team.');
           if (config?.slug !== 'konecta') throw new Error('Unexpected Expo slug.');
           if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
+          if (id && config?.updates?.url !== `https://u.expo.dev/${id}`) throw new Error('EAS Updates URL does not match project ID.');
+          console.log('Owner:', config.owner, 'slug:', config.slug, 'project:', id || 'not linked yet', 'package:', config.android.package);
           NODE
-      - name: Create and associate a fresh EAS project under konectss-team
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          set -euo pipefail
-          test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing."; exit 1; }
-          node <<'NODE'
-          const fs = require('fs');
-          const path = 'app.json';
-          const app = JSON.parse(fs.readFileSync(path, 'utf8'));
-          app.expo.extra = app.expo.extra || {};
-          app.expo.extra.eas = {};
-          delete app.expo.updates?.url;
-          fs.writeFileSync(path, JSON.stringify(app, null, 2) + '\n');
-          NODE
-          npx --yes eas-cli@latest project:init --force --non-interactive
-          node <<'NODE'
-          const fs = require('fs');
-          const path = 'app.json';
-          const app = JSON.parse(fs.readFileSync(path, 'utf8'));
-          const id = app.expo?.extra?.eas?.projectId;
-          if (!id || id === '99d58205-d269-4913-82c2-30b3b3854b96') {
-            throw new Error('A fresh EAS project ID was not created. Refusing to keep the previous project association.');
-          }
-          app.expo.updates = app.expo.updates || {};
-          app.expo.updates.url = `https://u.expo.dev/${id}`;
-          fs.writeFileSync(path, JSON.stringify(app, null, 2) + '\n');
-          console.log('New EAS project ID:', id);
-          console.log('Owner:', app.expo.owner);
-          NODE
-          npx --yes eas-cli@latest project:info
-      - name: Persist the new EAS association in GitHub
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app.json
-          if git diff --cached --quiet; then
-            echo "No app.json changes to persist."
-          else
-            git commit -m "chore: associate KONECTA with konectss-team EAS [skip ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
