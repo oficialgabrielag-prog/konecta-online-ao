@@ -1471,7 +1471,7 @@ function AppContent() {
         />}        </View>
       )}
       {tab === 'Início' && <ScrollView
-        style={[styles.page,{backgroundColor:'#F8F9FB',paddingHorizontal:0}]}
+        style={[styles.page,{backgroundColor:'#FFFFFF',paddingHorizontal:0}]}
         contentContainerStyle={styles.homePageContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => loadFeed(true)}/>}
@@ -1485,9 +1485,10 @@ function AppContent() {
         />
 
         <Filters
-          active={feedFilter === 'Seguindo' ? '' : 'Para ti'}
+          active={feedFilter === 'Seguindo' ? 'Seguindo' : 'Para ti'}
           onChange={label => {
             if (label === 'Para ti') { setFeedFilter('Início'); return; }
+            if (label === 'Seguindo') { setFeedFilter('Seguindo'); return; }
             if (label === 'Comunidades') { setTab('Comunidades'); return; }
             if (label === 'Livros') { setTab('Biblioteca'); loadBooks(''); return; }
             if (label === 'Vídeos') { setTab('Vídeos'); return; }
@@ -2179,6 +2180,8 @@ function AppContent() {
         loadPostComments,
         myProfile,
         posts,
+        profilePosts,
+        profileStats,
         profileNameDraft,
         profileSaving,
         profileTab,
