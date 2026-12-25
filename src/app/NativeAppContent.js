@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { LinkifiedText, NativeVideoPlayer, ExpandablePostText, NativeMessageMediaPreview, Brand, Action, DonationTicker } from '../components/native/NativeAppPrimitives';
+import { LinkifiedText, NativeVideoPlayer, ExpandablePostText, NativeMessageMediaPreview, Brand, Action } from '../components/native/NativeAppPrimitives';
 import { ChevronLeft, MEDLINK_PUBLIC_FEED_URL, MEDLINK_APK_URL, VIDEO_BOTTOM_GRADIENT, ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus, ChevronRight, Check, Circle, ShieldCheck, CheckSquare, Square, Paperclip, X, BookOpen } from './nativeAppConstants';
 import useNativeAppState from './state/useNativeAppState';
 import { createFeedDataController } from '../features/feed/nativeFeedDataController';
@@ -63,6 +63,8 @@ import { authenticateNativeUser, registerNativeAccount } from '../features/auth/
 import { fetchNativeConversations, fetchNativeConversationMessages, markNativeConversationRead, findOrCreateNativeConversation } from '../features/messages/nativeMessagesService';
 import NativeProfileScreen from '../features/profile/NativeProfileScreen';
 import NativeMessagesScreen from '../features/messages/NativeMessagesScreen';
+import NativeAIScreen from '../features/ai/NativeAIScreen';
+import NativeAIScreen from '../features/ai/NativeAIScreen';
 import NativeExploreScreen from '../features/explore/NativeExploreScreen';
 import NativeFeedScreen from '../features/feed/NativeFeedScreen';
 import NativeHomeScreen from '../features/home/NativeHomeScreen';
@@ -1967,155 +1969,16 @@ function AppContent() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:10}}>
           {['Todas','As minhas','Populares'].map(filter => <Pressable key={filter} onPress={() => setCommunityFilter(filter)} style={[styles.chatFilter,communityFilter===filter&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,communityFilter===filter&&{color:COLORS.white}]}>{filter}</Text></Pressable>)}
         </ScrollView>
-        {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities.filter(item => { const q=communitySearch.trim().toLowerCase(); const match=!q || String(item.name||'').toLowerCase().includes(q) || String(item.description||'').toLowerCase().includes(q); return match && (communityFilter!=='As minhas' || item.joined || item.owner_id===session?.user?.id); }).sort((a,b)=>communityFilter==='Populares'?(b.member_count||0)-(a.member_count||0):0)} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não foram encontradas comunidades.</Text>} renderItem={({item}) => <Pressable onPress={() => { setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'}); setTab('Detalhes'); }} style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Text style={styles.refresh}>{item.joined ? 'Já és membro · Abrir ›' : 'Ver comunidade ›'}</Text></View></Pressable>}/>}
-      </View>}
-      {tab === 'KONECTA AI' && <KeyboardAvoidingView style={[styles.page,{paddingTop:12,flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
-        <View style={styles.aiTopbar}>
-          <Pressable onPress={() => setTab('Mais')} style={styles.aiBack}><ChevronLeft size={21} color={COLORS.text}/></Pressable>
-          <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
-          <View style={{flex:1}}><Text style={styles.aiTitle}>KONECTA AI</Text><Text style={styles.aiSubtitle}>{aiPaused ? 'Temporariamente indisponível' : 'Assistente inteligente'}</Text></View>
-          <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-            <Pressable onPress={async () => { setAiHistoryOpen(true); setAiError(''); await loadAIConversations(); }} accessibilityRole="button" accessibilityLabel="Abrir histórico de conversas"><Text style={styles.refresh}>Histórico</Text></Pressable>
-            <Pressable onPress={() => { setAiHistoryOpen(false); setAiConversationId(null); setAiMessages([]); setAiError(''); }}><Text style={styles.refresh}>Nova</Text></Pressable>
-          </View>
-        </View>
-
-        {aiPaused ? <Text style={styles.aiNotice}>A atividade da KONECTA AI está temporariamente pausada pelo administrador.</Text> : null}
-        {aiError ? <Text style={styles.aiError}>{aiError}</Text> : null}
-        <Modal visible={aiHistoryOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setAiHistoryOpen(false)}>
-          <SafeAreaView style={{flex:1,backgroundColor:'#F5F8FF'}}>
-            <View style={{minHeight:62,flexDirection:'row',alignItems:'center',paddingHorizontal:16,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#E2EBF8'}}>
-              <Pressable onPress={() => setAiHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Fechar histórico" style={{width:42,height:42,borderRadius:21,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}><ChevronLeft size={22} color={COLORS.primary}/></Pressable>
-              <View style={{flex:1,marginLeft:10}}><Text style={{fontSize:18,fontWeight:'900',color:COLORS.navy}}>Histórico da KONECTA AI</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:2}}>As tuas conversas guardadas</Text></View>
-              <Pressable onPress={async () => { setAiError(''); await loadAIConversations(); }} accessibilityRole="button" accessibilityLabel="Atualizar histórico" style={{padding:10}}><RefreshCw size={19} color={COLORS.primary}/></Pressable>
-            </View>
-            {aiHistoryLoading ? <View style={{flex:1,alignItems:'center',justifyContent:'center'}}><ActivityIndicator size="large" color={COLORS.primary}/><Text style={{color:COLORS.muted,marginTop:10}}>A carregar conversas…</Text></View> :
-              <FlatList data={aiConversations} keyExtractor={item=>String(item.id)} contentContainerStyle={{padding:14,paddingBottom:30,flexGrow:aiConversations.length===0?1:0}}
-                ListEmptyComponent={<View style={{flex:1,alignItems:'center',justifyContent:'center',paddingTop:70}}><View style={{width:64,height:64,borderRadius:32,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center',marginBottom:14}}><Text style={{fontSize:27,color:COLORS.primary,fontWeight:'900'}}>K</Text></View><Text style={{fontSize:15,fontWeight:'800',color:COLORS.navy}}>Ainda sem conversas guardadas</Text><Text style={{fontSize:12,color:COLORS.muted,textAlign:'center',marginTop:6}}>As conversas iniciadas nesta conta aparecerão aqui.</Text></View>}
-                renderItem={({item})=><Pressable onPress={() => openAIConversation(item.id)} style={{backgroundColor:'#FFFFFF',borderRadius:16,padding:15,marginBottom:10,borderWidth:1,borderColor:'#E4ECF7',flexDirection:'row',alignItems:'center',gap:12}}>
-                  <View style={{width:40,height:40,borderRadius:13,backgroundColor:'#EAF3FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,fontWeight:'900',color:COLORS.primary}}>K</Text></View>
-                  <View style={{flex:1}}><Text style={{fontSize:14,fontWeight:'800',color:COLORS.navy}} numberOfLines={2}>{item.title || 'Conversa anterior'}</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:4}}>{item.last_message_at ? new Date(item.last_message_at).toLocaleString('pt-PT') : 'Conversa guardada'}</Text></View>
-                  <ChevronLeft size={18} color={COLORS.primary} style={{transform:[{rotate:'180deg'}]}}/>
-                </Pressable>}
-              />
-            }
-            {aiError ? <Text style={{color:COLORS.danger,padding:14}}>{aiError}</Text> : null}
-          </SafeAreaView>
-        </Modal>
-        {aiHistoryOpen ? null : aiMessages.length === 0 ? <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
-          <View style={styles.aiWelcomeLogo}><Text style={styles.aiWelcomeK}>K</Text></View>
-          <Text style={styles.aiWelcomeTitle}>Olá! Sou a KONECTA AI.</Text>
-          <Text style={styles.aiWelcomeText}>Como posso ajudar-te hoje?</Text>
-          <Pressable style={styles.aiLearnButton} onPress={() => setAiDraft('Quero saber mais sobre a KONECTA.')}>
-            <Text style={styles.aiLearnText}>Quero saber mais sobre a KONECTA</Text>
-          </Pressable>
-          {aiConversations.map(c => <Pressable key={c.id} style={styles.personRow} onPress={() => openAIConversation(c.id)}><Text style={styles.author} numberOfLines={1}>{c.title || 'Conversa anterior'}</Text><Text style={styles.refresh}>Abrir ›</Text></Pressable>)}
-        </ScrollView> : <FlatList ref={aiListRef} style={{flex:1}} data={aiMessages} keyExtractor={m => String(m.id)} contentContainerStyle={{paddingVertical:10}} keyboardShouldPersistTaps="handled" onContentSizeChange={() => aiListRef.current?.scrollToEnd({ animated: true })} renderItem={({item}) => <View style={[styles.aiBubble,item.role === 'user' ? styles.myBubble : styles.theirBubble]}><Text style={[styles.bubbleText,item.role === 'user' && {color:COLORS.white}]}>{item.content || (aiBusy ? 'A pensar…' : '')}{item.role === 'assistant' && aiBusy && item.id===aiMessages[aiMessages.length-1]?.id ? ' ▍' : ''}</Text></View>}/>}
-        {aiAttachment ? <View style={styles.aiAttachmentBar}><Text style={styles.date} numberOfLines={1}>Imagem: {aiAttachment.name}</Text><Pressable onPress={() => setAiAttachment(null)}><Text style={styles.refresh}>Remover</Text></Pressable></View> : null}
-        {aiMessages.length > 0 ? <View style={{height:25,overflow:'hidden',justifyContent:'center',backgroundColor:COLORS.primarySoft,borderRadius:8,marginBottom:7}}><Animated.View style={{transform:[{translateX:aiTickerTranslate}],alignSelf:'flex-start'}}><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:COLORS.primary}}>KONECTA AI  ·  Quota mensal: 2.000 Kz  ·  Assistente único  ·  Histórico guardado</Text></Animated.View></View> : null}
-        <View style={styles.messageComposer}><Pressable style={styles.attachButton} onPress={pickAIImage} disabled={aiBusy || aiPaused}><Paperclip size={19} color={COLORS.navy}/></Pressable><TextInput style={[styles.input,styles.messageInput]} value={aiDraft} onChangeText={setAiDraft} placeholder="Escrever mensagem..." placeholderTextColor={COLORS.muted} multiline/><Pressable style={styles.sendButton} disabled={aiBusy || aiPaused || (!aiDraft.trim() && !aiAttachment)} onPress={sendAIMessage}>{aiBusy?<ActivityIndicator color={COLORS.white} size="small"/>:<Send size={18} color={COLORS.white}/> }</Pressable></View>
-        <View style={styles.aiPaymentFooter}>
-          <Text style={styles.aiPaymentTitle}>KONECTA AI · Taxa inicial 500 Kz · Mensalidade 2.000 Kz</Text>
-          <Text style={styles.aiPaymentText}>Pagamento por Express ou Unitel Money: +244 976 848 444</Text>
-        </View>
-        <DonationTicker />
-      </KeyboardAvoidingView>}
-      {tab === 'Vídeos' && <NativeVideosScreen {...{
-        COLORS,
-        VIDEO_BOTTOM_GRADIENT,
-        styles,
-        ActivityIndicator,
-        Animated,
-        Bell,
-        ChevronLeft,
-        ChevronRight,
-        FloatingVideoComment,
-        FloatingVideoHeart,
-        Heart,
-        Image,
-        LinkifiedText,
-        MessageCircle,
-        MoreHorizontal,
-        Music2,
-        NativePostOptionsModal,
-        Plus,
-        Search,
-        Share2,
-        VerifiedBadge,
-        Video,
-        VideoFeedList,
-        X,
-        closeVideoExperience,
-        commentDraft,
-        commentReplyTo,
-        filteredVideos,
-        followingIds,
-        following: followingIds,
-        musicPlayer: musicPlayer || null,
-        NativeBottomNav,
-        openAuth: () => { setAuthMode('login'); setSession(null); },
-        openCreateMenu: () => setCreateMenuOpen(true),
-        isAdmin,
-        loadPostComments,
-        loadVideos,
-        notifications,
-        openCommentStickerPicker,
-        openInternalShare,
-        openMusicTrack,
-        openPublicProfile,
-        postComments,
-        publishComment,
-        selectVideoFilter,
-        selectedCommentSticker,
-        selectedVideo,
-        session,
-        setCommentDraft,
-        setCommentReplyTo,
-        setSelectedCommentSticker,
-        setSelectedVideo,
-        setTab,
-        setVideoCommentsVisible,
-        setVideoFilter,
-        setVideoHeartBurst,
-        setVideoOptionsOpen,
-        setVideoSearch,
-        setVideoSearchVisible,
-        supabase,
-        toggleFollow,
-        togglePostLike,
-        videoCommentsVisible,
-        videoFilter,
-        videoHeartBurst,
-        videoInlineComments,
-        videoLoadingMore,
-        videoMetrics,
-        videoMusicDiscRotate,
-        videoOptionsOpen,
-        videoSearch,
-        videoSearchVisible,
-        videos,
-        videosLoading,
-        videoHasMore
-      }} />}
-      {tab === 'Música' && <View style={styles.musicPage}>
-        <View style={styles.musicHeader}><Pressable onPress={() => setTab('Início')} style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:6,paddingRight:8}} accessibilityRole="button" accessibilityLabel="Voltar ao início"><ChevronLeft size={21} color={COLORS.primary}/><Text style={styles.refresh}>Voltar</Text></Pressable><Text style={styles.musicTitle}>Biblioteca de música</Text><Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable></View>
-        <TextInput style={styles.musicSearch} value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar música" placeholderTextColor={COLORS.muted}/>
-        <View style={styles.musicTabs}>{['Para ti','Tendências','Favoritos'].map(label=><Pressable key={label} onPress={() => setMusicLibraryTab(label)} style={styles.musicTab}><Text style={[styles.musicTabText,musicLibraryTab===label&&styles.musicTabTextActive]}>{label}</Text><View style={musicLibraryTab===label?styles.musicTabUnderline:null}/></Pressable>)}</View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{maxHeight:42,marginBottom:8}}><Pressable onPress={() => setSelectedMusicCategory('all')} style={[styles.categoryChip,selectedMusicCategory==='all'&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory==='all'&&styles.categoryChipTextActive]}>Todas</Text></Pressable>{musicCategories.map(category=><Pressable key={category.id} onPress={() => setSelectedMusicCategory(category.id)} style={[styles.categoryChip,selectedMusicCategory===category.id&&styles.categoryChipActive]}><Text style={[styles.categoryChipText,selectedMusicCategory===category.id&&styles.categoryChipTextActive]}>{category.name}</Text></Pressable>)}</ScrollView>
-        {activeMusicTrack ? <View style={styles.musicNow}><Text style={styles.musicNowLabel}>A OUVIR AGORA</Text><Text style={styles.author}>{activeMusicTrack.title}</Text><Text style={styles.date}>{activeMusicTrack.artist || 'Artista KONECTA'}</Text><View style={styles.musicPlaybackRow}><Pressable onPress={() => musicStatus.playing ? musicPlayer.pause() : musicPlayer.play()} style={styles.musicPlayButton}><View style={{flexDirection:'row',alignItems:'center',gap:6}}>{musicStatus.playing?<Pause size={16} color={COLORS.white}/>:<Play size={16} color={COLORS.white}/>}<Text style={styles.musicPlayText}>{musicStatus.playing?'Pausar':'Ouvir'}</Text></View></Pressable><Text style={styles.date}>{_formatMusicTime((musicStatus.currentTime||0)*1000)} / {_formatMusicTime((musicStatus.duration||0)*1000)}</Text></View></View> : null}
-        {musicLoading ? <ActivityIndicator color={COLORS.primary} style={{marginTop:24}}/> : <FlatList data={musicTracks.filter(track => {const q=musicSearch.trim().toLowerCase();return (!q||(track.title||'').toLowerCase().includes(q)||(track.artist||'').toLowerCase().includes(q)||(track.album||'').toLowerCase().includes(q))&&(selectedMusicCategory==='all'||track.category_id===selectedMusicCategory)&&(musicLibraryTab!=='Favoritos'||musicFavorites.includes(track.id));}).sort((a,b)=>musicLibraryTab==='Tendências'?new Date(b.published_at||b.created_at||0)-new Date(a.published_at||a.created_at||0):(a.title||'').localeCompare(b.title||''))} keyExtractor={track=>track.id} contentContainerStyle={{paddingBottom:20}} ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>} renderItem={({item})=><View style={styles.musicTrackRow}>
-          {item.cover_url?<Image source={{uri:item.cover_url}} style={styles.musicCover}/>:<View style={styles.musicCoverPlaceholder}><Music2 size={23} color={COLORS.primary}/></View>}
-          <View style={{flex:1,minWidth:0}}><Text style={styles.author} numberOfLines={1}>{item.title}</Text><Text style={styles.date} numberOfLines={1}>{item.artist||'Artista KONECTA'} · {_formatMusicTime(item.duration_ms || (item.duration||0)*1000)}</Text></View>
-          <Pressable onPress={() => toggleMusicFavorite(item.id)} style={styles.musicFavoriteButton}><Heart size={18} color={musicFavorites.includes(item.id)?COLORS.danger:COLORS.muted} fill={musicFavorites.includes(item.id)?COLORS.danger:'none'}/></Pressable>
-          <Pressable onPress={() => openMusicTrack(item)} style={styles.musicSmallButton}><Play size={16} color={COLORS.white}/></Pressable>
-          <Pressable onPress={() => chooseMusicForPost(item)} style={styles.musicUseButton}><Text style={styles.musicUseText}>Usar</Text></Pressable>
-        </View>}/>}
-        {pickedMusicTrack ? <View style={styles.musicEditBox}>
-          <Text style={styles.author}>Editar trecho: {pickedMusicTrack.title}</Text>
-          <Text style={styles.date}>Início {_formatMusicTime(musicTrimStartMs)} · Fim {_formatMusicTime(musicTrimEndMs)}</Text>
-          <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Início</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('start',5000)}><Text>+ 5s</Text></Pressable></View>
-          <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Fim</Text><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',-5000)}><Text>− 5s</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => adjustMusicTrim('end',5000)}><Text>+ 5s</Text></Pressable></View>
-          <View style={styles.musicAdjustRow}><Text style={styles.musicAdjustLabel}>Volume {Math.round(musicVolume*100)}%</Text><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(-0.1)}><Text>−</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(0.1)}><Text>+</Text></Pressable></View>
+        {communitiesLoading ? <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> : <FlatList data={communities.filter(item => { const q=communitySearch.trim().toLowerCase(); const match=!q || String(item.name||'').toLowerCase().includes(q) || String(item.description||'').toLowerCase().includes(q); return match && (communityFilter!=='As minhas' || item.joined || item.owner_id===session?.user?.id); }).sort((a,b)=>communityFilter==='Populares'?(b.member_count||0)-(a.member_count||0):0)} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Não foram encontradas comunidades.</Text>} renderItem={({item}) => <Pressable onPress={() => { setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'}); setTab('Detalhes'); }} style={styles.communityCard}><Text style={styles.bookTitle}>{item.name}</Text><Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text><View style={styles.feedHeader}><Text style={styles.date}>{item.member_count} membros</Text><Text style={styles.refresh}>{it      {tab === 'KONECTA AI' && <NativeAIScreen
+        state={appState}
+        styles={styles}
+        COLORS={COLORS}
+        setTab={setTab}
+        loadAIConversations={loadAIConversations}
+        openAIConversation={openAIConversation}
+        pickAIImage={pickAIImage}
+        sendAIMessage={sendAIMessage}
+      />}}><Text style={styles.musicAdjustLabel}>Volume {Math.round(musicVolume*100)}%</Text><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(-0.1)}><Text>−</Text></Pressable><Pressable style={styles.musicAdjustButton} onPress={() => changeMusicVolume(0.1)}><Text>+</Text></Pressable></View>
           <Pressable style={styles.musicPreviewButton} onPress={() => openMusicTrack(pickedMusicTrack,{startMs:musicTrimStartMs,endMs:musicTrimEndMs,volume:musicVolume})}><View style={{flexDirection:'row',alignItems:'center',gap:7}}><Play size={16} color={COLORS.white}/><Text style={styles.musicPreviewText}>Ouvir trecho selecionado</Text></View></Pressable>
           <Pressable style={styles.createPublishButton} onPress={() => {setTab('Criar');}}><Text style={styles.createPublishText}>Usar esta música na publicação</Text></Pressable>
         </View> : null}
