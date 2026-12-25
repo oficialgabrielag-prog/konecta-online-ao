@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LinkifiedText, NativeVideoPlayer, ExpandablePostText, NativeMessageMediaPreview, Brand, Action, DonationTicker } from '../components/native/NativeAppPrimitives';
 import { ChevronLeft, MEDLINK_PUBLIC_FEED_URL, MEDLINK_APK_URL, VIDEO_BOTTOM_GRADIENT, ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus, ChevronRight, Check, Circle, ShieldCheck, CheckSquare, Square, Paperclip, X, BookOpen } from './nativeAppConstants';
 import useNativeAppState from './state/useNativeAppState';
+import { createFeedDataController } from '../features/feed/nativeFeedDataController';
+import { createFeedScrollController } from '../features/feed/nativeFeedScrollController';
+import { createMedlinkController } from '../features/medlink/nativeMedlinkController';
 import { createAdminController } from '../features/admin/nativeAdminController';
 import { createAIController } from '../features/ai/nativeAIController';
 import { createAuthController } from '../features/auth/nativeAuthController';
@@ -576,13 +579,13 @@ function AppContent() {
   } = appState;
 
 
-  const { chooseMedia, uploadToStorage, chooseEntityCover, chooseOrganizationAsset, publishPost } =
-    createComposerController({ supabase, Alert, ImagePicker, fetchImpl: fetch, FormDataImpl: FormData, loadFeed: (...args) => loadFeed(...args), state: appState });
-  const { loadConversations, loadMessages, openConversationWith, chooseMessageMedia, toggleMessageRecording, playMessageAudio, handleMessageDraftChange, sendNativeMessage } =
-    createMessagesController({ supabase, Alert, ImagePicker, AudioModule, setAudioModeAsync, uploadToStorage: (...args) => uploadToStorage(...args), state: appState });
 
+  const { loadFeed, loadNextFeed } =
+    createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state: appState });
+  const { handleMainScroll } = createFeedScrollController({ state: appState });
+  const { openMedlinkApp } = createMedlinkController({ Linking, MEDLINK_APK_URL, Alert });
   const { chooseMedia, uploadToStorage, chooseEntityCover, chooseOrganizationAsset, publishPost } =
-    createComposerController({ supabase, Alert, ImagePicker, fetchImpl: fetch, FormDataImpl: FormData, loadFeed: (...args) => loadFeed(...args), state: appState });
+    createComposerController({ supabase, Alert, ImagePicker, fetchImpl: fetch, FormDataImpl: FormData, loadFeed, state: appState });
   const { loadConversations, loadMessages, openConversationWith, chooseMessageMedia, toggleMessageRecording, playMessageAudio, handleMessageDraftChange, sendNativeMessage } =
     createMessagesController({ supabase, Alert, ImagePicker, AudioModule, setAudioModeAsync, uploadToStorage: (...args) => uploadToStorage(...args), state: appState });
   const { loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, saveProfile } =
@@ -593,7 +596,7 @@ function AppContent() {
     createFeedInteractionsController({ supabase, Alert, state: appState });
   const { loadNotifications, markNotificationRead, markAllNotificationsRead, activateNativePush, deactivateNativePush, openNotification } =
     createNotificationsController({ supabase, Alert, Notifications, Constants, Platform, Linking, loadPostComments, openPublicProfile, resolveStoryPhotoUrl, openStory, state: appState });
-  const { sendInternalShare } =
+  const { openInternalShare, sendInternalShare } =
     createSharingController({ supabase, Alert, loadMessages, loadConversations, state: appState });
   const { loadAdminAccess, loadModerationInbox, decideModeration, loadAdminSubscriptionRequests, reviewAdminSubscription } =
     createAdminController({ supabase, Alert, state: appState });
@@ -743,47 +746,7 @@ function AppContent() {
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));
     return () => { show.remove(); hide.remove(); };
   }, []);
-  const handleMainScroll = (event) => {
-    const y = Math.max(0, event.nativeEvent.contentOffset.y || 0);
-    const previous = previousMainScrollY.current;
-    setHeaderScrolled(y > 10);
-    if (y < 12 || y < previous - 3) {
-      Animated.spring(headerTranslateY, { toValue: 0, useNativeDriver: true, speed: 22, bounciness: 0 }).start();
-    } else if (y > previous + 3 && y > 40) {
-      Animated.timing(headerTranslateY, { toValue: -58, duration: 170, useNativeDriver: true }).start();
-    }
-    previousMainScrollY.current = y;
-
-    // Só a publicação que ocupa o centro da área visível pode reproduzir música.
-    if (tab === 'Início') {
-      const viewportHeight = Number(event.nativeEvent.layoutMeasurement?.height || 680);
-      const focusY = y + viewportHeight * 0.52;
-      const visible = Object.entries(homePostLayoutsRef.current)
-        .map(([id, box]) => ({ id, ...box, distance: Math.abs((box.y + box.height / 2) - focusY) }))
-        .filter(box => box.y < y + viewportHeight && box.y + box.height > y)
-        .sort((a, b) => a.distance - b.distance)[0];
-      const nextPost = visible ? posts.find(post => String(post.id) === String(visible.id)) : null;
-      const nextTrack = nextPost?.music_track;
-      if (nextTrack?.audio_url && feedAutoMusicPostRef.current !== nextPost.id) {
-        feedAutoMusicPostRef.current = nextPost.id;
-        try {
-          musicPlayer.pause();
-          musicPlayer.loop = false;
-          musicPlayer.volume = Math.max(0, Math.min(1, Number(nextPost.music_volume ?? 0.8)));
-          musicPlayer.replace({ uri: nextTrack.audio_url, name: [nextTrack.title, nextTrack.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
-          Promise.resolve(musicPlayer.seekTo(Math.max(0, Number(nextPost.music_start_ms || 0)) / 1000))
-            .then(() => { if (tab === 'Início' && feedAutoMusicPostRef.current === nextPost.id) musicPlayer.play(); })
-            .catch(error => console.warn('[KONECTA Feed Music] playback:', error?.message || error));
-          setActiveMusicTrack(nextTrack);
-        } catch (error) { console.warn('[KONECTA Feed Music] init:', error?.message || error); }
-      } else if (!nextTrack?.audio_url && feedAutoMusicPostRef.current !== null) {
-        feedAutoMusicPostRef.current = null;
-        try { musicPlayer.pause(); } catch {}
-        setActiveMusicTrack(null);
-      }
-    }
-  };
-  useEffect(() => {
+    useEffect(() => {
     previousMainScrollY.current = 0;
     headerTranslateY.setValue(0);
     setHeaderScrolled(false);
@@ -1030,117 +993,9 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, []);
 
-  const openMedlinkApp = () => {
-    Linking.openURL('medlink://').catch(() => Linking.openURL(MEDLINK_APK_URL).catch(() => Alert.alert('MEDLINK', 'Não foi possível abrir o aplicativo nem iniciar o download.')));
-  };
-
-  const loadFeed = async (force = false) => {
-    const cacheKey = session?.user?.id ? 'konecta_feed_v3_' + session.user.id : null;
-    let cached = null;
-    if (cacheKey) {
-      try {
-        const raw = await AsyncStorage.getItem(cacheKey);
-        cached = raw ? JSON.parse(raw) : null;
-        if (cached?.posts) {
-          setPosts(cached.posts.filter(post => !post.video_url));
-          const cachedTail = cached.posts[cached.posts.length - 1];
-          feedCursorRef.current = cachedTail?.created_at && cachedTail?.id
-            ? { created_at: cachedTail.created_at, id: cachedTail.id }
-            : null;
-          setFeedHasMore((cached.posts || []).length >= 15);
-          setProfiles(cached.profiles || {});
-          setPostReactions(cached.reactions || {});
-        }
-        if (!force && cached?.savedAt && Date.now() - cached.savedAt < 120000 &&
-            (cached.posts || []).some(post => post?.origin === 'medlink')) {
-          setLoading(false);
-          return;
-        }
-      } catch (_) {
-        cached = null;
-      }
-    }
-
-    if (force) {
-      feedCursorRef.current = null;
-      setFeedHasMore(true);
-    }
-    setLoading(true);
-    try {
-      const page = await fetchNativeFeedPage(supabase, {
-        userId: session?.user?.id,
-        limit: 15,
-        includeMedlink: true,
-        medlinkFeedUrl: MEDLINK_PUBLIC_FEED_URL
-      });
-      feedCursorRef.current = page.cursor;
-      setFeedHasMore(page.hasMore);
-      setPosts(page.posts);
-      setPostReactions(page.reactions);
-      setProfiles(page.profiles);
-      if (cacheKey) {
-        AsyncStorage.setItem(cacheKey, JSON.stringify({
-          savedAt: Date.now(),
-          posts: page.posts,
-          profiles: page.profiles,
-          reactions: page.reactions
-        })).catch(() => {});
-      }
-    } catch (error) {
-      if (!cached?.posts) setPosts([]);
-      Alert.alert(
-        'Feed',
-        cached?.posts?.length
-          ? 'Sem ligação. A mostrar as publicações guardadas.'
-          : error?.message || 'Não foi possível carregar as publicações.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadNextFeed = async () => {
-    if (!session?.user?.id || !feedHasMore || feedLoadingMoreRef.current || !feedCursorRef.current) return;
-    feedLoadingMoreRef.current = true;
-    setFeedLoadingMore(true);
-    const cursor = feedCursorRef.current;
-    try {
-      const page = await fetchNativeFeedPage(supabase, {
-        userId: session.user.id,
-        cursor,
-        limit: 15
-      });
-      if (page.empty) {
-        setFeedHasMore(false);
-        return;
-      }
-
-      feedCursorRef.current = page.cursor;
-      setFeedHasMore(page.hasMore);
-      setProfiles(current => ({ ...current, ...page.profiles }));
-      setPostReactions(current => ({ ...current, ...page.reactions }));
-      setPosts(current => {
-        const seen = new Set(current.map(post => String(post.id)));
-        const merged = [...current, ...page.posts.filter(post => !seen.has(String(post.id)))];
-        AsyncStorage.setItem(
-          'konecta_feed_v3_' + session.user.id,
-          JSON.stringify({
-            savedAt: Date.now(),
-            posts: merged,
-            profiles: { ...profiles, ...page.profiles },
-            reactions: { ...postReactions, ...page.reactions }
-          })
-        ).catch(() => {});
-        return merged;
-      });
-    } catch (error) {
-      console.warn('[KONECTA Feed] Próxima página:', error?.message || error);
-    } finally {
-      feedLoadingMoreRef.current = false;
-      setFeedLoadingMore(false);
-    }
-  };
-
+  
+  
+  
   useEffect(() => { if (session) { loadFeed(); loadMyProfile(); } }, [session]);
 
   
@@ -1455,8 +1310,7 @@ function AppContent() {
   useEffect(() => { if (session && tab === 'Notificações') loadNotifications(); }, [session, tab]);
 
       
-  const openInternalShare = (payload) => { setShareItem(payload); if (!conversations.length) loadConversations(); };
-  
+    
   
   
   

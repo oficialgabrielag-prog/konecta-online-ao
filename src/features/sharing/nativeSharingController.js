@@ -19,5 +19,8 @@ const sendInternalShare = async (conversation) => {
   };
 
 
-  return { sendInternalShare };
+  const openInternalShare = (payload) => { setShareItem(payload); if (!conversations.length) loadConversations(); };
+
+
+  return { openInternalShare, sendInternalShare };
 }

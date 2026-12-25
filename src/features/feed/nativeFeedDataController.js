@@ -1,0 +1,115 @@
+import { fetchNativeFeedPage } from './nativeFeedService';
+
+export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state }) {
+  const { session, setLoading, posts, setPosts, setFeedHasMore, feedCursorRef, profiles, setProfiles, setPostReactions, feedHasMore, feedLoadingMoreRef, setFeedLoadingMore } = state;
+  const loadFeed = async (force = false) => {
+    const cacheKey = session?.user?.id ? 'konecta_feed_v3_' + session.user.id : null;
+    let cached = null;
+    if (cacheKey) {
+      try {
+        const raw = await AsyncStorage.getItem(cacheKey);
+        cached = raw ? JSON.parse(raw) : null;
+        if (cached?.posts) {
+          setPosts(cached.posts.filter(post => !post.video_url));
+          const cachedTail = cached.posts[cached.posts.length - 1];
+          feedCursorRef.current = cachedTail?.created_at && cachedTail?.id
+            ? { created_at: cachedTail.created_at, id: cachedTail.id }
+            : null;
+          setFeedHasMore((cached.posts || []).length >= 15);
+          setProfiles(cached.profiles || {});
+          setPostReactions(cached.reactions || {});
+        }
+        if (!force && cached?.savedAt && Date.now() - cached.savedAt < 120000 &&
+            (cached.posts || []).some(post => post?.origin === 'medlink')) {
+          setLoading(false);
+          return;
+        }
+      } catch (_) {
+        cached = null;
+      }
+    }
+
+    if (force) {
+      feedCursorRef.current = null;
+      setFeedHasMore(true);
+    }
+    setLoading(true);
+    try {
+      const page = await fetchNativeFeedPage(supabase, {
+        userId: session?.user?.id,
+        limit: 15,
+        includeMedlink: true,
+        medlinkFeedUrl: MEDLINK_PUBLIC_FEED_URL
+      });
+      feedCursorRef.current = page.cursor;
+      setFeedHasMore(page.hasMore);
+      setPosts(page.posts);
+      setPostReactions(page.reactions);
+      setProfiles(page.profiles);
+      if (cacheKey) {
+        AsyncStorage.setItem(cacheKey, JSON.stringify({
+          savedAt: Date.now(),
+          posts: page.posts,
+          profiles: page.profiles,
+          reactions: page.reactions
+        })).catch(() => {});
+      }
+    } catch (error) {
+      if (!cached?.posts) setPosts([]);
+      Alert.alert(
+        'Feed',
+        cached?.posts?.length
+          ? 'Sem ligação. A mostrar as publicações guardadas.'
+          : error?.message || 'Não foi possível carregar as publicações.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  const loadNextFeed = async () => {
+    if (!session?.user?.id || !feedHasMore || feedLoadingMoreRef.current || !feedCursorRef.current) return;
+    feedLoadingMoreRef.current = true;
+    setFeedLoadingMore(true);
+    const cursor = feedCursorRef.current;
+    try {
+      const page = await fetchNativeFeedPage(supabase, {
+        userId: session.user.id,
+        cursor,
+        limit: 15
+      });
+      if (page.empty) {
+        setFeedHasMore(false);
+        return;
+      }
+
+      feedCursorRef.current = page.cursor;
+      setFeedHasMore(page.hasMore);
+      setProfiles(current => ({ ...current, ...page.profiles }));
+      setPostReactions(current => ({ ...current, ...page.reactions }));
+      setPosts(current => {
+        const seen = new Set(current.map(post => String(post.id)));
+        const merged = [...current, ...page.posts.filter(post => !seen.has(String(post.id)))];
+        AsyncStorage.setItem(
+          'konecta_feed_v3_' + session.user.id,
+          JSON.stringify({
+            savedAt: Date.now(),
+            posts: merged,
+            profiles: { ...profiles, ...page.profiles },
+            reactions: { ...postReactions, ...page.reactions }
+          })
+        ).catch(() => {});
+        return merged;
+      });
+    } catch (error) {
+      console.warn('[KONECTA Feed] Próxima página:', error?.message || error);
+    } finally {
+      feedLoadingMoreRef.current = false;
+      setFeedLoadingMore(false);
+    }
+  };
+
+
+  return { loadFeed, loadNextFeed };
+}
