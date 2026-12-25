@@ -1,4 +1,4 @@
-name: KONECTA - Create new EAS project in konectalite
+name: KONECTA - Create new EAS project in konectalites-team
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches:
       - konecta-full-experience-evolution-2026-12-14
     paths:
-      - .github/workflows/eas-create-konectalite-project.yml
+      - .github/workflows/eas-create-konectalites-team-project.yml
 
 permissions:
   contents: write
@@ -41,27 +41,27 @@ jobs:
           const path = 'app.json';
           const config = JSON.parse(fs.readFileSync(path, 'utf8'));
           const app = config.expo;
-          if (app.owner !== 'konectalite') throw new Error('Unexpected Expo owner: ' + app.owner);
+          if (app.owner !== 'konectalites-team') throw new Error('Unexpected Expo owner: ' + app.owner);
           if (app.android?.package !== 'ao.konecta.app') throw new Error('Android package mismatch');
           if (app.extra?.eas) delete app.extra.eas.projectId;
           if (app.updates) delete app.updates.url;
           fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
           NODE
 
-      - name: Create and link a fresh EAS project under konectalite
+      - name: Create and link a fresh EAS project under konectalites-team
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
-          npx --yes eas-cli@latest project:init --account konectalite --non-interactive
+          npx --yes eas-cli@latest project:init --account konectalites-team --non-interactive
 
       - name: Verify new EAS project association
         run: |
           node <<'NODE'
           const app = require('./app.json').expo;
           const id = app?.extra?.eas?.projectId;
-          if (app.owner !== 'konectalite') throw new Error('Wrong Expo owner');
+          if (app.owner !== 'konectalites-team') throw new Error('Wrong Expo owner');
           if (!id || id === '527f5bc9-aed7-473d-8901-a28cf73f8cd7') throw new Error('A fresh EAS project ID was not generated');
           if (app.updates?.url !== `https://u.expo.dev/${id}`) throw new Error('EAS Updates URL was not updated to the new project');
           if (app.android?.package !== 'ao.konecta.app') throw new Error('Android package changed unexpectedly');
@@ -76,5 +76,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app.json
-          git commit -m "Link KONECTA to new EAS project under konectalite"
+          git commit -m "Link KONECTA to new EAS project under konectalites-team"
           git push origin HEAD:${{ github.ref_name }}
