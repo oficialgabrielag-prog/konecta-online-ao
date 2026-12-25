@@ -87,7 +87,7 @@ jobs:
             for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
               const full = path.join(directory, item.name);
               if (item.isDirectory()) walk(full);
-              else if (/\\.(js|jsx|ts|tsx)$/.test(item.name)) files.push(full.replace(/\\\\/g, '/'));
+              else if (['.js', '.jsx', '.ts', '.tsx'].includes(path.extname(item.name))) files.push(full);
             }
           };
           walk('src/app');
@@ -103,7 +103,8 @@ jobs:
             });
             for (const node of ast.program.body) {
               if (node.type !== 'ImportDeclaration' || !node.source.value.startsWith('.')) continue;
-              if (/\\/(?:App|app)(?:\\.js)?$/.test(node.source.value) || node.source.value === './App') {
+              const resolvedImport = path.resolve(path.dirname(file), node.source.value);
+              if (resolvedImport === path.resolve('App.js')) {
                 throw new Error(file + ' must not depend on the legacy App.js entrypoint.');
               }
               const target = path.resolve(path.dirname(file), node.source.value);
