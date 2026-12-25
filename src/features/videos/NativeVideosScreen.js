@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StatusBar, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../../components/native/NativeTypography';
 import { Image } from '../../components/native/NativeImage';
 import { FloatingVideoComment, FloatingVideoHeart, VerifiedBadge } from '../../components/native/NativeFeedComponents';
@@ -85,6 +86,10 @@ export default function NativeVideosScreen(props) {
   videosLoading,
   videoHasMore
   } = props;
+  const insets = useSafeAreaInsets();
+  const navBottom = Math.max(insets.bottom, 7) + 76;
+  const actionRailBottom = navBottom + 48;
+  const inlineCommentBottom = navBottom + 128;
   const safeFollowing = Array.isArray(following) ? following : (Array.isArray(followingIds) ? followingIds : []);
   const safeMusicPlayer = musicPlayer || null;
   return (
@@ -121,7 +126,7 @@ export default function NativeVideosScreen(props) {
                     hasMore={videoHasMore}
                   />
                 </View>
-                <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Platform.OS==='android'?Math.max(StatusBar.currentHeight||0,12):48,paddingHorizontal:17,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.08)',borderBottomWidth:0}}>
+                <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Math.max(insets.top, Platform.OS==='android'?(StatusBar.currentHeight||0):0)+10,paddingHorizontal:17,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.08)',borderBottomWidth:0}}>
                   <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                     <View style={{flexDirection:'row',alignItems:'center',gap:9,flex:1}}>
                       <View style={{width:38,height:38,borderRadius:12,backgroundColor:'#0A66F0',alignItems:'center',justifyContent:'center'}}>
@@ -150,7 +155,7 @@ export default function NativeVideosScreen(props) {
                 <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:390,zIndex:1}}>
                   <SvgXml xml={VIDEO_BOTTOM_GRADIENT} width="100%" height="100%"/>
                 </View>
-                <View style={{position:'absolute',right:12,bottom:Platform.OS==='android'?148:165,alignItems:'center',gap:15}}>
+                <View style={{position:'absolute',right:12,bottom:actionRailBottom,alignItems:'center',gap:15}}>
                   <View style={{width:56,height:59,alignItems:'center',justifyContent:'flex-start'}}>
                     <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:53,height:53,borderRadius:27,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:'#075BEB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
                       {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:49,height:49,borderRadius:25}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
@@ -167,7 +172,7 @@ export default function NativeVideosScreen(props) {
                     </Animated.View>
                   </Pressable> : null}
                 </View>
-                <View style={{position:'absolute',left:15,right:82,bottom:Platform.OS==='android'?100:113,paddingTop:8,paddingBottom:7,paddingHorizontal:2,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}>
+                <View style={{position:'absolute',left:15,right:82,bottom:navBottom,paddingTop:8,paddingBottom:7,paddingHorizontal:2,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}>
                   <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8}}>
                     {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:39,height:39,borderRadius:20,backgroundColor:'#075BEB'}}/>:<View style={{width:39,height:39,borderRadius:20,backgroundColor:'#075BEB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
                     <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text numberOfLines={1} style={{fontSize:13,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Membro KONECTA'}</Text>{selectedVideo.author?.is_verified===true?<VerifiedBadge size={14}/>:null}</View><Text numberOfLines={1} style={{fontSize:10,color:'#BBC6D6',marginTop:2}}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
@@ -177,7 +182,7 @@ export default function NativeVideosScreen(props) {
                   {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingHorizontal:0,paddingVertical:5,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}><Music2 size={16} color="#FFFFFF"/><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text><ChevronRight size={15} color="#FFFFFF"/></Pressable> : null}
                   <Text style={{fontSize:10,color:'#BAC5D5',marginTop:8}}>⌃  Desliza para cima para o próximo vídeo</Text>
                 </View>
-                {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:Platform.OS==='android'?228:244,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
+                {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
                 <NativeBottomNav
                   current="home"
