@@ -5,7 +5,7 @@ import { Image } from './NativeImage';
 import { Text as TypographyText } from './NativeTypography';
 
 function VerifiedBadge({size=16}) {
-  const mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4267B2" d="M12 1.2l2.35 1.7 2.9-.35 1.25 2.65 2.65 1.25-.35 2.9 1.7 2.35-1.7 2.35.35 2.9-2.65 1.25-1.25 2.65-2.9-.35L12 22.8l-2.35-1.7-2.9.35-1.25-2.65-2.65-1.25.35-2.9L1.5 12l1.7-2.35-.35-2.9L5.5 5.5l1.25-2.65 2.9.35z"/><path d="m7.3 12.1 3.05 3.05 6.45-6.5" fill="none" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#1877F2" d="M12 1.2l2.35 1.7 2.9-.35 1.25 2.65 2.65 1.25-.35 2.9 1.7 2.35-1.7 2.35.35 2.9-2.65 1.25-1.25 2.65-2.9-.35L12 22.8l-2.35-1.7-2.9.35-1.25-2.65-2.65-1.25.35-2.9L1.5 12l1.7-2.35-.35-2.9L5.5 5.5l1.25-2.65 2.9.35z"/><path d="m7.3 12.1 3.05 3.05 6.45-6.5" fill="none" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return <View accessible accessibilityRole="image" accessibilityLabel="Conta verificada" style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
     <SvgXml xml={mark} width={size} height={size}/>
   </View>;
