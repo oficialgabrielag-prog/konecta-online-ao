@@ -29,11 +29,7 @@ function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, la
 export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onBell, onMessages, onMenu }) {
   return (
     <View style={styles.header}>
-      {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <Text style={styles.bigK}>K</Text>}
-      <View style={styles.brandCopy}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.brand}>KONECTA</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.slogan}>Ideias que unem. Pessoas que realizam.</Text>
-      </View>
+      {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>}
       <View style={styles.headerIcons}>
         <IconButton icon={Search} onPress={onSearch} label="Pesquisar"/>
         <IconButton icon={Bell} onPress={onBell} label="Notificações" badge={unread > 0}/>
@@ -237,6 +233,8 @@ const styles = StyleSheet.create({
   logo: { width: 46, height: 46 },
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
+  brandMark: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#0866FF', alignItems: 'center', justifyContent: 'center', marginRight: 'auto', shadowColor: '#0866FF', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  brandMarkText: { color: '#FFFFFF', fontSize: 29, lineHeight: 34, fontWeight: '900', letterSpacing: -1.5 },
   brand: { color: C.blue, fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -.7 },
   slogan: { color: C.navy, fontSize: 10.5 },
   headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 4 },
