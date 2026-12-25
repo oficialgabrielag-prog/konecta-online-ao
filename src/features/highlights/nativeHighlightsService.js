@@ -7,18 +7,30 @@ export async function fetchNativeHighlights(supabase, userId) {
   if (!supabase) throw new Error('Cliente Supabase indisponível.');
 
   const now = new Date().toISOString();
-  const { data: pinRows, error: pinError } = await supabase
-    .from('platform_pins')
-    .select('*')
-    .eq('is_active', true)
-    .or('starts_at.is.null,starts_at.lte.' + now)
-    .or('expires_at.is.null,expires_at.gt.' + now)
-    .order('promotion_priority', { ascending: false })
-    .order('priority', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(60);
+  const [pinsResult, levelsResult] = await Promise.all([
+    supabase.from('platform_pins')
+      .select('*')
+      .eq('is_active', true)
+      .or('starts_at.is.null,starts_at.lte.' + now)
+      .or('expires_at.is.null,expires_at.gt.' + now)
+      .order('promotion_priority', { ascending: false })
+      .order('priority', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(60),
+    supabase.from('promotion_levels')
+      .select('id,slug,name,description,duration_hours,price_amount,currency,priority,badge_label,sort_order')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+  ]);
 
-  if (pinError) throw pinError;
+  if (pinsResult.error) throw pinsResult.error;
+  const pinRows = pinsResult.data || [];
+  // Promotion prices are managed centrally. If that optional catalog is
+  // unavailable, highlights still render and the ticker stays hidden.
+  if (levelsResult.error) {
+    console.warn('[KONECTA Destaques] planos indisponíveis:', levelsResult.error.message);
+  }
+  const promotionLevels = levelsResult.error ? [] : (levelsResult.data || []);
 
   const pins = (pinRows || []).filter(pin =>
     String(pin.content_type || '').toLowerCase() !== 'reel' &&
@@ -178,5 +190,5 @@ export async function fetchNativeHighlights(supabase, userId) {
       music_track: tracks[video.music_track_id] || null
     }));
 
-  return { items, showcaseVideos, metrics };
+  return { items, showcaseVideos, metrics, promotionLevels };
 }
