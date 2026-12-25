@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image as NativeImage } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 
 // Cloudinary: entrega variantes comprimidas dimensionadas para ecrãs móveis.
 export function optimizedImageUri(uri, style) {
@@ -10,10 +10,21 @@ export function optimizedImageUri(uri, style) {
   const width = Math.max(160, Math.min(960, Math.round((typeof rawWidth === 'number' ? rawWidth : 720) * 2.2)));
   return uri.replace('/image/upload/', '/image/upload/c_limit,w_' + width + '/f_auto/q_auto:eco/');
 }
-export function Image(props) {
-  const source = props.source;
+
+export function Image({ source, resizeMode, contentFit, ...props }) {
   const nextSource = source && !Array.isArray(source) && typeof source === 'object' && source.uri
     ? { ...source, uri: optimizedImageUri(source.uri, props.style) }
     : source;
-  return <NativeImage {...props} source={nextSource} />;
+  const fit = contentFit || (resizeMode === 'contain' ? 'contain' : resizeMode === 'stretch' ? 'fill' : 'cover');
+
+  return (
+    <ExpoImage
+      {...props}
+      source={nextSource}
+      contentFit={fit}
+      cachePolicy="memory-disk"
+      transition={160}
+      accessibilityIgnoresInvertColors
+    />
+  );
 }
