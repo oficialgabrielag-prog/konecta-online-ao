@@ -41,7 +41,8 @@ export default function NativeVideosScreen(props) {
   commentReplyTo,
   filteredVideos,
   followingIds,
-  musicPlayer,
+  following,
+  musicPlayer = null,
   isAdmin,
   loadPostComments,
   loadVideos,
@@ -84,6 +85,8 @@ export default function NativeVideosScreen(props) {
   videosLoading,
   videoHasMore
   } = props;
+  const safeFollowing = Array.isArray(following) ? following : (Array.isArray(followingIds) ? followingIds : []);
+  const safeMusicPlayer = musicPlayer || null;
   return (
     <View style={{flex:1,backgroundColor:'#05070B'}}>
             {videosLoading && !videos.length ? (
@@ -111,7 +114,7 @@ export default function NativeVideosScreen(props) {
                   <VideoFeedList
                     videos={filteredVideos.length ? filteredVideos : (selectedVideo ? [selectedVideo] : [])}
                     selectedVideoId={selectedVideo?.id}
-                    audioPlayer={musicPlayer}
+                    audioPlayer={safeMusicPlayer}
                     onActiveVideoChange={video => setSelectedVideo(current => String(current?.id) === String(video.id) ? current : video)}
                     onEndReached={() => { void loadVideos(true); }}
                     loadingMore={videoLoadingMore}
@@ -150,7 +153,7 @@ export default function NativeVideosScreen(props) {
                     <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:53,height:53,borderRadius:27,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:'#075BEB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
                       {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:49,height:49,borderRadius:25}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
                     </Pressable>
-                    {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={followingIds.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{position:'absolute',bottom:-1,width:23,height:23,borderRadius:12,backgroundColor:'#0878FF',borderWidth:1.5,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Plus size={14} color="#FFFFFF"/></Pressable>:null}
+                    {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={safeFollowing.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{position:'absolute',bottom:-1,width:23,height:23,borderRadius:12,backgroundColor:'#0878FF',borderWidth:1.5,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Plus size={14} color="#FFFFFF"/></Pressable>:null}
                   </View>
                   <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo"><Heart size={31} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'none'}/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
                   <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários"><MessageCircle size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
