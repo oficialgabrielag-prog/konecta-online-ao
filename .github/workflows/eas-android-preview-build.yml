@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: konecta-eas-preview-android
+  group: konecta-eas-preview-android-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   build:
