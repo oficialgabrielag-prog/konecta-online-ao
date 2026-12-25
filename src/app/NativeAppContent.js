@@ -2160,6 +2160,7 @@ function AppContent() {
         </>}
       </View>}
       {tab === 'Perfil' && <NativeProfileScreen {...{
+        Action,
         BadgeCheck,
         COLORS,
         Image,
