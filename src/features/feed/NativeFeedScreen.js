@@ -23,6 +23,7 @@ export default function NativeFeedScreen(props) {
     handleMainScroll,
     loadFeed,
     loadNextFeed,
+    loadPostComments,
     loading,
     openInternalShare,
     openMedlinkApp,
