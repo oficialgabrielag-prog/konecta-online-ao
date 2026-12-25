@@ -9,6 +9,7 @@ on:
       - src/components/native/**
       - src/utils/nativeFormatters.js
       - src/components/native/NativePostOptionsModal.js
+      - src/features/videos/NativeVideoPlayerActive.js
       - src/theme/nativeStyles.js
       - .github/workflows/native-modularization-check.yml
 
@@ -42,6 +43,7 @@ jobs:
             'src/components/native/NativeFeedComponents.js',
             'src/components/native/NativeAppShell.js',
             'src/components/native/NativePostOptionsModal.js',
+            'src/features/videos/NativeVideoPlayerActive.js',
             'src/utils/nativeFormatters.js',
           ];
           const extensions = ['', '.js', '.jsx', '.ts', '.tsx', '.json'];
