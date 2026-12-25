@@ -1,0 +1,52 @@
+name: KONECTA - Install premium design dependencies
+
+on:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - .github/workflows/install-premium-design-deps.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: konecta-design-dependencies
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout design branch
+        uses: actions/checkout@v4
+        with:
+          ref: konecta-full-experience-evolution-2026-12-14
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install existing locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Expo-compatible native design libraries
+        run: npx expo install react-native-reanimated react-native-gesture-handler expo-haptics expo-image expo-linear-gradient expo-blur lottie-react-native
+      - name: Install additional UI components
+        run: npm install @gorhom/bottom-sheet @shopify/flash-list --save
+      - name: Verify Expo dependency compatibility
+        run: |
+          npx expo install --check
+          npx expo-doctor
+      - name: Commit dependency manifests
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "No dependency changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "Install premium native design dependencies"
+          git push origin HEAD:konecta-full-experience-evolution-2026-12-14
