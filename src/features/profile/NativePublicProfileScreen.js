@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -126,18 +126,27 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [canViewPrivateContent,setCanViewPrivateContent]=useState(true);
+  const loadRequestRef=useRef(0);
 
   const load=async()=>{
-    if(!profileUserId)return;
+    const requestId=++loadRequestRef.current;
+    const isCurrent=()=>loadRequestRef.current===requestId;
+    if(!profileUserId){setLoading(false);return;}
     setLoading(true);
     try{
       const pRes=await supabase.from('profiles')
         .select('user_id,display_name,username,bio,avatar_url,cover_url,province,municipality,visibility,created_at,is_verified')
         .eq('user_id',profileUserId).maybeSingle();
+      if(!isCurrent())return;
       if(pRes.error)throw pRes.error;
       const currentProfile=pRes.data||null;
       setProfile(currentProfile);
-      if(!currentProfile){setPosts([]);setVideos([]);setProjects([]);setStats({posts:0,followers:0,following:0,videos:0,projects:0});return;}
+      if(!currentProfile){
+        setPosts([]);setVideos([]);setProjects([]);setPostMetrics({});
+        setFollowing(false);setCanViewPrivateContent(false);setPeople([]);
+        setStats({posts:0,followers:0,following:0,videos:0,projects:0});
+        return;
+      }
 
       const [followersRes,followingRes,followRes]=await Promise.all([
         supabase.from('follows').select('follower_id',{count:'exact',head:true}).eq('following_id',profileUserId),
@@ -146,11 +155,16 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
           ?supabase.from('follows').select('follower_id').eq('follower_id',userId).eq('following_id',profileUserId).maybeSingle()
           :Promise.resolve({data:null,error:null})
       ]);
+      if(!isCurrent())return;
+      if(followersRes.error)throw followersRes.error;
+      if(followingRes.error)throw followingRes.error;
+      if(followRes.error)throw followRes.error;
       const isFollowing=!!followRes.data;
       const canView=currentProfile.visibility!=='private'||userId===profileUserId||isFollowing;
       setFollowing(isFollowing);
       setCanViewPrivateContent(canView);
-      setStats({posts:0,followers:followersRes.count||0,following:followingRes.count||0});
+      setPeopleMode(null);setPeople([]);
+      setStats({posts:0,followers:followersRes.count||0,following:followingRes.count||0,videos:0,projects:0});
 
       if(canView){
         const [postRes,videoRes,projectRes]=await Promise.all([
@@ -158,39 +172,56 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
           supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,caption,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
           supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30)
         ]);
+        if(!isCurrent())return;
         if(postRes.error)throw postRes.error;
+        if(videoRes.error)throw videoRes.error;
         const postIds=(postRes.data||[]).map(row=>row.id);
         const [mediaRes,postVideoRes,reactionsRes,commentsRes]=await Promise.all([
-          postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[]}),
-          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]}),
-          postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[]}),
-          postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[]})
+          postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[],error:null}),
+          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}),
+          postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[],error:null}),
+          postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null})
         ]);
-        const mediaByPost={};(mediaRes.data||[]).forEach(media=>{if(!mediaByPost[media.post_id])mediaByPost[media.post_id]=[];mediaByPost[media.post_id].push(media);});
-        const videoByPost={};(postVideoRes.data||[]).forEach(video=>videoByPost[video.post_id]=video);
+        if(!isCurrent())return;
+        if(postVideoRes.error)throw postVideoRes.error;
+        if(mediaRes.error)console.warn('[KONECTA Public Profile] media:',mediaRes.error.message);
+        if(reactionsRes.error)console.warn('[KONECTA Public Profile] reactions:',reactionsRes.error.message);
+        if(commentsRes.error)console.warn('[KONECTA Public Profile] comments:',commentsRes.error.message);
+
+        const mediaByPost={};
+        (mediaRes.data||[]).forEach(media=>{if(!mediaByPost[media.post_id])mediaByPost[media.post_id]=[];mediaByPost[media.post_id].push(media);});
+        const videoByPost={};
+        (postVideoRes.data||[]).forEach(video=>videoByPost[video.post_id]=video);
         setPosts((postRes.data||[]).map(post=>({...post,media:mediaByPost[post.id]||[],video:videoByPost[post.id]||null})));
+
         const metrics={};postIds.forEach(id=>{metrics[id]={likes:0,comments:0,liked:false};});
         (reactionsRes.data||[]).forEach(row=>{if(metrics[row.post_id]){metrics[row.post_id].likes++;if(row.user_id===userId)metrics[row.post_id].liked=true;}});
         (commentsRes.data||[]).forEach(row=>{if(metrics[row.post_id])metrics[row.post_id].comments++;});
         setPostMetrics(metrics);
-        // Reúne vídeos publicados pelo autor e vídeos ligados às publicações dele.
-        // Alguns registos antigos podem ter post_id correto, mas author_id vazio/desatualizado.
+
+        // Include direct videos and videos linked to the member's posts.
         const profileVideosById=new Map();
         [...(videoRes.data||[]),...(postVideoRes.data||[])].forEach(video=>{
           if(video?.id&&video.video_url)profileVideosById.set(String(video.id),video);
         });
         const profileVideos=[...profileVideosById.values()].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
         setVideos(profileVideos);
-        setProfileSection(profileVideos.length ? 'Vídeos' : 'Publicações');
+        setProfileSection(profileVideos.length?'Vídeos':'Publicações');
         setProjects(projectRes.error?[]:projectRes.data||[]);
-        setStats(s=>({...s,posts:postRes.data?.length||0,videos:profileVideos.length,projects:projectRes.data?.length||0}));
+        setStats(s=>({...s,posts:postRes.data?.length||0,videos:profileVideos.length,projects:projectRes.error?0:projectRes.data?.length||0}));
       }else{
-        setPosts([]);setVideos([]);setProjects([]);
+        setPosts([]);setVideos([]);setProjects([]);setPostMetrics({});
       }
-    }catch(e){Alert.alert('Perfil',e.message||'Não foi possível carregar este perfil.');}
-    finally{setLoading(false);}
+    }catch(e){
+      if(isCurrent())Alert.alert('Perfil',e.message||'Não foi possível carregar este perfil.');
+    }finally{
+      if(isCurrent())setLoading(false);
+    }
   };
-  useEffect(()=>{load();},[profileUserId,userId]);
+  useEffect(()=>{
+    void load();
+    return ()=>{loadRequestRef.current+=1;};
+  },[profileUserId,userId]);
 
   const toggleFollow=async()=>{
     if(!userId)return Alert.alert('Seguir','Inicia sessão para seguir este membro.');
