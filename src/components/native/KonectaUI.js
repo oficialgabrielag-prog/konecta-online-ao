@@ -50,12 +50,12 @@ function Avatar({ uri, name = '?', size = 48 }) {
   return <View style={[box, styles.avatarFallback]}><Text style={{ color: C.white, fontWeight: '900', fontSize: size * .38 }}>{String(name || '?').slice(0,1).toUpperCase()}</Text></View>;
 }
 
-export function Stories({ stories = [], onCreate, onOpen }) {
+export function Stories({ stories = [], me, onCreate, onOpen }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stories} contentContainerStyle={styles.storiesContent}>
       <Pressable style={styles.story} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onCreate?.(); }} accessibilityRole="button" accessibilityLabel="Criar Story">
         <View style={styles.ring}>
-          <View style={styles.emptyStory}><Plus size={30} color="#B8BFCB" strokeWidth={2}/></View>
+          <Avatar uri={me?.avatar || me?.avatar_url} name={me?.name || "K"} size={62}/>
           <View style={styles.plus}><Plus size={19} color={C.blue} strokeWidth={3}/></View>
         </View>
         <Text style={styles.storyName} numberOfLines={1}>O teu Story</Text>
@@ -78,7 +78,7 @@ export function Stories({ stories = [], onCreate, onOpen }) {
   );
 }
 
-const FILTERS = [['Para ti', null], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', null]];
+const FILTERS = [['Para ti', null], ['Seguindo', UserPlus], ['Comunidades', Users], ['Livros', BookOpen], ['Vídeos', PlayCircle], ['Eventos', null]];
 
 export function Filters({ active = 'Para ti', onChange }) {
   return (
