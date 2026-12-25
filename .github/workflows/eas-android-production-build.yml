@@ -1,4 +1,4 @@
-name: KONECTA Android Production Build
+name: KONECTA Android APK Build
 
 on:
   workflow_dispatch:
@@ -57,10 +57,10 @@ jobs:
       - name: Validate Expo configuration
         run: npx expo config --type public --json > /tmp/konecta-expo-config.json
 
-      - name: Build Android production AAB on EAS
+      - name: Build Android APK on EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
-          npx --yes eas-cli@latest build --platform android --profile production --non-interactive --wait
+          npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait
