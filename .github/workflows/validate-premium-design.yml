@@ -18,6 +18,8 @@ on:
       - src/features/videos/NativeVideosScreen.js
       - src/features/feed/nativeFeedScrollController.js
       - src/features/feed/nativeFeedDataController.js
+      - src/features/profile/NativeProfileScreen.js
+      - src/features/profile/nativeProfileController.js
       - src/app/NativeAppContent.js
       - .github/workflows/validate-premium-design.yml
 
@@ -59,6 +61,8 @@ jobs:
             'src/features/videos/NativeVideosScreen.js',
             'src/features/feed/nativeFeedScrollController.js',
             'src/features/feed/nativeFeedDataController.js',
+            'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/nativeProfileController.js',
             'src/app/NativeAppContent.js',
           ];
           for (const file of files) {
