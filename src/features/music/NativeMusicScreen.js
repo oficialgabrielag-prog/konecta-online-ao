@@ -11,6 +11,7 @@ export default function NativeMusicScreen({
   FlatList,
   Pressable,
   ScrollView,
+  TextInput,
   View,
   Heart,
   Music2,
