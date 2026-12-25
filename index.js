@@ -45,7 +45,7 @@ function Root() {
 
   useEffect(() => {
     try {
-      const AppModule = require('./App');
+      const AppModule = require('./src/app/NativeApp');
       const LoadedApp = AppModule.default || AppModule;
       if (typeof LoadedApp !== 'function') {
         throw new Error('O módulo principal não exportou um componente React.');

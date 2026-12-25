@@ -6,6 +6,8 @@ on:
       - konecta-full-experience-evolution-2026-12-14
     paths:
       - App.js
+      - index.js
+      - src/app/**
       - src/features/**
       - src/components/native/**
       - src/utils/nativeFormatters.js
@@ -15,8 +17,11 @@ on:
   push:
     branches:
       - refactor/modularize-native-app-2026-12-25
+      - refactor/native-app-architecture-2026-12-25
     paths:
       - App.js
+      - index.js
+      - src/app/**
       - src/components/native/**
       - src/utils/nativeFormatters.js
       - src/components/native/NativePostOptionsModal.js
@@ -58,6 +63,7 @@ jobs:
           const parser = require('@babel/parser');
           const files = [
             'App.js',
+            'index.js',
             'src/theme/nativeStyles.js',
             'src/components/native/NativeTypography.js',
             'src/components/native/NativeImage.js',
@@ -77,14 +83,30 @@ jobs:
             'src/features/auth/nativeAuthService.js',
             'src/utils/nativeFormatters.js',
           ];
+          const walk = (directory) => {
+            for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
+              const full = path.join(directory, item.name);
+              if (item.isDirectory()) walk(full);
+              else if (['.js', '.jsx', '.ts', '.tsx'].includes(path.extname(item.name))) files.push(full);
+            }
+          };
+          walk('src/app');
+          const uniqueFiles = [...new Set(files)];
           const extensions = ['', '.js', '.jsx', '.ts', '.tsx', '.json'];
-          for (const file of files) {
+          const indexSource = fs.readFileSync('index.js', 'utf8');
+          if (!indexSource.includes("require('./src/app/NativeApp')")) throw new Error('Expo must start from src/app/NativeApp.');
+          if (!fs.readFileSync('App.js', 'utf8').includes("export { default } from './src/app/NativeApp'")) throw new Error('App.js must remain a compatibility shim only.');
+          for (const file of uniqueFiles) {
             const ast = parser.parse(fs.readFileSync(file, 'utf8'), {
               sourceType: 'unambiguous',
               plugins: ['jsx', 'typescript'],
             });
             for (const node of ast.program.body) {
               if (node.type !== 'ImportDeclaration' || !node.source.value.startsWith('.')) continue;
+              const resolvedImport = path.resolve(path.dirname(file), node.source.value);
+              if (resolvedImport === path.resolve('App.js')) {
+                throw new Error(file + ' must not depend on the legacy App.js entrypoint.');
+              }
               const target = path.resolve(path.dirname(file), node.source.value);
               const exists = extensions.some(ext => fs.existsSync(target + ext)) ||
                 extensions.some(ext => fs.existsSync(path.join(target, 'index' + ext)));
