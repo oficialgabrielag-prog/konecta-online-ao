@@ -31,6 +31,7 @@ import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
 import VideoFeedList from './src/features/videos/VideoFeedList';
 import NativeVideosScreen from './src/features/videos/NativeVideosScreen';
+import { fetchNativeCallHistory } from './src/features/calls/nativeCallHistoryService';
 import NativeProfileScreen from './src/features/profile/NativeProfileScreen';
 import NativeMessagesScreen from './src/features/messages/NativeMessagesScreen';
 import NativeExploreScreen from './src/features/explore/NativeExploreScreen';
@@ -1231,44 +1232,8 @@ function AppContent() {
     if (!session?.user?.id) return;
     setCallHistoryLoading(true);
     try {
-      const userId = session.user.id;
-      const { data: memberships, error: memberError } = await supabase
-        .from('konecta_call_participants').select('call_id').eq('user_id', userId);
-      if (memberError) throw memberError;
-      const callIds = [...new Set((memberships || []).map(row => row.call_id).filter(Boolean))];
-      let query = supabase.from('konecta_calls')
-        .select('*')
-        .order('created_at', { ascending: false }).limit(40);
-      if (callIds.length) query = query.or('caller_id.eq.' + userId + ',id.in.(' + callIds.join(',') + ')');
-      else query = query.eq('caller_id', userId);
-      const { data, error } = await query;
-      if (error) throw error;
-      const rows = data || [];
-      const participantIds = [...new Set(rows.map(row => row.id))];
-      const { data: participants, error: participantsError } = participantIds.length
-        ? await supabase.from('konecta_call_participants').select('call_id, user_id').in('call_id', participantIds)
-        : { data: [], error: null };
-      if (participantsError) throw participantsError;
-      const participantMap = {};
-      (participants || []).forEach(item => {
-        if (!participantMap[item.call_id]) participantMap[item.call_id] = [];
-        participantMap[item.call_id].push(item.user_id);
-      });
-      const peerIds = [...new Set(rows.map(row => row.caller_id === userId
-        ? (participantMap[row.id] || []).find(id => id !== userId)
-        : row.caller_id).filter(Boolean))];
-      const { data: peers, error: peersError } = peerIds.length
-        ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', peerIds)
-        : { data: [], error: null };
-      if (peersError) throw peersError;
-      const peerMap = {};
-      (peers || []).forEach(profile => { peerMap[profile.user_id] = profile; });
-      setCallHistory(rows.map(row => {
-        const peerId = row.caller_id === userId
-          ? (participantMap[row.id] || []).find(id => id !== userId)
-          : row.caller_id;
-        return { ...row, peerId, peer: peerMap[peerId] || {} };
-      }));
+      const history = await fetchNativeCallHistory(supabase, session.user.id);
+      setCallHistory(history);
     } catch (error) {
       Alert.alert('Histórico de chamadas', error?.message || 'Não foi possível carregar o histórico.');
       setCallHistory([]);
