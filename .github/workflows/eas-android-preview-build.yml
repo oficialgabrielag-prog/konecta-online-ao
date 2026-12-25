@@ -1,4 +1,5 @@
 name: KONECTA Android APK - EAS Preview
+# Preview APK build workflow; manual dispatch remains available.
 on:
   workflow_dispatch:
   push:
