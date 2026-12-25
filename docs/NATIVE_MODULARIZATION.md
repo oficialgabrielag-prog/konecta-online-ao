@@ -120,3 +120,21 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 
 
 - Componentes de apresentação internos (links, vídeos inline, previews de mensagem, identidade da marca, acções e ticker) passaram para `src/components/native/NativeAppPrimitives.js`.
+
+
+## Controladores de funcionalidades sociais — 25/12/2026
+
+- Os controladores de eventos, projectos, organizações e comunidades foram movidos para `src/features/*/native*Controller.js`.
+- Cada controlador recebe o cliente Supabase, `Alert` e o estado/setters do respectivo domínio; mantém as tabelas e formas de escrita já usadas pela aplicação.
+- `NativeAppContent.js` passou a ligar os controladores por dependência explícita e deixou de definir estes 12 handlers de dados.
+
+- A camada de perfil foi extraída para `src/features/profile/nativeProfileController.js`, incluindo carregamento do perfil próprio/público, estatísticas, seguir utilizadores, alteração de avatar e gravação do perfil.
+
+- Pesquisa/exploração, conversas/mensagens, histórico de chamadas e biblioteca de livros passaram a ter controladores próprios em `src/features/*/native*Controller.js`.
+- Os controladores recebem estado e setters reais; mensagens continuam a usar `nativeMessagesService`, chamadas `nativeCallHistoryService` e tabelas existentes.
+
+- Música, vídeos e histórias passaram para controladores independentes em `src/features/music`, `src/features/videos` e `src/features/stories`, mantendo os serviços existentes e os registos Supabase reais.
+
+- Administração/moderação, KONECTA AI, autenticação/registo, notificações push e internas, interacções de feed/comentários, publicação/uploads e partilha por mensagem passaram para controladores próprios em `src/features/*`.
+
+- Carregamento/paginação/cache do feed, comportamento de scroll da página inicial, integração de abertura da MEDLINK e partilha interna foram separados em controladores dedicados. `NativeAppContent` mantém a composição das telas e dos efeitos de ciclo de vida.

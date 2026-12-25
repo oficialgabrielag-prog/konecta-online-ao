@@ -2,6 +2,28 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { LinkifiedText, NativeVideoPlayer, ExpandablePostText, NativeMessageMediaPreview, Brand, Action, DonationTicker } from '../components/native/NativeAppPrimitives';
 import { ChevronLeft, MEDLINK_PUBLIC_FEED_URL, MEDLINK_APK_URL, VIDEO_BOTTOM_GRADIENT, ImageIcon, RefreshCw, Heart, MessageCircle, Share2, Globe, BadgeCheck, MoreHorizontal, Play, Pause, Volume2, VolumeX, Timer, Music2, Search, Phone, Video, Menu, UserRound, Trash2, Bell, Sparkles, Mic, Send, Plus, ChevronRight, Check, Circle, ShieldCheck, CheckSquare, Square, Paperclip, X, BookOpen } from './nativeAppConstants';
 import useNativeAppState from './state/useNativeAppState';
+import { createFeedDataController } from '../features/feed/nativeFeedDataController';
+import { createFeedScrollController } from '../features/feed/nativeFeedScrollController';
+import { createMedlinkController } from '../features/medlink/nativeMedlinkController';
+import { createAdminController } from '../features/admin/nativeAdminController';
+import { createAIController } from '../features/ai/nativeAIController';
+import { createAuthController } from '../features/auth/nativeAuthController';
+import { createNotificationsController } from '../features/notifications/nativeNotificationsController';
+import { createFeedInteractionsController } from '../features/feed/nativeFeedInteractionsController';
+import { createComposerController } from '../features/composer/nativeComposerController';
+import { createSharingController } from '../features/sharing/nativeSharingController';
+import { createMusicController } from '../features/music/nativeMusicController';
+import { createVideosController } from '../features/videos/nativeVideosController';
+import { createStoriesController } from '../features/stories/nativeStoriesController';
+import { createExploreController } from '../features/explore/nativeExploreController';
+import { createMessagesController } from '../features/messages/nativeMessagesController';
+import { createCallsController } from '../features/calls/nativeCallsController';
+import { createBooksController } from '../features/books/nativeBooksController';
+import { createProfileController } from '../features/profile/nativeProfileController';
+import { createEventsController } from '../features/events/nativeEventsController';
+import { createProjectsController } from '../features/projects/nativeProjectsController';
+import { createOrganizationsController } from '../features/organizations/nativeOrganizationsController';
+import { createCommunitiesController } from '../features/communities/nativeCommunitiesController';
 import { formatRelativeTime, _formatMusicTime, normalizeRegistrationBirthDate } from '../utils/nativeFormatters';
 import NativePostOptionsModal from '../components/native/NativePostOptionsModal';
 import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl, FloatingVideoHeart, FloatingVideoComment } from '../components/native/NativeFeedComponents';
@@ -558,29 +580,48 @@ function AppContent() {
 
 
 
+  const { loadFeed, loadNextFeed } =
+    createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state: appState });
+  const { handleMainScroll } = createFeedScrollController({ state: appState });
+  const { openMedlinkApp } = createMedlinkController({ Linking, MEDLINK_APK_URL, Alert });
+  const { chooseMedia, uploadToStorage, chooseEntityCover, chooseOrganizationAsset, publishPost } =
+    createComposerController({ supabase, Alert, ImagePicker, fetchImpl: fetch, FormDataImpl: FormData, loadFeed, state: appState });
+  const { loadConversations, loadMessages, openConversationWith, chooseMessageMedia, toggleMessageRecording, playMessageAudio, handleMessageDraftChange, sendNativeMessage } =
+    createMessagesController({ supabase, Alert, ImagePicker, AudioModule, setAudioModeAsync, uploadToStorage: (...args) => uploadToStorage(...args), state: appState });
+  const { loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, saveProfile } =
+    createProfileController({ supabase, Alert, state: appState, uploadToStorage: (...args) => uploadToStorage(...args) });
+  const { resolveStoryPhotoUrl, loadStories, openStory, toggleStoryReaction, replyToStoryByMessage, chooseStoryPhoto, publishStory } =
+    createStoriesController({ supabase, Alert, ImagePicker, uploadToStorage: (...args) => uploadToStorage(...args), openConversationWith, state: appState });
+  const { loadPostComments, togglePostLike, openCommentStickerPicker, publishComment } =
+    createFeedInteractionsController({ supabase, Alert, state: appState });
+  const { loadNotifications, markNotificationRead, markAllNotificationsRead, activateNativePush, deactivateNativePush, openNotification } =
+    createNotificationsController({ supabase, Alert, Notifications, Constants, Platform, Linking, loadPostComments, openPublicProfile, resolveStoryPhotoUrl, openStory, state: appState });
+  const { openInternalShare, sendInternalShare } =
+    createSharingController({ supabase, Alert, loadMessages, loadConversations, state: appState });
+  const { loadAdminAccess, loadModerationInbox, decideModeration, loadAdminSubscriptionRequests, reviewAdminSubscription } =
+    createAdminController({ supabase, Alert, state: appState });
+  const { loadAIConversations, loadAIStatus, openAIConversation, pickAIImage, sendAIMessage } =
+    createAIController({ supabase, Alert, ImagePicker, SUPABASE_URL, SUPABASE_ANON_KEY, fetchImpl: fetch, state: appState });
+  const { updateRegisterField, nextRegisterStep, signIn } =
+    createAuthController({ supabase, Alert, state: appState });
+  const { loadEvents, createEvent, respondToEvent } =
+    createEventsController({ supabase, Alert, state: appState });
+  const { loadProjects, createProject, applyToProject } =
+    createProjectsController({ supabase, Alert, state: appState });
+  const { loadOrganizations, createOrganization, toggleOrganizationFollow } =
+    createOrganizationsController({ supabase, Alert, state: appState });
+  const { loadCommunities, createCommunity, toggleCommunityMembership } =
+    createCommunitiesController({ supabase, Alert, state: appState });
+  const { loadCallHistory } = createCallsController({ supabase, Alert, state: appState });
+  const { loadBooks, openBook } = createBooksController({ supabase, Alert, state: appState });
+  const { loadMusicLibrary, chooseMusicForPost, adjustMusicTrim, changeMusicVolume, openMusicTrack, toggleMusicFavorite } =
+    createMusicController({ supabase, Alert, AsyncStorage, state: appState });
+  const { loadVideos, handleVideoTouchStart, handleVideoTouchEnd, selectVideoFilter, closeVideoExperience } =
+    createVideosController({ supabase, Alert, fetchNativeVideosPage, state: appState });
+  const { loadPeople, loadExploreCategory, loadMoreExplorePublications } =
+    createExploreController({ supabase, Alert, state: appState });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  // Estado explícito do fluxo de registo nativo. Evita referências a setters inexistentes
+// Estado explícito do fluxo de registo nativo. Evita referências a setters inexistentes
   // e mantém os dados entre passos até a conta ser criada.
 
 
@@ -705,47 +746,7 @@ function AppContent() {
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));
     return () => { show.remove(); hide.remove(); };
   }, []);
-  const handleMainScroll = (event) => {
-    const y = Math.max(0, event.nativeEvent.contentOffset.y || 0);
-    const previous = previousMainScrollY.current;
-    setHeaderScrolled(y > 10);
-    if (y < 12 || y < previous - 3) {
-      Animated.spring(headerTranslateY, { toValue: 0, useNativeDriver: true, speed: 22, bounciness: 0 }).start();
-    } else if (y > previous + 3 && y > 40) {
-      Animated.timing(headerTranslateY, { toValue: -58, duration: 170, useNativeDriver: true }).start();
-    }
-    previousMainScrollY.current = y;
-
-    // Só a publicação que ocupa o centro da área visível pode reproduzir música.
-    if (tab === 'Início') {
-      const viewportHeight = Number(event.nativeEvent.layoutMeasurement?.height || 680);
-      const focusY = y + viewportHeight * 0.52;
-      const visible = Object.entries(homePostLayoutsRef.current)
-        .map(([id, box]) => ({ id, ...box, distance: Math.abs((box.y + box.height / 2) - focusY) }))
-        .filter(box => box.y < y + viewportHeight && box.y + box.height > y)
-        .sort((a, b) => a.distance - b.distance)[0];
-      const nextPost = visible ? posts.find(post => String(post.id) === String(visible.id)) : null;
-      const nextTrack = nextPost?.music_track;
-      if (nextTrack?.audio_url && feedAutoMusicPostRef.current !== nextPost.id) {
-        feedAutoMusicPostRef.current = nextPost.id;
-        try {
-          musicPlayer.pause();
-          musicPlayer.loop = false;
-          musicPlayer.volume = Math.max(0, Math.min(1, Number(nextPost.music_volume ?? 0.8)));
-          musicPlayer.replace({ uri: nextTrack.audio_url, name: [nextTrack.title, nextTrack.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
-          Promise.resolve(musicPlayer.seekTo(Math.max(0, Number(nextPost.music_start_ms || 0)) / 1000))
-            .then(() => { if (tab === 'Início' && feedAutoMusicPostRef.current === nextPost.id) musicPlayer.play(); })
-            .catch(error => console.warn('[KONECTA Feed Music] playback:', error?.message || error));
-          setActiveMusicTrack(nextTrack);
-        } catch (error) { console.warn('[KONECTA Feed Music] init:', error?.message || error); }
-      } else if (!nextTrack?.audio_url && feedAutoMusicPostRef.current !== null) {
-        feedAutoMusicPostRef.current = null;
-        try { musicPlayer.pause(); } catch {}
-        setActiveMusicTrack(null);
-      }
-    }
-  };
-  useEffect(() => {
+    useEffect(() => {
     previousMainScrollY.current = 0;
     headerTranslateY.setValue(0);
     setHeaderScrolled(false);
@@ -811,39 +812,8 @@ function AppContent() {
   filteredVideosRef.current = filteredVideos;
   selectedVideoRef.current = selectedVideo;
 
-  const handleVideoTouchStart = event => {
-    const native = event?.nativeEvent || {};
-    const touch = native.touches?.[0] || native.changedTouches?.[0] || native;
-    videoTouchStartRef.current = {
-      x: Number(touch.pageX ?? touch.locationX ?? 0),
-      y: Number(touch.pageY ?? touch.locationY ?? 0),
-    };
-  };
-
-  const handleVideoTouchEnd = event => {
-    const start = videoTouchStartRef.current;
-    videoTouchStartRef.current = null;
-    if (!start) return;
-
-    const native = event?.nativeEvent || {};
-    const touch = native.changedTouches?.[0] || native;
-    const endX = Number(touch.pageX ?? touch.locationX ?? start.x);
-    const endY = Number(touch.pageY ?? touch.locationY ?? start.y);
-    const dx = endX - start.x;
-    const dy = endY - start.y;
-
-    // Ignora toques simples e movimentos predominantemente horizontais.
-    if (Math.abs(dy) < 52 || Math.abs(dy) < Math.abs(dx) * 1.15) return;
-
-    const list = filteredVideosRef.current || [];
-    if (!list.length) return;
-    const current = selectedVideoRef.current;
-    const index = list.findIndex(video => String(video.id) === String(current?.id));
-    const nextIndex = dy < 0 ? (index < 0 ? 0 : index + 1) : index - 1;
-    const next = list[nextIndex];
-    if (next) setSelectedVideo(next);
-  };
-
+  
+  
   // A pesquisa apresenta o primeiro resultado diretamente no feed vertical, sem uma lista separada.
   useEffect(() => {
     if (!videoSearch.trim()) return;
@@ -851,26 +821,8 @@ function AppContent() {
     if (firstResult && String(firstResult.id) !== String(selectedVideo?.id)) setSelectedVideo(firstResult);
   }, [videoSearch, filteredVideos, selectedVideo?.id]);
 
-  const selectVideoFilter = filter => {
-    const query = videoSearch.trim().toLowerCase();
-    const next = videos.filter(video => {
-      const matches = !query || String(video.caption || '').toLowerCase().includes(query)
-        || String(video.author?.display_name || '').toLowerCase().includes(query)
-        || String(video.author?.username || '').toLowerCase().includes(query);
-      return matches && (filter !== 'Seguindo' || followingIds.includes(video.author_id));
-    }).sort((a, b) => filter === 'Tendências'
-      ? ((videoMetrics[b.post_id]?.likes || 0) + (videoMetrics[b.post_id]?.comments || 0)) - ((videoMetrics[a.post_id]?.likes || 0) + (videoMetrics[a.post_id]?.comments || 0))
-      : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
-    setVideoFilter(filter);
-    setSelectedVideo(next[0] || null);
-  };
-
-  const closeVideoExperience = () => {
-    setSelectedVideo(null);
-    setVideoCommentsVisible(false);
-    setTab('Início');
-  };
-
+  
+  
 
 
 
@@ -1041,128 +993,14 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, []);
 
-  const openMedlinkApp = () => {
-    Linking.openURL('medlink://').catch(() => Linking.openURL(MEDLINK_APK_URL).catch(() => Alert.alert('MEDLINK', 'Não foi possível abrir o aplicativo nem iniciar o download.')));
-  };
-
-  const loadFeed = async (force = false) => {
-    const cacheKey = session?.user?.id ? 'konecta_feed_v3_' + session.user.id : null;
-    let cached = null;
-    if (cacheKey) {
-      try {
-        const raw = await AsyncStorage.getItem(cacheKey);
-        cached = raw ? JSON.parse(raw) : null;
-        if (cached?.posts) {
-          setPosts(cached.posts.filter(post => !post.video_url));
-          const cachedTail = cached.posts[cached.posts.length - 1];
-          feedCursorRef.current = cachedTail?.created_at && cachedTail?.id
-            ? { created_at: cachedTail.created_at, id: cachedTail.id }
-            : null;
-          setFeedHasMore((cached.posts || []).length >= 15);
-          setProfiles(cached.profiles || {});
-          setPostReactions(cached.reactions || {});
-        }
-        if (!force && cached?.savedAt && Date.now() - cached.savedAt < 120000 &&
-            (cached.posts || []).some(post => post?.origin === 'medlink')) {
-          setLoading(false);
-          return;
-        }
-      } catch (_) {
-        cached = null;
-      }
-    }
-
-    if (force) {
-      feedCursorRef.current = null;
-      setFeedHasMore(true);
-    }
-    setLoading(true);
-    try {
-      const page = await fetchNativeFeedPage(supabase, {
-        userId: session?.user?.id,
-        limit: 15,
-        includeMedlink: true,
-        medlinkFeedUrl: MEDLINK_PUBLIC_FEED_URL
-      });
-      feedCursorRef.current = page.cursor;
-      setFeedHasMore(page.hasMore);
-      setPosts(page.posts);
-      setPostReactions(page.reactions);
-      setProfiles(page.profiles);
-      if (cacheKey) {
-        AsyncStorage.setItem(cacheKey, JSON.stringify({
-          savedAt: Date.now(),
-          posts: page.posts,
-          profiles: page.profiles,
-          reactions: page.reactions
-        })).catch(() => {});
-      }
-    } catch (error) {
-      if (!cached?.posts) setPosts([]);
-      Alert.alert(
-        'Feed',
-        cached?.posts?.length
-          ? 'Sem ligação. A mostrar as publicações guardadas.'
-          : error?.message || 'Não foi possível carregar as publicações.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadNextFeed = async () => {
-    if (!session?.user?.id || !feedHasMore || feedLoadingMoreRef.current || !feedCursorRef.current) return;
-    feedLoadingMoreRef.current = true;
-    setFeedLoadingMore(true);
-    const cursor = feedCursorRef.current;
-    try {
-      const page = await fetchNativeFeedPage(supabase, {
-        userId: session.user.id,
-        cursor,
-        limit: 15
-      });
-      if (page.empty) {
-        setFeedHasMore(false);
-        return;
-      }
-
-      feedCursorRef.current = page.cursor;
-      setFeedHasMore(page.hasMore);
-      setProfiles(current => ({ ...current, ...page.profiles }));
-      setPostReactions(current => ({ ...current, ...page.reactions }));
-      setPosts(current => {
-        const seen = new Set(current.map(post => String(post.id)));
-        const merged = [...current, ...page.posts.filter(post => !seen.has(String(post.id)))];
-        AsyncStorage.setItem(
-          'konecta_feed_v3_' + session.user.id,
-          JSON.stringify({
-            savedAt: Date.now(),
-            posts: merged,
-            profiles: { ...profiles, ...page.profiles },
-            reactions: { ...postReactions, ...page.reactions }
-          })
-        ).catch(() => {});
-        return merged;
-      });
-    } catch (error) {
-      console.warn('[KONECTA Feed] Próxima página:', error?.message || error);
-    } finally {
-      feedLoadingMoreRef.current = false;
-      setFeedLoadingMore(false);
-    }
-  };
-
+  
+  
+  
   useEffect(() => { if (session) { loadFeed(); loadMyProfile(); } }, [session]);
 
-  const loadMyProfile = async () => {
-    if (!session?.user?.id) return;
-    const { data, error } = await supabase.from('profiles')
-      .select('user_id, display_name, username, avatar_url, province, municipality')
-      .eq('user_id', session.user.id).maybeSingle();
-    if (!error) { setMyProfile(data || null); setProfileNameDraft(data?.display_name || ''); setProfileUsernameDraft(data?.username || ''); }
-  };
+  
 
-  const openPublicProfile = (userId) => { if (!userId) return; if (tab !== 'Perfil Público') setPublicProfileReturnTab(tab); setPublicProfileId(userId); setTab('Perfil Público'); };
+  
 
   useEffect(() => {
     const hashtagListener = DeviceEventEmitter.addListener('konecta:open-hashtag', rawTag => {
@@ -1185,390 +1023,57 @@ function AppContent() {
     return () => { hashtagListener.remove(); mentionListener.remove(); };
   }, [session?.user?.id]);
 
-  const loadProfileOverview = async () => {
-    if (!session?.user?.id) return;
-    const userId = session.user.id;
-    const [postCount, followerCount, followingCount, ownPosts, ownVideos] = await Promise.all([
-      supabase.from('posts').select('id', {count:'exact', head:true}).eq('author_id', userId),
-      supabase.from('follows').select('follower_id', {count:'exact', head:true}).eq('following_id', userId),
-      supabase.from('follows').select('following_id', {count:'exact', head:true}).eq('follower_id', userId),
-      supabase.from('posts').select('id, body, created_at, status').eq('author_id', userId).eq('status','published').order('created_at',{ascending:false}).limit(35),
-      supabase.from('videos').select('post_id, video_url, thumbnail_url, status').eq('author_id', userId).eq('status','published').limit(30)
-    ]);
-    setProfileStats({posts:postCount.count || 0,followers:followerCount.count || 0,following:followingCount.count || 0});
-    const rows=ownPosts.data || [];
-    const ids=rows.map(p=>p.id);
-    const media=ids.length ? await supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}) : {data:[]};
-    const imageMap={};
-    (media.data || []).forEach(m=>{ if(!imageMap[m.post_id] && m.media_type==='image') imageMap[m.post_id]=m.media_url; });
-    const videoMap={};
-    (ownVideos.data || []).forEach(v=>{ if(v.post_id) videoMap[v.post_id]=v; });
-    setProfilePosts(rows.map(p=>({...p,image_url:imageMap[p.id] || null,video:videoMap[p.id] || null})));
-  };
+  
 
-  const toggleFollow = async (targetId) => {
-    const already = followingIds.includes(targetId);
-    const result = already
-      ? await supabase.from('follows').delete().match({ follower_id: session.user.id, following_id: targetId })
-      : await supabase.from('follows').insert({ follower_id: session.user.id, following_id: targetId });
-    if (result.error && result.error.code !== '23505') return Alert.alert('Seguir', result.error.message);
-    setFollowingIds(current => already ? current.filter(id => id !== targetId) : [...current, targetId]);
-  };
+  
 
-  const changeAvatar = async () => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1,1], quality: 0.65 });
-      if (result.canceled || !result.assets?.[0]) return;
-      const asset = result.assets[0];
-      if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
-      setAvatarSaving(true);
-      const uploadedAvatar = await uploadToStorage({ ...asset, kind: 'image' }, 'avatars');
-      const { error } = await supabase.from('profiles').update({ avatar_url: uploadedAvatar.url }).eq('user_id', session.user.id);
-      if (error) throw error;
-      await loadMyProfile();
-      Alert.alert('Perfil', 'Fotografia atualizada.');
-    } catch (error) { Alert.alert('Fotografia de perfil', error?.message || 'Não foi possível atualizar.'); }
-    finally { setAvatarSaving(false); }
-  };
+  
 
-  const saveProfile = async () => {
-    const display_name = profileNameDraft.trim();
-    const username = profileUsernameDraft.trim().replace(/^@/, '').toLowerCase();
-    if (!display_name) return Alert.alert('Perfil', 'Indica o teu nome.');
-    if (username && !/^[a-z0-9._]{3,30}$/.test(username)) return Alert.alert('Perfil', 'O nome de utilizador deve ter 3 a 30 caracteres: letras, números, ponto ou underscore.');
-    setProfileSaving(true);
-    const { error } = await supabase.from('profiles').update({ display_name, username: username || null }).eq('user_id', session.user.id);
-    setProfileSaving(false);
-    if (error) return Alert.alert('Perfil', error.message);
-    await loadMyProfile();
-    Alert.alert('Perfil', 'Perfil atualizado.');
-  };
+  
 
-  const loadPeople = async (term = exploreQuery) => {
-    setPeopleLoading(true);
-    let query = supabase.from('profiles')
-      .select('user_id, display_name, username, avatar_url')
-      .neq('user_id', session.user.id)
-      .order('display_name', { ascending: true })
-      .limit(40);
-    const clean = term.trim().replace(/[%,()]/g, '');
-    if (clean) query = query.or('display_name.ilike.%' + clean + '%,username.ilike.%' + clean + '%');
-    const { data, error } = await query;
-    if (error) Alert.alert('Explorar', error.message);
-    else {
-      setPeople(data || []);
-      const { data: follows, error: followError } = await supabase.from('follows').select('following_id').eq('follower_id', session.user.id);
-      if (!followError) setFollowingIds((follows || []).map(f => f.following_id));
-    }
-    setPeopleLoading(false);
-  };
+  
 
-  const loadExploreCategory = async (category = exploreCategory, term = exploreQuery, useNearby = peopleNearbyOnly) => {
-    if (!session?.user?.id) return;
-    setExploreCategory(category);setExploreTabsVisible(true);exploreLastY.current=0;exploreCursorRef.current=null;setExploreHasMore(false);
-    setPeopleLoading(true);
-    const clean = String(term || '').trim().replace(/[%,()]/g, '');
-    try {
-      let rows = [];
-      if (category === 'Pessoas') {
-        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality, is_verified').neq('user_id', session.user.id).eq('visibility','public').order('display_name').limit(60);
-        if (useNearby) {
-          if (myProfile?.municipality) q = q.eq('municipality', myProfile.municipality);
-          else if (myProfile?.province) q = q.eq('province', myProfile.province);
-          else throw new Error('Para usar sugestões por localização, adiciona primeiro a tua província ou município no perfil. A localização é opcional e não é recolhida pelo GPS.');
-        }
-        if (clean) q = q.or('display_name.ilike.%' + clean + '%,username.ilike.%' + clean + '%');
-        const {data,error} = await q;
-        if (error) throw error;
-        rows = (data || []).map(x => ({...x,kind:'Pessoa',title:x.display_name || x.username || 'Membro KONECTA',subtitle:[x.username?'@'+x.username:null,[x.municipality,x.province].filter(Boolean).join(', ')||null].filter(Boolean).join(' · ')||'Membro da comunidade'}));
-        setPeople(data || []);
-        const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
-        setFollowingIds((follows || []).map(x=>x.following_id));
-      } else if (category === 'Publicações') {
-        const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
-        if(result.error)throw result.error;
-        const initialRows=result.data||[],tail=initialRows[initialRows.length-1];exploreCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setExploreHasMore(initialRows.length===40);
-        const ids=initialRows.map(x=>x.id);
-        const [mediaRes,videoRes,reactionRes,commentRes]=await Promise.all([
-          ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
-          ids.length?supabase.from('videos').select('post_id,video_url,thumbnail_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
-          ids.length?supabase.from('post_reactions').select('post_id').in('post_id',ids):Promise.resolve({data:[]}),
-          ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
-        ]);
-        const mediaMap={};(mediaRes.data||[]).forEach(m=>{if(m.media_type==='image'&&!mediaMap[m.post_id])mediaMap[m.post_id]=m.media_url;});
-        const videoMap={};(videoRes.data||[]).forEach(v=>videoMap[v.post_id]=v);
-        const reactionCounts={},commentCounts={};
-        (reactionRes.data||[]).forEach(row=>{reactionCounts[row.post_id]=(reactionCounts[row.post_id]||0)+1;});
-        (commentRes.data||[]).forEach(row=>{commentCounts[row.post_id]=(commentCounts[row.post_id]||0)+1;});
-        const authorIds=[...new Set((result.data||[]).map(x=>x.author_id).filter(Boolean))];
-        const authorRes=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',authorIds):{data:[]};
-        const authorMap={};(authorRes.data||[]).forEach(x=>authorMap[x.user_id]=x);
-        rows=(result.data||[]).map(x=>{const video=videoMap[x.id]||null;return {...x,image_url:mediaMap[x.id]||null,video_url:video?.video_url||null,thumbnail_url:video?.thumbnail_url||mediaMap[x.id]||null,isVideo:!!video?.video_url,likes_count:reactionCounts[x.id]||0,comments_count:commentCounts[x.id]||0,author:authorMap[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authorMap[x.author_id]?.display_name||'Membro KONECTA'};});
-      } else if (category === 'Ideias') {
-        const result = await supabase.from('ideas').select('id,title,description,category,image_url,cover_url,author_id,status,created_at').order('created_at',{ascending:false}).limit(40);
-        if (result.error) throw result.error;
-        rows = (result.data || []).filter(x => ['approved','published','open','active'].includes(String(x.status||'').toLowerCase())).map(x=>({...x,kind:'Ideia',title:x.title,subtitle:x.category||'Ideia da comunidade'}));
-      } else if (category === 'Vídeos') {
-        const result = await supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('status','published').order('created_at',{ascending:false}).limit(40);
-        if (result.error) throw result.error;
-        rows = result.data || [];
-        const ids=[...new Set(rows.map(x=>x.author_id).filter(Boolean))];
-        const prof=ids.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',ids):{data:[]};
-        const map={};(prof.data||[]).forEach(x=>map[x.user_id]=x);
-        const postsIds=[...new Set(rows.map(x=>x.post_id).filter(Boolean))];
-        const postRes=postsIds.length?await supabase.from('posts').select('id,body').in('id',postsIds):{data:[]};
-        const captions={};(postRes.data||[]).forEach(x=>captions[x.id]=x.body||'');
-        const trackIds=[...new Set(rows.map(x=>x.music_track_id).filter(Boolean))];
-        const tracks=trackIds.length?await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id',trackIds):{data:[]};
-        const trackMap={};(tracks.data||[]).forEach(t=>trackMap[t.id]=t);
-        rows=rows.map(x=>({...x,author:map[x.author_id]||{},music_track:trackMap[x.music_track_id]||null,kind:'Vídeo',title:captions[x.post_id]||'Vídeo KONECTA',subtitle:map[x.author_id]?.display_name||'Membro KONECTA'}));
-      } else if (category === 'Comunidades') {
-        const result=await supabase.from('communities').select('id,name,description,slug,avatar_url,cover_url,created_at').order('created_at',{ascending:false}).limit(40);
-        if(result.error)throw result.error;
-        rows=(result.data||[]).map(x=>({...x,kind:'Comunidade',title:x.name,subtitle:x.description||'Comunidade KONECTA'}));
-      } else if (category === 'Projetos') {
-        const result=await supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').order('created_at',{ascending:false}).limit(40);
-        if(result.error)throw result.error;
-        rows=(result.data||[]).filter(x=>!x.status||['active','approved','published'].includes(String(x.status).toLowerCase())).map(x=>({...x,kind:'Projeto',subtitle:x.category||'Projeto da comunidade'}));
-      } else if (category === 'Organizações') {
-        const result=await supabase.from('organizations').select('id,name,description,category,logo_url,cover_url,created_at,status').order('created_at',{ascending:false}).limit(40);
-        if(result.error)throw result.error;
-        rows=(result.data||[]).filter(x=>!x.status||['active','approved','published'].includes(String(x.status).toLowerCase())).map(x=>({...x,kind:'Organização',title:x.name,subtitle:x.category||'Organização KONECTA'}));
-      }
-      if(clean && category!=='Pessoas') rows=rows.filter(x=>String(x.title||'').toLowerCase().includes(clean.toLowerCase())||String(x.subtitle||'').toLowerCase().includes(clean.toLowerCase())||String(x.description||'').toLowerCase().includes(clean.toLowerCase()));
-      setExploreItems(rows);
-    } catch(error) {
-      Alert.alert('Explorar',error?.message||'Não foi possível carregar os conteúdos.');
-      setExploreItems([]);
-    } finally { setPeopleLoading(false); }
-  };
+  
 
-  const loadMoreExplorePublications = async () => {
-    if(exploreCategory!=='Publicações'||!exploreHasMore||exploreLoadingMoreRef.current||!exploreCursorRef.current)return;
-    exploreLoadingMoreRef.current=true;setExploreLoadingMore(true);const cursor=exploreCursorRef.current;
-    try{
-      const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published')
-        .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
-        .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
-      if(result.error)throw result.error;const rows=result.data||[];if(!rows.length){setExploreHasMore(false);return;}
-      const tail=rows[rows.length-1];exploreCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setExploreHasMore(rows.length===40);
-      const ids=rows.map(x=>x.id);
-      const [mr,vr,rr,cr]=await Promise.all([
-        ids.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',ids).order('position',{ascending:true}):Promise.resolve({data:[]}),
-        ids.length?supabase.from('videos').select('post_id,video_url,thumbnail_url,status').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]}),
-        ids.length?supabase.from('post_reactions').select('post_id').in('post_id',ids):Promise.resolve({data:[]}),
-        ids.length?supabase.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'):Promise.resolve({data:[]})
-      ]);
-      const media={},videosMap={},likes={},comments={};(mr.data||[]).forEach(x=>{if(x.media_type==='image'&&!media[x.post_id])media[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>videosMap[x.post_id]=x);(rr.data||[]).forEach(x=>likes[x.post_id]=(likes[x.post_id]||0)+1);(cr.data||[]).forEach(x=>comments[x.post_id]=(comments[x.post_id]||0)+1);
-      const authorIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))],authors={};if(authorIds.length){const p=await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds);(p.data||[]).forEach(x=>authors[x.user_id]=x);}
-      const mapped=rows.map(x=>{const v=videosMap[x.id]||null;return {...x,image_url:media[x.id]||null,video_url:v?.video_url||null,thumbnail_url:v?.thumbnail_url||media[x.id]||null,isVideo:!!v?.video_url,likes_count:likes[x.id]||0,comments_count:comments[x.id]||0,author:authors[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authors[x.author_id]?.display_name||'Membro KONECTA'};});
-      setExploreItems(current=>{const seen=new Set(current.map(x=>String(x.id||x.user_id)));return [...current,...mapped.filter(x=>!seen.has(String(x.id||x.user_id)))];});
-    }catch(error){console.warn('[KONECTA Explorar] Próxima página:',error?.message||error);}
-    finally{exploreLoadingMoreRef.current=false;setExploreLoadingMore(false);}
-  };
+  
 
   useEffect(() => { if (session && tab === 'Explorar') loadExploreCategory(exploreCategory,''); }, [session, tab]);
   useEffect(() => { if (session && tab === 'Perfil') loadProfileOverview(); }, [session, tab]);
 
-  const loadConversations = async () => {
-    if (!session?.user?.id) return;
-    try {
-      const result = await fetchNativeConversations(supabase, session.user.id);
-      setConversations(result.conversations);
-      if (result.unreadCount !== null) setUnreadMessagesCount(result.unreadCount);
-    } catch (error) {
-      Alert.alert('Mensagens', error?.message || 'Não foi possível carregar as conversas.');
-    }
-  };
+  
 
-  const loadMessages = async (conv) => {
-    setActiveConversation(conv);
-    setMessagesLoading(true);
-    const { data, error } = await fetchNativeConversationMessages(supabase, conv);
-    if (error) Alert.alert('Mensagens', error.message);
-    setMessages(data || []);
-    setMessagesLoading(false);
-    await markNativeConversationRead(supabase, conv.id, session.user.id);
-    await loadConversations();
-  };
+  
 
-  const openConversationWith = async (targetId) => {
-    const result = await findOrCreateNativeConversation(supabase, session.user.id, targetId, people);
-    if (result.blocked) return Alert.alert('Mensagens', 'Não é possível iniciar esta conversa devido a restrições de privacidade.');
-    if (!result.conversation) return Alert.alert('Mensagens', 'Não foi possível iniciar a conversa. Verifica as permissões de mensagens.');
-    setTab('Mensagens');
-    await loadMessages(result.conversation);
-  };
+  
 
-  const chooseMessageMedia = async (kind) => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: kind === 'video' ? ['videos'] : ['images'], allowsEditing: kind === 'image', quality: 0.85, videoMaxDuration: 600 });
-      if (!result.canceled && result.assets?.[0]) {
-        const asset = result.assets[0];
-        const limit = kind === 'video' ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
-        if (asset.fileSize && asset.fileSize > limit) return Alert.alert('Anexo demasiado grande', 'O limite é ' + (kind === 'video' ? '100 MB' : '10 MB') + '.');
-        setMessageMedia({ ...asset, kind });
-      }
-    } catch (error) { Alert.alert('Anexos', error?.message || 'Não foi possível abrir a galeria.'); }
-  };
+  
 
-  const toggleMessageRecording = async () => {
-    try {
-      if (messageRecorderState.isRecording) {
-        await messageAudioRecorder.stop();
-        const uri = messageAudioRecorder.uri;
-        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false, interruptionMode: 'duckOthers' });
-        if (!uri) throw new Error('Não foi possível guardar a gravação.');
-        setMessageMedia({ uri, kind: 'audio', fileName: 'konecta-audio.m4a', mimeType: 'audio/mp4', durationMillis: messageRecorderState.durationMillis || 0 });
-        return;
-      }
-      if (messageMedia) setMessageMedia(null);
-      const permission = await AudioModule.requestRecordingPermissionsAsync();
-      if (!permission.granted) throw new Error('Autoriza o acesso ao microfone para gravar mensagens de voz.');
-      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-      await messageAudioRecorder.prepareToRecordAsync();
-      messageAudioRecorder.record();
-    } catch (error) {
-      Alert.alert('Mensagem de voz', error?.message || 'Não foi possível gravar áudio.');
-      try { await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false, interruptionMode: 'duckOthers' }); } catch {}
-    }
-  };
+  
 
-  const playMessageAudio = async (message) => {
-    if (!message?.attachment_url) return;
-    try {
-      if (messageAudioPlayingId === message.id && messageAudioStatus.playing) {
-        messageAudioPlayer.pause();
-        setMessageAudioPlayingId(null);
-      } else {
-        setMessageAudioPlayingId(message.id);
-        messageAudioPlayer.replace({ uri: message.attachment_url, name: 'Mensagem de voz KONECTA' });
-        messageAudioPlayer.play();
-      }
-    } catch (error) { Alert.alert('Áudio', error?.message || 'Não foi possível reproduzir a mensagem.'); }
-  };
+  
 
   useEffect(() => {
     if (messageAudioPlayingId && !messageAudioStatus.playing && messageAudioStatus.currentTime > 0 && messageAudioStatus.duration > 0 && messageAudioStatus.currentTime >= messageAudioStatus.duration) setMessageAudioPlayingId(null);
   }, [messageAudioPlayingId, messageAudioStatus.playing, messageAudioStatus.currentTime, messageAudioStatus.duration]);
 
-  const handleMessageDraftChange = value => {
-    setMessageDraft(value);
-    if (!activeConversation?.id || !session?.user?.id || !typingChannelRef.current) return;
-    typingChannelRef.current.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,is_typing:Boolean(value.trim())}});
-    clearTimeout(typingTimeoutRef.current);
-    if (value.trim()) typingTimeoutRef.current = setTimeout(() => typingChannelRef.current?.send({type:'broadcast',event:'typing',payload:{user_id:session.user.id,is_typing:false}}), 1400);
-  };
+  
 
-  const sendNativeMessage = async () => {
-    const body = messageDraft.trim();
-    if ((!body && !messageMedia) || !activeConversation || !session?.user?.id || messageSending) return;
-    setMessageSending(true);
-    try {
-      const uploadedAttachment = messageMedia ? await uploadToStorage(messageMedia, 'chat') : null;
-      const attachmentUrl = uploadedAttachment?.url || null;
-      const messageType = messageMedia ? messageMedia.kind : 'text';
-      const { data, error } = await supabase.from('messages').insert({
-        conversation_id: activeConversation.id, sender_id: session.user.id,
-        body, attachment_url: attachmentUrl, message_type: messageType, expires_at: null,
-        media_metadata: uploadedAttachment ? { storage_provider: uploadedAttachment.storageProvider, storage_key: uploadedAttachment.storageKey, duration_ms: messageMedia?.durationMillis || null } : {}
-      }).select('id, conversation_id, sender_id, body, attachment_url, message_type, media_metadata, created_at').single();
-      if (error) throw error;
-      setMessages(current => [...current, data]);
-      setMessageDraft(''); setMessageMedia(null);
-      await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', activeConversation.id);
-      loadConversations();
-    } catch (error) { Alert.alert('Enviar mensagem', error?.message || 'Não foi possível enviar.'); }
-    finally { setMessageSending(false); }
-  };
+  
 
   useEffect(() => {
     if (session && tab === 'Mensagens') loadConversations();
   }, [session, tab]);
 
-  const loadCallHistory = async () => {
-    if (!session?.user?.id) return;
-    setCallHistoryLoading(true);
-    try {
-      const history = await fetchNativeCallHistory(supabase, session.user.id);
-      setCallHistory(history);
-    } catch (error) {
-      Alert.alert('Histórico de chamadas', error?.message || 'Não foi possível carregar o histórico.');
-      setCallHistory([]);
-    } finally {
-      setCallHistoryLoading(false);
-    }
-  };
+  
 
   useEffect(() => {
     if (session && tab === 'Histórico de chamadas') loadCallHistory();
   }, [session, tab]);
 
 
-  const loadMusicLibrary = async () => {
-    setMusicLoading(true);
-    const [tracksResult, categoriesResult] = await Promise.all([
-      supabase.from('music_tracks')
-        .select('id, title, artist, album, category_id, audio_url, cover_url, duration_ms, duration, status, rights_confirmed, published_at, created_at')
-        .eq('status', 'published')
-        .eq('rights_confirmed', true)
-        .order('title', { ascending: true })
-        .limit(40),
-      supabase.from('music_categories')
-        .select('id, name, slug, is_active, sort_order')
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true })
-    ]);
-    if (tracksResult.error) {
-      Alert.alert('Biblioteca musical', tracksResult.error.message);
-      setMusicTracks([]);
-    } else {
-      setMusicTracks(tracksResult.data || []);
-    }
-    if (categoriesResult.error) {
-      setMusicCategories([]);
-    } else {
-      setMusicCategories(categoriesResult.data || []);
-    }
-    setMusicLoading(false);
-  };
-
-  const chooseMusicForPost = (track) => {
-    if (!track?.id || !track?.audio_url) return Alert.alert('Música', 'Esta faixa ainda não está disponível para utilização.');
-    const duration = Math.max(1000, Number(track.duration_ms || (track.duration ? track.duration * 1000 : 180000)));
-    setPickedMusicTrack(track);
-    setMusicTrimStartMs(0);
-    setMusicTrimEndMs(duration);
-    setMusicVolume(0.8);
-    setTab('Criar');
-    // Ao associar uma faixa a um vídeo, abre imediatamente o Studio para pré-visualização e mistura.
-    if (pickedMedia?.kind === 'video') setVideoPreviewVisible(true);
-  };
-  const adjustMusicTrim = (edge, delta) => {
-    const duration = Math.max(1000, Number(pickedMusicTrack?.duration_ms || (pickedMusicTrack?.duration ? pickedMusicTrack.duration * 1000 : 180000)));
-    if (edge === 'start') setMusicTrimStartMs(current => Math.max(0, Math.min(musicTrimEndMs - 1000, current + delta)));
-    else setMusicTrimEndMs(current => Math.max(musicTrimStartMs + 1000, Math.min(duration, current + delta)));
-  };
-  const changeMusicVolume = (delta) => setMusicVolume(current => { const next = Math.max(0, Math.min(1, Number((current + delta).toFixed(2)))); try { musicPlayer.volume = next; } catch {} return next; });
-
-  const openMusicTrack = async (track, clip = null) => {
-    if (!track?.audio_url) return Alert.alert('Música', 'Este ficheiro ainda não tem um endereço de reprodução.');
-    try {
-      setActiveMusicTrack({ ...track, _clipStartMs: clip?.startMs ?? null, _clipEndMs: clip?.endMs ?? null });
-      musicPlayer.loop = false;
-      musicPlayer.volume = clip?.volume ?? 1;
-      musicPlayer.replace({ uri: track.audio_url, name: [track.title, track.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
-      if (clip?.startMs > 0) await musicPlayer.seekTo(clip.startMs / 1000);
-      musicPlayer.play();
-    } catch (error) {
-      Alert.alert('Música', error?.message || 'Não foi possível reproduzir esta faixa.');
-    }
-  };
-
+  
+      
+  
   useEffect(() => {
     if (selectedStory || tab !== 'Início' || !feedAutoMusicPostRef.current) return;
     const post = posts.find(item => String(item.id) === String(feedAutoMusicPostRef.current));
@@ -1588,8 +1093,7 @@ function AppContent() {
 
   useEffect(() => { if (session && tab === 'Música') loadMusicLibrary(); }, [session, tab]);
   useEffect(() => { AsyncStorage.getItem('konecta_music_favorites').then(raw => { if (raw) setMusicFavorites(JSON.parse(raw)); }).catch(() => {}); }, []);
-  const toggleMusicFavorite = (trackId) => setMusicFavorites(current => { const next = current.includes(trackId) ? current.filter(id => id !== trackId) : [...current, trackId]; AsyncStorage.setItem('konecta_music_favorites', JSON.stringify(next)).catch(() => {}); return next; });
-  useEffect(() => {
+    useEffect(() => {
     if (musicStatus.playing && activeMusicTrack?._clipEndMs && musicStatus.currentTime * 1000 >= activeMusicTrack._clipEndMs) musicPlayer.pause();
   }, [musicStatus.currentTime, musicStatus.playing, activeMusicTrack?._clipEndMs]);
   useEffect(() => {
@@ -1601,70 +1105,13 @@ function AppContent() {
     }
   }, [selectedVideo?.id, tab]);
 
-  const loadBooks = async (term = bookSearch) => {
-    setBooksLoading(true);
-    let query = supabase.from('author_books')
-      .select('id, title, subtitle, synopsis, genre, language, cover_url, pdf_url, author_id, created_at, book_chapters(id)')
-      .order('created_at', { ascending: false }).limit(25);
-    const { data, error } = await query;
-    if (error) Alert.alert('Biblioteca', error.message);
-    else {
-      const rows = data || [];
-      const q = term.trim().toLowerCase();
-      const authorIds = [...new Set(rows.map(b => b.author_id).filter(Boolean))];
-      const { data: authors } = authorIds.length ? await supabase.from('profiles').select('user_id, display_name, username, is_verified').in('user_id', authorIds) : { data: [] };
-      const map = {};
-      (authors || []).forEach(a => { map[a.user_id] = a; });
-      const mapped = rows.map(b => ({
-        ...b,
-        author: map[b.author_id] || {},
-        book_chapters: (b.book_chapters || []).sort((a,c) => (a.chapter_number || 0) - (c.chapter_number || 0))
-      }));
-      const filtered = q ? mapped.filter(b =>
-        [b.title, b.synopsis, b.genre, b.author?.display_name, b.author?.username]
-          .some(value => String(value || '').toLowerCase().includes(q))
-      ) : mapped;
-      setBooks(filtered);
-    }
-    setBooksLoading(false);
-  };
+  
 
-  const openBook = async (book) => {
-    const { data, error } = await supabase.from('author_books')
-      .select('id, title, subtitle, synopsis, genre, language, cover_url, pdf_url, author_id, book_chapters(id, title, chapter_number, content)')
-      .eq('id', book.id).maybeSingle();
-    if (error) Alert.alert('Livro', error.message);
-    else setSelectedBook({ ...book, ...(data || {}), book_chapters: (data?.book_chapters || []).sort((a,c) => (a.chapter_number || 0) - (c.chapter_number || 0)) });
-    setSelectedChapter(null);
-  };
+  
 
   useEffect(() => { if (session && tab === 'Biblioteca') loadBooks(''); }, [session, tab]);
 
-  const loadVideos = async (append = false) => {
-    if (videoPageLoadingRef.current) return;
-    videoPageLoadingRef.current = true;
-    if (!append) videoFetchedCountRef.current = 0;
-    const offset = append ? videoFetchedCountRef.current : 0;
-    if (append) setVideoLoadingMore(true);
-    else setVideosLoading(true);
-    try {
-      const result = await fetchNativeVideosPage(supabase, session.user.id, offset);
-      videoFetchedCountRef.current = result.nextOffset;
-      setFollowingIds(result.followedIds);
-      setVideos(current => append ? [...current.filter(item => !result.videos.some(next => String(next.id) === String(item.id))), ...result.videos] : result.videos);
-      setVideoHasMore(result.hasMore);
-      if (result.postIds.length) {
-        setVideoMetrics(current => append ? { ...current, ...result.metrics } : result.metrics);
-      } else if (!append) setVideoMetrics({});
-    } catch (loadError) {
-      Alert.alert('Vídeos', loadError?.message || 'Não foi possível carregar os vídeos.');
-    } finally {
-      videoPageLoadingRef.current = false;
-      setVideosLoading(false);
-      setVideoLoadingMore(false);
-    }
-  };
-
+  
   useEffect(() => { if (session && tab === 'Vídeos') loadVideos(); }, [session, tab]);
 
   useEffect(() => {
@@ -1697,187 +1144,18 @@ function AppContent() {
 
 
 
-  const resolveStoryPhotoUrl = async (story) => {
-    const raw = String(story?.photo_url || '').trim();
-    if (!raw) return null;
-    const signObject = async (bucket, path) => {
-      if (!bucket || !path) return null;
-      try { const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600); return data?.signedUrl || null; } catch { return null; }
-    };
-    const storageMarker = '/storage/v1/object/';
-    const markerIndex = raw.indexOf(storageMarker);
-    if (markerIndex >= 0) {
-      const segments = raw.slice(markerIndex + storageMarker.length).split('/');
-      const accessType = segments.shift();
-      const bucket = decodeURIComponent(segments.shift() || '');
-      const objectPath = decodeURIComponent(segments.join('/').split('?')[0] || '');
-      if (['public', 'sign'].includes(accessType) && bucket && objectPath) {
-        return (await signObject(bucket, objectPath)) || raw;
-      }
-    }
-    if (raw.startsWith('https://') || raw.startsWith('http://')) return raw;
-    const path = story?.storage_key || raw.replace(/^\/+/, '');
-    return (await signObject('stories', path)) || (await signObject('konecta-media', path)) || raw;
-  };
-
-  const loadStories = async () => {
-    setStoriesLoading(true);
-    const now = new Date().toISOString();
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await supabase.from('stories').select('id, author_id, caption, photo_url, storage_provider, storage_key, music_track_id, music_url, music_title, music_start_ms, music_end_ms, music_volume, created_at, expires_at')
-      .gte('created_at', cutoff).or('expires_at.is.null,expires_at.gt.' + now)
-      .order('created_at', { ascending: false }).limit(15);
-    if (error) { console.warn('[KONECTA Stories] Falha ao carregar:', error.message); setStories([]); }
-    else {
-      const rows = data || [];
-      const ids = [...new Set(rows.map(x => x.author_id).filter(Boolean))];
-      const { data: authors } = ids.length ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', ids) : { data: [] };
-      const map = {}; (authors || []).forEach(p => { map[p.user_id] = p; });
-      const trackIds = [...new Set(rows.map(x => x.music_track_id).filter(Boolean))];
-      const trackResult = trackIds.length ? await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url,duration_ms').in('id', trackIds) : {data:[]};
-      const tracks = {}; (trackResult.data || []).forEach(track => { tracks[track.id] = track; });
-      const hydrated = await Promise.all(rows.map(async x => ({...x, photo_url: await resolveStoryPhotoUrl(x), author: map[x.author_id] || {}, music_track: tracks[x.music_track_id] || null})));
-      setStories(hydrated);
-    }
-    setStoriesLoading(false);
-  };
-
-  const openStory = async (story) => {
-    try { musicPlayer.pause(); musicPlayer.loop = false; } catch {}
-    try { messageAudioPlayer.pause(); } catch {}
-    setSelectedStory(story);
-    if(session?.user?.id) {
-      const viewResult = await supabase.from('story_views').upsert({story_id:story.id,viewer_id:session.user.id,viewed_at:new Date().toISOString()},{onConflict:'story_id,viewer_id'});
-      if(viewResult.error) console.warn('[KONECTA Stories] Não foi possível registar visualização:',viewResult.error.message);
-      if(story.author_id===session.user.id) {
-        const {count,error:viewCountError}=await supabase.from('story_views').select('story_id',{count:'exact',head:true}).eq('story_id',story.id);
-        if(viewCountError) console.warn('[KONECTA Stories] Não foi possível contar visualizações:',viewCountError.message);
-        else setStoryViewCounts(map=>({...map,[story.id]:count||0}));
-      }
-    }
-    const {data,error}=await supabase.from('story_reactions').select('user_id').eq('story_id',story.id);
-    if(error) console.warn('[KONECTA Stories] Não foi possível carregar gostos:',error.message);
-    else {const rows=data||[];setStoryReactionMap(map=>({...map,[story.id]:{count:rows.length,reacted:rows.some(row=>row.user_id===session?.user?.id)}}));}
-  };
-  const toggleStoryReaction=async(story)=>{
-    if(!session?.user?.id)return;
-    const current=storyReactionMap[story.id]||{count:0,reacted:false};
-    const next={count:Math.max(0,current.count+(current.reacted?-1:1)),reacted:!current.reacted};
-    setStoryReactionMap(map=>({...map,[story.id]:next}));
-    try {
-      const result=current.reacted
-        ? await supabase.from('story_reactions').delete().match({story_id:story.id,user_id:session.user.id})
-        : await supabase.from('story_reactions').upsert({story_id:story.id,user_id:session.user.id,reaction_type:'adoro'},{onConflict:'story_id,user_id'});
-      if(result.error) console.warn('[KONECTA] reação local mantida:',result.error.message);
-    } catch(error) { console.warn('[KONECTA] reação local mantida:',error?.message||error); }
-  };
-  const replyToStoryByMessage=async(story)=>{await openConversationWith(story.author_id);setMessageDraft('A responder ao teu story: '+(story.caption||'Gostei do teu story.'));setSelectedStory(null);};
-
-  const chooseStoryPhoto = async () => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.65 });
-      if (!result.canceled && result.assets?.[0]) {
-        const asset = result.assets[0];
-        if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) return Alert.alert('Imagem demasiado grande', 'O limite é 10 MB.');
-        setStoryMedia({ ...asset, kind: 'image' });
-      }
-    } catch (error) { console.warn('[KONECTA Stories] Seleção de imagem:', error?.message || error); }
-  };
-
-  const publishStory = async () => {
-    if (!storyMedia) { console.warn('[KONECTA Stories] Nenhuma fotografia selecionada.'); return; }
-    setStoryBusy(true);
-    try {
-      const uploadedStory = await uploadToStorage(storyMedia, 'stories');
-      const photoUrl = uploadedStory.url;
-      const now = new Date();
-      const { error } = await supabase.from('stories').insert({
-        author_id: session.user.id, caption: storyCaption.trim(), photo_url: photoUrl,
-        storage_provider: uploadedStory.storageProvider || null, storage_key: uploadedStory.storageKey || null,
-        music_track_id: storyMusicTrack?.id || null, music_url: storyMusicTrack?.audio_url || null, music_title: storyMusicTrack?.title || null, music_start_ms: 0,
-        music_end_ms: storyMusicTrack?.duration_ms || null, ...(storyMusicTrack ? { music_volume: 0.75 } : {}),
-        visibility: 'public', created_at: now.toISOString(),
-        expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
-      });
-      if (error) throw error;
-      setStoryCaption(''); setStoryMedia(null); setStoryMusicTrack(null); setStoryMusicPickerOpen(false);
-      await loadStories();
-      console.info('[KONECTA Stories] Story publicado com sucesso.');
-    } catch (error) { console.warn('[KONECTA Stories] Falha ao publicar:', error?.message || error); Alert.alert('Publicação do Story', error?.message || 'Não foi possível publicar. Verifica a ligação e tenta novamente.'); }
-    finally { setStoryBusy(false); }
-  };
-
+  
+  
+      
+  
+  
   useEffect(() => { if (session && (tab === 'Histórias' || (tab === 'Início' && stories.length === 0))) loadStories(); }, [session, tab, stories.length]);
-  const loadAdminAccess = async () => {
-    if (!session?.user?.id) { setIsAdmin(false); return; }
-    const { data, error } = await supabase.rpc('is_konecta_admin');
-    setIsAdmin(!error && data === true);
-  };
-
-  const loadModerationInbox = async () => {
-    setModerationLoading(true);
-    const { data, error } = await supabase.rpc('konecta_manual_moderation_inbox', { p_limit: 80 });
-    if (error) Alert.alert('Moderação', error.message);
-    else setModerationItems(Array.isArray(data?.items) ? data.items : []);
-    setModerationLoading(false);
-  };
-
-  const decideModeration = async (item, decision) => {
-    const reason = moderationReason.trim();
-    if (decision === 'reject' && reason.length < 3) return Alert.alert('Moderação', 'Indica um motivo com pelo menos 3 caracteres.');
-    setModerationBusy(true);
-    const { error } = await supabase.rpc('konecta_manual_moderation_decide', {
-      p_queue_id: item.queue_id, p_decision: decision,
-      p_reason: reason.length >= 3 ? reason : 'Aprovado manualmente na KONECTA.'
-    });
-    setModerationBusy(false);
-    if (error) return Alert.alert('Moderação', error.message);
-    setModerationReason('');
-    await loadModerationInbox();
-    Alert.alert('Moderação', decision === 'approve' ? 'Conteúdo aprovado.' : 'Conteúdo rejeitado.');
-  };
-
+  
+  
+  
   useEffect(() => { if (session) loadAdminAccess(); else setIsAdmin(false); }, [session]);
-  const loadAdminSubscriptionRequests = async () => {
-    setAdminSubscriptionsLoading(true);
-    const { data, error } = await supabase.from('subscription_requests')
-      .select('id, user_id, plan_id, status, payment_method, payment_reference, created_at, profiles(display_name, username), subscription_plans(name, duration_days, price_amount, currency)')
-      .order('created_at', { ascending: false }).limit(100);
-    if (error) Alert.alert('Pedidos de planos', error.message);
-    else setAdminSubscriptionRequests(data || []);
-    setAdminSubscriptionsLoading(false);
-  };
-
-  const reviewAdminSubscription = async (request, decision) => {
-    if (subscriptionDecisionBusy) return;
-    setSubscriptionDecisionBusy(true);
-    const note = decision === 'approved' ? 'Aprovado manualmente pela administração KONECTA.' : 'Pedido rejeitado pela administração KONECTA.';
-    const rpc = await supabase.rpc('admin_review_subscription_request', {
-      p_request_id: request.id, p_decision: decision, p_note: note
-    });
-    if (rpc.error) {
-      const now = new Date();
-      const { error: updateError } = await supabase.from('subscription_requests').update({
-        status: decision, reviewed_at: now.toISOString(), updated_at: now.toISOString()
-      }).eq('id', request.id);
-      if (!updateError && decision === 'approved') {
-        const days = Number(request.subscription_plans?.duration_days) || 30;
-        const { error: activationError } = await supabase.from('user_subscriptions').insert({
-          user_id: request.user_id, plan_id: request.plan_id, status: 'active',
-          started_at: now.toISOString(),
-          current_period_end: new Date(now.getTime() + days * 86400000).toISOString(),
-          created_at: now.toISOString()
-        });
-        if (activationError) Alert.alert('Ativação', activationError.message);
-      } else if (updateError) Alert.alert('Pedidos de planos', updateError.message);
-    }
-    setSubscriptionDecisionBusy(false);
-    await loadAdminSubscriptionRequests();
-    Alert.alert('Pedidos de planos', decision === 'approved' ? 'Pedido aprovado e ativação manual processada.' : 'Pedido rejeitado.');
-  };
-
+  
+  
   useEffect(() => {
     if (session && isAdmin && tab === 'Admin') {
       loadModerationInbox();
@@ -1885,258 +1163,38 @@ function AppContent() {
     }
   }, [session, isAdmin, tab]);
 
-  const loadEvents = async () => {
-    setEventsLoading(true);
-    const { data, error } = await supabase.from('events')
-      .select('*, event_attendees(event_id,user_id,response)')
-      .order('starts_at', { ascending: true }).limit(30);
-    if (error) {
-      Alert.alert('Eventos', error.message);
-      setEvents([]);
-    } else {
-      const rows = data || [];
-      const ids = [...new Set(rows.map(e => e.organizer_id).filter(Boolean))];
-      const { data: profs } = ids.length
-        ? await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id', ids)
-        : { data: [] };
-      const map = {};
-      (profs || []).forEach(p => { map[p.user_id] = p; });
-      setEvents(rows.map(e => ({
-        ...e,
-        participant_count: (e.event_attendees || []).filter(a => a.response === 'going').length,
-        my_response: (e.event_attendees || []).find(a => a.user_id === session?.user?.id)?.response || null,
-        organizer: map[e.organizer_id] || {}
-      })));
-    }
-    setEventsLoading(false);
-  };
+  
 
-  const createEvent = async () => {
-    const title = eventTitle.trim();
-    if (title.length < 2 || !eventStartsAt.trim()) return Alert.alert('Novo evento', 'Indica um título com pelo menos 2 caracteres e a data do evento.');
-    const starts = new Date(eventStartsAt);
-    if (Number.isNaN(starts.getTime()) || starts.getTime() < Date.now() - 60000) return Alert.alert('Novo evento', 'A data do evento é inválida ou já passou.');
-    setEventBusy(true);
-    const now = new Date().toISOString();
-    const { data, error } = await supabase.from('events').insert({
-      organizer_id: session.user.id, title, description: eventDescription.trim(),
-      starts_at: starts.toISOString(), ends_at: starts.toISOString(),
-      cover_photo_url: eventCoverUrl || null,
-      venue: eventVenue.trim() || 'Angola', format: 'presencial', event_type: 'event',
-      category: 'Comunidade', capacity: 100, visibility: 'public', status: 'scheduled',
-      created_at: now, updated_at: now
-    }).select().single();
-    if (!error && data) {
-      await supabase.from('event_attendees').upsert({
-        event_id: data.id, user_id: session.user.id, response: 'going', responded_at: now
-      }, { onConflict: 'event_id,user_id' });
-      setEventTitle(''); setEventDescription(''); setEventVenue(''); setShowCreateEvent(false);setEventTitle(''); setEventDescription(''); setEventVenue(''); setEventCoverUrl(''); setShowCreateEvent(false);
-      await loadEvents();
-      Alert.alert('Evento criado', 'O evento foi registado na KONECTA.');
-    } else Alert.alert('Eventos', error?.message || 'Não foi possível criar o evento.');
-    setEventBusy(false);
-  };
+  
 
-  const respondToEvent = async (event, response = 'going') => {
-    const currentCount = Number(event.participant_count || 0);
-    if (response === 'going' && event.capacity && currentCount >= event.capacity && event.my_response !== 'going') {
-      return Alert.alert('Eventos', 'Este evento já atingiu a capacidade.');
-    }
-    const { error } = await supabase.from('event_attendees').upsert({
-      event_id: event.id, user_id: session.user.id, response, responded_at: new Date().toISOString()
-    }, { onConflict: 'event_id,user_id' });
-    if (error) Alert.alert('Eventos', error.message);
-    else await loadEvents();
-  };
+  
 
-  const loadProjects = async () => {
-    setProjectsLoading(true);
-    const { data, error } = await supabase.from('projects')
-      .select('id,title,slug,description,summary,category,status,visibility,cover_url,owner_id,created_at,project_members(user_id,status),project_tasks(id)')
-      .order('created_at', { ascending: false }).limit(80);
-    if (error) {
-      Alert.alert('Projetos', error.message);
-      setProjects([]);
-    } else {
-      const rows = data || [];
-      const ids = [...new Set(rows.map(p => p.owner_id).filter(Boolean))];
-      const { data: profs } = ids.length
-        ? await supabase.from('profiles').select('user_id,display_name,username, is_verified').in('user_id', ids)
-        : { data: [] };
-      const map = {};
-      (profs || []).forEach(p => { map[p.user_id] = p; });
-      setProjects(rows.map(p => ({
-        ...p, members_count: p.project_members?.length || 0,
-        tasks_count: p.project_tasks?.length || 0, owner: map[p.owner_id] || {}
-      })));
-    }
-    setProjectsLoading(false);
-  };
+  
 
-  const createProject = async () => {
-    const title = projectTitle.trim();
-    if (title.length < 2) return Alert.alert('Novo projeto', 'O título do projeto deve ter pelo menos 2 caracteres.');
-    setProjectBusy(true);
-    const slugBase = title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'projeto';
-    const now = new Date().toISOString();
-    const { data, error } = await supabase.from('projects').insert({
-      owner_id: session.user.id, title, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, visibility: 'public',      description: projectDescription.trim(), category: projectCategory, subcategory: projectSubcategory.trim() || null, cover_url: projectCoverUrl || null, visibility: 'public',
-      status: 'active', created_at: now, updated_at: now
-    }).select().single();
-    if (!error && data) {
-      await supabase.from('project_members').upsert({
-        project_id: data.id, user_id: session.user.id, member_role: 'owner', status: 'active', joined_at: now
-      }, { onConflict: 'project_id,user_id' });
-      setProjectTitle(''); setProjectDescription(''); setProjectSubcategory(''); setProjectCoverUrl('');
-      await loadProjects();
-      Alert.alert('Projeto criado', 'O projeto já está disponível na KONECTA.');
-    } else Alert.alert('Projetos', error?.message || 'Não foi possível criar o projeto.');
-    setProjectBusy(false);
-  };
+  
 
-  const applyToProject = async (projectId) => {
-    const message = projectApplicationMessage.trim();
-    if (message.length < 8) return Alert.alert('Candidatura', 'Escreve uma breve apresentação com pelo menos 8 caracteres.');
-    setProjectBusy(true);
-    const { error } = await supabase.from('project_applications').insert({
-      project_id: projectId, applicant_id: session.user.id, message, skills: [],
-      status: 'pending', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    });
-    setProjectBusy(false);
-    if (error) Alert.alert('Candidatura', error.code === '23505' ? 'Já existe uma candidatura tua para este projeto.' : error.message);
-    else { setProjectApplicationMessage(''); Alert.alert('Candidatura enviada', 'O responsável pelo projeto poderá analisar a tua candidatura.'); }
-  };
+  
 
-  const loadOrganizations = async () => {
-    setOrganizationsLoading(true);
-    const { data, error } = await supabase.from('organizations')
-      .select('id,name,slug,category,description,province,municipality,logo_url,cover_url,owner_id,verification_status,organization_followers(user_id),organization_members(user_id,membership_status)')
-      .order('created_at', { ascending: false }).limit(80);
-    if (error) {
-      Alert.alert('Organizações', error.message);
-      setOrganizations([]);
-    } else {
-      setOrganizations((data || []).map(o => ({
-        ...o,
-        followers_count: o.organization_followers?.length || 0,
-        members_count: o.organization_members?.length || 0,
-        followed: (o.organization_followers || []).some(f => f.user_id === session?.user?.id)
-      })));
-    }
-    setOrganizationsLoading(false);
-  };
+  
 
-  const createOrganization = async () => {
-    const name = organizationName.trim();
-    if (name.length < 2) return Alert.alert('Nova organização', 'O nome deve ter pelo menos 2 caracteres.');
-    setOrganizationBusy(true);
-    const slugBase = name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'organizacao';
-    const now = new Date().toISOString();
-    const { data, error } = await supabase.from('organizations').insert({
-      owner_id: session.user.id, name, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      category: organizationCategory,
-      subcategory: organizationSubcategory.trim() || null,
-      description: organizationDescription.trim(),
-      mission: organizationMission.trim() || null,
-      logo_url: organizationLogoUrl || null,
-      cover_url: organizationCoverUrl || null,
-      website_url: organizationWebsite.trim() || null,
-      contact_email: organizationEmail.trim() || null,
-      contact_phone: organizationPhone.trim() || null,
-      address: organizationAddress.trim() || null,
-      province: organizationProvince.trim() || 'Angola',
-      municipality: organizationMunicipality.trim() || '',
-      verification_status: 'unverified', visibility: 'public', status: 'active',
-      created_at: now, updated_at: now
-    }).select().single();
-    if (!error && data) {
-      await supabase.from('organization_members').upsert({
-        organization_id: data.id, user_id: session.user.id, member_role: 'owner',
-        membership_status: 'active', joined_at: now
-      }, { onConflict: 'organization_id,user_id' });
-      setOrganizationName(''); setOrganizationSubcategory(''); setOrganizationDescription(''); setOrganizationMission('');
-      setOrganizationWebsite(''); setOrganizationEmail(''); setOrganizationPhone(''); setOrganizationAddress('');
-      setOrganizationMunicipality(''); setOrganizationLogoUrl(''); setOrganizationCoverUrl('');
-      await loadOrganizations();
-      Alert.alert('Organização criada', 'A organização já está registada na KONECTA.');
-    } else Alert.alert('Organizações', error?.message || 'Não foi possível criar a organização.');
-    setOrganizationBusy(false);
-  };
+  
 
-  const toggleOrganizationFollow = async (organization) => {
-    const existing = organization.followed;
-    const result = existing
-      ? await supabase.from('organization_followers').delete().match({ organization_id: organization.id, user_id: session.user.id })
-      : await supabase.from('organization_followers').insert({ organization_id: organization.id, user_id: session.user.id });
-    if (result.error && result.error.code !== '23505') Alert.alert('Organizações', result.error.message);
-    else await loadOrganizations();
-  };
+  
 
   useEffect(() => { if (session && tab === 'Eventos') loadEvents(); }, [session, tab]);
   useEffect(() => { if (session && tab === 'Projetos') loadProjects(); }, [session, tab]);
   useEffect(() => { if (session && tab === 'Organizações') loadOrganizations(); }, [session, tab]);
 
-  const loadCommunities = async () => {
-    setCommunitiesLoading(true);
-    const { data, error } = await supabase.from('communities')
-      .select('id, name, slug, description, owner_id, avatar_url, cover_url, visibility, created_at, community_members(user_id)')
-      .order('created_at', { ascending: false }).limit(60);
-    if (error) Alert.alert('Comunidades', error.message);
-    else setCommunities((data || []).map(c => ({
-      ...c,
-      member_count: c.community_members?.length || 0,
-      joined: c.owner_id === session.user.id || (c.community_members || []).some(m => m.user_id === session.user.id)
-    })));
-    setCommunitiesLoading(false);
-  };
+  
 
-  const createCommunity = async () => {
-    const name = communityName.trim();
-    const description = communityDescription.trim();
-    if (!name) return Alert.alert('Comunidade', 'Escreve o nome da comunidade.');
-    if (!description) return Alert.alert('Comunidade', 'Escreve uma descrição para a comunidade.');
-    setCommunityBusy(true);
-    const slugBase = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'comunidade';
-    const { data, error } = await supabase.from('communities').insert({
-      name, slug: slugBase + '-' + Date.now().toString().slice(-4),
-      description, owner_id: session.user.id,
-      visibility: 'public', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }).select('id').single();
-    if (error) { setCommunityBusy(false); return Alert.alert('Comunidade', error.message); }
-    const { error: memberError } = await supabase.from('community_members').insert({ community_id: data.id, user_id: session.user.id, joined_at: new Date().toISOString() });
-    setCommunityName(''); setCommunityDescription(''); setCommunityBusy(false); setShowCreateCommunity(false);
-    if (memberError) Alert.alert('Comunidade criada', 'A comunidade foi criada, mas não foi possível registar a tua adesão: ' + memberError.message);
-    await loadCommunities();
-  };
+  
 
-  const toggleCommunityMembership = async (community) => {
-    const result = community.joined
-      ? await supabase.from('community_members').delete().match({ community_id: community.id, user_id: session.user.id })
-      : await supabase.from('community_members').insert({ community_id: community.id, user_id: session.user.id, joined_at: new Date().toISOString() });
-    if (result.error && result.error.code !== '23505') return Alert.alert('Comunidade', result.error.message);
-    await loadCommunities();
-  };
+  
 
   useEffect(() => { if (session && tab === 'Comunidades') loadCommunities(); }, [session, tab]);
 
-  const loadAIConversations = async () => {
-    if (!session?.user?.id) return;
-    setAiHistoryLoading(true);
-    try {
-      const { data, error } = await supabase.from('konecta_ai_chat_conversations')
-        .select('id, title, last_message_at').eq('user_id', session.user.id)
-        .order('last_message_at', { ascending: false }).limit(30);
-      if (error) setAiError('Não foi possível carregar o histórico: ' + error.message);
-      else setAiConversations(data || []);
-    } finally { setAiHistoryLoading(false); }
-  };
-
-  const loadAIStatus = async () => {
-    const { data, error } = await supabase.functions.invoke('konecta-ai-chat', { body: { action: 'get_ai_status' } });
-    if (!error && data?.ok) setAiPaused(data.control?.status === 'paused');
-  };
-
+  
+  
   useEffect(() => {
     const animation = Animated.loop(Animated.sequence([
       Animated.timing(aiTickerTranslate, { toValue: -180, duration: 5200, useNativeDriver: true }),
@@ -2146,124 +1204,9 @@ function AppContent() {
     return () => animation.stop();
   }, [aiTickerTranslate]);
 
-  const openAIConversation = async (id) => {
-    const { data, error } = await supabase.from('konecta_ai_chat_messages')
-      .select('id, role, content, created_at').eq('conversation_id', id)
-      .eq('user_id', session.user.id).order('created_at', { ascending: true }).limit(100);
-    if (error) return setAiError(error.message);
-    setAiConversationId(id); setAiMessages(data || []); setAiError(''); setAiHistoryOpen(false);
-  };
-
-  const pickAIImage = async () => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Anexo', 'Autoriza o acesso à galeria para anexar uma imagem.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.82 });
-      if (result.canceled || !result.assets?.[0]) return;
-      const asset = result.assets[0];
-      if (asset.fileSize && asset.fileSize > 4.5 * 1024 * 1024) return Alert.alert('Anexo', 'A imagem deve ter no máximo 4,5 MB.');
-      setAiAttachment({ uri: asset.uri, name: asset.fileName || 'imagem-konecta.jpg', mime: asset.mimeType || 'image/jpeg' });
-      setAiError('');
-    } catch (error) {
-      Alert.alert('Anexo', error?.message || 'Não foi possível seleccionar a imagem.');
-    }
-  };
-
-  const sendAIMessage = async () => {
-    const prompt = aiDraft.trim();
-    if ((!prompt && !aiAttachment) || aiBusy || aiPaused) return;
-    setAiDraft(''); setAiBusy(true); setAiError('');
-    const outgoingImage = aiAttachment;
-    setAiAttachment(null);
-    const localUser = { id: 'local-u-' + Date.now(), role: 'user', content: prompt || (outgoingImage ? 'Analisa a imagem anexada.' : ''), attachmentName: outgoingImage?.name };
-    const localAssistant = { id: 'local-a-' + Date.now(), role: 'assistant', content: '' };
-    setAiMessages(current => [...current, localUser, localAssistant]);
-    try {
-      const { data: authData } = await supabase.auth.getSession();
-      const token = authData.session?.access_token;
-      if (!token) throw new Error('A sessão expirou. Inicia sessão novamente.');
-      const response = await fetch(SUPABASE_URL + '/functions/v1/konecta-ai-chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, 'apikey': SUPABASE_ANON_KEY },
-        body: JSON.stringify({
-          message: prompt || 'Analisa a imagem anexada e descreve o que observas.',
-          conversation_id: aiConversationId,
-          agent_key: 'core',
-          image: null,
-          attachment: outgoingImage ? await (async () => {
-            const binary = await fetch(outgoingImage.uri).then(r => r.arrayBuffer());
-            const safeName = outgoingImage.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
-            const path = session.user.id + '/' + (aiConversationId || 'new') + '/' + Date.now() + '-' + safeName;
-            const { error: uploadError } = await supabase.storage.from('konecta-ai-attachments').upload(path, binary, { contentType: outgoingImage.mime, upsert: false });
-            if (uploadError) throw new Error('Não foi possível guardar a imagem anexada.');
-            return { name: outgoingImage.name, mime: outgoingImage.mime, path };
-          })() : null
-        })
-      });
-      if (!response.ok) {
-        const rawError = await response.text();
-        let err = {};
-        try { err = JSON.parse(rawError); } catch {}
-        if (err.paused) setAiPaused(true);
-        throw new Error(err.error || 'Não foi possível contactar a KONECTA AI.');
-      }
-      let conversationId = aiConversationId;
-      let answer = '';
-      let streamError = null;
-      const applySseBlock = (block) => {
-        const lines = block.split(/\r?\n/);
-        let event = 'message';
-        const dataParts = [];
-        for (const line of lines) {
-          if (line.startsWith('event:')) event = line.slice(6).trim();
-          else if (line.startsWith('data:')) dataParts.push(line.slice(5).trimStart());
-        }
-        if (!dataParts.length) return;
-        const payload = dataParts.join('\n');
-        if (payload === '[DONE]') return;
-        let item;
-        try { item = JSON.parse(payload); } catch { return; }
-        if (event === 'start' && item.conversation_id) conversationId = item.conversation_id;
-        if (event === 'delta' && typeof item.text === 'string' && item.text.length) {
-          answer += item.text;
-          setAiMessages(current => current.map(m => m.id === localAssistant.id ? { ...m, content: answer } : m));
-        }
-        if (event === 'error') streamError = new Error(item.error || 'A resposta foi interrompida.');
-      };
-      if (response.body && typeof response.body.getReader === 'function') {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          buffer = buffer.replace(/\r\n/g, '\n');
-          let boundary;
-          while ((boundary = buffer.indexOf('\n\n')) !== -1) {
-            const block = buffer.slice(0, boundary);
-            buffer = buffer.slice(boundary + 2);
-            applySseBlock(block);
-            if (streamError) throw streamError;
-          }
-        }
-        buffer += decoder.decode();
-        if (buffer.trim()) applySseBlock(buffer);
-      } else {
-        const raw = await response.text();
-        raw.split(/\r?\n\r?\n/).forEach(applySseBlock);
-      }
-      if (streamError) throw streamError;
-      if (!answer) throw new Error('A KONECTA AI não devolveu uma resposta. Tenta novamente.');
-      setAiConversationId(conversationId);
-      setAiMessages(current => current.map(m => m.id === localAssistant.id ? { ...m, content: answer } : m));
-      await loadAIConversations();
-    } catch (e) {
-      setAiError(e.message || 'Ocorreu um erro.');
-      setAiMessages(current => current.map(m => m.id === localAssistant.id ? { ...m, content: 'Não foi possível concluir esta resposta.' } : m));
-    } finally { setAiBusy(false); }
-  };
-
+  
+  
+  
   useEffect(() => { if (session && tab === 'KONECTA AI') { loadAIStatus(); loadAIConversations(); } }, [session, tab]);
 
   useEffect(() => {
@@ -2303,68 +1246,8 @@ function AppContent() {
     return () => { void supabase.removeChannel(channel); };
   }, [session?.user?.id, activeConversation?.id]);
 
-  const activateNativePush = async (silent = false) => {
-    if (!session?.user?.id || (Platform.OS !== 'android' && Platform.OS !== 'ios')) {
-      return Alert.alert('Notificações', 'A ativação push está disponível na aplicação Android e iOS instalada.');
-    }
-    setPushBusy(true);
-    try {
-      if (Platform.OS === 'android') {
-        await Promise.all([
-          Notifications.setNotificationChannelAsync('default', {
-            name: 'KONECTA', importance: Notifications.AndroidImportance.HIGH,
-            vibrationPattern: [0, 250, 250, 250], lightColor: COLORS.gold,
-            sound: 'default', enableVibrate: true, enableLights: true
-          }),
-          Notifications.setNotificationChannelAsync('calls', {
-            name: 'Chamadas KONECTA', description: 'Chamadas de voz e videochamadas recebidas',
-            importance: Notifications.AndroidImportance.MAX,
-            vibrationPattern: [0, 400, 250, 400, 250, 400], lightColor: COLORS.gold,
-            sound: 'default', enableVibrate: true, enableLights: true,
-            lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC
-          })
-        ]);
-      }
-      const existing = await Notifications.getPermissionsAsync();
-      const permission = existing.status === 'granted' ? existing : (existing.canAskAgain === false ? existing : await Notifications.requestPermissionsAsync());
-      if (permission.status !== 'granted') {
-        setPushStatus(permission.canAskAgain === false ? 'As notificações estão bloqueadas nas definições do Android. Abre as definições do dispositivo para permitir.' : 'A autorização de notificações ainda não foi concedida.');
-        if (!silent && permission.canAskAgain === false) Alert.alert('Permissão bloqueada','Ativa as notificações da KONECTA nas definições do dispositivo.',[{text:'Agora não',style:'cancel'},{text:'Abrir definições',onPress:()=>Linking.openSettings()}]);
-        return false;
-      }
-      const projectId = Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId;
-      if (!projectId) throw new Error('Falta associar esta aplicação a um projeto EAS. O token push só pode ser emitido depois dessa configuração.');
-      const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-      setPushDeviceToken(token);
-      const platform = Platform.OS === 'ios' ? 'ios' : 'android';
-      const { data: existingDevice, error: lookupError } = await supabase.from('push_devices')
-        .select('id').eq('user_id', session.user.id).eq('platform', platform).eq('device_token', token).maybeSingle();
-      if (lookupError) throw lookupError;
-      const now = new Date().toISOString();
-      const result = existingDevice
-        ? await supabase.from('push_devices').update({ enabled: true, last_seen_at: now }).eq('id', existingDevice.id)
-        : await supabase.from('push_devices').insert({ user_id: session.user.id, device_token: token, platform, enabled: true, last_seen_at: now });
-      if (result.error) throw result.error;
-      setPushStatus('Notificações push ativadas neste dispositivo.');
-      if (!silent) Alert.alert('Notificações ativadas', 'Este dispositivo já está registado para receber avisos da KONECTA.');
-      return true;
-    } catch (error) {
-      setPushStatus(error?.message || 'Não foi possível ativar notificações push.');
-      if (!silent) Alert.alert('Notificações push', error?.message || 'Não foi possível ativar.');
-      return false;
-    } finally { setPushBusy(false); }
-  };
-
-  const deactivateNativePush = async () => {
-    if (pushDeviceToken && session?.user?.id) {
-      const { error } = await supabase.from('push_devices').update({ enabled:false, last_seen_at:new Date().toISOString() })
-        .eq('user_id',session.user.id).eq('device_token',pushDeviceToken);
-      if (error) { Alert.alert('Notificações',error.message); return false; }
-    }
-    setPushStatus('Notificações push desativadas neste dispositivo.');
-    return true;
-  };
-
+  
+  
   useEffect(() => {
     if (!session?.user?.id) return;
     // Regista o token deste dispositivo no login; o pedido de permissão do Android é apresentado pelo sistema.
@@ -2409,32 +1292,7 @@ function AppContent() {
     return () => { receivedListener.remove(); responseListener.remove(); };
   }, [session?.user?.id]);
 
-  const loadNotifications = async () => {
-    if (!session?.user?.id) return;
-    setNotificationsLoading(true);
-    const [normal, admin] = await Promise.all([
-      supabase.from('notifications').select('id, title, body, actor_id, target_type, target_id, read_at, notification_type, created_at')
-        .eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(30),
-      supabase.from('admin_message_recipients')
-        .select('id, message_id, notification_id, read_at, created_at, admin_messages(id, sender_id, title, body, category, action_url, created_at)')
-        .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(15)
-    ]);
-    const items = normal.data || [];
-    const seen = new Set(items.map(n => n.id));
-    const adminItems = [];
-    (admin.data || []).forEach(rec => {
-      const msg = Array.isArray(rec.admin_messages) ? rec.admin_messages[0] : rec.admin_messages;
-      if (!msg || (rec.notification_id && seen.has(rec.notification_id))) return;
-      adminItems.push({
-        id: 'adm_' + rec.id, title: msg.title || 'Comunicado KONECTA',
-        body: msg.body || '', read_at: rec.read_at, created_at: msg.created_at || rec.created_at,
-        action_url: msg.action_url || null, notification_type: msg.category || 'admin_message'
-      });
-    });
-    setNotifications([...items, ...adminItems].sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
-    setNotificationsLoading(false);
-  };
-
+  
   useEffect(() => {
     const userId = session?.user?.id;
     if (!userId) return;
@@ -2445,404 +1303,23 @@ function AppContent() {
     return () => { void supabase.removeChannel(channel); };
   },[session?.user?.id]);
 
-  const markNotificationRead = async (item) => {
-    const now = new Date().toISOString();
-    const isAdmin = String(item.id).startsWith('adm_');
-    const query = isAdmin
-      ? supabase.from('admin_message_recipients').update({ read_at: now }).eq('id', String(item.id).slice(4))
-      : supabase.from('notifications').update({ read_at: now }).eq('id', item.id).eq('user_id', session.user.id);
-    const { error } = await query;
-    if (error) Alert.alert('Notificação', error.message);
-    else setNotifications(current => current.map(n => n.id === item.id ? { ...n, read_at: now } : n));
-  };
-  
-  const markAllNotificationsRead = async () => {
-    const now = new Date().toISOString();
-    const [normal, admin] = await Promise.all([
-      supabase.from('notifications').update({read_at:now}).eq('user_id',session.user.id).is('read_at',null),
-      supabase.from('admin_message_recipients').update({read_at:now}).eq('recipient_id',session.user.id).is('read_at',null)
-    ]);
-    if(normal.error||admin.error)return Alert.alert('Notificações',normal.error?.message||admin.error?.message||'Não foi possível atualizar.');
-    setNotifications(current=>current.map(n=>({...n,read_at:n.read_at||now})));
-  };
-  const openNotification = async (item, options = {}) => {
-    if (options.markRead !== false && item?.id) await markNotificationRead(item);
-    const rawUrl = typeof item?.action_url === 'string' ? item.action_url : (typeof item?.url === 'string' ? item.url : '');
-    const internalUrl = rawUrl.startsWith('/') ? 'https://konectaangola.online' + rawUrl : rawUrl;
-    const route = resolveKonectaDeepLink(internalUrl);
-    const target = String(item?.target_type || item?.type || '').toLowerCase();
-    const targetId = item?.target_id || item?.content_id || item?.id_target || null;
-
-    if (route?.type === 'video' || (!route && target.includes('video'))) {
-      const videoId = route?.params?.id || targetId;
-      if (videoId) {
-        const { data: video, error } = await supabase.from('videos')
-          .select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status')
-          .eq('id', videoId).maybeSingle();
-        if (error) return Alert.alert('Notificação', error.message);
-        if (video) {
-          const [postRes, trackRes, authorRes] = await Promise.all([
-            video.post_id ? supabase.from('posts').select('id,body').eq('id', video.post_id).maybeSingle() : Promise.resolve({data:null}),
-            video.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id', video.music_track_id).maybeSingle() : Promise.resolve({data:null}),
-            video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id', video.author_id).maybeSingle() : Promise.resolve({data:null})
-          ]);
-          setSelectedVideo({...video,caption:postRes.data?.body || '',music_track:trackRes.data || null,author:authorRes.data || {}});
-          setTab('Vídeos');
-          return;
-        }
-      }
-    }
-
-    if (route?.type === 'post' || (!route && target.includes('post'))) {
-      const postId = route?.params?.id || targetId;
-      if (postId) {
-        const { data: post, error } = await supabase.from('posts')
-          .select('id,body,author_id,created_at,music_track_id,status')
-          .eq('id', postId).maybeSingle();
-        if (error) return Alert.alert('Notificação', error.message);
-        if (post) {
-          const [mediaRes, videoRes, trackRes] = await Promise.all([
-            supabase.from('post_media').select('post_id,media_url,media_type,position').eq('post_id', postId).order('position',{ascending:true}),
-            supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,music_track_id,created_at,status').eq('post_id', postId).eq('status','published').maybeSingle(),
-            post.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id', post.music_track_id).maybeSingle() : Promise.resolve({data:null})
-          ]);
-          if (videoRes.data) {
-            const video = videoRes.data;
-            const [track, author] = await Promise.all([
-              video.music_track_id ? supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').eq('id',video.music_track_id).maybeSingle() : Promise.resolve({data:trackRes.data}),
-              video.author_id ? supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',video.author_id).maybeSingle() : Promise.resolve({data:null})
-            ]);
-            setSelectedVideo({...video,caption:post.body || '',music_track:track.data || trackRes.data || null,author:author.data || {}});
-            setTab('Vídeos');
-            return;
-          }
-          const image = (mediaRes.data || []).find(media => media.media_type === 'image')?.media_url || null;
-          await loadPostComments(postId,{post:{...post,image_url:image,video_url:null,music_track:trackRes.data || null}});
-          return;
-        }
-      }
-    }
-
-    if (route?.type === 'public-profile' && route.params?.username) {
-      const { data, error } = await supabase.from('profiles').select('user_id').eq('username',route.params.username).maybeSingle();
-      if (error) return Alert.alert('Perfil',error.message);
-      if (data?.user_id) { openPublicProfile(data.user_id); return; }
-    }
-    if (route?.type === 'story' && route.params?.id) {
-      let story = stories.find(entry => String(entry.id) === String(route.params.id));
-      if (!story) {
-        const { data } = await supabase.from('stories').select('id,author_id,caption,photo_url,storage_provider,storage_key,music_track_id,music_url,music_title,music_start_ms,music_end_ms,music_volume,created_at,expires_at').eq('id',route.params.id).maybeSingle();
-        if (data) {
-          const { data: author } = await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').eq('user_id',data.author_id).maybeSingle();
-          story = {...data,author:author || {},photo_url:await resolveStoryPhotoUrl(data)};
-        }
-      }
-      if (story) { setTab('Histórias'); await openStory(story); return; }
-    }
-
-    if (route?.type && NATIVE_TAB_BY_ROUTE[route.type]) {
-      setTab(NATIVE_TAB_BY_ROUTE[route.type]);
-      return;
-    }
-    if (target.includes('message') || rawUrl.toLowerCase().includes('messages')) { setTab('Mensagens'); return; }
-    if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
-      if (route) { setTab(NATIVE_TAB_BY_ROUTE[route.type] || 'Início'); return; }
-      try { await Linking.openURL(rawUrl); } catch { Alert.alert('Notificação','Não foi possível abrir o destino.'); }
-      return;
-    }
-    if (target.includes('post') || target.includes('video')) setTab('Início');
-    else setTab('Notificações');
-  };
-
+    
+    
 
   useEffect(() => { if (session) loadNotifications(); }, [session]);
   useEffect(() => { if (session && tab === 'Notificações') loadNotifications(); }, [session, tab]);
 
-  const updateRegisterField = (key, value) => setRegisterData(current => ({...current,[key]:value}));
-  const nextRegisterStep = () => {
-    if (registerStep===1 && !registerData.username.trim()) return Alert.alert('Nome de utilizador','Escolhe o teu nome de utilizador.');
-    if (registerStep===2) {
-      const normalizedBirthDate = normalizeRegistrationBirthDate(registerData.birthDate);
-      if (!registerData.fullName.trim() || !normalizedBirthDate) {
-        return Alert.alert('Dados pessoais','Indica o nome completo e uma data de nascimento válida. Podes escrever no formato DD/MM/AAAA, MM/AAAA/DD ou AAAA-MM-DD.');
-      }
-      updateRegisterField('birthDate', normalizedBirthDate);
-    }
-    if (registerStep===3 && (!/^\S+@\S+\.\S+$/.test(registerData.email.trim()) || registerData.password.length<6)) return Alert.alert('Acesso à conta','Indica um email válido e uma palavra-passe com pelo menos 6 caracteres.');
-    if (registerStep===4 && (!registerData.country.trim() || !registerData.province.trim() || !registerData.municipality.trim())) return Alert.alert('Localização','Indica o país, a província e o município.');
-    if (registerStep<5) setRegisterStep(value=>value+1);
-  };
-  const signIn = async () => {
-    if (registerBusy) return;
-    if (authMode==='login') {
-      if (!email.trim() || !password) return Alert.alert('Preenche os campos','Indica o email e a palavra-passe.');
-      try {
-        const result = await authenticateNativeUser(supabase, email.trim(), password);
-        if(result.error) Alert.alert('Autenticação',result.error.message);
-      } catch (error) {
-        Alert.alert('Autenticação',error?.message||'Não foi possível iniciar sessão. Verifica a ligação e tenta novamente.');
-      }
-      return;
-    }
-    if(registerStep!==5)return nextRegisterStep();
-    const d=registerData;
-    const cleanUsername=String(d.username||'').trim().replace(/^@/,'').toLowerCase();
-    const normalizedEmail=String(d.email||'').trim().toLowerCase();
-    const normalizedBirthDate=normalizeRegistrationBirthDate(d.birthDate);
-    const missingFields=[];
-    if(!cleanUsername) missingFields.push('nome de utilizador');
-    if(!d.fullName?.trim()) missingFields.push('nome completo');
-    if(!normalizedBirthDate) missingFields.push('data de nascimento');
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail)) missingFields.push('e-mail válido');
-    if(!d.password||d.password.length<6) missingFields.push('palavra-passe (mínimo 6 caracteres)');
-    if(!d.country?.trim()) missingFields.push('país');
-    if(!d.province?.trim()) missingFields.push('província');
-    if(missingFields.length) return Alert.alert('Verifica os teus dados','Falta preencher: '+missingFields.join(', ')+'. Volta ao passo indicado e corrige apenas esse campo.');
-    setRegisterBusy(true);
-    try {
-      const result = await registerNativeAccount(supabase, d, normalizedBirthDate);
-      if(result.usernameTaken) return Alert.alert('Nome de utilizador','Este nome já está em uso. Escolhe outro.');
-      if(result.data?.session) setSession(result.data.session);
-      setRegisterStep(6);
-      if(!result.data?.session) Alert.alert('Confirma o email','Enviámos um link de confirmação. Continua a personalizar a tua experiência enquanto confirmas o endereço.');
-    } catch(error) {
-      console.warn('KONECTA registration error:',error?.message||error);
-      Alert.alert('Não foi possível criar a conta',error?.message||'Ocorreu um erro inesperado. Tenta novamente.');
-    } finally {
-      setRegisterBusy(false);
-    }
-  };
-
-  const openInternalShare = (payload) => { setShareItem(payload); if (!conversations.length) loadConversations(); };
-  const sendInternalShare = async (conversation) => {
-    if (!shareItem || !session?.user?.id || shareSending) return;
-    setShareSending(true);
-    const routes={post:'/p/',video:'/v/',story:'/s/',profile:'/u/',community:'/c/',organization:'/organizations/',project:'/projects/'};
-    const type=shareItem.type||'post';const identifier=shareItem.slug||shareItem.username||shareItem.id;
-    const url='https://konectaangola.online'+(routes[type]||'/p/')+encodeURIComponent(String(identifier||''));
-    const body='Partilhado na KONECTA: '+(shareItem.title||'Conteúdo')+'\n'+url;
-    try {
-      const {error}=await supabase.from('messages').insert({conversation_id:conversation.id,sender_id:session.user.id,body,attachment_url:null,message_type:'shared_content',expires_at:null,media_metadata:{shared_content:{type,id:shareItem.id||null,url,title:shareItem.title||null}}});
-      if(error)throw error;
-      await supabase.from('conversations').update({updated_at:new Date().toISOString()}).eq('id',conversation.id);
-      setShareItem(null);Alert.alert('Partilha enviada','O conteúdo foi enviado na conversa selecionada.');
-      if(activeConversation?.id===conversation.id)await loadMessages(conversation);loadConversations();
-    }catch(error){Alert.alert('Partilhar',error?.message||'Não foi possível enviar este conteúdo.');}
-    finally{setShareSending(false);}
-  };
-
-  const togglePostLike = async (postId) => {
-    const current = postReactions[postId] || { count: 0, liked: false };
-    const table = supabase.from('post_reactions');
-    const result = current.liked
-      ? await table.delete().match({ post_id: postId, user_id: session.user.id })
-      : await table.insert({ post_id: postId, user_id: session.user.id, reaction: 'like' });
-    if (result.error) return Alert.alert('Gosto', result.error.message);
-    setPostReactions(map => ({ ...map, [postId]: { count: Math.max(0, current.count + (current.liked ? -1 : 1)), liked: !current.liked } }));
-  };
-
-  const loadPostComments = async (postId, options = {}) => {
-    setPostCommentsReturnTab(tab === 'Comentários' || tab === 'Respostas' ? 'Início' : tab);
-    setExpandedPostId(postId);
-    if (options.post) setExpandedPostSnapshot(options.post);
-    else setExpandedPostSnapshot(posts.find(item => item.id === postId) || null);
-    setPostComments([]);setCommentReplyTo(null);setExpandedCommentThreads({});setSelectedCommentSticker(null);
-    if (!options.keepTab) setTab('Comentários');
-    setCommentDraft('');
-    const {data,error}=await supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(100);
-    if(error)Alert.alert('Comentários',error.message);
-    const rows=data||[];const authorIds=[...new Set(rows.map(row=>row.author_id).filter(Boolean))];
-    const fetched=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',authorIds):{data:[]};
-    const map={};(fetched.data||[]).forEach(profile=>{map[profile.user_id]=profile;});
-    const stickerResult=rows.length?await supabase.from('comment_sticker_attachments').select('comment_id,stickers(id,name,image_url)').eq('comment_type','post').in('comment_id',rows.map(row=>row.id)):{data:[],error:null};
-    if(stickerResult.error)console.warn('[KONECTA comment stickers]',stickerResult.error.message);
-    const stickerMap={};(stickerResult.data||[]).forEach(row=>{stickerMap[row.comment_id]=row.stickers;});
-    setPostComments(rows.map(row=>({...row,profiles:map[row.author_id]||{},sticker:stickerMap[row.id]||null})));
-  };
-
-  const openCommentStickerPicker=async()=>{
-    setCommentStickerPickerOpen(true);setCommentStickersLoading(true);
-    const {data,error}=await supabase.from('sticker_packs').select('id,name,stickers(id,name,image_url,format,sort_order)').eq('is_published',true).order('sort_order',{ascending:true});
-    if(error){Alert.alert('Stickers',error.message);setCommentStickers([]);}else setCommentStickers((data||[]).flatMap(pack=>(pack.stickers||[]).map(sticker=>({...sticker,pack_name:pack.name}))));
-    setCommentStickersLoading(false);
-  };
-
-  const publishComment = async () => {
-    const body = commentDraft.trim();
-    if ((!body&&!selectedCommentSticker) || !expandedPostId) return;
-    const { data, error } = await supabase.from('post_comments').insert({
-      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body: body || (selectedCommentSticker ? '\u200B' : ''), status: 'published'
-    }).select('id, post_id, author_id, parent_comment_id, body, created_at').single();
-    if (error) return Alert.alert('Comentário', error.message);
-    let sticker=selectedCommentSticker;
-    if(selectedCommentSticker){const {error:stickerError}=await supabase.from('comment_sticker_attachments').insert({comment_type:'post',comment_id:data.id,sticker_id:selectedCommentSticker.id,author_id:session.user.id});if(stickerError){console.warn('[KONECTA comment sticker]',stickerError.message);Alert.alert('Sticker','O comentário foi enviado, mas o sticker não pôde ser anexado.');sticker=null;}}
-    setPostComments(current => [...current, {...data,profiles:myProfile||{display_name:'Tu'},sticker}]);
-    setCommentDraft('');setCommentReplyTo(null);setSelectedCommentSticker(null);
-  };
-
-  const chooseMedia = async (kind) => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria para selecionar ficheiros.');
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: kind === 'video' ? ['videos'] : ['images'],
-        allowsEditing: kind === 'image',
-        quality: 0.65,
-        videoMaxDuration: 600
-      });
-      if (!result.canceled && result.assets?.[0]) {
-        const asset = result.assets[0];
-        const limit = kind === 'video' ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
-        if (asset.fileSize && asset.fileSize > limit) return Alert.alert('Ficheiro demasiado grande', 'O limite é ' + (kind === 'video' ? '100 MB' : '10 MB') + '.');
-        setPickedMedia({ ...asset, kind });
-        setVideoPreviewVisible(kind === 'video');
-        setVideoTrimStartMs(0);
-        setVideoTrimEndMs(kind === 'video' ? Math.round(Number(asset.duration || 0) * 1000) : 0);
-        setOriginalAudioVolume(0.8);
-      }
-    } catch (error) { Alert.alert('Galeria', error?.message || 'Não foi possível abrir a galeria.'); }
-  };
-
-  const uploadToStorage = async (asset, target = 'posts') => {
-    const isVideo = asset.kind === 'video';
-    const isAudio = asset.kind === 'audio';
-    const mimeType = asset.mimeType || (isAudio ? 'audio/mp4' : isVideo ? 'video/mp4' : 'image/jpeg');
-    setUploadProgress(5);
-    try {
-      const localFile = await fetch(asset.uri);
-      const fileBlob = await localFile.blob();
-      const response = await fetch('https://konecta-r2-media.oficialgabrielag.workers.dev/?kind=' + encodeURIComponent(target), {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': mimeType },
-        body: fileBlob
-      });
-      const payload = await response.json();
-      if (!response.ok || !payload.publicUrl) throw new Error(payload?.error || 'Falha no envio para Cloudflare R2.');
-      setUploadProgress(100);
-      return { url: payload.publicUrl, storageProvider: 'r2', storageKey: payload.storageKey || payload.objectKey };
-    } catch (r2Error) {
-      // Cloudinary permanece como fallback para manter a publicação disponível.
-      const form = new FormData();
-      form.append('file', { uri: asset.uri, name: asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
-      form.append('upload_preset', (isVideo || isAudio) ? 'konecta_videos' : 'konecta_imagens');
-      form.append('folder', 'konecta/' + target);
-      form.append('tags', 'konecta,' + target + ',' + (isAudio ? 'audio' : isVideo ? 'video' : 'image') + ',user_' + session.user.id);
-      const resourceType = (isVideo || isAudio) ? 'video' : 'image';
-      const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/' + resourceType + '/upload', { method: 'POST', body: form });
-      const payload = await response.json();
-      if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || r2Error?.message || 'Falha no envio para Cloudflare R2 e Cloudinary.');
-      setUploadProgress(100);
-      return { url: payload.secure_url, storageProvider: 'cloudinary', storageKey: payload.public_id || null };
-    }
-  };
-
-  const chooseEntityCover = async (target) => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8 });
-      if (result.canceled || !result.assets?.[0]) return;
-      setOrganizationMediaBusy(true);
-      const uploaded = await uploadToStorage({ ...result.assets[0], kind: 'image' }, target);
-      if (target === 'events') setEventCoverUrl(uploaded.url);
-      if (target === 'projects') setProjectCoverUrl(uploaded.url);
-    } catch (error) {
-      Alert.alert('Imagem de capa', error?.message || 'Não foi possível carregar a imagem.');
-    } finally { setOrganizationMediaBusy(false); }
-  };
-
-  const chooseOrganizationAsset = async (kind) => {
-    if (organizationMediaBusy) return;
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:kind==='cover'?[16,9]:[1,1],quality:0.72});
-      if (result.canceled || !result.assets?.[0]) return;
-      setOrganizationMediaBusy(true);
-      const uploaded = await uploadToStorage({...result.assets[0],kind:'image'},'organizations');
-      if (kind === 'cover') setOrganizationCoverUrl(uploaded.url);
-      else setOrganizationLogoUrl(uploaded.url);
-    } catch (error) {
-      Alert.alert('Organização', error?.message || 'Não foi possível carregar a imagem.');
-    } finally { setOrganizationMediaBusy(false); }
-  };
-
-  const publishPost = async (confirmedPreview = false, previewSettings = null) => {
-    if (pickedMedia?.kind === 'video' && !confirmedPreview) { setVideoPreviewVisible(true); return; }
-    const body = draft.trim();
-    if (!body && !pickedMedia && !pickedMusicTrack) return;
-    if (isProductPost && (!pickedMedia || !['image','video'].includes(pickedMedia.kind))) return Alert.alert('Produto','Para anunciar um produto, seleciona primeiro uma fotografia ou vídeo.');
-    const parsedProductPrice = productPrice.trim() ? Number(productPrice.replace(',', '.')) : null;
-    if (isProductPost && (!Number.isFinite(parsedProductPrice) || parsedProductPrice <= 0)) return Alert.alert('Preço do produto','Indica um preço válido e superior a zero.');
-    const normalizedProductUrl = productUrl.trim();
-    if (isProductPost && normalizedProductUrl && !/^https?:\/\//i.test(normalizedProductUrl)) return Alert.alert('Link do produto','O link deve começar por https:// ou http://.');
-    if (!session?.user?.id) return Alert.alert('Sessão necessária', 'Inicia sessão para publicar.');
-    setPublishing(true); setUploadProgress(0); setTab('Processando');
-    let postId = null;
-    try {
-      const uploadedMedia = pickedMedia ? await uploadToStorage(pickedMedia, pickedMedia.kind === 'video' ? 'videos' : 'posts') : null;
-      const mediaUrl = uploadedMedia?.url || null;
-      const isVideo = pickedMedia?.kind === 'video';
-      postId = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
-        const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16);
-      });
-      const now = new Date().toISOString();
-      const { error } = await supabase.from('posts').insert({
-        id: postId, body, author_id: session.user.id, status: 'review',
-        visibility: 'public', share_to_medlink: shareToMedlink, created_at: now, updated_at: now,
-        music_track_id: pickedMusicTrack?.id || null,
-        music_start_ms: Math.max(0, Number(pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : 0) || 0),
-        music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
-        music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume ?? 1) : 1,
-        is_product: isProductPost,
-        product_price: isProductPost ? parsedProductPrice : null,
-        product_currency: 'AOA',
-        product_phone: isProductPost && productPhone.trim() ? productPhone.trim() : null,
-        product_url: isProductPost && normalizedProductUrl ? normalizedProductUrl : null
-      });
-      if (error) throw error;
-      if (mediaUrl && isVideo) {
-        const thumbnailUrl = uploadedMedia?.storageProvider === 'cloudinary'
-          ? mediaUrl.replace('/video/upload/', '/video/upload/so_0/').replace(/\.(mp4|mov|webm|m4v|mkv)(\?.*)?$/i, '.jpg')
-          : null;
-        const { error: videoError } = await supabase.from('videos').insert({
-          post_id: postId, author_id: session.user.id, video_url: mediaUrl,
-          thumbnail_url: thumbnailUrl,
-          original_file_name: pickedMedia?.fileName || null,
-          mime_type: pickedMedia?.mimeType || 'video/mp4',
-          file_size_bytes: pickedMedia?.fileSize || null,
-          duration_ms: pickedMedia?.duration ? Math.round(pickedMedia.duration * 1000) : null,
-          width: pickedMedia?.width || null, height: pickedMedia?.height || null,
-          status: 'review', storage_provider: uploadedMedia?.storageProvider || 'cloudinary', storage_key: uploadedMedia?.storageKey || null,
-          video_start_ms: previewSettings?.videoStartMs ?? videoTrimStartMs,
-          video_end_ms: previewSettings?.videoEndMs ?? videoTrimEndMs,
-          original_audio_volume: previewSettings?.originalVolume ?? originalAudioVolume,
-          video_volume: previewSettings?.originalVolume ?? originalAudioVolume,
-          music_url: pickedMusicTrack?.audio_url || null,
-          music_title: pickedMusicTrack?.title || null,
-          music_start_ms: pickedMusicTrack ? (previewSettings?.musicStartMs ?? musicTrimStartMs) : null,
-          music_end_ms: pickedMusicTrack ? (previewSettings?.musicEndMs ?? musicTrimEndMs) : null,
-          music_volume: pickedMusicTrack ? (previewSettings?.musicVolume ?? musicVolume) : null
-        });
-        if (videoError) throw videoError;
-      } else if (mediaUrl) {
-        const { error: mediaError } = await supabase.from('post_media').insert({
-          post_id: postId, media_url: mediaUrl, media_type: 'image', position: 0, created_at: now,
-          storage_provider: uploadedMedia?.storageProvider || 'cloudinary', storage_key: uploadedMedia?.storageKey || null
-        });
-        if (mediaError) throw mediaError;
-      }
-      // A trigger do Supabase encaminha automaticamente posts em review para a fila de moderação.
-      setDraft(''); setPickedMedia(null); setPickedMusicTrack(null); setShareToMedlink(false); setIsProductPost(false); setProductPrice(''); setProductPhone(''); setProductUrl(''); setVideoPreviewVisible(false); setVideoTrimStartMs(0); setVideoTrimEndMs(0); setTab('Início');
-      await loadFeed(true);
-      Alert.alert('Enviado para análise', 'A publicação ficará visível depois da aprovação da moderação.');
-    } catch (error) {
-      setTab('Criar');
-      Alert.alert('Publicação', error?.message || 'Não foi possível enviar a publicação.');
-      if (postId) console.warn('A publicação pode ter sido criada antes do erro. ID:', postId);
-    } finally { setPublishing(false); setUploadProgress(0); }
-  };
-
+      
+    
+  
+  
+  
+  
+  
+  
+  
+  
+  
 
 
   const swipeBackResponder = PanResponder.create({

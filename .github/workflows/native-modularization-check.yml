@@ -18,10 +18,12 @@ on:
     branches:
       - refactor/modularize-native-app-2026-12-25
       - refactor/native-app-architecture-2026-12-25
+      - refactor/native-feature-controllers-2026-12-25
     paths:
       - App.js
       - index.js
       - src/app/**
+      - src/features/**
       - src/components/native/**
       - src/utils/nativeFormatters.js
       - src/components/native/NativePostOptionsModal.js
@@ -75,12 +77,34 @@ jobs:
             'src/features/videos/nativeVideosService.js',
             'src/features/calls/nativeCallHistoryService.js',
             'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/nativeProfileController.js',
             'src/features/messages/NativeMessagesScreen.js',
             'src/features/messages/nativeMessagesService.js',
             'src/features/explore/NativeExploreScreen.js',
             'src/features/feed/NativeFeedScreen.js',
             'src/features/feed/nativeFeedService.js',
             'src/features/auth/nativeAuthService.js',
+            'src/features/events/nativeEventsController.js',
+            'src/features/projects/nativeProjectsController.js',
+            'src/features/organizations/nativeOrganizationsController.js',
+            'src/features/communities/nativeCommunitiesController.js',
+            'src/features/books/nativeBooksController.js',
+            'src/features/medlink/nativeMedlinkController.js',
+            'src/features/feed/nativeFeedScrollController.js',
+            'src/features/feed/nativeFeedDataController.js',
+            'src/features/sharing/nativeSharingController.js',
+            'src/features/composer/nativeComposerController.js',
+            'src/features/feed/nativeFeedInteractionsController.js',
+            'src/features/notifications/nativeNotificationsController.js',
+            'src/features/auth/nativeAuthController.js',
+            'src/features/ai/nativeAIController.js',
+            'src/features/admin/nativeAdminController.js',
+            'src/features/stories/nativeStoriesController.js',
+            'src/features/videos/nativeVideosController.js',
+            'src/features/music/nativeMusicController.js',
+            'src/features/calls/nativeCallsController.js',
+            'src/features/messages/nativeMessagesController.js',
+            'src/features/explore/nativeExploreController.js',
             'src/utils/nativeFormatters.js',
           ];
           const walk = (directory) => {
