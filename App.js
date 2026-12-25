@@ -30,6 +30,7 @@ import NativeHeader from './NativeHeader';
 import CriarPostPreview from './CriarPostPreview';
 import VideoFeedPlayer from './VideoFeedPlayer';
 import VideoFeedList from './src/features/videos/VideoFeedList';
+import NativeVideoPlayerActive from './src/features/videos/NativeVideoPlayerActive';
 import StoryViewer from './StoryViewer';
 import mobileAds, { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import NativeBottomNav from './NativeBottomNav';
@@ -118,19 +119,6 @@ function LinkifiedText({ children, style }) {
 }
 
 
-function NativeVideoPlayerActive({ uri, autoPlay = false }) {
-  const player = useVideoPlayer(uri, instance => {
-    instance.loop = true;
-    instance.muted = true;
-    if (autoPlay) instance.play();
-  });
-  useEffect(() => {
-    if (autoPlay) player.play();
-    else player.pause();
-    return () => { try { player.pause(); } catch {} };
-  }, [player, autoPlay]);
-  return <VideoView player={player} style={{width:'100%',height:220,borderRadius:14,backgroundColor:COLORS.navy}} nativeControls contentFit="contain"/>;
-}
 function NativeVideoPlayer({ uri, autoPlay = false }) {
   if (!uri) return <View style={styles.inlineVideo}><Text style={styles.inlineVideoText}>Vídeo indisponível</Text></View>;
   return <NativeVideoPlayerActive uri={uri} autoPlay={autoPlay}/>;
