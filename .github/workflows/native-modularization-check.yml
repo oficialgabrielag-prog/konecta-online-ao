@@ -7,6 +7,7 @@ on:
     paths:
       - App.js
       - src/components/native/**
+      - src/utils/nativeFormatters.js
       - src/theme/nativeStyles.js
       - .github/workflows/native-modularization-check.yml
 
@@ -38,6 +39,8 @@ jobs:
             'src/components/native/NativeTypography.js',
             'src/components/native/NativeImage.js',
             'src/components/native/NativeFeedComponents.js',
+            'src/components/native/NativeAppShell.js',
+            'src/utils/nativeFormatters.js',
           ];
           const extensions = ['', '.js', '.jsx', '.ts', '.tsx', '.json'];
           for (const file of files) {
