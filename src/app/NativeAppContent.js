@@ -575,12 +575,41 @@ function AppContent() {
     setOrganizationVerifiedOnly
   } = appState;
 
-  const {
-    loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, saveProfile
-  } = createProfileController({
-    supabase, Alert, state: appState,
-    uploadToStorage: (...args) => uploadToStorage(...args)
-  });
+
+  const { chooseMedia, uploadToStorage, chooseEntityCover, chooseOrganizationAsset, publishPost } =
+    createComposerController({ supabase, Alert, ImagePicker, fetchImpl: fetch, FormDataImpl: FormData, loadFeed: (...args) => loadFeed(...args), state: appState });
+  const { loadConversations, loadMessages, openConversationWith, chooseMessageMedia, toggleMessageRecording, playMessageAudio, handleMessageDraftChange, sendNativeMessage } =
+    createMessagesController({ supabase, Alert, ImagePicker, AudioModule, setAudioModeAsync, uploadToStorage: (...args) => uploadToStorage(...args), state: appState });
+  const { loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, saveProfile } =
+    createProfileController({ supabase, Alert, state: appState, uploadToStorage: (...args) => uploadToStorage(...args) });
+  const { resolveStoryPhotoUrl, loadStories, openStory, toggleStoryReaction, replyToStoryByMessage, chooseStoryPhoto, publishStory } =
+    createStoriesController({ supabase, Alert, ImagePicker, uploadToStorage: (...args) => uploadToStorage(...args), openConversationWith, state: appState });
+  const { loadPostComments, togglePostLike, openCommentStickerPicker, publishComment } =
+    createFeedInteractionsController({ supabase, Alert, state: appState });
+  const { loadNotifications, markNotificationRead, markAllNotificationsRead, activateNativePush, deactivateNativePush, openNotification } =
+    createNotificationsController({ supabase, Alert, Notifications, Constants, Platform, Linking, loadPostComments, openPublicProfile, resolveStoryPhotoUrl, openStory, state: appState });
+  const { sendInternalShare } =
+    createSharingController({ supabase, Alert, loadMessages, loadConversations, state: appState });
+  const { loadAdminAccess, loadModerationInbox, decideModeration, loadAdminSubscriptionRequests, reviewAdminSubscription } =
+    createAdminController({ supabase, Alert, state: appState });
+  const { loadAIConversations, loadAIStatus, openAIConversation, pickAIImage, sendAIMessage } =
+    createAIController({ supabase, Alert, ImagePicker, SUPABASE_URL, SUPABASE_ANON_KEY, fetchImpl: fetch, state: appState });
+  const { updateRegisterField, nextRegisterStep, signIn } =
+    createAuthController({ supabase, Alert, state: appState });
+  const { loadEvents, createEvent, respondToEvent } =
+    createEventsController({ supabase, Alert, state: appState });
+  const { loadProjects, createProject, applyToProject } =
+    createProjectsController({ supabase, Alert, state: appState });
+  const { loadOrganizations, createOrganization, toggleOrganizationFollow } =
+    createOrganizationsController({ supabase, Alert, state: appState });
+  const { loadCommunities, createCommunity, toggleCommunityMembership } =
+    createCommunitiesController({ supabase, Alert, state: appState });
+  const { loadCallHistory } = createCallsController({ supabase, Alert, state: appState });
+  const { loadBooks, openBook } = createBooksController({ supabase, Alert, state: appState });
+  const { loadMusicLibrary, chooseMusicForPost, adjustMusicTrim, changeMusicVolume, openMusicTrack, toggleMusicFavorite } =
+    createMusicController({ supabase, Alert, AsyncStorage, state: appState });
+  const { loadVideos, handleVideoTouchStart, handleVideoTouchEnd, selectVideoFilter, closeVideoExperience } =
+    createVideosController({ supabase, Alert, fetchNativeVideosPage, state: appState });
   const { loadPeople, loadExploreCategory, loadMoreExplorePublications } =
     createExploreController({ supabase, Alert, state: appState });
   const { loadConversations, loadMessages, openConversationWith, chooseMessageMedia, toggleMessageRecording, playMessageAudio, handleMessageDraftChange, sendNativeMessage } =
