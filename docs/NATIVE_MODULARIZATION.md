@@ -129,3 +129,6 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - `NativeAppContent.js` passou a ligar os controladores por dependência explícita e deixou de definir estes 12 handlers de dados.
 
 - A camada de perfil foi extraída para `src/features/profile/nativeProfileController.js`, incluindo carregamento do perfil próprio/público, estatísticas, seguir utilizadores, alteração de avatar e gravação do perfil.
+
+- Pesquisa/exploração, conversas/mensagens, histórico de chamadas e biblioteca de livros passaram a ter controladores próprios em `src/features/*/native*Controller.js`.
+- Os controladores recebem estado e setters reais; mensagens continuam a usar `nativeMessagesService`, chamadas `nativeCallHistoryService` e tabelas existentes.

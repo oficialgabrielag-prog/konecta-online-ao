@@ -88,6 +88,10 @@ jobs:
             'src/features/projects/nativeProjectsController.js',
             'src/features/organizations/nativeOrganizationsController.js',
             'src/features/communities/nativeCommunitiesController.js',
+            'src/features/books/nativeBooksController.js',
+            'src/features/calls/nativeCallsController.js',
+            'src/features/messages/nativeMessagesController.js',
+            'src/features/explore/nativeExploreController.js',
             'src/utils/nativeFormatters.js',
           ];
           const walk = (directory) => {
