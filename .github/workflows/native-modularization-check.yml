@@ -18,6 +18,7 @@ on:
     branches:
       - refactor/modularize-native-app-2026-12-25
       - refactor/native-app-architecture-2026-12-25
+      - refactor/native-feature-controllers-2026-12-25
     paths:
       - App.js
       - index.js
