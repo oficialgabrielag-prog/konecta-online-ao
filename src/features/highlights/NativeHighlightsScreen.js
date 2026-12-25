@@ -32,8 +32,8 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
   backRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   backButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, backgroundColor: '#EEF5FF' },
-  backText: { color: '#1877F2', fontSize: 13, fontWeight: '800' },
-  promoHero: { backgroundColor: '#1877F2', borderRadius: KONECTA_RADII.xl, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17, marginBottom: 15, overflow: 'hidden' },
+  backText: { color: C.blue, fontSize: 13, fontWeight: '800' },
+  promoHero: { backgroundColor: C.blue, borderRadius: KONECTA_RADII.xl, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17, marginBottom: 15, overflow: 'hidden' },
   promoHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   promoEyebrow: { color: 'rgba(255,255,255,0.86)', fontSize: 10, fontWeight: '800', letterSpacing: 1.15 },
   promoMark: { width: 38, height: 38, borderRadius: KONECTA_RADII.md, backgroundColor: '#F7C948', alignItems: 'center', justifyContent: 'center' },
@@ -238,12 +238,12 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.promoTitle}>Ideias que merecem ser vistas.</Text>
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
       <View style={s.promoRule}/>
-    </Animated.View>:<View style={[s.promoHero,{backgroundColor:'#174D89'}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
+    </Animated.View>:<View style={[s.promoHero,{backgroundColor:C.blue}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
     <View style={{flexDirection:'row',gap:8,marginBottom:14}}><Pressable onPress={()=>{setViewMode('normal');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='normal'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='normal'?C.white:C.ink}}>Destaques normais</Text></Pressable><Pressable onPress={()=>{setViewMode('top');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='top'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='top'?C.white:C.ink}}>Mais destacados</Text></Pressable></View>
-    {viewMode==='normal'?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:'#EAF3FF',justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:'#D8E8FF'}}>
+    {viewMode==='normal'?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:C.primarySoft,justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:C.primaryTint}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
         {[0,1].map(copy=><View key={copy} style={{flexDirection:'row',alignItems:'center',gap:22,paddingHorizontal:14}}>
-          {['1 dia · 500 Kz','2 dias · 1.000 Kz','3 dias · 1.500 Kz','1 semana · 5.000 Kz','3 meses · 20.000 Kz','1 ano · 150.000 Kz'].map(price=><Text key={price} style={{fontSize:12,fontWeight:'900',color:'#1456A0'}}>{price}</Text>)}
+          {['1 dia · 500 Kz','2 dias · 1.000 Kz','3 dias · 1.500 Kz','1 semana · 5.000 Kz','3 meses · 20.000 Kz','1 ano · 150.000 Kz'].map(price=><Text key={price} style={{fontSize:12,fontWeight:'900',color:C.blue}}>{price}</Text>)}
         </View>)}
       </Animated.View>
     </View>:null}
@@ -251,7 +251,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.showcaseHeading}>EM DESTAQUE NA KONECTA</Text>
       {activeShowcase ? <Pressable onPress={()=>onOpenPin?.(activeShowcase)} style={s.showcaseCard}>
         <Animated.View style={[StyleSheet.absoluteFillObject,showcaseTransform]}>
-          {activeShowcase.display_image_url ? <Image source={{uri:activeShowcase.display_image_url}} style={s.showcaseImage} resizeMode="cover"/> : <View style={[s.showcaseImage,{backgroundColor:'#174D89'}]}/>}
+          {activeShowcase.display_image_url ? <Image source={{uri:activeShowcase.display_image_url}} style={s.showcaseImage} resizeMode="cover"/> : <View style={[s.showcaseImage,{backgroundColor:C.blue}]}/>}
           <View style={s.showcaseShade}/>
           <View style={s.showcaseContent}>
             <View style={s.showcaseTop}>
