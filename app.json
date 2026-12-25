@@ -107,7 +107,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./public/icon-1024.png",
-        "backgroundColor": "#0B4CCB"
+        "backgroundColor": "#0866FF"
       },
       "googleServicesFile": "./google-services.json"
     },
@@ -134,7 +134,7 @@
         "expo-notifications",
         {
           "defaultChannel": "default",
-          "color": "#1877F2"
+          "color": "#0866FF"
         }
       ],
       [
@@ -164,7 +164,7 @@
     ],
     "scheme": "konecta",
     "androidStatusBar": {
-      "backgroundColor": "#0B4CCB",
+      "backgroundColor": "#0866FF",
       "barStyle": "light-content",
       "translucent": false
     },
