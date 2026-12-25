@@ -14,3 +14,5 @@ O workflow `.github/workflows/deploy-v200-preview.yml` publica esta pasta no Git
 Prévia publicada a partir do ramo `v200-web-preview`.
 
 Workflow atualizado para tentar ativar Pages automaticamente.
+
+Deploy retry trigger.
