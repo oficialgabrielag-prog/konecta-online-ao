@@ -13,6 +13,7 @@ const organizations = read('src/features/organizations/NativeOrganizationsScreen
 const createOrganization = read('src/features/organizations/NativeCreateOrganizationScreen.js');
 const library = read('src/features/books/NativeLibraryScreen.js');
 const music = read('src/features/music/NativeMusicScreen.js');
+const stories = read('src/features/stories/NativeStoriesScreen.js');
 const feed = read('src/features/feed/NativeFeedScreen.js');
 const feedData = read('src/features/feed/nativeFeedDataController.js');
 const highlightScreen = read('src/features/highlights/NativeHighlightsScreen.js');
@@ -33,6 +34,7 @@ const checks = [
   ['Organization registration is separate and uses real media and creation actions', app.includes("import NativeCreateOrganizationScreen from '../features/organizations/NativeCreateOrganizationScreen';") && app.includes('<NativeCreateOrganizationScreen') && createOrganization.includes('chooseOrganizationAsset') && createOrganization.includes('createOrganization')],
   ['Book library UI is a dedicated feature with real PDF and review routes', app.includes("import NativeLibraryScreen from '../features/books/NativeLibraryScreen';") && app.includes('<NativeLibraryScreen') && library.includes('NativeBookReviews') && library.includes('setPdfReaderBook')],
   ['Music library is a dedicated feature with player, favorites and trim actions', app.includes("import NativeMusicScreen from '../features/music/NativeMusicScreen';") && app.includes('<NativeMusicScreen') && music.includes('toggleMusicFavorite') && music.includes('adjustMusicTrim') && music.includes('openMusicTrack')],
+  ['Stories publishing is a dedicated feature with real media and music actions', app.includes("import NativeStoriesScreen from '../features/stories/NativeStoriesScreen';") && app.includes('<NativeStoriesScreen') && stories.includes('chooseStoryPhoto') && stories.includes('publishStory') && stories.includes('openStory')],
   ['Home owns its feed layout and real callbacks', home.includes('FriendSuggestions') && home.includes('PostActions') && home.includes('loadPostComments')],
   ['Home pagination is keyed to measured content height', home.includes('onContentSizeChange') && home.includes('contentHeightRef') && home.includes('lastRequestedContentHeightRef')],
   ['Feed pagination is keyed to measured content height', feed.includes('onContentSizeChange={handleContentSizeChange}') && feed.includes('lastRequestedContentHeightRef')],
