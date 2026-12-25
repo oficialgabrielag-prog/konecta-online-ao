@@ -31,6 +31,7 @@ function NavTab({ item, active, color, unread, onPress }) {
         {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot} /> : null}
       </Animated.View>
       <View style={[styles.activeMark, active && styles.activeMarkVisible]} />
+      <Text style={[styles.tabLabel, { color }]}>{item.label}</Text>
     </Pressable>
   );
 }
@@ -90,8 +91,9 @@ const styles = StyleSheet.create({
   activeMark: { width: 5, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginTop: 1 },
   activeMarkVisible: { width: 18, backgroundColor: colors.primary },
   unreadDot: { position: 'absolute', top: 0, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
+  tabLabel: { fontSize: 9, lineHeight: 11, fontWeight: '600', maxWidth: 76, textAlign: 'center' },
   label: { fontSize: 11, maxWidth: 76, textAlign: 'center', letterSpacing: 0.05 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 70, gap: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 52, gap: 0 },
   createButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#0866FF', alignItems: 'center', justifyContent: 'center', shadowColor: '#0866FF', shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 7, marginTop: -8 },
   createLabel: { fontSize: 11, color: colors.muted, fontFamily: fonts.semibold },
 });
