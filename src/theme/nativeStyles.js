@@ -167,40 +167,40 @@ export const createNativeStyles = COLORS => StyleSheet.create({
 
   // Design de perfil, navegação e vídeos recuperado dos estilos enviados anteriormente.
   ,profilePage:{flex:1,backgroundColor:COLORS.white,paddingHorizontal:16}
-  ,profileIdentity:{flexDirection:'row',alignItems:'center',gap:16,marginTop:20,marginBottom:18}
-  ,profileAvatarWrap:{width:88,height:88,position:'relative'}
-  ,profileAvatar:{width:84,height:84,borderRadius:42}
-  ,profileAvatarFallback:{width:84,height:84,borderRadius:42,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}
+  ,profileIdentity:{flexDirection:'row',alignItems:'center',gap:13,marginTop:16,marginBottom:16,padding:14,borderRadius:20,backgroundColor:COLORS.primarySoft}
+  ,profileAvatarWrap:{width:88,height:88,position:'relative',borderRadius:44,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.primary,padding:2}
+  ,profileAvatar:{width:80,height:80,borderRadius:40,backgroundColor:COLORS.surface}
+  ,profileAvatarFallback:{width:80,height:80,borderRadius:40,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}
   ,profileAvatarInitial:{fontSize:32,fontWeight:'900',color:COLORS.primary}
-  ,profileAvatarEdit:{position:'absolute',right:0,bottom:0,width:25,height:25,borderRadius:13,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'}
+  ,profileAvatarEdit:{position:'absolute',right:-2,bottom:-2,width:25,height:25,borderRadius:13,backgroundColor:COLORS.primary,borderWidth:2,borderColor:COLORS.white,alignItems:'center',justifyContent:'center'}
   ,profileAvatarEditText:{color:COLORS.white,fontSize:17,fontWeight:'800',lineHeight:20}
-  ,profileIdentityText:{flex:1}
-  ,profileName:{fontSize:18,fontWeight:'800',color:COLORS.navy}
-  ,profileUsername:{fontSize:13,color:COLORS.muted,marginTop:3}
-  ,profileBio:{fontSize:13,color:COLORS.text,marginTop:5}
+  ,profileIdentityText:{flex:1,minWidth:0}
+  ,profileName:{fontSize:18,fontWeight:'800',color:COLORS.textStrong||COLORS.text}
+  ,profileUsername:{fontSize:12,color:COLORS.muted,marginTop:3}
+  ,profileBio:{fontSize:12,color:COLORS.text,marginTop:5,lineHeight:17}
   ,profileHint:{fontSize:11,color:COLORS.primary,marginTop:4}
-  ,profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:4,marginBottom:17}
+  ,profileStats:{flexDirection:'row',justifyContent:'space-around',marginTop:0,marginBottom:16,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.border}
   ,profileStat:{alignItems:'center',minWidth:82}
-  ,profileStatNumber:{fontSize:17,fontWeight:'800',color:COLORS.navy}
-  ,profileStatLabel:{fontSize:12,color:COLORS.muted,marginTop:2}
-  ,profileButtons:{flexDirection:'row',gap:12,marginBottom:18}
-  ,profileEditButton:{flex:1,backgroundColor:COLORS.primary,borderRadius:24,paddingVertical:12,alignItems:'center'}
-  ,profileEditText:{color:COLORS.white,fontWeight:'700'}
-  ,profileMessageButton:{flex:1,borderWidth:1,borderColor:COLORS.surfaceSoft,borderRadius:24,paddingVertical:12,alignItems:'center'}
-  ,profileMessageText:{color:COLORS.navy,fontWeight:'700'}
-  ,profileTabs:{gap:8,paddingBottom:12}
-  ,profileTab:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:14,paddingVertical:9,borderRadius:20}
+  ,profileStatNumber:{fontSize:18,fontWeight:'900',color:COLORS.textStrong||COLORS.text}
+  ,profileStatLabel:{fontSize:11,color:COLORS.muted,marginTop:3}
+  ,profileButtons:{flexDirection:'row',gap:10,marginBottom:16}
+  ,profileEditButton:{flex:1,minHeight:42,backgroundColor:COLORS.primary,borderRadius:12,paddingVertical:10,alignItems:'center',justifyContent:'center'}
+  ,profileEditText:{color:COLORS.white,fontWeight:'800',fontSize:12}
+  ,profileMessageButton:{flex:1,minHeight:42,borderWidth:1,borderColor:COLORS.border,borderRadius:12,paddingVertical:10,alignItems:'center',justifyContent:'center',backgroundColor:COLORS.white}
+  ,profileMessageText:{color:COLORS.primary,fontWeight:'800',fontSize:12}
+  ,profileTabs:{gap:7,paddingBottom:12}
+  ,profileTab:{backgroundColor:COLORS.surfaceSoft,paddingHorizontal:13,paddingVertical:8,borderRadius:18}
   ,profileTabActive:{backgroundColor:COLORS.primary}
-  ,profileTabText:{fontWeight:'600',color:COLORS.text,fontSize:12}
+  ,profileTabText:{fontWeight:'700',color:COLORS.text,fontSize:11}
   ,profileTabTextActive:{color:COLORS.white}
   ,profileGrid:{flexDirection:'row',flexWrap:'wrap',gap:4}
-  ,profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:COLORS.primarySoft}
+  ,profileGridTile:{width:'32%',aspectRatio:1,backgroundColor:COLORS.primarySoft,borderRadius:8,overflow:'hidden'}
   ,profileGridImage:{width:'100%',height:'100%'}
   ,profileGridText:{flex:1,padding:7,justifyContent:'center'}
-  ,profileGridTextBody:{fontSize:10,color:COLORS.navy,lineHeight:14}
+  ,profileGridTextBody:{fontSize:10,color:COLORS.text,lineHeight:14}
   ,profileGridVideo:{fontSize:10,color:COLORS.primary,fontWeight:'800',marginTop:5}
   ,profileList:{paddingTop:8}
-  ,profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.primarySoft}
+  ,profileListRow:{paddingVertical:13,borderBottomWidth:1,borderBottomColor:COLORS.border}
   ,profileEditForm:{paddingTop:8}
   ,profileFormTitle:{fontSize:16,fontWeight:'800',color:COLORS.navy,marginBottom:12}
   ,profileFooter:{textAlign:'center',color:COLORS.muted,marginVertical:20,fontSize:11}

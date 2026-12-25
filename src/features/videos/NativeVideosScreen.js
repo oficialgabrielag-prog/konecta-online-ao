@@ -129,15 +129,14 @@ export default function NativeVideosScreen(props) {
                 </View>
                 <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Math.max(insets.top, Platform.OS==='android'?(StatusBar.currentHeight||0):0)+10,paddingHorizontal:17,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.08)',borderBottomWidth:0}}>
                   <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-                    <View style={{flexDirection:'row',alignItems:'center',gap:9,flex:1}}>
-                      <View style={{width:38,height:38,borderRadius:12,backgroundColor:'#0A66F0',alignItems:'center',justifyContent:'center'}}>
-                        <Text style={{fontSize:25,fontWeight:'900',fontStyle:'italic',color:'#FFFFFF'}}>K</Text>
+                    <View style={{flexDirection:'row',alignItems:'center',gap:8,flex:1}}>
+                      <View style={{width:36,height:36,borderRadius:12,backgroundColor:'#0866FF',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.28)'}}>
+                        <Text style={{fontSize:23,fontWeight:'900',fontStyle:'italic',color:'#FFFFFF'}}>K</Text>
                       </View>
-                      <Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.6,color:'#FFFFFF'}}>KONECTA</Text>
                     </View>
-                    <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
-                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}><Search size={22} color="#FFFFFF"/></Pressable>
-                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:43,height:43,borderRadius:22,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}>
+                    <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
+                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}><Search size={20} color="#FFFFFF"/></Pressable>
+                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:38,height:38,borderRadius:19,backgroundColor:'rgba(255,255,255,0.09)',borderWidth:1,borderColor:'rgba(255,255,255,0.1)',alignItems:'center',justifyContent:'center'}}>
                         <Bell size={21} color="#FFFFFF"/>
                         {notifications.filter(item=>!item.read_at).length>0?<View style={{position:'absolute',top:0,right:0,minWidth:17,height:17,paddingHorizontal:4,borderRadius:9,backgroundColor:'#F32655',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#080B14'}}><Text style={{fontSize:9,fontWeight:'900',color:'#FFFFFF'}}>{notifications.filter(item=>!item.read_at).length>9?'9+':notifications.filter(item=>!item.read_at).length}</Text></View>:null}
                       </Pressable>
