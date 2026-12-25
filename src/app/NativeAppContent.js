@@ -2099,6 +2099,7 @@ function AppContent() {
         commentReplyTo,
         filteredVideos,
         followingIds,
+        musicPlayer,
         isAdmin,
         loadPostComments,
         loadVideos,
@@ -2200,8 +2201,8 @@ function AppContent() {
         View,
         avatarSaving,
         changeAvatar,
-        following,
-        followers,
+        following={profileStats.following}
+        followers={profileStats.followers},
         handleMainScroll,
         loadMyProfile,
         loadPeople,
