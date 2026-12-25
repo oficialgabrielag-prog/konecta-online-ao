@@ -91,3 +91,12 @@ O workflow `.github/workflows/native-modularization-check.yml` inclui os novos m
 - O `App.js` continua responsável pela validação do formulário, alertas, indicador de carregamento, progresso dos passos e actualização da sessão React.
 - Não foram alteradas as tabelas, políticas de acesso, configuração de autenticação ou os metadados enviados.
 - O módulo foi incluído na validação automática de sintaxe e imports.
+
+
+## Serviço de dados das mensagens
+
+- `src/features/messages/nativeMessagesService.js` centraliza consultas de conversas, pré-visualização da última mensagem, contagem de mensagens por ler, leitura de mensagens, actualização de leitura e abertura/criação de conversas directas.
+- Mantém as tabelas e RPC existentes: `conversation_members`, `conversations`, `messages`, `profiles`, `user_blocks` e `start_direct_conversation`.
+- Mantém a lógica de privacidade, expiração das mensagens, estado de leitura e pré-visualização de áudio/anexos/stickers.
+- O `App.js` continua responsável pelos estados de interface, alertas e navegação.
+- O módulo está incluído na validação automática de sintaxe e imports.
