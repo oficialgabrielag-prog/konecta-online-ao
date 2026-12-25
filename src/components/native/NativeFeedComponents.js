@@ -155,7 +155,7 @@ function FloatingVideoComment({ comment, colors, VerifiedBadgeComponent=Verified
     return ()=>animation.stop();
   },[comment?.id,opacity,translateY]);
   return <Animated.View style={{backgroundColor:'rgba(5,10,20,0.82)',paddingHorizontal:12,paddingVertical:9,borderRadius:18,maxWidth:'100%',borderWidth:1,borderColor:'rgba(255,255,255,0.14)',opacity,transform:[{translateY}]}}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}><TextComponent style={{color:colors.white,fontSize:11,fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'}</TextComponent>{comment.author?.is_verified===true?<VerifiedBadgeComponent size={13}/>:null}<TextComponent numberOfLines={2} style={{color:colors.white,fontSize:11,flexShrink:1}}>{comment.body}</Text></View>
+    <View style={{flexDirection:'row',alignItems:'center',gap:4,flexWrap:'wrap'}}><TextComponent style={{color:colors.white,fontSize:11,fontWeight:'900'}}>{comment.author?.display_name||comment.author?.username||'Membro'}</TextComponent>{comment.author?.is_verified===true?<VerifiedBadgeComponent size={13}/>:null}<TextComponent numberOfLines={2} style={{color:colors.white,fontSize:11,flexShrink:1}}>{comment.body}</TextComponent></View>
   </Animated.View>;
 }
 
