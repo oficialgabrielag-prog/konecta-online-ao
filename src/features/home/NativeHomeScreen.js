@@ -16,7 +16,7 @@ export default function NativeHomeScreen({
   openInternalShare, openBook
 }) {
   const {
-    loading, myProfile, stories, feedFilter, people, session, followingIds,
+    loading, myProfile, stories, feedFilter, people = [], session, followingIds = [],
     posts, profiles, homePostLayoutsRef, postImageRatios, setPostImageRatios,
     postReactions, musicStatus, activeMusicTrack, musicPlayer
   } = state;
@@ -64,6 +64,24 @@ export default function NativeHomeScreen({
         if(label==='Vídeos'){setTab('Vídeos');return;}
         if(label==='Eventos'){setTab('Eventos');return;}
       }}/>
+      {session?.user?.id && people.length > 0 ? <View style={{paddingTop:18,paddingBottom:16,borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:'#FFFFFF'}}>
+        <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,marginBottom:12}}>
+          <View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Pessoas para conhecer</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Descobre novos membros da comunidade</Text></View>
+          <Pressable onPress={()=>{setTab('Explorar');loadExploreCategory('Pessoas');}} hitSlop={8}><Text style={{fontSize:13,fontWeight:'800',color:COLORS.primary}}>Ver todos</Text></Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:14,gap:12}}>
+          {people.slice(0,10).map(person=>{
+            const isFollowing=followingIds.includes(person.user_id);
+            return <View key={person.user_id} style={{width:132,alignItems:'center',padding:10,borderRadius:14,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:COLORS.line}}>
+              <Pressable onPress={()=>openPublicProfile(person.user_id)} style={{width:66,height:66,borderRadius:33,borderWidth:3,borderColor:COLORS.primary,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:COLORS.primarySoft}}>
+                {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:60,height:60,borderRadius:30}}/>:<Text style={{fontSize:24,fontWeight:'900',color:COLORS.primary}}>{(person.display_name||person.username||'K').slice(0,1).toUpperCase()}</Text>}
+              </Pressable>
+              <Pressable onPress={()=>openPublicProfile(person.user_id)} style={{marginTop:8,width:'100%'}}><Text numberOfLines={1} style={{fontSize:12,fontWeight:'800',color:COLORS.navy,textAlign:'center'}}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text numberOfLines={1} style={{fontSize:10,color:COLORS.muted,textAlign:'center',marginTop:3}}>{person.username?'@'+person.username:'Na KONECTA'}</Text></Pressable>
+              <Pressable onPress={()=>toggleFollow(person.user_id)} style={{marginTop:9,width:'100%',paddingVertical:8,borderRadius:20,alignItems:'center',backgroundColor:isFollowing?COLORS.primarySoft:COLORS.primary}}><Text style={{fontSize:11,fontWeight:'900',color:isFollowing?COLORS.primary:'#FFFFFF'}}>{isFollowing?'A seguir':'Seguir'}</Text></Pressable>
+            </View>;
+          })}
+        </ScrollView>
+      </View> : null}
       {loading&&posts.length===0?<HomeFeedSkeleton/>:
        posts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
        posts.filter(item=>!item.video_url&&(feedFilter!=='Seguindo'||followingIds.includes(item.author_id))).map((item,index)=>{
