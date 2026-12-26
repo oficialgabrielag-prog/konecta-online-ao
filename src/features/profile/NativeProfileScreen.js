@@ -75,11 +75,11 @@ export default function NativeProfileScreen(props) {
               <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
             </View> : <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profileTabs}>
-                {['Posts','Videos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
+                {['Posts','Vídeos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
-              {profileTab==='Posts' || profileTab==='Videos' || profileTab==='Ideias' || profileTab==='Mais' ?
+              {profileTab==='Posts' || profileTab==='Vídeos' || profileTab==='Ideias' || profileTab==='Mais' ?
                 <View style={styles.profileGrid}>
-                  {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Videos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
+                  {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Vídeos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
                     <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{if(p.video?.video_url){setSelectedVideo?.({...p.video,author_id:session.user.id});setTab('Vídeos');return;}const snapshot={...p,author_id:session.user.id,video_url:null};void loadPostComments(p.id,{post:snapshot});}}>
                       {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
                     </Pressable>)}
