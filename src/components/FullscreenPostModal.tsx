@@ -5,7 +5,7 @@ import {
   X,
   Heart,
   MessageCircle,
-  Share2,
+  CornerUpRight,
   Send,
   Pencil,
   Trash2,
@@ -614,7 +614,7 @@ export const FullscreenPostModal: React.FC<FullscreenPostModalProps> = ({
                 onClick={handleShareClick}
                 className="kc-action-btn"
               >
-                <Share2 size={19} strokeWidth={2} />
+                <CornerUpRight size={19} strokeWidth={2} />
                 <span>Partilhar</span>
               </button>
             </div>
