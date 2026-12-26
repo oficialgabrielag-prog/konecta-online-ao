@@ -1,0 +1,84 @@
+name: KONECTA Android OTA Preview (fingerprint gated)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: konecta-ota-preview
+  cancel-in-progress: false
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout KONECTA source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify project and OTA compatibility configuration
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const expectedOwner = 'konectacos-team';
+          if (app?.owner !== expectedOwner) throw new Error('KONECTA Expo owner mismatch.');
+          if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
+          const projectId = app?.extra?.eas?.projectId;
+          if (!projectId) throw new Error('EAS project ID is missing.');
+          if (app?.updates?.url !== `https://u.expo.dev/${projectId}`) throw new Error('Expo Updates URL mismatch.');
+          if (app?.runtimeVersion?.policy !== 'fingerprint') throw new Error('Runtime version must use fingerprint policy.');
+          if (!pkg.dependencies?.['expo-updates']) throw new Error('expo-updates is missing from package.json.');
+          if (require('./eas.json').build?.preview?.channel !== 'preview') throw new Error('Preview build is not assigned to the preview channel.');
+          console.log(`OTA configuration validated for @${expectedOwner}/konecta / Android / preview.`);
+          NODE
+          npx expo config --type public > /dev/null
+
+      - name: Generate Android fingerprint using preview environment
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
+          npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > android-fingerprint.json
+          node <<'NODE'
+          const fs = require('fs');
+          const data = JSON.parse(fs.readFileSync('android-fingerprint.json', 'utf8'));
+          const hashes = [];
+          function walk(value) {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, item] of Object.entries(value)) {
+              if ((key === 'hash' || key === 'fingerprintHash') && typeof item === 'string' && /^[a-f0-9]{40}$/i.test(item)) hashes.push(item);
+              walk(item);
+            }
+          }
+          walk(data);
+          const unique = [...new Set(hashes.map(x => x.toLowerCase()))];
+          if (unique.length !== 1) { console.error('Could not identify exactly one fingerprint hash.'); console.error(JSON.stringify(data, null, 2)); process.exit(1); }
+          const actual = unique[0];
+          const expected = '54e8131d47dda4d9d05e30b433889dbdee566a1f';
+          console.log('Android preview fingerprint:', actual);
+          if (actual !== expected) { console.error('FINGERPRINT MISMATCH. OTA publication blocked.'); process.exit(2); }
+          console.log('Fingerprint matches installed Android runtime. OTA may proceed.');
+          NODE
+
+      - name: Publish Android OTA update to preview channel
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx --yes eas-cli@latest update --channel preview --platform android --environment preview --message "KONECTA Android OTA ${GITHUB_SHA}" --non-interactive
