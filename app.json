@@ -186,10 +186,6 @@
         "expo-channel-name": "preview"
       },
       "url": "https://u.expo.dev/c52267a2-1404-42ac-ab08-2854f17c76af"
-    },
-    "androidNavigationBar": {
-      "backgroundColor": "#FFFFFF",
-      "barStyle": "dark-content"
     }
   }
 }
