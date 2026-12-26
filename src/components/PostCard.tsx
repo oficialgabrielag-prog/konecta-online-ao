@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Post } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Globe, MessageCircle, Pencil, Share2, Trash2, Heart, MoreHorizontal, Pin } from 'lucide-react';
+import { Globe, MessageCircle, Pencil, Share2, Trash2, Heart, MoreHorizontal, Pin, CornerUpRight } from 'lucide-react';
 import { RealBookmarkIcon } from './RealisticIcons';
 import { UserBadge } from './UserBadges';
 import { cldAvatar, cldImage } from '../lib/cloudinary';
@@ -420,7 +420,7 @@ export const PostCard: React.FC<PostCardProps> = ({
             title="Partilhar"
             className="h-10 rounded-lg flex items-center justify-center gap-2 text-[13px] font-semibold text-[#65676B] hover:bg-[#F0F2F5] transition-colors active:scale-95"
           >
-            <Share2 size={18} strokeWidth={2} />
+            <CornerUpRight size={18} strokeWidth={2} />
             <span>Partilhar</span>
           </button>
         </div>
