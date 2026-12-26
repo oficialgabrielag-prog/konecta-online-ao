@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const read = file => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
 const app = read('src/app/NativeAppContent.js');
 const home = read('src/features/home/NativeHomeScreen.js');
+const explore = read('src/features/explore/NativeExploreScreen.js');
 const ai = read('src/features/ai/NativeAIScreen.js');
 const messages = read('src/features/messages/NativeMessagesScreen.js');
 const events = read('src/features/events/NativeEventsScreen.js');
@@ -38,7 +39,7 @@ const checks = [
   ['Book library UI is a dedicated feature with real PDF and review routes', app.includes("import NativeLibraryScreen from '../features/books/NativeLibraryScreen';") && app.includes('<NativeLibraryScreen') && library.includes('NativeBookReviews') && library.includes('setPdfReaderBook')],
   ['Music library is a dedicated feature with player, favorites and trim actions', app.includes("import NativeMusicScreen from '../features/music/NativeMusicScreen';") && app.includes('<NativeMusicScreen') && music.includes('toggleMusicFavorite') && music.includes('adjustMusicTrim') && music.includes('openMusicTrack')],
   ['Stories publishing is a dedicated feature with real media and music actions', app.includes("import NativeStoriesScreen from '../features/stories/NativeStoriesScreen';") && app.includes('<NativeStoriesScreen') && stories.includes('chooseStoryPhoto') && stories.includes('publishStory') && stories.includes('openStory')],
-  ['Home owns its feed layout and real callbacks', home.includes('FriendSuggestions') && home.includes('PostActions') && home.includes('loadPostComments')],
+  ['Home owns its feed callbacks and friend discovery stays in the dedicated Explore screen', home.includes('PostActions') && home.includes('loadPostComments') && !home.includes('FriendSuggestions') && app.includes("import NativeExploreScreen from '../features/explore/NativeExploreScreen';") && app.includes('<NativeExploreScreen') && app.includes('followingIds,') && app.includes('toggleFollow,') && explore.includes("exploreCategory === 'Pessoas'") && explore.includes('toggleFollow?.(item.user_id)') && explore.includes('followers_count') && explore.includes('mutual_count')],
   ['Home pagination is keyed to measured content height', home.includes('onContentSizeChange') && home.includes('contentHeightRef') && home.includes('lastRequestedContentHeightRef')],
   ['Feed pagination is keyed to measured content height', feed.includes('onContentSizeChange={handleContentSizeChange}') && feed.includes('lastRequestedContentHeightRef')],
   ['Feed screen receives the real comments callback', feed.includes('loadPostComments,') && app.includes('        loadPostComments,') ],
