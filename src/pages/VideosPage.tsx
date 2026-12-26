@@ -5,7 +5,6 @@ import {
   Play,
   Heart,
   MessageCircle,
-  CornerUpRight,
   Bookmark,
   Music2,
   Plus,
@@ -15,6 +14,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { uploadMedia } from "../lib/cloudinary";
+import { ShareIcon } from "../components/ShareIcon";
 import { resolvePublicMediaUrl } from "../lib/mediaStorage";
 import { globalPlayback } from "../lib/globalPlaybackManager";
 import { d1Client } from "../lib/d1Client";
@@ -1287,10 +1287,7 @@ export default function VideosPage({
                           aria-label="Partilhar vídeo"
                           className="cursor-pointer group"
                         >
-                          <CornerUpRight
-                            size={18}
-                            className="text-[#65676B] group-hover:text-[#1877ED]"
-                          />
+                          <ShareIcon size={18} className="text-[#65676B] group-hover:text-[#1877ED]" />
                         </button>
 
                         <button
