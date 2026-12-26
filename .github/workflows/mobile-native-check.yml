@@ -26,7 +26,7 @@ jobs:
           node <<'NODE'
           const config = require('./app.json').expo;
           const id = config?.extra?.eas?.projectId;
-          if (config?.owner !== 'konectalites-team') throw new Error('Expected Expo owner konectalites-team.');
+          if (config?.owner !== 'konectaco') throw new Error('Expected Expo owner konectaco.');
           if (config?.slug !== 'konecta') throw new Error('Unexpected Expo slug.');
           if (config?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
           if (id && config?.updates?.url !== `https://u.expo.dev/${id}`) throw new Error('EAS Updates URL does not match project ID.');
