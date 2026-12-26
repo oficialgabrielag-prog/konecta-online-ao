@@ -19,7 +19,7 @@ const right = [
   { id: 'profile', label: 'Perfil', icon: 'profile', requiresAuth: true },
 ];
 
-function NavTab({ item, active, color, unread, onPress }) {
+function NavTab({ item, active, color, unread, onPress, dark = false }) {
   const scale = useSharedValue(active ? 1 : 0.94);
   useEffect(() => {
     scale.value = withSpring(active ? 1 : 0.94, { damping: 15, stiffness: 190, mass: 0.65 });
@@ -28,7 +28,7 @@ function NavTab({ item, active, color, unread, onPress }) {
 
   return (
     <Pressable style={styles.tab} onPress={onPress} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: active }} hitSlop={4}>
-      <Animated.View style={[styles.iconPill, active && styles.iconPillActive, animatedIconStyle]}>
+      <Animated.View style={[styles.iconPill, active && (dark ? styles.iconPillActiveDark : styles.iconPillActive), animatedIconStyle]}>
         {(() => { const Icon = NAV_ICONS[item.id] || Home; return <Icon size={22} color={color} strokeWidth={2.1}/>; })()}
         {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot} /> : null}
       </Animated.View>
@@ -48,7 +48,8 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
       <NavTab
         key={item.id}
         item={item}
-        active={active && !dark}
+        active={active}
+        dark={dark}
         color={color}
         unread={unread}
         onPress={() => {
@@ -90,6 +91,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, minWidth: 0, height: 50, alignItems: 'center', justifyContent: 'center', gap: 0 },
   iconPill: { width: 36, height: 29, borderRadius: KONECTA_RADII.md, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   iconPillActive: { backgroundColor: KONECTA_COLORS.primarySoft },
+  iconPillActiveDark: { backgroundColor: 'rgba(8,102,255,0.28)' },
   activeMark: { width: 5, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginTop: 1 },
   activeMarkVisible: { width: 18, backgroundColor: colors.primary },
   unreadDot: { position: 'absolute', top: 0, right: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
