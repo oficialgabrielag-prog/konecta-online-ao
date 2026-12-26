@@ -5,7 +5,7 @@ import { theme } from '../theme/theme';
 export const ChevronLeft = props => <KonectaIcon name="back" {...props} />;
 export const MEDLINK_PUBLIC_FEED_URL = 'https://eurzkmedgpulncxemqil.supabase.co/functions/v1/medlink-public-konecta-feed?limit=50';
 export const MEDLINK_APK_URL = 'https://github.com/oficialgabrielag-prog/Desenvolvedores/releases/download/Version1.0.2/application-68711a6d-4a13-4cac-b852-e673abbf0485.apk';
-export const VIDEO_BOTTOM_GRADIENT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="videoBottomFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="0.94"/></linearGradient></defs><rect width="100" height="100" fill="url(#videoBottomFade)"/></svg>';
+export const VIDEO_BOTTOM_GRADIENT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="videoBottomFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#000000" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity="0.78"/></linearGradient></defs><rect width="100" height="100" fill="url(#videoBottomFade)"/></svg>';
 export const ImageIcon = props => <KonectaIcon name="image" {...props} />;
 export const RefreshCw = props => <KonectaIcon name="refresh" {...props} />;
 export const Heart = props => <LucideHeart {...props} />;
