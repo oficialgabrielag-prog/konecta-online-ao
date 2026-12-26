@@ -137,7 +137,7 @@ export default function NativeVideosScreen(props) {
                     </View>
                     <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
                       <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:42,height:42,borderRadius:21,backgroundColor:'rgba(255,255,255,0.10)',alignItems:'center',justifyContent:'center'}}><Search size={22} color="#FFFFFF" strokeWidth={2.2}/></Pressable>
-                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:48,height:48,borderRadius:24,backgroundColor:'rgba(255,255,255,0.10)',alignItems:'center',justifyContent:'center'}}>
+                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:42,height:42,borderRadius:21,backgroundColor:'rgba(255,255,255,0.10)',alignItems:'center',justifyContent:'center'}}>
                         <Bell size={22} color="#FFFFFF" strokeWidth={2.1}/>
                         {notifications.filter(item=>!item.read_at).length>0?<View style={{position:'absolute',top:0,right:0,minWidth:19,height:19,paddingHorizontal:4,borderRadius:10,backgroundColor:'#F32655',alignItems:'center',justifyContent:'center',borderWidth:1.5,borderColor:'#080B14'}}><Text style={{fontSize:10,fontWeight:'900',color:'#FFFFFF'}}>{notifications.filter(item=>!item.read_at).length>9?'9+':notifications.filter(item=>!item.read_at).length}</Text></View>:null}
                       </Pressable>
