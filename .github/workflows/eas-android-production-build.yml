@@ -34,7 +34,7 @@ jobs:
           node <<'NODE'
           const app = require('./app.json').expo;
           const id = app?.extra?.eas?.projectId;
-          if (app?.owner !== 'konectaco') throw new Error('Expo owner is not konectaco');
+          if (app?.owner !== 'konectacos-team') throw new Error('Expo owner is not konectacos-team');
           if (!id || id === '527f5bc9-aed7-473d-8901-a28cf73f8cd7') throw new Error('A fresh EAS project ID is required.');
           if (app?.updates?.url !== `https://u.expo.dev/${id}`) throw new Error('EAS Updates URL mismatch');
           if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android package');
