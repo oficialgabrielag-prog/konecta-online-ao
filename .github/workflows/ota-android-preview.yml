@@ -91,21 +91,16 @@ jobs:
             process.exit(1);
           }
           const data = JSON.parse(raw.slice(jsonStart, jsonEnd));
-          const hashes = [];
-          function walk(value) {
-            if (!value || typeof value !== 'object') return;
-            for (const [key, item] of Object.entries(value)) {
-              if ((key === 'hash' || key === 'fingerprintHash') && typeof item === 'string' && /^[a-f0-9]{40}$/i.test(item)) hashes.push(item);
-              walk(item);
-            }
+          const actual = data?.hash;
+          if (typeof actual !== 'string' || !/^[a-f0-9]{40}$/i.test(actual)) {
+            console.error('Top-level project fingerprint hash is missing or invalid.');
+            console.error(JSON.stringify(data, null, 2));
+            process.exit(1);
           }
-          walk(data);
-          const unique = [...new Set(hashes.map(x => x.toLowerCase()))];
-          if (unique.length !== 1) { console.error('Could not identify exactly one fingerprint hash.'); console.error(JSON.stringify(data, null, 2)); process.exit(1); }
-          const actual = unique[0];
+          const normalizedActual = actual.toLowerCase();
           const expected = '54e8131d47dda4d9d05e30b433889dbdee566a1f';
-          console.log('Android preview fingerprint:', actual);
-          if (actual !== expected) { console.error('FINGERPRINT MISMATCH. OTA publication blocked.'); process.exit(2); }
+          console.log('Android preview fingerprint:', normalizedActual);
+          if (normalizedActual !== expected) { console.error('FINGERPRINT MISMATCH. OTA publication blocked.'); process.exit(2); }
           console.log('Fingerprint matches installed Android runtime. OTA may proceed.');
           NODE
 
