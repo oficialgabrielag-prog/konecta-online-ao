@@ -2,6 +2,11 @@ name: KONECTA Android OTA Preview (fingerprint gated)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/ota-android-preview.yml'
 
 permissions:
   contents: read
