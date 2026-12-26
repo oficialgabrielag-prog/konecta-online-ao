@@ -9,6 +9,7 @@ import {
 } from 'lucide-react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
+import { SvgXml } from 'react-native-svg';
 import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from '../../design-system/tokens';
 
 // Legacy aliases are kept so existing screens remain compatible while V200
@@ -19,6 +20,8 @@ export const C = {
   bg: KONECTA_COLORS.background, white: KONECTA_COLORS.white, red: KONECTA_COLORS.danger,
   night: KONECTA_COLORS.night, muted: KONECTA_COLORS.muted
 };
+
+const KONECTA_BRAND_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0866FF" d="M13 9c-5 0-9 4-9 9v44c0 5 4 9 9 9s9-4 9-9V18c0-5-4-9-9-9Z"/><path fill="#0866FF" d="M62 9c4-4 10-4 14 0s4 10 0 14L54 44l22 21c4 4 4 10 0 14s-10 4-14 0L33 50c-4-4-4-10 0-14L62 9Z"/></svg>';
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
@@ -34,7 +37,7 @@ export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onB
   return (
     <View style={styles.header}>
       <View style={styles.brandLockup}>
-        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>}
+        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><SvgXml xml={KONECTA_BRAND_MARK} width={48} height={52}/></View>}
         <View style={styles.brandCopy}>
           <Text style={styles.brand}>KONECTA</Text>
           <Text numberOfLines={1} style={styles.slogan}>Ideias que unem. Pessoas que realizam.</Text>
@@ -287,8 +290,8 @@ const styles = StyleSheet.create({
   avatarFallback: { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
   stories: { flexGrow: 0, backgroundColor: C.white },
   storiesContent: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, gap: 8 },
-  story: { width: 76, alignItems: 'center' },
-  ring: { width: 72, height: 72, borderRadius: 36, borderWidth: 2.5, borderColor: C.ring, alignItems: 'center', justifyContent: 'center' },
+  story: { width: 82, alignItems: 'center' },
+  ring: { width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: C.ring, alignItems: 'center', justifyContent: 'center' },
   emptyStory: { width: 62, height: 62, borderRadius: 31, backgroundColor: C.line, alignItems: 'center', justifyContent: 'center' },
   plus: { position: 'absolute', right: -5, bottom: -3, width: 27, height: 27, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   verified: { position: 'absolute', right: -4, bottom: -3 },
