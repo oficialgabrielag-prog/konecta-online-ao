@@ -16,6 +16,8 @@ on:
       - App.js
       - index.js
       - eas.json
+      - app.json
+      - plugins/with-konecta-branding.js
       - package.json
       - package-lock.json
       - .github/workflows/eas-android-preview-build.yml
