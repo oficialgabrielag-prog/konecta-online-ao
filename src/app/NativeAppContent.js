@@ -2286,7 +2286,7 @@ function AppContent() {
         onConfirm={settings => { setVideoTrimStartMs(settings.videoStartMs); setVideoTrimEndMs(settings.videoEndMs); setMusicTrimStartMs(settings.musicStartMs); setMusicTrimEndMs(settings.musicEndMs); setOriginalAudioVolume(settings.originalVolume); setMusicVolume(settings.musicVolume); setVideoPreviewVisible(false); void publishPost(true, settings); }}
       />
       <NativeCallManagerLoader userId={session?.user?.id} />
-      {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos', 'Destaques'].includes(tab) && (
+      {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos'].includes(tab) && (
         <Animated.View style={{height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,88],extrapolate:'clamp'}),overflow:'hidden'}}>
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Vídeos' ? 'videos' : tab === 'Destaques' ? 'highlights' : tab === 'Perfil' ? 'profile' : ''}
