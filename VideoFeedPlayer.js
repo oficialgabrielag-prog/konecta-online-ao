@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, PanResponder, Pressable, Text, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const BLUE = '#4267B2';
 
@@ -26,6 +27,7 @@ export default function VideoFeedPlayer({
   const [progressWidth, setProgressWidth] = useState(0);
   const [playerStatus, setPlayerStatus] = useState('loading');
   const [playbackError, setPlaybackError] = useState('');
+  const safeInsets = useSafeAreaInsets();
   const audioPrepared = useRef(false);
   const lastMusicLoopAt = useRef(0);
   const videoLoopInProgress = useRef(false);
@@ -338,7 +340,7 @@ export default function VideoFeedPlayer({
         <View
           {...(fullscreen ? progressPan.panHandlers : {})}
           onLayout={event => setProgressWidth(event.nativeEvent.layout.width)}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 66 : 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
           accessibilityRole="adjustable"
           accessibilityLabel="Progresso do vídeo"
         >
