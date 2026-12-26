@@ -29,9 +29,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Install dependencies
-        run: npm install --no-package-lock --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify project and OTA compatibility configuration
         run: |
@@ -61,7 +62,35 @@ jobs:
           npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > android-fingerprint.json
           node <<'NODE'
           const fs = require('fs');
-          const data = JSON.parse(fs.readFileSync('android-fingerprint.json', 'utf8'));
+          const raw = fs.readFileSync('android-fingerprint.json', 'utf8').replace(/^\\uFEFF/, '');
+          const jsonStart = raw.indexOf('{');
+          if (jsonStart < 0) {
+            console.error('EAS fingerprint command did not output a JSON object.');
+            console.error(raw);
+            process.exit(1);
+          }
+          let depth = 0;
+          let inString = false;
+          let escaped = false;
+          let jsonEnd = -1;
+          for (let i = jsonStart; i < raw.length; i++) {
+            const ch = raw[i];
+            if (inString) {
+              if (escaped) escaped = false;
+              else if (ch === '\\\\') escaped = true;
+              else if (ch === '"') inString = false;
+              continue;
+            }
+            if (ch === '"') inString = true;
+            else if (ch === '{') depth++;
+            else if (ch === '}' && --depth === 0) { jsonEnd = i + 1; break; }
+          }
+          if (jsonEnd < 0) {
+            console.error('EAS fingerprint JSON object was incomplete.');
+            console.error(raw);
+            process.exit(1);
+          }
+          const data = JSON.parse(raw.slice(jsonStart, jsonEnd));
           const hashes = [];
           function walk(value) {
             if (!value || typeof value !== 'object') return;
