@@ -6,6 +6,8 @@ on:
       - konecta-full-experience-evolution-2026-12-14
     paths:
       - src/app/NativeAppContent.js
+      - NativeBottomNav.js
+      - src/features/videos/NativeVideosScreen.js
       - src/components/native/KonectaUI.js
       - src/features/home/NativeHomeScreen.js
       - src/features/feed/NativeFeedScreen.js
@@ -39,6 +41,8 @@ jobs:
           const parser = require('@babel/parser');
           const files = [
             'src/app/NativeAppContent.js',
+            'NativeBottomNav.js',
+            'src/features/videos/NativeVideosScreen.js',
             'src/components/native/KonectaUI.js',
             'src/features/home/NativeHomeScreen.js',
             'src/features/feed/NativeFeedScreen.js',
