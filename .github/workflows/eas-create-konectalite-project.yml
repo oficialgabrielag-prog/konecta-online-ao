@@ -97,4 +97,5 @@ jobs:
         run: |
           set -euo pipefail
           gh workflow run eas-android-preview-build.yml --ref "${GITHUB_REF_NAME}"
-          echo "APK preview build dispatched."
+          gh workflow run ota-android-preview.yml --ref "${GITHUB_REF_NAME}"
+          echo "APK preview build and OTA publication dispatched for the new EAS project."
