@@ -89,7 +89,7 @@ export default function NativeVideosScreen(props) {
   videoHasMore
   } = props;
   const insets = useSafeAreaInsets();
-  const navBottom = Math.max(insets.bottom, 7) + 54;
+  const navBottom = Math.max(insets.bottom, 8) + 78;
   const actionRailBottom = navBottom + 48;
   const inlineCommentBottom = navBottom + 128;
   const safeFollowing = Array.isArray(following) ? following : (Array.isArray(followingIds) ? followingIds : []);
@@ -177,7 +177,7 @@ export default function NativeVideosScreen(props) {
                   <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8}}>
                     {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:39,height:39,borderRadius:20,backgroundColor:COLORS.primary}}/>:<View style={{width:39,height:39,borderRadius:20,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
                     <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Membro KONECTA'}</Text>{selectedVideo.author?.is_verified===true?<VerifiedBadge size={14}/>:null}</View><Text numberOfLines={1} style={{fontSize:11,color:'#D0D8E5',marginTop:3}}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
-                    {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:15,paddingVertical:8,borderRadius:20,borderWidth:1,borderColor:'rgba(255,255,255,0.3)',backgroundColor:followingIds.includes(selectedVideo.author_id)?'rgba(255,255,255,0.1)':COLORS.primary}}><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{followingIds.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text></Pressable>:null}
+                    {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:15,paddingVertical:8,borderRadius:20,borderWidth:1,borderColor:'rgba(255,255,255,0.3)',backgroundColor:safeFollowing.includes(selectedVideo.author_id)?'rgba(255,255,255,0.1)':COLORS.primary}}><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{safeFollowing.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text></Pressable>:null}
                   </Pressable>
                   {!!selectedVideo.caption ? <LinkifiedText style={{fontSize:14,lineHeight:20,color:'#FFFFFF',marginTop:11}}>{selectedVideo.caption}</LinkifiedText> : null}
                   {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,marginTop:8,paddingHorizontal:0,paddingVertical:5,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}><Music2 size={16} color="#FFFFFF"/><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text><ChevronRight size={15} color="#FFFFFF"/></Pressable> : null}
