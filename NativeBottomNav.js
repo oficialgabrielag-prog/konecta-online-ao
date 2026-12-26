@@ -58,7 +58,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
+    borderTopWidth: 2,
     borderTopColor: '#E8ECF3',
     shadowColor: '#101828',
     shadowOpacity: 0.08,
@@ -69,17 +69,18 @@ const styles = StyleSheet.create({
   containerDark: {
     backgroundColor: '#05070B',
     borderTopColor: BLUE,
+    borderTopWidth: 2,
     shadowOpacity: 0,
     elevation: 0
   },
   row: {
-    height: 66,
+    height: 54,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 9
   },
-  tab: { flex: 1, height: 66, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center' },
   iconWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   createButton: {
     width: 44,
