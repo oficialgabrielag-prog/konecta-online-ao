@@ -38,10 +38,6 @@ export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onB
     <View style={styles.header}>
       <View style={styles.brandLockup}>
         {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><SvgXml xml={KONECTA_BRAND_MARK} width={48} height={52}/></View>}
-        <View style={styles.brandCopy}>
-          <Text style={styles.brand}>KONECTA</Text>
-          <Text numberOfLines={1} style={styles.slogan}>Ideias que unem. Pessoas que realizam.</Text>
-        </View>
       </View>
       <View style={styles.headerIcons}>
         <IconButton icon={Search} onPress={onSearch} label="Pesquisar"/>
