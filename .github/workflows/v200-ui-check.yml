@@ -8,6 +8,11 @@ on:
       - src/app/NativeAppContent.js
       - src/components/native/KonectaUI.js
       - src/features/home/NativeHomeScreen.js
+      - src/features/feed/NativeFeedScreen.js
+      - src/features/feed/nativeFeedInteractionsController.js
+      - src/features/feed/nativeFeedDataController.js
+      - src/features/profile/NativeProfileScreen.js
+      - src/features/profile/NativePublicProfileScreen.js
       - .github/workflows/v200-ui-check.yml
 
 permissions:
@@ -36,6 +41,11 @@ jobs:
             'src/app/NativeAppContent.js',
             'src/components/native/KonectaUI.js',
             'src/features/home/NativeHomeScreen.js',
+            'src/features/feed/NativeFeedScreen.js',
+            'src/features/feed/nativeFeedInteractionsController.js',
+            'src/features/feed/nativeFeedDataController.js',
+            'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/NativePublicProfileScreen.js',
           ];
           for (const file of files) {
             parser.parse(fs.readFileSync(file, 'utf8'), {
