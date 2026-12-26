@@ -40,7 +40,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
             >
               <View style={[styles.iconWrap, create && styles.createButton]}>
                 <Icon
-                  size={create ? 34 : item.id === 'videos' ? 30 : 28}
+                  size={create ? 29 : item.id === 'videos' ? 26 : 24}
                   color={create ? '#FFFFFF' : (dark && item.id === 'home' ? BLUE : selected ? BLUE : (dark ? '#E5E7EB' : '#303744'))}
                   fill={create ? 'none' : (item.id === 'home' && (selected || dark) ? BLUE : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
                   strokeWidth={item.id === 'home' && (selected || dark) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
@@ -80,11 +80,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9
   },
   tab: { flex: 1, height: 66, alignItems: 'center', justifyContent: 'center' },
-  iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  iconWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   createButton: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: BLUE,
     shadowColor: BLUE,
     shadowOpacity: 0.32,
