@@ -15,7 +15,7 @@ const P = {
   create: ['M12 3v18','M3 12h18'],
   like: ['M2 10h5v12H2z','M9 10l5-8a3 3 0 0 1 2 3l-1 5h5a3 3 0 0 1 3 3l-2 7H9z'],
   comment: ['M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.2-4.5A8.5 8.5 0 1 1 20.5 11.5z'],
-  share: ['M14.7 6.3l-1.4 1.4 2.7 2.7H8c-2.2 0-4 1.8-4 4v3c0 .6.4 1 1 1s1-.4 1-1v-3c0-1.1.9-2 2-2h8l-2.7 2.7 1.4 1.4 5-5-5-5z'],
+  share: ['M503.7 189.8 327.4 37.1c-15.6-13.5-39.4-2.5-39.4 18.3V128C130.5 128 0 258.5 0 416c0 13.3 16.1 19.1 24.2 8.5C79.5 352.4 164.1 320 256 320h32v72.6c0 20.8 23.8 31.8 39.4 18.3l176.3-152.7c11.1-9.6 11.1-27 0-36.6z'],
   send: ['M2 21 23 12 2 3l3 8 10 1-10 1z'],
   bookmark: ['M6 2h12a2 2 0 0 1 2 2v18l-8-5-8 5V4a2 2 0 0 1 2-2z'],
   profile: ['M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z','M3 21a9 9 0 0 1 18 0'],
@@ -73,7 +73,7 @@ function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWi
   const key = P[name] ? name : (aliases[name] || 'feed');
   const solid = ['heart', 'like', 'play', 'share'].includes(key);
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+    <Svg width={size} height={size} viewBox={key === 'share' ? '0 0 512 512' : '0 0 24 24'} style={style}>
       {P[key].map((d, i) => (
         <Path
           key={i}
