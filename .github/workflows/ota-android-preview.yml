@@ -23,7 +23,7 @@ jobs:
       - name: Checkout KONECTA source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: konecta-full-experience-evolution-2026-12-14
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install --no-package-lock --legacy-peer-deps --no-audit --no-fund
+        run: npm install --no-package-lock --legacy-peer-deps --ignore-scripts --no-audit --no-fund
 
       - name: Verify project and OTA compatibility configuration
         run: |
