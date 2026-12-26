@@ -185,7 +185,7 @@ export default function NativeVideosScreen(props) {
                 {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
                 <NativeBottomNav
-                  current="home"
+                  current="videos"
                   user={session?.user}
                   unread={notifications.filter(item=>!item.read_at).length}
                   dark
