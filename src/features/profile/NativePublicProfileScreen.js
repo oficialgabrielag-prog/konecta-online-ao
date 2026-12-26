@@ -289,9 +289,10 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       </View>
       {profile.bio?<Text style={s.note}>{profile.bio}</Text>:null}
       <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10,backgroundColor:C.white}}>
-        <View style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.posts}</Text><Text style={s.lineDescription}>Publicações</Text></View>
-        <Pressable onPress={()=>showPeople('followers')} style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.followers}</Text><Text style={s.lineDescription}>Seguidores</Text></Pressable>
-        <Pressable onPress={()=>showPeople('following')} style={{alignItems:'center'}}><Text style={s.lineTitle}>{stats.following}</Text><Text style={s.lineDescription}>A seguir</Text></Pressable>
+        <Pressable onPress={()=>setProfileSection('Publicações')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.posts}</Text><Text style={s.lineDescription}>Publicações</Text></Pressable>
+        <Pressable onPress={()=>showPeople('followers')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.followers}</Text><Text style={s.lineDescription}>Seguidores</Text></Pressable>
+        <Pressable onPress={()=>showPeople('following')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.following}</Text><Text style={s.lineDescription}>A seguir</Text></Pressable>
+        <Pressable onPress={()=>{setPeopleMode(null);setProfileSection('Vídeos');}} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.videos}</Text><Text style={s.lineDescription}>Vídeos</Text></Pressable>
       </View>
       {userId!==profileUserId?<View style={{flexDirection:'row',gap:9,marginBottom:14}}>
         <Pressable disabled={busy} onPress={toggleFollow} style={[s.button,{flex:1,marginTop:0}]}><Text style={s.buttonText}>{busy?'A atualizar…':following?'A seguir':'Seguir'}</Text></Pressable>
