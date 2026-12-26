@@ -1013,6 +1013,7 @@ function AppContent() {
   
   
   useEffect(() => { if (session) { loadFeed(); loadMyProfile(); } }, [session]);
+  useEffect(() => { if (session?.user?.id && tab === 'Início' && !(appState.people || []).length) loadPeople(''); }, [session?.user?.id, tab]);
 
   
 
@@ -1453,7 +1454,7 @@ function AppContent() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.statusBar} translucent={false}/>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" translucent={false}/>
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
       {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
         <Animated.View style={{zIndex:30,elevation:12,height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,76],extrapolate:'clamp'}),overflow:'hidden'}}>
