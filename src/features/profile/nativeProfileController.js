@@ -64,12 +64,10 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
 
       const rows = ownPosts.data || [];
       const postIds = rows.map(post => post.id).filter(Boolean);
-      let videosQuery = supabase.from('videos')
+      const videosQuery = supabase.from('videos')
         .select('id, post_id, author_id, video_url, thumbnail_url, created_at, status')
+        .eq('author_id', userId)
         .eq('status', 'published');
-      videosQuery = postIds.length
-        ? videosQuery.or('author_id.eq.' + userId + ',post_id.in.(' + postIds.join(',') + ')')
-        : videosQuery.eq('author_id', userId);
 
       const [mediaResult, videoResult] = await Promise.all([
         postIds.length
@@ -93,7 +91,9 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
 
       const videoByPost = {};
       const ownVideos = (videoResult.data || []).filter(video =>
-        video?.video_url && video.status === 'published'
+        video?.video_url &&
+        video.status === 'published' &&
+        String(video.author_id) === String(userId)
       );
       ownVideos.forEach(video => {
         if (video.post_id) videoByPost[String(video.post_id)] = video;
