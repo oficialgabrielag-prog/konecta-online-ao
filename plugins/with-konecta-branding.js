@@ -35,6 +35,10 @@ module.exports = function withKonectaBranding(config) {
       main.item.push({ $: { name: 'android:windowBackground' }, _: '@drawable/konecta_splash_background' });
       main.item.push({ $: { name: 'android:windowSplashScreenBackground' }, _: BRAND });
       main.item.push({ $: { name: 'android:windowSplashScreenAnimatedIcon' }, _: '@drawable/konecta_brand_mark' });
+      main.item.push({ $: { name: 'android:statusBarColor' }, _: '#FFFFFF' });
+      main.item.push({ $: { name: 'android:navigationBarColor' }, _: '#FFFFFF' });
+      main.item.push({ $: { name: 'android:windowLightStatusBar' }, _: 'true' });
+      main.item.push({ $: { name: 'android:windowLightNavigationBar' }, _: 'true' });
     }
     return config;
   });
