@@ -171,7 +171,9 @@
     "icon": "./public/icon-1024.png",
     "owner": "konectacos-team",
     "extra": {
-      "eas": {}
+      "eas": {
+        "projectId": "c52267a2-1404-42ac-ab08-2854f17c76af"
+      }
     },
     "runtimeVersion": {
       "policy": "fingerprint"
@@ -182,7 +184,8 @@
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "preview"
-      }
+      },
+      "url": "https://u.expo.dev/c52267a2-1404-42ac-ab08-2854f17c76af"
     }
   }
 }
