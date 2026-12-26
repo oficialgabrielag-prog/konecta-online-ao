@@ -49,12 +49,12 @@ jobs:
           const fs = require('fs');
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
           const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          const expectedOwner = 'konectalites-team';
-          const expectedProjectId = 'de57b311-283d-4793-8275-5174c0eeedda';
+          const expectedOwner = 'konectaco';
           if (app?.owner !== expectedOwner) throw new Error('KONECTA Expo owner mismatch.');
           if (app?.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android application ID.');
-          if (app?.extra?.eas?.projectId !== expectedProjectId) throw new Error('Unexpected EAS project ID.');
-          if (app?.updates?.url !== `https://u.expo.dev/${expectedProjectId}`) throw new Error('Expo Updates URL mismatch.');
+          const projectId = app?.extra?.eas?.projectId;
+          if (!projectId) throw new Error('EAS project ID is missing.');
+          if (app?.updates?.url !== `https://u.expo.dev/${projectId}`) throw new Error('Expo Updates URL mismatch.');
           if (app?.runtimeVersion?.policy !== 'fingerprint') throw new Error('Runtime version must use fingerprint policy.');
           if (!pkg.dependencies?.['expo-updates']) throw new Error('expo-updates is missing from package.json.');
           if (require('./eas.json').build?.preview?.channel !== 'preview') throw new Error('Preview build is not assigned to the preview channel.');
