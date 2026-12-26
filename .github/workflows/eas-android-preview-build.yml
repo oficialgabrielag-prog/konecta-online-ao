@@ -15,7 +15,6 @@ on:
       - Native*.js
       - App.js
       - index.js
-      - app.json
       - eas.json
       - package.json
       - package-lock.json
