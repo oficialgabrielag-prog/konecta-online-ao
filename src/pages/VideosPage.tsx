@@ -5,7 +5,7 @@ import {
   Play,
   Heart,
   MessageCircle,
-  Share2,
+  CornerUpRight,
   Bookmark,
   Music2,
   Plus,
@@ -1287,7 +1287,7 @@ export default function VideosPage({
                           aria-label="Partilhar vídeo"
                           className="cursor-pointer group"
                         >
-                          <Share2
+                          <CornerUpRight
                             size={18}
                             className="text-[#65676B] group-hover:text-[#1877ED]"
                           />
