@@ -169,7 +169,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       if(canView){
         const [postRes,videoRes,projectRes]=await Promise.all([
           supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
-          supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,caption,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
+          supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
           supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30)
         ]);
         if(!isCurrent())return;
@@ -178,10 +178,17 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         const postIds=(postRes.data||[]).map(row=>row.id);
         const [mediaRes,postVideoRes,reactionsRes,commentsRes]=await Promise.all([
           postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[],error:null}),
-          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,caption,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}),
+          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}),
           postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[],error:null}),
           postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null})
         ]);
+        const allVideoPostIds=[...new Set([...(videoRes.data||[]),...(postVideoRes.data||[])].map(video=>video.post_id).filter(Boolean))];
+        const videoCaptionRes=allVideoPostIds.length
+          ?await supabase.from('posts').select('id,body').in('id',allVideoPostIds)
+          :{data:[],error:null};
+        if(videoCaptionRes.error)throw videoCaptionRes.error;
+        const captionByPost={};
+        (videoCaptionRes.data||[]).forEach(post=>{captionByPost[String(post.id)]=post.body||'';});
         if(!isCurrent())return;
         if(postVideoRes.error)throw postVideoRes.error;
         if(mediaRes.error)console.warn('[KONECTA Public Profile] media:',mediaRes.error.message);
@@ -202,7 +209,10 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         // Include direct videos and videos linked to the member's posts.
         const profileVideosById=new Map();
         [...(videoRes.data||[]),...(postVideoRes.data||[])].forEach(video=>{
-          if(video?.id&&video.video_url)profileVideosById.set(String(video.id),video);
+          if(video?.id&&video.video_url)profileVideosById.set(String(video.id),{
+            ...video,
+            caption:captionByPost[String(video.post_id)]||''
+          });
         });
         const profileVideos=[...profileVideosById.values()].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
         setVideos(profileVideos);
