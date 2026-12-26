@@ -65,7 +65,7 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
       const rows = ownPosts.data || [];
       const postIds = rows.map(post => post.id).filter(Boolean);
       let videosQuery = supabase.from('videos')
-        .select('id, post_id, author_id, video_url, thumbnail_url, caption, created_at, status')
+        .select('id, post_id, author_id, video_url, thumbnail_url, created_at, status')
         .eq('status', 'published');
       videosQuery = postIds.length
         ? videosQuery.or('author_id.eq.' + userId + ',post_id.in.(' + postIds.join(',') + ')')
@@ -99,6 +99,18 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
         if (video.post_id) videoByPost[String(video.post_id)] = video;
       });
 
+      // A legenda pertence à publicação associada, não à tabela videos.
+      // Consultar videos.caption provoca erro em instalações cujo schema não tem essa coluna.
+      const videoPostIds = [...new Set(ownVideos.map(video => video.post_id).filter(Boolean))];
+      const videoPostsResult = videoPostIds.length
+        ? await supabase.from('posts').select('id, body').in('id', videoPostIds)
+        : { data: [], error: null };
+      if (videoPostsResult.error) throw videoPostsResult.error;
+      const videoCaptionByPost = {};
+      (videoPostsResult.data || []).forEach(post => {
+        videoCaptionByPost[String(post.id)] = post.body || '';
+      });
+
       const postRows = rows.map(post => ({
         ...post,
         image_url: imageByPost[post.id] || null,
@@ -112,7 +124,7 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
         .filter(video => !video.post_id || !attachedVideoPosts.has(String(video.post_id)))
         .map(video => ({
           id: video.post_id || 'video:' + String(video.id),
-          body: video.caption || '',
+          body: videoCaptionByPost[String(video.post_id)] || '',
           created_at: video.created_at,
           status: 'published',
           image_url: video.thumbnail_url || null,
