@@ -154,6 +154,7 @@ function AppContent() {
   const appState = useNativeAppState();
   const friendSuggestionsRequestedRef = useRef(null);
   const feedRequestGenerationRef = useRef(0);
+  const feedInteractionsRef = useRef({ pendingPostLikes: new Set(), commentLoadSequence: 0 });
   const {
     session,
     setSession,
@@ -609,7 +610,7 @@ function AppContent() {
   const { resolveStoryPhotoUrl, loadStories, openStory, toggleStoryReaction, replyToStoryByMessage, chooseStoryPhoto, publishStory } =
     createStoriesController({ supabase, Alert, ImagePicker, uploadToStorage: (...args) => uploadToStorage(...args), openConversationWith, state: appState });
   const { loadPostComments, togglePostLike, openCommentStickerPicker, publishComment } =
-    createFeedInteractionsController({ supabase, Alert, state: appState });
+    createFeedInteractionsController({ supabase, Alert, state: appState, interactionStateRef: feedInteractionsRef });
   const { loadNotifications, markNotificationRead, markAllNotificationsRead, activateNativePush, deactivateNativePush, openNotification } =
     createNotificationsController({ supabase, Alert, Notifications, Constants, Platform, Linking, loadPostComments, openPublicProfile, resolveStoryPhotoUrl, openStory, state: appState });
   const { openInternalShare, sendInternalShare } =
