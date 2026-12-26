@@ -12,6 +12,7 @@ on:
       - '*.ts'
       - '*.tsx'
       - 'src/**'
+      - 'app.json'
       - 'components/**'
       - 'screens/**'
       - 'assets/**'
