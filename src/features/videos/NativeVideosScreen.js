@@ -184,15 +184,17 @@ export default function NativeVideosScreen(props) {
                 </View>
                 {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
-                <NativeBottomNav
-                  current="videos"
-                  user={session?.user}
-                  unread={notifications.filter(item=>!item.read_at).length}
-                  dark
-                  onSelect={id=>{const target={home:'Início',videos:'Vídeos',highlights:'Destaques',profile:'Perfil'}[id];if(target){if(target!=='Vídeos')setSelectedVideo(null);setTab(target);}}}
-                  onOpenAuth={openAuth}
-                  onOpenCreateMenu={openCreateMenu}
-                />
+                <View pointerEvents="box-none" style={{position:'absolute',left:0,right:0,bottom:0,zIndex:30,elevation:30}}>
+                  <NativeBottomNav
+                    current="videos"
+                    user={session?.user}
+                    unread={notifications.filter(item=>!item.read_at).length}
+                    dark
+                    onSelect={id=>{const target={home:'Início',videos:'Vídeos',highlights:'Destaques',profile:'Perfil'}[id];if(target){if(target!=='Vídeos')setSelectedVideo(null);setTab(target);}}}
+                    onOpenAuth={openAuth}
+                    onOpenCreateMenu={openCreateMenu}
+                  />
+                </View>
               </View> : null}
             </Modal>
             <NativePostOptionsModal visible={videoOptionsOpen} post={selectedVideo?.post_id?{id:selectedVideo.post_id,author_id:selectedVideo.author_id,body:selectedVideo.caption||'',video_url:selectedVideo.video_url}:null} userId={session?.user?.id} isAdmin={isAdmin} supabase={supabase} onClose={()=>setVideoOptionsOpen(false)} onCompleted={async()=>{setVideoOptionsOpen(false);await loadVideos();if(selectedVideo?.post_id){const refreshed=videos.find(v=>v.post_id===selectedVideo.post_id);if(refreshed)setSelectedVideo(refreshed);else setSelectedVideo(null);}}}/>
