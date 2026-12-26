@@ -22,7 +22,7 @@ function NativeHighlightVideo({uri}) {
     setPlaying(value=>!value);
   };
   return (
-    <Pressable onPress={toggle} style={{width:'100%',height:230,borderRadius:12,backgroundColor:'#101828',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+    <Pressable onPress={toggle} style={{width:'100%',height:148,borderRadius:11,backgroundColor:'#101828',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
       <VideoView player={player} style={{width:'100%',height:'100%'}} nativeControls={false} contentFit="contain"/>
       {!playing?<View pointerEvents="none" style={{position:'absolute',width:54,height:54,borderRadius:27,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><KonectaIcon name="play" size={26} color="#FFFFFF"/></View>:null}
     </Pressable>
@@ -176,7 +176,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
       <View style={s.promoRule}/>
     </Animated.View>:<View style={[s.promoHero,{backgroundColor:C.blue}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:14}}>{categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label==='Mais destacados'?'★  Mais destacados':label==='Vídeos'?'▶  Vídeos':label==='Fotos'?'▣  Fotos':label==='Música'?'♫  Música':'♟  Comunidade'}</Text></Pressable>)}</ScrollView>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:14}}>{categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label==='Mais destacados'?'★  Mais destacados':label==='Vídeos'?'▶  Vídeos':label==='Fotos'?'▣  Fotos':label==='Música'?'♫  Música':'Comunidade'}</Text></Pressable>)}</ScrollView>
     {viewMode==='normal'&&promotionLevels.length>0?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:C.primarySoft,justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:C.primaryTint}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
         {[0,1].map(copy=><View key={copy} onLayout={copy===0?event=>{
@@ -219,6 +219,8 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       const metric=metrics[postId]||{likes:0,comments:0,liked:false};
       return <View key={String(item.id)} style={s.highlightCard}>
         <View>
+          {item.display_image_url&&!item.video_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover"/>:null}
+          {item.video_url?<View style={{marginBottom:9}}><NativeHighlightVideo uri={item.video_url}/></View>:null}
           <Pressable onPress={()=>item.author_id&&onOpenAuthor?.(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
             {item.author_avatar?<Image source={{uri:item.author_avatar}} style={{width:42,height:42,borderRadius:21,backgroundColor:C.soft}}/>:<View style={{width:42,height:42,borderRadius:21,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'800',color:C.blue}}>{String(item.author_name||'K').slice(0,1).toUpperCase()}</Text></View>}
             <View style={{flex:1}}><Text style={{fontSize:13,fontWeight:'800',color:C.ink}}>{item.author_name}</Text><Text style={{fontSize:11,color:C.muted,marginTop:2}}>{dateLabel(item.created_at)}</Text></View>
@@ -231,8 +233,6 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
             <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:C.ink}}>{item.music_track.title||'Faixa musical'}</Text><Text style={{fontSize:11,color:C.muted}}>{item.music_track.artist||'KONECTA'}</Text></View>
             <Text style={{fontSize:11,color:C.blue,fontWeight:'800'}}>MÚSICA</Text>
           </Pressable>:null}
-          {item.display_image_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover"/>:null}
-          {item.video_url?<View style={{marginBottom:10}}><NativeHighlightVideo uri={item.video_url}/></View>:null}
           {!item.display_image_url&&!item.video_url&&!item.body&&!item.title?<Text style={s.note}>Conteúdo selecionado pela moderação.</Text>:null}
         </View>
         {postId?<View style={s.highlightActions}>
