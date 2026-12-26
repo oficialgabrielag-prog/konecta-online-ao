@@ -169,7 +169,7 @@
       "translucent": false
     },
     "icon": "./public/icon-1024.png",
-    "owner": "konectalites-team",
+    "owner": "konectaco",
     "extra": {
       "eas": {
         "projectId": "de57b311-283d-4793-8275-5174c0eeedda"
@@ -189,4 +189,3 @@
     }
   }
 }
-
