@@ -18,7 +18,7 @@ export default function NativeHomeScreen({
   const {
     loading, myProfile, stories, feedFilter, people = [], session, followingIds = [],
     posts, profiles, homePostLayoutsRef, postImageRatios, setPostImageRatios,
-    postReactions, musicStatus, activeMusicTrack, musicPlayer
+    postReactions = {}, musicStatus, activeMusicTrack, musicPlayer
   } = state;
   const contentHeightRef = useRef(0);
   const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
