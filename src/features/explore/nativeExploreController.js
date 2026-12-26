@@ -37,8 +37,23 @@ export function createExploreController({ supabase, Alert, state }) {
         if (clean) q = q.or('display_name.ilike.%' + clean + '%,username.ilike.%' + clean + '%');
         const {data,error} = await q;
         if (error) throw error;
-        rows = (data || []).map(x => ({...x,kind:'Pessoa',title:x.display_name || x.username || 'Membro KONECTA',subtitle:[x.username?'@'+x.username:null,[x.municipality,x.province].filter(Boolean).join(', ')||null].filter(Boolean).join(' · ')||'Membro da comunidade'}));
-        setPeople(data || []);
+        const candidates = data || [];
+        const candidateIds = candidates.map(x=>x.user_id).filter(Boolean);
+        const [followersRes, followingRes] = await Promise.all([
+          candidateIds.length ? supabase.from('follows').select('follower_id,following_id').in('following_id',candidateIds) : Promise.resolve({data:[]}),
+          supabase.from('follows').select('following_id').eq('follower_id',session.user.id)
+        ]);
+        if (followersRes.error) throw followersRes.error;
+        if (followingRes.error) throw followingRes.error;
+        const myFollowing = new Set((followingRes.data||[]).map(x=>x.following_id));
+        const social = {};
+        (followersRes.data||[]).forEach(edge=>{
+          const entry=social[edge.following_id]||(social[edge.following_id]={followers:0,mutual:0});
+          entry.followers+=1;
+          if(myFollowing.has(edge.follower_id)) entry.mutual+=1;
+        });
+        rows = candidates.map(x => ({...x,kind:'Pessoa',followers_count:social[x.user_id]?.followers||0,mutual_count:social[x.user_id]?.mutual||0,title:x.display_name || x.username || 'Membro KONECTA',subtitle:[x.username?'@'+x.username:null,[x.municipality,x.province].filter(Boolean).join(', ')||null].filter(Boolean).join(' · ')||'Membro da comunidade'}));
+        setPeople(candidates);
         const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
         setFollowingIds((follows || []).map(x=>x.following_id));
       } else if (category === 'Publicações') {
