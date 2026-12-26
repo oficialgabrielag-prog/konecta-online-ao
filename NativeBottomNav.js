@@ -41,7 +41,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
               <View style={[styles.iconWrap, create && styles.createButton]}>
                 <Icon
                   size={create ? 29 : item.id === 'videos' ? 26 : 24}
-                  color={create ? '#FFFFFF' : (dark && item.id === 'home' ? BLUE : selected ? BLUE : (dark ? '#E5E7EB' : '#303744'))}
+                  color={create ? '#FFFFFF' : dark ? (item.id === 'home' ? BLUE : '#E5E7EB') : selected ? BLUE : '#303744'}
                   fill={create ? 'none' : (item.id === 'home' && (selected || dark) ? BLUE : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
                   strokeWidth={item.id === 'home' && (selected || dark) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
                 />
