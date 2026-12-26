@@ -5,7 +5,6 @@ import {
   X,
   Heart,
   MessageCircle,
-  CornerUpRight,
   Send,
   Pencil,
   Trash2,
@@ -15,6 +14,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { PinchZoomImage } from './PinchZoomImage';
+import { ShareIcon } from './ShareIcon';
 import { Post, Idea, CommentItem } from '../types';
 import { d1Client } from '../lib/d1Client';
 import { supabase } from '../lib/supabaseClient';
@@ -614,7 +614,7 @@ export const FullscreenPostModal: React.FC<FullscreenPostModalProps> = ({
                 onClick={handleShareClick}
                 className="kc-action-btn"
               >
-                <CornerUpRight size={19} strokeWidth={2} />
+                <ShareIcon size={19} />
                 <span>Partilhar</span>
               </button>
             </div>
