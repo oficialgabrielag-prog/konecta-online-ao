@@ -40,10 +40,10 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
             >
               <View style={[styles.iconWrap, create && styles.createButton]}>
                 <Icon
-                  size={create ? 29 : item.id === 'videos' ? 29 : 27}
-                  color={create ? '#FFFFFF' : selected ? BLUE : (dark ? '#E5E7EB' : '#303744')}
-                  fill={item.id === 'home' && selected ? BLUE : 'none'}
-                  strokeWidth={item.id === 'home' && selected ? 2.6 : 2.0}
+                  size={create ? 34 : item.id === 'videos' ? 30 : 28}
+                  color={create ? '#FFFFFF' : (dark && item.id === 'home' ? BLUE : selected ? BLUE : (dark ? '#E5E7EB' : '#303744'))}
+                  fill={create ? 'none' : (item.id === 'home' && (selected || dark) ? BLUE : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
+                  strokeWidth={item.id === 'home' && (selected || dark) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
                 />
                 {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot}/> : null}
               </View>
@@ -68,23 +68,23 @@ const styles = StyleSheet.create({
   },
   containerDark: {
     backgroundColor: '#05070B',
-    borderTopColor: 'rgba(255,255,255,0.16)',
+    borderTopColor: BLUE,
     shadowOpacity: 0,
     elevation: 0
   },
   row: {
-    height: 62,
+    height: 66,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 9
   },
-  tab: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, height: 66, alignItems: 'center', justifyContent: 'center' },
   iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   createButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: BLUE,
     shadowColor: BLUE,
     shadowOpacity: 0.32,
