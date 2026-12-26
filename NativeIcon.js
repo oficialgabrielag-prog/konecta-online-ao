@@ -15,7 +15,7 @@ const P = {
   create: ['M12 3v18','M3 12h18'],
   like: ['M2 10h5v12H2z','M9 10l5-8a3 3 0 0 1 2 3l-1 5h5a3 3 0 0 1 3 3l-2 7H9z'],
   comment: ['M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.2-4.5A8.5 8.5 0 1 1 20.5 11.5z'],
-  share: ['M15 14l5-5-5-5','M4 20v-7a4 4 0 0 1 4-4h12'],
+  share: ['M14.7 6.3l-1.4 1.4 2.7 2.7H8c-2.2 0-4 1.8-4 4v3c0 .6.4 1 1 1s1-.4 1-1v-3c0-1.1.9-2 2-2h8l-2.7 2.7 1.4 1.4 5-5-5-5z'],
   send: ['M2 21 23 12 2 3l3 8 10 1-10 1z'],
   bookmark: ['M6 2h12a2 2 0 0 1 2 2v18l-8-5-8 5V4a2 2 0 0 1 2-2z'],
   profile: ['M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z','M3 21a9 9 0 0 1 18 0'],
@@ -71,7 +71,7 @@ const aliases = {
 }
 function KonectaIcon({ name, size=22, color=theme.colors.primary, fill, strokeWidth=2, style }) {
   const key = P[name] ? name : (aliases[name] || 'feed');
-  const solid = ['heart', 'like', 'play'].includes(key);
+  const solid = ['heart', 'like', 'play', 'share'].includes(key);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
       {P[key].map((d, i) => (
