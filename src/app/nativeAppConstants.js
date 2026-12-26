@@ -1,4 +1,4 @@
-import { Search as LucideSearch, MessageCircle as LucideMessageCircle, Menu as LucideMenu, Heart as LucideHeart, Share2 as LucideShare2, Plus as LucidePlus } from 'lucide-react-native';
+import { Search as LucideSearch, MessageCircle as LucideMessageCircle, Menu as LucideMenu, Heart as LucideHeart, Plus as LucidePlus } from 'lucide-react-native';
 import KonectaIcon from '../../NativeIcon';
 import { theme } from '../theme/theme';
 
@@ -10,7 +10,7 @@ export const ImageIcon = props => <KonectaIcon name="image" {...props} />;
 export const RefreshCw = props => <KonectaIcon name="refresh" {...props} />;
 export const Heart = props => <LucideHeart {...props} />;
 export const MessageCircle = props => <LucideMessageCircle {...props} />;
-export const Share2 = props => <LucideShare2 {...props} />;
+export const Share2 = props => <KonectaIcon name="share" {...props} />;
 export const Globe = props => <KonectaIcon name="globe" {...props} />;
 export const BadgeCheck = props => <KonectaIcon name="verified" {...props} />;
 export const MoreHorizontal = props => <KonectaIcon name="searchMore" {...props} />;
