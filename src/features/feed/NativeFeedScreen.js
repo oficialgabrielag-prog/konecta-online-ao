@@ -78,7 +78,14 @@ export default function NativeFeedScreen(props) {
               const profile = profiles[item.author_id] || {};
               return <View style={styles.post}>
                 <View style={styles.postHead}>
-                  {profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
+                  <Pressable
+                    onPress={() => item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Abrir perfil de ${profile.display_name || profile.username || 'Membro KONECTA'}`}
+                  >
+                    {profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={styles.avatar}/> : <View style={styles.avatar}><Text style={styles.avatarText}>{(profile.display_name || profile.username || 'K').slice(0,1).toUpperCase()}</Text></View>}
+                  </Pressable>
                   <View style={{ flex: 1 }}>
                     <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : openPublicProfile(item.author_id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
                       <Text style={styles.author}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>
@@ -104,12 +111,29 @@ export default function NativeFeedScreen(props) {
                   <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' }}><Play size={15} color={COLORS.white} fill={COLORS.white}/></View>
                 </Pressable> : null}
                 {item.origin === 'medlink' ? <Pressable onPress={openMedlinkApp} style={{borderTopWidth:1,borderColor:COLORS.line,marginTop:9,paddingTop:10,flexDirection:'row',alignItems:'center',gap:7}}><MessageCircle size={16} color={COLORS.primary}/><Text style={{fontSize:12,color:COLORS.primary,fontWeight:'800'}}>Abrir no MEDLINK · {Number(item.comments_count || 0)} comentários</Text></Pressable> : <View style={styles.postActions}>
-                  <Pressable onPress={() => togglePostLike(item.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Pressable
+                    onPress={() => togglePostLike(item.id)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: !!postReactions[item.id]?.liked }}
+                    accessibilityLabel={`${postReactions[item.id]?.liked ? 'Retirar gosto' : 'Gostar'} da publicação. ${postReactions[item.id]?.count || 0} gostos`}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                  >
                     <Heart size={19} color={postReactions[item.id]?.liked ? COLORS.danger : COLORS.muted} fill={postReactions[item.id]?.liked ? COLORS.danger : 'none'}/>
                     <Text style={styles.postActionText}>Curtir · {postReactions[item.id]?.count || 0}</Text>
                   </Pressable>
-                  <Pressable onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id)}><Text style={styles.postActionText}>Comentar · {Number(item.comments_count || 0)}</Text></Pressable>
-                  <Pressable onPress={() => openInternalShare({ type: 'post', id: item.id, title: (item.body || 'Publicação KONECTA').slice(0,80) })}><Text style={styles.postActionText}>Partilhar</Text></Pressable>
+                  <Pressable
+                    onPress={() => item.origin === 'medlink' ? openMedlinkApp() : loadPostComments(item.id)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Comentar. ${Number(item.comments_count || 0)} comentários`}
+                  ><Text style={styles.postActionText}>Comentar · {Number(item.comments_count || 0)}</Text></Pressable>
+                  <Pressable
+                    onPress={() => openInternalShare({ type: 'post', id: item.id, title: (item.body || 'Publicação KONECTA').slice(0,80) })}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Partilhar publicação"
+                  ><Text style={styles.postActionText}>Partilhar</Text></Pressable>
                 </View>}
               </View>;
             }}
