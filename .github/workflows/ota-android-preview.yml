@@ -1,22 +1,7 @@
-name: KONECTA OTA Android Preview
+name: KONECTA Android OTA Preview (fingerprint gated)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - konecta-full-experience-evolution-2026-12-14
-    paths:
-      - 'App.js'
-      - '*.js'
-      - '*.jsx'
-      - '*.ts'
-      - '*.tsx'
-      - 'src/**'
-      - 'app.json'
-      - 'components/**'
-      - 'screens/**'
-      - 'assets/**'
-      - '.github/workflows/ota-android-preview.yml'
 
 permissions:
   contents: read
@@ -44,7 +29,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Verify OTA compatibility configuration
+      - name: Verify project and OTA compatibility configuration
         run: |
           node <<'NODE'
           const fs = require('fs');
@@ -63,10 +48,37 @@ jobs:
           NODE
           npx expo config --type public > /dev/null
 
-      - name: Publish Android OTA update to preview
+      - name: Generate Android fingerprint using preview environment
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
-          npx --yes eas-cli@latest update --branch preview --platform android --message "KONECTA Android OTA ${GITHUB_SHA}" --non-interactive
+          npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > android-fingerprint.json
+          node <<'NODE'
+          const fs = require('fs');
+          const data = JSON.parse(fs.readFileSync('android-fingerprint.json', 'utf8'));
+          const hashes = [];
+          function walk(value) {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, item] of Object.entries(value)) {
+              if ((key === 'hash' || key === 'fingerprintHash') && typeof item === 'string' && /^[a-f0-9]{40}$/i.test(item)) hashes.push(item);
+              walk(item);
+            }
+          }
+          walk(data);
+          const unique = [...new Set(hashes.map(x => x.toLowerCase()))];
+          if (unique.length !== 1) { console.error('Could not identify exactly one fingerprint hash.'); console.error(JSON.stringify(data, null, 2)); process.exit(1); }
+          const actual = unique[0];
+          const expected = '54e8131d47dda4d9d05e30b433889dbdee566a1f';
+          console.log('Android preview fingerprint:', actual);
+          if (actual !== expected) { console.error('FINGERPRINT MISMATCH. OTA publication blocked.'); process.exit(2); }
+          console.log('Fingerprint matches installed Android runtime. OTA may proceed.');
+          NODE
+
+      - name: Publish Android OTA update to preview channel
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx --yes eas-cli@latest update --channel preview --platform android --environment preview --message "KONECTA Android OTA ${GITHUB_SHA}" --non-interactive
