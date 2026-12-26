@@ -178,7 +178,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         const postIds=(postRes.data||[]).map(row=>row.id);
         const [mediaRes,postVideoRes,reactionsRes,commentsRes]=await Promise.all([
           postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[],error:null}),
-          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null}),
+          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').in('post_id',postIds).eq('author_id',profileUserId).eq('status','published'):Promise.resolve({data:[],error:null}),
           postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[],error:null}),
           postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null})
         ]);
@@ -209,7 +209,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         // Include direct videos and videos linked to the member's posts.
         const profileVideosById=new Map();
         [...(videoRes.data||[]),...(postVideoRes.data||[])].forEach(video=>{
-          if(video?.id&&video.video_url)profileVideosById.set(String(video.id),{
+          if(video?.id&&video.video_url&&String(video.author_id)===String(profileUserId))profileVideosById.set(String(video.id),{
             ...video,
             caption:captionByPost[String(video.post_id)]||''
           });
