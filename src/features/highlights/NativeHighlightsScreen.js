@@ -31,19 +31,19 @@ function NativeHighlightVideo({uri}) {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.white },
-  backRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  backButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, backgroundColor: C.primarySoft },
-  backText: { color: C.blue, fontSize: 13, fontWeight: '800' },
-  promoHero: { backgroundColor: C.blue, borderRadius: KONECTA_RADII.xl, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 17, marginBottom: 15, overflow: 'hidden' },
+  brandHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 15, paddingHorizontal: 2 },
+  brandName: { color: C.blue, fontSize: 25, fontWeight: '900', letterSpacing: -0.8 },
+  brandSubtitle: { color: C.muted, fontSize: 11, fontWeight: '700', marginTop: 1 },
+  promoHero: { minHeight: 226, backgroundColor: C.blue, borderRadius: 24, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 18, marginBottom: 16, overflow: 'hidden', justifyContent: 'space-between', elevation: 5, shadowColor: C.blue, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 7 } },
   promoHeroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   promoEyebrow: { color: 'rgba(255,255,255,0.86)', fontSize: 10, fontWeight: '800', letterSpacing: 1.15 },
-  promoMark: { width: 38, height: 38, borderRadius: KONECTA_RADII.md, backgroundColor: '#F7C948', alignItems: 'center', justifyContent: 'center' },
-  promoTitle: { color: '#FFFFFF', fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.65, maxWidth: 260 },
-  promoCopy: { color: 'rgba(255,255,255,0.9)', fontSize: 13, lineHeight: 19, marginTop: 7, maxWidth: 285 },
+  promoMark: { width: 76, height: 76, borderRadius: 25, backgroundColor: '#F7C948', alignItems: 'center', justifyContent: 'center', elevation: 8, shadowColor: '#F7C948', shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 5 } },
+  promoTitle: { color: '#FFFFFF', fontSize: 27, lineHeight: 31, fontWeight: '900', letterSpacing: -0.75, maxWidth: 300 },
+  promoCopy: { color: 'rgba(255,255,255,0.94)', fontSize: 14, lineHeight: 20, marginTop: 8, maxWidth: 300 },
   promoRule: { width: 34, height: 3, borderRadius: 2, backgroundColor: '#F7C948', marginTop: 14 },
   showcaseWrap: { marginBottom: 17 },
   showcaseHeading: { fontSize: 12, fontWeight: '900', color: C.ink, letterSpacing: 0.45, marginBottom: 9 },
-  showcaseCard: { height: 190, borderRadius: KONECTA_RADII.lg, overflow: 'hidden', backgroundColor: C.blue, borderWidth: 1, borderColor: '#D9E7F8', elevation: 3, shadowColor: C.blue, shadowOpacity: 0.12, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },
+  showcaseCard: { height: 218, borderRadius: 20, overflow: 'hidden', backgroundColor: C.blue, borderWidth: 1, borderColor: '#D9E7F8', elevation: 4, shadowColor: C.blue, shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
   showcaseImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   showcaseShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,22,43,0.48)' },
   showcaseContent: { flex: 1, justifyContent: 'space-between', padding: 14 },
@@ -55,17 +55,18 @@ const s = StyleSheet.create({
   showcaseTitle: { color: '#FFFFFF', fontSize: 17, lineHeight: 22, fontWeight: '900' },
   showcaseMeta: { color: 'rgba(255,255,255,0.9)', fontSize: 11, fontWeight: '700' },
   showcaseEmpty: { height: 112, borderRadius: 15, backgroundColor: C.soft, borderWidth: 1, borderColor: C.line, justifyContent: 'center', alignItems: 'center', padding: 14 },
-  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 42 },
+  content: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 30 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   lineTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   note: { fontSize: 13, color: C.muted, lineHeight: 20, marginBottom: 6 },
-  highlightCard: { backgroundColor: C.white, borderRadius: 18, padding: 14, marginBottom: 15, borderWidth: 1, borderColor: C.line, shadowColor: C.blue, shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  highlightImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, marginBottom: 10, backgroundColor: C.soft },
-  highlightActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: 1, borderTopColor: C.line, marginTop: 12, paddingTop: 12 },
+  highlightCard: { width: '48.3%', backgroundColor: C.white, borderRadius: 16, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#DCE8F8', shadowColor: C.blue, shadowOpacity: 0.09, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  highlightImage: { width: '100%', aspectRatio: 1.12, borderRadius: 11, marginBottom: 9, backgroundColor: C.soft },
+  highlightActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4, borderTopWidth: 1, borderTopColor: C.line, marginTop: 9, paddingTop: 8 },
   highlightAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 },
-  highlightActionText: { fontSize: 11, fontWeight: '800', color: C.muted },
-  highlightCategory: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 22, backgroundColor: C.soft },
+  highlightActionText: { fontSize: 9, fontWeight: '800', color: C.muted },
+  highlightCategory: { paddingHorizontal: 15, paddingVertical: 11, borderRadius: 24, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA' },
   highlightCategoryActive: { backgroundColor: C.blue },
-  categoryText: { fontSize: 11, fontWeight: '800', color: C.muted },
+  categoryText: { fontSize: 12, fontWeight: '800', color: C.ink },
 });
 
 export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic, onOpenAuthor }) {
@@ -73,7 +74,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const [showcaseVideos,setShowcaseVideos]=useState([]);
   const [promotionLevels,setPromotionLevels]=useState([]);
   const [loading,setLoading]=useState(true);
-  const [category,setCategory]=useState('Todos');
+  const [category,setCategory]=useState('Mais destacados');
   const [viewMode,setViewMode]=useState('normal');
   const [metrics,setMetrics]=useState({});
   const heroEntrance = useRef(new Animated.Value(0)).current;
@@ -91,7 +92,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
     Animated.timing(heroEntrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
     return () => heroEntrance.stopAnimation();
   }, [heroEntrance]);
-  const categories=['Todos','Fotos','Música','Vídeos','Comunidades','Eventos'];
+  const categories=['Mais destacados','Vídeos','Fotos','Música','Comunidades'];
 
   const loadHighlights=async()=>{
     setLoading(true);
@@ -148,7 +149,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   };
   const normalItems=items.filter(item=>(Number(item.promotion_priority)||0)<=0);
   const topItems=items.filter(item=>(Number(item.promotion_priority)||0)>0).slice().sort((a,b)=>(Number(b.promotion_priority)||0)-(Number(a.promotion_priority)||0));
-  const visible=viewMode==='top'?topItems:(category==='Todos'?normalItems:normalItems.filter(item=>item.category_resolved===category));
+  const visible=category==='Mais destacados'?topItems:items.filter(item=>item.category_resolved===category);
   const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
   const toggleHighlightLike=async(postId)=>{
     if(!userId||!postId)return;
@@ -165,7 +166,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   };
 
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <View style={s.backRow}><Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={s.backButton}><ChevronLeft size={19} color={C.blue}/><Text style={s.backText}>Voltar</Text></Pressable></View>
+    <View style={s.brandHeader}><View><Text style={s.brandName}>KONECTA</Text><Text style={s.brandSubtitle}>Vitrine da comunidade</Text></View><View style={{width:42,height:42,borderRadius:21,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><KonectaIcon name="search" size={21} color={C.blue}/></View></View>
     {viewMode==='normal'?<Animated.View style={[s.promoHero,{opacity:heroEntrance,transform:[{translateY:heroEntrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]}>
       <View style={s.promoHeroTop}>
         <Text style={s.promoEyebrow}>KONECTA  /  VITRINE</Text>
@@ -175,7 +176,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
       <View style={s.promoRule}/>
     </Animated.View>:<View style={[s.promoHero,{backgroundColor:C.blue}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
-    <View style={{flexDirection:'row',gap:8,marginBottom:14}}><Pressable onPress={()=>{setViewMode('normal');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='normal'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='normal'?C.white:C.ink}}>Destaques normais</Text></Pressable><Pressable onPress={()=>{setViewMode('top');setCategory('Todos');}} style={{flex:1,paddingVertical:11,borderRadius:12,alignItems:'center',backgroundColor:viewMode==='top'?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'900',color:viewMode==='top'?C.white:C.ink}}>Mais destacados</Text></Pressable></View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:14}}>{categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label==='Mais destacados'?'★  Mais destacados':label==='Vídeos'?'▶  Vídeos':label==='Fotos'?'▣  Fotos':label==='Música'?'♫  Música':'♟  Comunidade'}</Text></Pressable>)}</ScrollView>
     {viewMode==='normal'&&promotionLevels.length>0?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:C.primarySoft,justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:C.primaryTint}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
         {[0,1].map(copy=><View key={copy} onLayout={copy===0?event=>{
@@ -213,10 +214,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
         </Animated.View>
       </Pressable> : <View style={s.showcaseEmpty}><Text style={s.note}>Os conteúdos fixados vão aparecer aqui automaticamente.</Text></View>}
     </View>:null}
-    {viewMode==='normal'?<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:16}}>
-      {categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label}</Text></Pressable>)}
-    </ScrollView>:null}
-    {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?visible.map(item=>{
+    {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:visible.length?<View style={s.grid}>{visible.map(item=>{
       const postId=item.post_id;
       const metric=metrics[postId]||{likes:0,comments:0,liked:false};
       return <View key={String(item.id)} style={s.highlightCard}>
@@ -243,6 +241,6 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
           <Pressable onPress={()=>onShare?.(item)} style={s.highlightAction}><Share2 size={18} color={C.muted}/><Text style={s.highlightActionText}>Partilhar</Text></Pressable>
         </View>:null}
       </View>;
-    }):<View style={{alignItems:'center',paddingVertical:42}}><Text style={{fontSize:30,color:C.blue}}>★</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:9}}>{items.length?'Não há destaques nesta categoria.':'Nenhum destaque ainda'}</Text><Text style={[s.note,{textAlign:'center',marginTop:5}]}>Quando a moderação fixar conteúdos, eles aparecerão automaticamente aqui.</Text></View>}
+    })}</View>:<View style={{alignItems:'center',paddingVertical:42}}><Text style={{fontSize:30,color:C.blue}}>★</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:9}}>{items.length?'Não há destaques nesta categoria.':'Nenhum destaque ainda'}</Text><Text style={[s.note,{textAlign:'center',marginTop:5}]}>Quando a moderação fixar conteúdos, eles aparecerão automaticamente aqui.</Text></View>}
   </ScrollView>;
 }
