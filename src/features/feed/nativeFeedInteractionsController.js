@@ -1,8 +1,8 @@
 
-export function createFeedInteractionsController({ supabase, Alert, state }) {
+export function createFeedInteractionsController({ supabase, Alert, state, interactionStateRef }) {
   const { session, postReactions, setPostReactions, tab, setTab, posts, profiles, setExpandedPostId, setPostCommentsReturnTab, setExpandedPostSnapshot, setPostComments, setCommentReplyTo, setExpandedCommentThreads, setCommentDraft, setSelectedCommentSticker, setCommentStickerPickerOpen, setCommentStickers, setCommentStickersLoading, expandedPostId, commentReplyTo, commentDraft, selectedCommentSticker, myProfile } = state;
-const pendingPostLikes = new Set();
-  let commentLoadSequence = 0;
+  const interactionState = interactionStateRef?.current || { pendingPostLikes: new Set(), commentLoadSequence: 0 };
+  const { pendingPostLikes } = interactionState;
 
   const togglePostLike = async (postId) => {
     const userId = session?.user?.id;
@@ -36,7 +36,7 @@ const pendingPostLikes = new Set();
 
 
   const loadPostComments = async (postId, options = {}) => {
-    const requestId = ++commentLoadSequence;
+    const requestId = ++interactionState.commentLoadSequence;
     setPostCommentsReturnTab(tab === 'Comentários' || tab === 'Respostas' ? 'Início' : tab);
     setExpandedPostId(postId);
     if (options.post) setExpandedPostSnapshot(options.post);
@@ -46,7 +46,7 @@ const pendingPostLikes = new Set();
     setCommentDraft('');
     try {
       const {data,error}=await supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').eq('post_id',postId).eq('status','published').order('created_at',{ascending:true}).limit(100);
-      if (requestId !== commentLoadSequence) return;
+      if (requestId !== interactionState.commentLoadSequence) return;
       if(error) throw error;
 
       const rows=data||[];
@@ -54,19 +54,19 @@ const pendingPostLikes = new Set();
       const fetched=authorIds.length
         ?await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds)
         :{data:[],error:null};
-      if (requestId !== commentLoadSequence) return;
+      if (requestId !== interactionState.commentLoadSequence) return;
       if (fetched.error) console.warn('[KONECTA comment profiles]', fetched.error.message);
 
       const map={};(fetched.data||[]).forEach(profile=>{map[profile.user_id]=profile;});
       const stickerResult=rows.length
         ?await supabase.from('comment_sticker_attachments').select('comment_id,stickers(id,name,image_url)').eq('comment_type','post').in('comment_id',rows.map(row=>row.id))
         :{data:[],error:null};
-      if (requestId !== commentLoadSequence) return;
+      if (requestId !== interactionState.commentLoadSequence) return;
       if(stickerResult.error)console.warn('[KONECTA comment stickers]',stickerResult.error.message);
       const stickerMap={};(stickerResult.data||[]).forEach(row=>{stickerMap[row.comment_id]=row.stickers;});
       setPostComments(rows.map(row=>({...row,profiles:map[row.author_id]||{},sticker:stickerMap[row.id]||null})));
     } catch (error) {
-      if (requestId === commentLoadSequence) Alert.alert('Comentários', error?.message || 'Não foi possível carregar os comentários.');
+      if (requestId === interactionState.commentLoadSequence) Alert.alert('Comentários', error?.message || 'Não foi possível carregar os comentários.');
     }
   };
 
