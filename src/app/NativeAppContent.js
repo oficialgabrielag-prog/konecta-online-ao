@@ -1647,6 +1647,8 @@ function AppContent() {
         openPublicProfile,
         peopleLoading,
         peopleNearbyOnly,
+        followingIds,
+        toggleFollow,
         setExploreQuery,
         setExploreTabsVisible,
         setPeopleNearbyOnly,
