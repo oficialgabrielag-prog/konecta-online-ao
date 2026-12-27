@@ -40,7 +40,7 @@ export default function NativeHeader({
       hitSlop={2}
     >
       <View style={styles.iconWrap}>
-        {(() => { const Icon = HEADER_ICONS[name] || Bell; return <Icon size={22} color={BLUE} strokeWidth={2.1}/>; })()}
+        {(() => { const Icon = HEADER_ICONS[name] || Bell; return <Icon size={25} color={BLUE} strokeWidth={2.1}/>; })()}
         {badge > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge > 9 ? '9+' : badge}</Text>
@@ -82,20 +82,20 @@ export default function NativeHeader({
 }
 
 const styles = StyleSheet.create({
-  screenContainer: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: KONECTA_SPACING.md, backgroundColor: KONECTA_COLORS.surface, borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
+  screenContainer: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: KONECTA_SPACING.md, backgroundColor: KONECTA_COLORS.surface, borderBottomWidth: 0, borderBottomColor: 'transparent', zIndex: 30 },
   screenBack: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md, backgroundColor: KONECTA_COLORS.primarySoft },
   screenTitle: { flex: 1, marginLeft: KONECTA_SPACING.md, color: BLUE, fontFamily: fonts.bold, fontSize: 16 },
   screenSpacer: { width: 40 },
   container: { width: '100%', backgroundColor: KONECTA_COLORS.surface, borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
-  toolbar: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: KONECTA_SPACING.md },
+  toolbar: { minHeight: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: KONECTA_SPACING.md },
   brand: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, paddingVertical: KONECTA_SPACING.xs, paddingRight: KONECTA_SPACING.sm },
   brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center', shadowColor: BLUE, shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   brandMarkText: { color: KONECTA_COLORS.white, fontFamily: fonts.extrabold, fontSize: 24, lineHeight: 29 },
   actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0, gap: KONECTA_SPACING.xs, marginLeft: KONECTA_SPACING.xs },
-  action: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md },
+  action: { width: 42, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md },
   actionPressed: { backgroundColor: KONECTA_COLORS.primarySoft },
-  iconWrap: { width: 36, height: 38, borderRadius: KONECTA_RADII.md, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  menuButton: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md, marginLeft: 1 },
+  iconWrap: { width: 42, height: 42, borderRadius: KONECTA_RADII.md, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  menuButton: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md, marginLeft: 1 },
   badge: { position: 'absolute', top: -2, right: -4, minWidth: 15, height: 15, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: KONECTA_COLORS.danger, borderWidth: 1.5, borderColor: KONECTA_COLORS.white },
   badgeText: { color: KONECTA_COLORS.white, fontSize: 8, fontFamily: fonts.bold },
 });
