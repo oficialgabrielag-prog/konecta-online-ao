@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Bell, ChevronRight, MessageCircle, Plus, Search, Users } from 'lucide-react-native';
+import { Bell, ChevronRight, Menu, MessageCircle, Plus, Search, Users } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
 
 export default function NativeCommunitiesScreen({
@@ -31,6 +31,8 @@ export default function NativeCommunitiesScreen({
   } = state;
 
   const userId = session?.user?.id;
+  const searchInputRef = useRef(null);
+  const [filtersVisible, setFiltersVisible] = useState(true);
   const visibleCommunities = communities
     .filter(item => {
       const query = communitySearch.trim().toLowerCase();
@@ -63,12 +65,18 @@ export default function NativeCommunitiesScreen({
             <Text style={{ color: blue, fontSize: 12, fontWeight: '900', letterSpacing: 4, marginTop: 1 }}>KONECTA</Text>
           </View>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable onPress={() => setTab('Notificações')} accessibilityRole="button" accessibilityLabel="Notificações" style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: '#DCE7F5', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Pressable onPress={() => searchInputRef.current?.focus()} accessibilityRole="button" accessibilityLabel="Pesquisar comunidades" style={{ width: 38, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+            <Search size={22} color={blue} />
+          </Pressable>
+          <Pressable onPress={() => setTab('Notificações')} accessibilityRole="button" accessibilityLabel="Notificações" style={{ width: 38, height: 42, alignItems: 'center', justifyContent: 'center' }}>
             <Bell size={21} color={blue} />
           </Pressable>
-          <Pressable onPress={() => setTab('Mensagens')} accessibilityRole="button" accessibilityLabel="Mensagens" style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: '#DCE7F5', alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={() => setTab('Mensagens')} accessibilityRole="button" accessibilityLabel="Mensagens" style={{ width: 38, height: 42, alignItems: 'center', justifyContent: 'center' }}>
             <MessageCircle size={20} color={blue} />
+          </Pressable>
+          <Pressable onPress={() => setFiltersVisible(value => !value)} accessibilityRole="button" accessibilityLabel={filtersVisible ? 'Ocultar filtros' : 'Mostrar filtros'} style={{ width: 38, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+            <Menu size={23} color="#111827" />
           </Pressable>
         </View>
       </View>
@@ -108,9 +116,10 @@ export default function NativeCommunitiesScreen({
         </View>
       ) : null}
 
-      <View style={{ height: 48, borderRadius: 16, backgroundColor: '#EEF5FF', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 13 }}>
+      <View style={{ height: 48, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 13 }}>
         <Search size={20} color="#6685A8" />
         <TextInput
+          ref={searchInputRef}
           style={{ flex: 1, color: ink, fontSize: 15, paddingVertical: 0, paddingHorizontal: 10 }}
           value={communitySearch}
           onChangeText={setCommunitySearch}
@@ -120,7 +129,7 @@ export default function NativeCommunitiesScreen({
         />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 13, alignItems: 'center' }}>
+      {filtersVisible ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 13, alignItems: 'center' }}>
         {['Todas', 'As minhas', 'Populares'].map(filter => {
           const active = communityFilter === filter;
           return (
@@ -138,7 +147,7 @@ export default function NativeCommunitiesScreen({
         <Pressable onPress={loadCommunities} accessibilityRole="button" style={{ paddingHorizontal: 10, minHeight: 38, justifyContent: 'center' }}>
           <Text style={{ color: blue, fontSize: 12, fontWeight: '800' }}>Atualizar</Text>
         </Pressable>
-      </ScrollView>
+      </ScrollView> : null}
 
       {communitiesLoading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
