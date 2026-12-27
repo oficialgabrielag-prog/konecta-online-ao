@@ -116,6 +116,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
   const [profile,setProfile]=useState(null);
   const [posts,setPosts]=useState([]);
   const [postMetrics,setPostMetrics]=useState({});
+  const [featuredPostIds,setFeaturedPostIds]=useState([]);
   const [videos,setVideos]=useState([]);
   const [projects,setProjects]=useState([]);
   const [profileSection,setProfileSection]=useState('Publicações');
@@ -141,6 +142,12 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       if(pRes.error)throw pRes.error;
       const currentProfile=pRes.data||null;
       setProfile(currentProfile);
+      setFeaturedPostIds([]);
+      if(userId && userId!==profileUserId){
+        const today=new Date();today.setHours(0,0,0,0);
+        const {data:seen}=await supabase.from('profile_views').select('id').eq('profile_id',profileUserId).eq('viewer_id',userId).gte('viewed_at',today.toISOString()).limit(1);
+        if(!seen?.length) await supabase.from('profile_views').insert({profile_id:profileUserId,viewer_id:userId});
+      }
       if(!currentProfile){
         setPosts([]);setVideos([]);setProjects([]);setPostMetrics({});
         setFollowing(false);setCanViewPrivateContent(false);setPeople([]);
@@ -167,13 +174,16 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       setStats({posts:0,followers:followersRes.count||0,following:followingRes.count||0,videos:0,projects:0});
 
       if(canView){
-        const [postRes,videoRes,projectRes]=await Promise.all([
+        const [postRes,videoRes,projectRes,featuredRes]=await Promise.all([
           supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
           supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
-          supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30)
+          supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30),
+          supabase.from('profile_featured_posts').select('post_id,position').eq('user_id',profileUserId).order('position',{ascending:true})
         ]);
         if(!isCurrent())return;
         if(postRes.error)throw postRes.error;
+        if(featuredRes.error)console.warn('[KONECTA Public Profile] featured posts:',featuredRes.error.message);
+        setFeaturedPostIds((featuredRes.data||[]).map(row=>String(row.post_id)));
         if(videoRes.error)throw videoRes.error;
         const postIds=(postRes.data||[]).map(row=>row.id);
         const [mediaRes,postVideoRes,reactionsRes,commentsRes]=await Promise.all([
@@ -342,10 +352,10 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
               <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:6,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
-          {profileSection==='Destaques'||profileSection==='Mais destacados'?((profileSection==='Destaques'?posts.slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).length?
+          {profileSection==='Destaques'||profileSection==='Mais destacados'?((profileSection==='Destaques'?posts.filter(post=>featuredPostIds.includes(String(post.id))).sort((a,b)=>featuredPostIds.indexOf(String(a.id))-featuredPostIds.indexOf(String(b.id))).slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).length?
             <View style={{gap:12,paddingTop:8}}>
               <Text style={{fontSize:12,fontWeight:'800',color:C.muted}}>{profileSection==='Destaques'?'Conteúdos recentes em evidência':'Publicações com mais gostos'}</Text>
-              {(profileSection==='Destaques'?posts.slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).map((post,index)=><Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{borderRadius:15,overflow:'hidden',backgroundColor:C.soft,borderWidth:1,borderColor:C.line}}>
+              {(profileSection==='Destaques'?posts.filter(post=>featuredPostIds.includes(String(post.id))).sort((a,b)=>featuredPostIds.indexOf(String(a.id))-featuredPostIds.indexOf(String(b.id))).slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).map((post,index)=><Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{borderRadius:15,overflow:'hidden',backgroundColor:C.soft,borderWidth:1,borderColor:C.line}}>
                 {post.media?.[0]?.media_url?<Image source={{uri:post.media[0].media_url}} style={{width:'100%',height:150}} resizeMode="cover"/>:null}
                 <View style={{padding:12}}><Text numberOfLines={2} style={{fontSize:13,fontWeight:'800',color:C.ink}}>{post.body||'Publicação KONECTA'}</Text><Text style={{fontSize:11,color:C.muted,marginTop:5}}>★ {postMetrics[post.id]?.likes||0} gostos · {postMetrics[post.id]?.comments||0} comentários</Text></View>
               </Pressable>)}
