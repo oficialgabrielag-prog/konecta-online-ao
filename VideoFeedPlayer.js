@@ -4,7 +4,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import KonectaIcon from './NativeIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const BLUE = '#4267B2';
+const BLUE = '#0B6BF0';
 
 export default function VideoFeedPlayer({
   uri,
@@ -196,7 +196,10 @@ export default function VideoFeedPlayer({
     const timeSub = player.addListener('timeUpdate', event => {
       const current = Math.max(0, Number(event.currentTime || 0));
       const duration = Math.max(0, Number(player.duration || 0));
-      setProgress(duration > 0 ? Math.min(1, current / duration) : 0);
+      const start = Math.max(0, Number(videoStartMs || 0) / 1000);
+      const end = videoEndMs > start * 1000 ? videoEndMs / 1000 : duration;
+      const playableDuration = Math.max(0, end - start);
+      setProgress(playableDuration > 0 ? Math.max(0, Math.min(1, (current - start) / playableDuration)) : 0);
 
       const loopBoundary = videoEndMs > videoStartMs
         ? videoEndMs / 1000
@@ -340,7 +343,7 @@ export default function VideoFeedPlayer({
         <View
           {...(fullscreen ? progressPan.panHandlers : {})}
           onLayout={event => setProgressWidth(event.nativeEvent.layout.width)}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 66 : 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 51 : 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
           accessibilityRole="adjustable"
           accessibilityLabel="Progresso do vídeo"
         >
