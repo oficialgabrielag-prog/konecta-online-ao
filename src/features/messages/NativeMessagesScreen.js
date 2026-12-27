@@ -97,7 +97,7 @@ export default function NativeMessagesScreen(props) {
                       <TextInput style={styles.chatTextInput} value={messageDraft} onChangeText={handleMessageDraftChange} placeholder="Escreve uma mensagem..." placeholderTextColor={COLORS.muted}/>
                       <Pressable onPress={toggleMessageRecording} style={styles.chatTool} accessibilityRole="button" accessibilityLabel={messageRecorderState.isRecording?'Parar gravação':'Gravar mensagem de voz'}><Mic size={19} color={messageRecorderState.isRecording?COLORS.danger:COLORS.text}/></Pressable>
                     </View>
-                    <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending || (!messageDraft.trim() && !messageMedia)} onPress={sendNativeMessage} accessibilityRole="button" accessibilityLabel="Enviar mensagem"><Send size={19} color={COLORS.white}/></Pressable>
+                    <Pressable style={[styles.chatSendButton,messageSending&&{opacity:.55}]} disabled={messageSending || (!messageDraft.trim() && !messageMedia)} onPress={sendNativeMessage} accessibilityRole="button" accessibilityLabel="Enviar mensagem" accessibilityHint="Envia a mensagem para esta conversa"><Send size={20} color={COLORS.white}/></Pressable>
                   </View>
                 </View>
               </> : <>
