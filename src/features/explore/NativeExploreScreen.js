@@ -38,8 +38,19 @@ export default function NativeExploreScreen(props) {
     videos
   } = props;
   return (
-    <View style={[styles.page,{minHeight:0}]}>
-            {exploreTabsVisible ? <Text style={styles.sectionTitle}>Explorar</Text> : null}
+    <View style={[styles.page,{minHeight:0,backgroundColor:COLORS.white}]}>
+            <View style={{height:58,paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:COLORS.white}}>
+              <View style={{width:42,height:42,borderRadius:12,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}>
+                <Text style={{fontSize:25,fontWeight:'900',color:COLORS.white}}>K</Text>
+              </View>
+              <View style={{flexDirection:'row',alignItems:'center',gap:18}}>
+                <Pressable onPress={()=>loadExploreCategory(exploreCategory)} accessibilityRole="button" accessibilityLabel="Pesquisar"><Text style={{fontSize:24,color:COLORS.primary}}>⌕</Text></Pressable>
+                <Pressable onPress={()=>setTab('Notificações')} accessibilityRole="button" accessibilityLabel="Notificações"><Text style={{fontSize:22,color:COLORS.primary}}>♧</Text></Pressable>
+                <Pressable onPress={()=>setTab('Mensagens')} accessibilityRole="button" accessibilityLabel="Mensagens"><Text style={{fontSize:21,color:COLORS.primary}}>◉</Text></Pressable>
+                <Pressable onPress={()=>setTab('Mais')} accessibilityRole="button" accessibilityLabel="Menu"><Text style={{fontSize:23,color:COLORS.text||COLORS.navy}}>☰</Text></Pressable>
+              </View>
+            </View>
+            {exploreTabsVisible ? <Text style={[styles.sectionTitle,{fontSize:30,fontWeight:'900',color:COLORS.text||COLORS.navy,paddingHorizontal:14,marginTop:2}]}>Explorar</Text> : null}
     
             {/* Separadores fixos: altura limitada e scroll apenas na horizontal. */}
             <ScrollView
@@ -49,7 +60,7 @@ export default function NativeExploreScreen(props) {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {['Publicações','Vídeos','Pessoas','Comunidades','Projetos','Ideias','Organizações'].map(label=>(
+              {['Publicações','Vídeos','Pessoas','Comunidades'].map(label=>(
                 <Pressable
                   key={label}
                   onPress={()=>loadExploreCategory(label)}
@@ -82,7 +93,7 @@ export default function NativeExploreScreen(props) {
                 <Text style={styles.searchButtonText}>Pesquisar</Text>
               </Pressable>
             </View> : null}
-            {exploreCategory === 'Pessoas' ? <Pressable onPress={() => { const next = !peopleNearbyOnly; setPeopleNearbyOnly(next); void loadExploreCategory('Pessoas', exploreQuery, next); }} style={{alignSelf:'flex-start',paddingHorizontal:14,paddingVertical:9,borderRadius:20,backgroundColor:peopleNearbyOnly?COLORS.primary:COLORS.primarySoft,marginBottom:9}}><Text style={{fontSize:12,fontWeight:'800',color:peopleNearbyOnly?COLORS.white:COLORS.primaryDark}}>{peopleNearbyOnly ? '✓ Sugestões na tua localização' : 'Pessoas da tua região · opcional'}</Text></Pressable> : null}
+            {exploreCategory === 'Pessoas' ? <Pressable onPress={() => { const next = !peopleNearbyOnly; setPeopleNearbyOnly(next); void loadExploreCategory('Pessoas', exploreQuery, next); }} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',paddingHorizontal:14,paddingVertical:9,borderRadius:20,backgroundColor:peopleNearbyOnly?COLORS.primary:COLORS.primarySoft,marginBottom:9}}><Text style={{fontSize:13,fontWeight:'900',color:peopleNearbyOnly?COLORS.white:COLORS.primaryDark}}>⌖  {peopleNearbyOnly ? 'Sugestões na tua localização' : 'Pessoas da tua região'}</Text><Text style={{fontSize:12,color:peopleNearbyOnly?COLORS.white:COLORS.muted,marginLeft:5}}>· opcional</Text></Pressable> : null}
     
             {/* Apenas esta área cresce e desloca-se verticalmente. */}
             <View style={{flex:1,minHeight:0}}>
