@@ -189,6 +189,7 @@ export default function NativeVideosScreen(props) {
                     user={session?.user}
                     unread={notifications.filter(item=>!item.read_at).length}
                     dark
+                    videoOverlay
                     onSelect={id=>{const target={home:'Início',videos:'Vídeos',highlights:'Destaques',profile:'Perfil'}[id];if(target){if(target!=='Vídeos')setSelectedVideo(null);setTab(target);}}}
                     onOpenAuth={openAuth}
                     onOpenCreateMenu={openCreateMenu}
