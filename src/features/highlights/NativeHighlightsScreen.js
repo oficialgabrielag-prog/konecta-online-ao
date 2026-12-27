@@ -22,7 +22,7 @@ function NativeHighlightVideo({uri}) {
     setPlaying(value=>!value);
   };
   return (
-    <Pressable onPress={toggle} style={{width:'100%',height:148,borderRadius:11,backgroundColor:'#101828',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+    <Pressable onPress={toggle} style={{width:'100%',height:230,borderRadius:14,backgroundColor:'#101828',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
       <VideoView player={player} style={{width:'100%',height:'100%'}} nativeControls={false} contentFit="contain"/>
       {!playing?<View pointerEvents="none" style={{position:'absolute',width:54,height:54,borderRadius:27,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><KonectaIcon name="play" size={26} color="#FFFFFF"/></View>:null}
     </Pressable>
@@ -42,7 +42,7 @@ const s = StyleSheet.create({
   promoCopy: { color: 'rgba(255,255,255,0.94)', fontSize: 14, lineHeight: 20, marginTop: 8, maxWidth: 300 },
   promoRule: { width: 34, height: 3, borderRadius: 2, backgroundColor: '#F7C948', marginTop: 14 },
   showcaseWrap: { marginBottom: 17 },
-  showcaseHeading: { fontSize: 12, fontWeight: '900', color: C.ink, letterSpacing: 0.45, marginBottom: 9 },
+  showcaseHeading: { fontSize: 14, fontWeight: '900', color: C.ink, letterSpacing: 0.45, marginBottom: 9 },
   showcaseCard: { height: 218, borderRadius: 20, overflow: 'hidden', backgroundColor: C.blue, borderWidth: 1, borderColor: '#D9E7F8', elevation: 4, shadowColor: C.blue, shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
   showcaseImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   showcaseShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,22,43,0.48)' },
@@ -59,18 +59,18 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   lineTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   note: { fontSize: 13, color: C.muted, lineHeight: 20, marginBottom: 6 },
-  highlightCard: { width: '48.3%', minWidth: 0, backgroundColor: C.white, borderRadius: 16, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#DCE8F8', shadowColor: C.blue, shadowOpacity: 0.09, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  highlightImage: { width: '100%', aspectRatio: 1.12, borderRadius: 11, marginBottom: 9, backgroundColor: C.soft },
+  highlightCard: { width: '100%', minWidth: 0, backgroundColor: C.white, borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#DCE8F8', shadowColor: C.blue, shadowOpacity: 0.09, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  highlightImage: { width: '100%', height: 230, aspectRatio: undefined, borderRadius: 14, marginBottom: 9, backgroundColor: C.soft },
   highlightActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap', gap: 2, borderTopWidth: 1, borderTopColor: C.line, marginTop: 9, paddingTop: 8 },
-  highlightAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 },
-  highlightActionText: { fontSize: 9, fontWeight: '800', color: C.muted, flexShrink: 1 },
-  highlightCategory: { paddingHorizontal: 15, paddingVertical: 11, borderRadius: 24, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA' },
+  highlightAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 9, minHeight: 42 },
+  highlightActionText: { fontSize: 12, fontWeight: '800', color: C.muted, flexShrink: 1 },
+  highlightCategory: { paddingHorizontal: 18, paddingVertical: 13, borderRadius: 24, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA' },
   modeRow: { flexDirection: 'row', gap: 9, marginBottom: 11 },
   modeTab: { flex: 1, minHeight: 42, borderRadius: 22, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA', alignItems: 'center', justifyContent: 'center' },
   modeTabActive: { backgroundColor: C.blue, borderColor: C.blue },
-  modeTabText: { fontSize: 12, fontWeight: '900', color: C.ink },
+  modeTabText: { fontSize: 14, fontWeight: '900', color: C.ink },
   highlightCategoryActive: { backgroundColor: C.blue },
-  categoryText: { fontSize: 12, fontWeight: '800', color: C.ink },
+  categoryText: { fontSize: 14, fontWeight: '800', color: C.ink },
 });
 
 export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, onLike, onComment, onShare, onPlayMusic, onOpenAuthor }) {
@@ -234,11 +234,11 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
             <View style={{flex:1,minWidth:0}}>
               <Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:12,fontWeight:'800',color:C.ink,flexShrink:1}}>{item.author_name||'Membro KONECTA'}</Text>
               <Text numberOfLines={1} style={{fontSize:10,color:C.muted,marginTop:2}}>{dateLabel(item.created_at)}</Text>
-              <Text numberOfLines={1} style={{fontSize:9,fontWeight:'900',color:C.blue,marginTop:3}}>★ {item.promotion_label||item.tag||'Fixado pela moderação'}</Text>
+              <Text numberOfLines={1} style={{fontSize:11,fontWeight:'900',color:C.blue,marginTop:4}}>★ {item.promotion_label||item.tag||'Fixado pela moderação'}</Text>
             </View>
           </Pressable>
           {!!item.title&&<Text style={[s.lineTitle,{marginBottom:6}]}>{item.title}</Text>}
-          {!!item.body&&<Text style={[s.note,{fontSize:13,lineHeight:19,color:C.ink,marginBottom:9}]} numberOfLines={5}>{item.body}</Text>}
+          {!!item.body&&<Text style={[s.note,{fontSize:15,lineHeight:23,color:C.ink,marginBottom:12}]} numberOfLines={5}>{item.body}</Text>}
           {item.music_track?<Pressable onPress={()=>onPlayMusic?.(item.music_track)} style={{flexDirection:'row',alignItems:'center',gap:9,padding:10,backgroundColor:C.soft,borderRadius:10,marginBottom:9}}>
             {item.music_track.cover_url?<Image source={{uri:item.music_track.cover_url}} style={{width:42,height:42,borderRadius:7}}/>:<View style={{width:42,height:42,borderRadius:7,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Play size={17} color={C.blue}/></View>}
             <View style={{flex:1}}><Text style={{fontSize:12,fontWeight:'800',color:C.ink}}>{item.music_track.title||'Faixa musical'}</Text><Text style={{fontSize:11,color:C.muted}}>{item.music_track.artist||'KONECTA'}</Text></View>
