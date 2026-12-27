@@ -182,9 +182,6 @@ export default function NativeVideosScreen(props) {
                     <Text numberOfLines={1} style={{fontSize:12,fontWeight:'700',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text>
                   </Pressable> : null}
                 </View>
-                <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:navBottom+3,height:3,zIndex:25,backgroundColor:'rgba(255,255,255,0.34)'}}>
-                  <View style={{width:'32%',height:3,backgroundColor:'#0B6BF0'}}/>
-                </View>
                 {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
                 <View pointerEvents="box-none" style={{position:'absolute',left:0,right:0,bottom:0,zIndex:30,elevation:30}}>
