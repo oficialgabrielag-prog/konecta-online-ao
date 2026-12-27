@@ -287,82 +287,69 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
     setPeople(result.data||[]);
   };
 
-  return <ScrollView style={s.page} contentContainerStyle={s.content}>
+  return <ScrollView style={s.page} contentContainerStyle={{paddingHorizontal:14,paddingTop:0,paddingBottom:34}}>
     <Header title="Perfil" subtitle="KONECTA" onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!profile?<Text style={s.note}>Este perfil não está disponível.</Text>:<>
-      <View style={{height:164,borderRadius:22,overflow:'hidden',backgroundColor:C.blue,marginBottom:0}}>
-        {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{position:'absolute',width:'100%',height:'100%'}} resizeMode="cover"/>:null}
-        <View style={{position:'absolute',left:18,top:18}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:2,color:'#DDEBFF'}}>KONECTA · COMUNIDADE</Text><Text style={{fontSize:22,fontWeight:'900',color:C.white,marginTop:7}}>Conhece esta pessoa.</Text></View>
-        <View style={{position:'absolute',right:-30,bottom:-65,width:170,height:170,borderRadius:85,borderWidth:24,borderColor:'rgba(255,255,255,0.14)'}}/>
-      </View>
-      <View style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:-36,marginHorizontal:10,marginBottom:12,padding:12,paddingTop:42,borderRadius:18,backgroundColor:C.white,borderWidth:1,borderColor:C.line,elevation:2}}>
-        <View style={{position:'absolute',left:14,top:-38,width:78,height:78,borderRadius:39,borderWidth:3,borderColor:C.white,padding:2,backgroundColor:C.white}}>
-          {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:68,height:68,borderRadius:34,backgroundColor:C.soft}}/>:<View style={{width:68,height:68,borderRadius:34,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+      <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingTop:2,paddingBottom:12}}>
+        <View style={{width:92,height:92,borderRadius:46,borderWidth:2,borderColor:C.line,padding:3,backgroundColor:C.white}}>
+          {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:'100%',height:'100%',borderRadius:42,backgroundColor:C.soft}}/>:<View style={{flex:1,borderRadius:42,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
         </View>
-        <View style={{flex:1,minWidth:0}}>
-          <View style={{flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'}}><Text numberOfLines={1} style={[s.lineTitle,{fontSize:18,flexShrink:1}]}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={18}/>:null}</View>
-          <Text style={s.lineDescription}>@{profile.username||'membro'}</Text>
-          {!!(profile.municipality||profile.province)&&<Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text>}
+        <View style={{flex:1,flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:4}}>
+          {[['posts','Publicações'],['followers','Seguidores'],['following','A seguir'],['videos','Vídeos']].map(([key,label])=><Pressable key={key} onPress={()=>key==='followers'?showPeople('followers'):key==='following'?showPeople('following'):setProfileSection(key==='videos'?'Vídeos':'Publicações')} style={{flex:1,alignItems:'center'}}>
+            <Text style={{fontSize:17,fontWeight:'900',color:C.ink}}>{stats[key]||0}</Text><Text numberOfLines={1} style={{fontSize:10,color:C.ink,marginTop:2}}>{label}</Text>
+          </Pressable>)}
         </View>
       </View>
-      {profile.bio?<Text style={[s.note,{marginHorizontal:10,marginBottom:6}]}>{profile.bio}</Text>:null}
-      <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10,backgroundColor:C.white}}>
-        <Pressable onPress={()=>setProfileSection('Publicações')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.posts}</Text><Text style={s.lineDescription}>Publicações</Text></Pressable>
-        <Pressable onPress={()=>showPeople('followers')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.followers}</Text><Text style={s.lineDescription}>Seguidores</Text></Pressable>
-        <Pressable onPress={()=>showPeople('following')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.following}</Text><Text style={s.lineDescription}>A seguir</Text></Pressable>
-        <Pressable onPress={()=>{setPeopleMode(null);setProfileSection('Vídeos');}} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.videos}</Text><Text style={s.lineDescription}>Vídeos</Text></Pressable>
+      <View style={{paddingBottom:10}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:5}}>
+          <Text numberOfLines={1} style={{fontSize:19,fontWeight:'900',color:C.ink}}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>
+          {profile.is_verified===true?<VerifiedBadge size={18}/>:null}
+        </View>
+        <Text style={{fontSize:13,color:C.muted,marginTop:2}}>@{profile.username||'membro'}</Text>
+        {!!(profile.municipality||profile.province)&&<View style={{flexDirection:'row',alignItems:'center',gap:5,marginTop:6}}><Text style={{fontSize:14,color:C.ink}}>⌖</Text><Text style={{fontSize:13,color:C.ink}}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>}
+        {!!profile.bio&&<Text style={{fontSize:14,color:C.ink,marginTop:7,lineHeight:20}}>{profile.bio}</Text>}
       </View>
-      {userId!==profileUserId?<View style={{flexDirection:'row',gap:9,marginBottom:14}}>
-        <Pressable disabled={busy} onPress={toggleFollow} style={[s.button,{flex:1,marginTop:0}]}><Text style={s.buttonText}>{busy?'A atualizar…':following?'A seguir':'Seguir'}</Text></Pressable>
-        <Pressable onPress={onMessage} style={[s.button,{flex:1,marginTop:0,backgroundColor:C.soft}]}><Text style={[s.buttonText,{color:C.ink}]}>Mensagem</Text></Pressable>
-        <Pressable onPress={onShare} style={[s.button,{marginTop:0,paddingHorizontal:14}]}><Share2 size={18} color={C.white}/></Pressable>
+      {userId!==profileUserId?<View style={{flexDirection:'row',gap:8,marginTop:4,marginBottom:14}}>
+        <Pressable disabled={busy} onPress={toggleFollow} style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:following?C.soft:C.blue,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:14,fontWeight:'900',color:following?C.ink:C.white}}>{busy?'A atualizar…':following?'A seguir':'Seguir'}</Text></Pressable>
+        <Pressable onPress={onMessage} style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:14,fontWeight:'900',color:C.ink}}>Mensagem</Text></Pressable>
+        <Pressable onPress={onShare} style={{width:46,minHeight:44,borderRadius:12,backgroundColor:C.blue,alignItems:'center',justifyContent:'center'}}><Share2 size={19} color={C.white}/></Pressable>
       </View>:null}
       {peopleMode?<Section title={peopleMode==='followers'?'Seguidores':'A seguir'}>
-        <Pressable onPress={()=>setPeopleMode(null)} style={[s.back,{flexDirection:'row',alignItems:'center',gap:3}]}><ChevronLeft size={17} color={C.blue}/><Text style={s.backText}>Voltar às publicações</Text></Pressable>
-        {!people.length?<Text style={s.note}>Não há membros para mostrar.</Text>:people.map(person=><Pressable key={person.user_id} style={s.listRow} onPress={()=>{setPeopleMode(null);onOpenProfile?.(person.user_id);}}>
+        <Pressable onPress={()=>setPeopleMode(null)} style={[s.back,{flexDirection:'row',alignItems:'center',gap:3}]}><ChevronLeft size={17} color={C.blue}/><Text style={s.backText}>Voltar aos conteúdos</Text></Pressable>
+        {!people.length?<Text style={s.note}>Não há membros para mostrar.</Text>:people.map(person=><Pressable key={person.user_id} style={[s.listRow,{flexDirection:'row',alignItems:'center'}]} onPress={()=>{setPeopleMode(null);onOpenProfile?.(person.user_id);}}>
           {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft}}/>:<View style={{width:38,height:38,borderRadius:19,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={s.backText}>K</Text></View>}
-          <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View>
-          <Text style={s.backText}>Ver</Text>
+          <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View><Text style={s.backText}>Ver</Text>
         </Pressable>)}
-      </Section>:<Section title="Conteúdos">
+      </Section>:<View style={{marginTop:12}}>
+        <Text style={{fontSize:17,fontWeight:'900',color:C.ink,marginBottom:7}}>Conteúdos</Text>
         {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres os conteúdos.</Text>:<>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:9}}>
-            {['Publicações','Vídeos','Destaques','Mais destacados','Projetos'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={[s.category,profileSection===label&&s.categoryActive,{paddingHorizontal:14,paddingVertical:10}]}><Text style={[s.categoryText,profileSection===label&&{color:C.white}]}>{label}</Text></Pressable>)}
+            {['Publicações','Vídeos','Destaques','Mais destacados'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:22,backgroundColor:profileSection===label?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'800',color:profileSection===label?C.white:C.muted}}>{label}</Text></Pressable>)}
           </ScrollView>
-          {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
-            {!!post.body&&<ProfileLinkText style={{fontSize:14,color:C.ink,lineHeight:21,marginBottom:8}}>{post.body}</ProfileLinkText>}
-            {post.media?.map((media,index)=>media.media_type==='image'?<Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:230,borderRadius:10,marginBottom:7,backgroundColor:C.soft}}/>:null)}
-            {post.video?.video_url?<Pressable onPress={()=>onOpenVideo?.({...post.video,author_id:profileUserId,caption:post.body})} style={{height:190,borderRadius:10,backgroundColor:'#071d49',alignItems:'center',justifyContent:'center',marginBottom:7}}>{post.video.thumbnail_url?<Image source={{uri:post.video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%',borderRadius:10}}/>:null}<Play size={34} color={C.white} fill={C.white}/></Pressable>:null}
-            <Text style={s.status}>{post.created_at?new Date(post.created_at).toLocaleString('pt-PT'):''}</Text>
-            <View style={{flexDirection:'row',alignItems:'center',gap:22,marginTop:10}}>
-              <Pressable onPress={()=>toggleProfilePostLike(post.id)} style={{flexDirection:'row',alignItems:'center',gap:6}}>
-                <Heart size={18} color={postMetrics[post.id]?.liked?C.danger:C.muted} fill={postMetrics[post.id]?.liked?C.danger:'none'}/>
-                <Text style={s.lineDescription}>{postMetrics[post.id]?.likes||0} Gostos</Text>
-              </Pressable>
-              <Pressable onPress={()=>onOpenPost?.(post)} style={{flexDirection:'row',alignItems:'center',gap:6}}>
-                <MessageCircle size={17} color={C.muted}/>
-                <Text style={s.lineDescription}>{postMetrics[post.id]?.comments||0} Comentários · Responder</Text>
-              </Pressable>
-            </View>
-          </View>):<Text style={s.note}>Ainda não existem publicações.</Text>):null}
-          {profileSection==='Vídeos'?(videos.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:7,paddingTop:8}}>
-            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'31.8%',aspectRatio:0.72,borderRadius:12,overflow:'hidden',backgroundColor:C.blue,alignItems:'center',justifyContent:'center'}}>
+          {profileSection==='Publicações'?(posts.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
+            {posts.map(post=>{const media=post.media?.find(item=>item.media_type==='image')?.media_url||post.video?.thumbnail_url;return <Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32.3%',aspectRatio:0.78,borderRadius:8,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
+              {media?<Image source={{uri:media}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
+              {post.video?.video_url?<View style={{position:'absolute',top:7,right:7}}><Play size={17} color={C.white} fill={C.white}/></View>:null}
+              {!media?<Text numberOfLines={5} style={{padding:7,fontSize:10,color:C.ink}}>{post.body||'Publicação KONECTA'}</Text>:null}
+              <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:5,fontSize:10,fontWeight:'800',color:C.white,textShadowColor:'#000',textShadowRadius:4}}>{post.body||'Publicação'}</Text>
+            </Pressable>;})}
+          </View>:<Text style={s.note}>Ainda não existem publicações.</Text>):null}
+          {profileSection==='Vídeos'?(videos.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
+            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'32.3%',aspectRatio:0.78,borderRadius:8,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
               {video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
-              <View style={{width:34,height:34,borderRadius:17,backgroundColor:'rgba(0,0,0,0.45)',alignItems:'center',justifyContent:'center'}}><Play size={17} color={C.white} fill={C.white}/></View>
-              <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:6,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
+              <View style={{position:'absolute',top:7,right:7}}><Play size={18} color={C.white} fill={C.white}/></View>
+              <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:5,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
           {profileSection==='Destaques'||profileSection==='Mais destacados'?((profileSection==='Destaques'?posts.filter(post=>featuredPostIds.includes(String(post.id))).sort((a,b)=>featuredPostIds.indexOf(String(a.id))-featuredPostIds.indexOf(String(b.id))).slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).length?
-            <View style={{gap:12,paddingTop:8}}>
-              <Text style={{fontSize:12,fontWeight:'800',color:C.muted}}>{profileSection==='Destaques'?'Conteúdos recentes em evidência':'Publicações com mais gostos'}</Text>
-              {(profileSection==='Destaques'?posts.filter(post=>featuredPostIds.includes(String(post.id))).sort((a,b)=>featuredPostIds.indexOf(String(a.id))-featuredPostIds.indexOf(String(b.id))).slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).map((post,index)=><Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{borderRadius:15,overflow:'hidden',backgroundColor:C.soft,borderWidth:1,borderColor:C.line}}>
-                {post.media?.[0]?.media_url?<Image source={{uri:post.media[0].media_url}} style={{width:'100%',height:150}} resizeMode="cover"/>:null}
-                <View style={{padding:12}}><Text numberOfLines={2} style={{fontSize:13,fontWeight:'800',color:C.ink}}>{post.body||'Publicação KONECTA'}</Text><Text style={{fontSize:11,color:C.muted,marginTop:5}}>★ {postMetrics[post.id]?.likes||0} gostos · {postMetrics[post.id]?.comments||0} comentários</Text></View>
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
+              {(profileSection==='Destaques'?posts.filter(post=>featuredPostIds.includes(String(post.id))).sort((a,b)=>featuredPostIds.indexOf(String(a.id))-featuredPostIds.indexOf(String(b.id))).slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).map(post=><Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32.3%',aspectRatio:0.78,borderRadius:8,overflow:'hidden',backgroundColor:C.soft,justifyContent:'center'}}>
+                {post.media?.[0]?.media_url?<Image source={{uri:post.media[0].media_url}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
+                <Text numberOfLines={3} style={{position:'absolute',left:6,right:6,bottom:6,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{post.body||'Publicação KONECTA'}</Text>
               </Pressable>)}
             </View>:<Text style={s.note}>Ainda não existem conteúdos para destacar.</Text>):null}
-          {profileSection==='Projetos'?(projects.length?projects.map(project=><View key={project.id} style={s.listRow}>{project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:110,borderRadius:10,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{project.title}</Text><Text style={s.lineDescription}>{project.category||'Projeto'} · {project.status||'Ativo'}</Text>{project.description?<Text style={s.note}>{project.description}</Text>:null}</View>):<Text style={s.note}>Ainda não existem projetos.</Text>):null}
         </>}
-      </Section>}
+      </View>}
     </>}
   </ScrollView>;
 }
