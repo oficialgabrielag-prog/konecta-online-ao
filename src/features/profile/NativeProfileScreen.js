@@ -17,6 +17,7 @@ export default function NativeProfileScreen(props) {
     View,
     avatarSaving,
     changeAvatar,
+    changeCover,
     following,
     followers,
     handleMainScroll,
@@ -46,7 +47,8 @@ export default function NativeProfileScreen(props) {
         <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:32}}>
             <View style={{height:174,backgroundColor:'#0866FF',overflow:'hidden',borderBottomLeftRadius:24,borderBottomRightRadius:24}}>
               {myProfile?.cover_url ? <Image source={{uri:myProfile.cover_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
-              <View style={{position:'absolute',left:20,top:22}}><Text style={{fontSize:11,fontWeight:'900',letterSpacing:2,color:'#DCEBFF'}}>KONECTA · PERFIL</Text><Text style={{fontSize:24,fontWeight:'900',color:'#FFFFFF',marginTop:7}}>A tua presença.</Text><Text style={{fontSize:12,color:'#EAF2FF',marginTop:3}}>Mostra à comunidade quem és.</Text></View>
+              <View style={{position:'absolute',left:20,top:22,right:118}}><Text style={{fontSize:11,fontWeight:'900',letterSpacing:2,color:'#DCEBFF'}}>KONECTA · PERFIL</Text><Text style={{fontSize:24,fontWeight:'900',color:'#FFFFFF',marginTop:7}}>A tua presença.</Text><Text style={{fontSize:12,color:'#EAF2FF',marginTop:3}}>Mostra à comunidade quem és.</Text></View>
+              <Pressable onPress={changeCover} disabled={avatarSaving} style={{position:'absolute',right:14,top:18,backgroundColor:'rgba(255,255,255,0.20)',borderWidth:1,borderColor:'rgba(255,255,255,0.55)',borderRadius:12,paddingHorizontal:11,paddingVertical:9}}><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{avatarSaving?'A guardar…':'Editar capa'}</Text></Pressable>
               <View style={{position:'absolute',right:-24,bottom:-54,width:170,height:170,borderRadius:85,borderWidth:25,borderColor:'rgba(255,255,255,0.12)'}}/>
             </View>
             <View style={{paddingHorizontal:16,marginTop:-48}}>
@@ -81,11 +83,11 @@ export default function NativeProfileScreen(props) {
             </View> : <>
               <View style={{marginTop:16,marginBottom:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu conteúdo</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>Publicações, vídeos e projetos num só lugar.</Text></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:10}]}>
-                {['Posts','Vídeos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
+                {['Posts','Vídeos','Destaques','Mais destacados','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
-              {profileTab==='Posts' || profileTab==='Vídeos' || profileTab==='Ideias' || profileTab==='Mais' ?
+              {profileTab==='Posts' || profileTab==='Vídeos' || profileTab==='Destaques' || profileTab==='Mais destacados' || profileTab==='Ideias' || profileTab==='Mais' ?
                 <View style={styles.profileGrid}>
-                  {profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Vídeos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url)).map(p=>
+                  {(profileTab==='Destaques'?profilePosts.filter(p=>!p.video).slice(0,3):profileTab==='Mais destacados'?[...profilePosts].sort((a,b)=>(Number(b.likes_count)||0)-(Number(a.likes_count)||0)).slice(0,3):profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Vídeos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url))).map(p=>
                     <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{if(p.video?.video_url){setSelectedVideo?.({...p.video,author_id:session.user.id});setTab('Vídeos');return;}const snapshot={...p,author_id:session.user.id,video_url:null};void loadPostComments(p.id,{post:snapshot});}}>
                       {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
                     </Pressable>)}
