@@ -605,7 +605,7 @@ function AppContent() {
     createComposerController({ supabase, Alert, ImagePicker, fetchImpl: fetch, FormDataImpl: FormData, loadFeed, state: appState });
   const { loadConversations, loadMessages, openConversationWith, chooseMessageMedia, toggleMessageRecording, playMessageAudio, handleMessageDraftChange, sendNativeMessage } =
     createMessagesController({ supabase, Alert, ImagePicker, AudioModule, setAudioModeAsync, uploadToStorage: (...args) => uploadToStorage(...args), state: appState });
-  const { loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, saveProfile } =
+  const { loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, changeCover, saveProfile } =
     createProfileController({ supabase, Alert, state: appState, uploadToStorage: (...args) => uploadToStorage(...args) });
   const { resolveStoryPhotoUrl, loadStories, openStory, toggleStoryReaction, replyToStoryByMessage, chooseStoryPhoto, publishStory } =
     createStoriesController({ supabase, Alert, ImagePicker, uploadToStorage: (...args) => uploadToStorage(...args), openConversationWith, state: appState });
@@ -2065,6 +2065,7 @@ function AppContent() {
         View,
         avatarSaving,
         changeAvatar,
+        changeCover,
         following: profileStats.following,
         followers: profileStats.followers,
         handleMainScroll,
