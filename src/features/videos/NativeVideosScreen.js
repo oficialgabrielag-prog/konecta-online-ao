@@ -89,7 +89,7 @@ export default function NativeVideosScreen(props) {
   videoHasMore
   } = props;
   const insets = useSafeAreaInsets();
-  const navBottom = Math.max(insets.bottom, 8) + 58;
+  const navBottom = Math.max(insets.bottom, 8) + 66;
   const actionRailBottom = navBottom + 28;
   const inlineCommentBottom = navBottom + 116;
   const safeFollowing = Array.isArray(following) ? following : (Array.isArray(followingIds) ? followingIds : []);
@@ -105,7 +105,7 @@ export default function NativeVideosScreen(props) {
             {!videosLoading && !filteredVideos.length ? (
               <View style={{flex:1,alignItems:'center',justifyContent:'center',padding:28}}>
                 <View style={{width:76,height:76,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}>
-                  <Play size={34} color="#FFFFFF"/>
+                  <Play size={38} color="#FFFFFF"/>
                 </View>
                 <Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{videoFilter==='Seguindo'?'Ainda não há vídeos de quem segues':videoSearch?'Nenhum vídeo encontrado':'Ainda não há vídeos'}</Text>
                 <Text style={{fontSize:13,color:'#AAB7C9',textAlign:'center',lineHeight:20,marginTop:8}}>{videoFilter==='Seguindo'?'Segue alguns criadores para veres os vídeos deles aqui.':videoSearch?'Experimenta outro nome ou termo de pesquisa.':'Quando a comunidade publicar vídeos, vais encontrá-los aqui em formato vertical.'}</Text>
@@ -115,7 +115,7 @@ export default function NativeVideosScreen(props) {
               </View>
             ) : null}
             <Modal visible={!!selectedVideo} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={closeVideoExperience}>
-              <StatusBar hidden={false} barStyle="light-content" backgroundColor="transparent" translucent />
+              <StatusBar hidden barStyle="light-content" backgroundColor="transparent" translucent />
               {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070B'}}>
                 <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#000000'}}>
                   <VideoFeedList
@@ -128,16 +128,16 @@ export default function NativeVideosScreen(props) {
                     hasMore={videoHasMore}
                   />
                 </View>
-                <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Math.max(insets.top, Platform.OS==='android'?(StatusBar.currentHeight||0):0)+8,paddingHorizontal:16,paddingBottom:6,backgroundColor:'rgba(0,0,0,0.06)',borderBottomWidth:0}}>
-                  <View style={{height:46,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+                <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Math.max(insets.top, Platform.OS==='android'?(StatusBar.currentHeight||0):0)+8,paddingHorizontal:12,paddingBottom:8,backgroundColor:'transparent',borderBottomWidth:0}}>
+                  <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8,flex:1}}>
-                      <View style={{width:38,height:38,alignItems:'center',justifyContent:'center'}}>
-                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0B6BF0" d="M12 8h13v28L53 10h18L43 39l29 31H54L25 43v27H12z"/></svg>'} width={38} height={38}/>
+                      <View style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>
+                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0B6BF0" d="M12 8h13v28L53 10h18L43 39l29 31H54L25 43v27H12z"/></svg>'} width={44} height={44}/>
                       </View>
-                      <Text style={{fontSize:25,fontWeight:'900',letterSpacing:-1.1,color:'#FFFFFF',marginLeft:-7}}>onecta</Text>
+                      <Text style={{fontSize:28,fontWeight:'900',letterSpacing:-1.1,color:'#FFFFFF',marginLeft:-7}}>onecta</Text>
                     </View>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:40,height:40,borderRadius:20,backgroundColor:'rgba(255,255,255,0.13)',alignItems:'center',justifyContent:'center'}}><Search size={21} color="#FFFFFF" strokeWidth={2.2}/></Pressable>
+                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:44,height:44,borderRadius:22,backgroundColor:'rgba(255,255,255,0.13)',alignItems:'center',justifyContent:'center'}}><Search size={21} color="#FFFFFF" strokeWidth={2.2}/></Pressable>
                       <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:40,height:40,borderRadius:20,backgroundColor:'rgba(255,255,255,0.13)',alignItems:'center',justifyContent:'center'}}>
                         <Bell size={21} color="#FFFFFF" strokeWidth={2.1}/>
                         {notifications.filter(item=>!item.read_at).length>0?<View style={{position:'absolute',top:-1,right:-1,minWidth:18,height:18,paddingHorizontal:4,borderRadius:10,backgroundColor:'#F32655',alignItems:'center',justifyContent:'center',borderWidth:1.5,borderColor:'#080B14'}}><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{notifications.filter(item=>!item.read_at).length>9?'9+':notifications.filter(item=>!item.read_at).length}</Text></View>:null}
@@ -152,15 +152,15 @@ export default function NativeVideosScreen(props) {
                 <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:340,zIndex:1}}>
                   <SvgXml xml={VIDEO_BOTTOM_GRADIENT} width="100%" height="100%"/>
                 </View>
-                <View style={{position:'absolute',right:10,bottom:actionRailBottom,alignItems:'center',gap:13}}>
-                  <View style={{width:52,height:56,alignItems:'center',justifyContent:'flex-start'}}>
-                    <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:52,height:52,borderRadius:26,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                      {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:48,height:48,borderRadius:24}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
+                <View style={{position:'absolute',right:8,bottom:actionRailBottom,alignItems:'center',gap:15}}>
+                  <View style={{width:58,height:62,alignItems:'center',justifyContent:'flex-start'}}>
+                    <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:58,height:58,borderRadius:29,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                      {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:54,height:54,borderRadius:27}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
                     </Pressable>
                     {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={safeFollowing.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{position:'absolute',bottom:-1,right:0,width:24,height:24,borderRadius:12,backgroundColor:COLORS.primary,borderWidth:1.5,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Plus size={13} color="#FFFFFF"/></Pressable>:null}
                   </View>
-                  <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo"><Heart size={30} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'none'}/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
-                  <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários"><MessageCircle size={29} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
+                  <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo"><Heart size={34} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF315B':'none'}/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.likes||0}</Text></Pressable>
+                  <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:50,minHeight:56,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Ver comentários"><MessageCircle size={33} color="#FFFFFF"/><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{videoMetrics[selectedVideo.post_id]?.comments||0}</Text></Pressable>
                   <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{minWidth:58,minHeight:60,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}><KonectaIcon name="share" size={34} color="#FFFFFF"/></Pressable>
                   <Pressable onPress={()=>setVideoOptionsOpen(true)} style={{width:50,height:46,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo" hitSlop={8}><MoreHorizontal size={28} color="#FFFFFF"/></Pressable>
                   {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} accessibilityRole="button" accessibilityLabel="Abrir música deste vídeo" style={{width:54,height:54,alignItems:'center',justifyContent:'center',overflow:'visible'}}>
@@ -171,12 +171,12 @@ export default function NativeVideosScreen(props) {
                     <Music2 size={13} color="#FFFFFF" style={{position:'absolute',top:-11,left:-3}}/>
                   </Pressable> : null}
                 </View>
-                <View style={{position:'absolute',left:16,right:78,bottom:navBottom+18,paddingTop:8,paddingBottom:8,paddingHorizontal:2,backgroundColor:'transparent',zIndex:20}}>
+                <View style={{position:'absolute',left:12,right:86,bottom:navBottom+20,paddingTop:8,paddingBottom:8,paddingHorizontal:2,backgroundColor:'transparent',zIndex:20}}>
                   <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',maxWidth:'100%'}}>
-                    <Text numberOfLines={1} style={{fontSize:18,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>@{selectedVideo.author?.username||'membro.konecta'}</Text>
+                    <Text numberOfLines={1} style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>@{selectedVideo.author?.username||'membro.konecta'}</Text>
                     {selectedVideo.author?.is_verified===true?<VerifiedBadge size={17}/>:null}
                   </Pressable>
-                  {!!selectedVideo.caption ? <LinkifiedText style={{fontSize:15,lineHeight:21,color:'#FFFFFF',marginTop:8}}>{selectedVideo.caption}</LinkifiedText> : null}
+                  {!!selectedVideo.caption ? <LinkifiedText style={{fontSize:16,lineHeight:23,color:'#FFFFFF',marginTop:8}}>{selectedVideo.caption}</LinkifiedText> : null}
                   {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{height:30,flexDirection:'row',alignItems:'center',gap:8,marginTop:8,paddingHorizontal:1}}>
                     <Music2 size={17} color="#FFFFFF"/>
                     <Text numberOfLines={1} style={{fontSize:12,fontWeight:'700',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text>
