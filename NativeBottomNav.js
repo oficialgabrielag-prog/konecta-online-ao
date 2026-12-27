@@ -81,12 +81,12 @@ const styles = StyleSheet.create({
   containerVideoOverlay: { backgroundColor: 'transparent', borderTopWidth: 0, borderTopColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   containerDark: {
     backgroundColor: '#05070B',
-    borderTopColor: BLUE,
-    borderTopWidth: 2,
+    borderTopColor: 'transparent',
+    borderTopWidth: 0,
     shadowOpacity: 0,
     elevation: 0
   },
-  rowVideoOverlay: { height: 62, paddingHorizontal: 2 },
+  rowVideoOverlay: { height: 70, paddingHorizontal: 1 },
   row: {
     height: 54,
     flexDirection: 'row',
@@ -95,8 +95,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9
   },
   tab: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center' },
-  videoOverlayLabel: { marginTop: -2, fontSize: 10.5, lineHeight: 13, fontWeight: '600', color: '#FFFFFF' },
-  videoOverlayActiveMark: { width: 22, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF', marginTop: 2 },
+  videoOverlayLabel: { marginTop: -1, fontSize: 11.5, lineHeight: 14, fontWeight: '600', color: '#FFFFFF' },
+  videoOverlayActiveMark: { display: 'none' },
   iconWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   createButtonVideoOverlay: { width: 56, height: 38, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   createShadowPink: { position: 'absolute', top: 0, left: 3, right: 0, bottom: 0, borderRadius: 10, backgroundColor: '#FE2C55' },
