@@ -29,7 +29,7 @@ export const Trash2 = props => <KonectaIcon name="close" {...props} />;
 export const Bell = props => <KonectaIcon name="notifications" {...props} />;
 export const Sparkles = props => <KonectaIcon name="verified" {...props} />;
 export const Mic = props => <KonectaIcon name="mic" {...props} />;
-export const Send = props => <KonectaIcon name="share" {...props} />;
+export const Send = props => <KonectaIcon name="send" {...props} />;
 export const Plus = props => <LucidePlus {...props} />;
 export const ChevronRight = props => <KonectaIcon name="forward" {...props} />;
 export const Check = props => <KonectaIcon name="check" {...props} />;
