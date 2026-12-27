@@ -69,15 +69,21 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
         .eq('author_id', userId)
         .eq('status', 'published');
 
-      const [mediaResult, videoResult] = await Promise.all([
+      const [mediaResult, videoResult, reactionsResult] = await Promise.all([
         postIds.length
           ? supabase.from('post_media').select('post_id,media_url,media_type,position')
               .in('post_id', postIds).order('position', { ascending: true })
           : Promise.resolve({ data: [], error: null }),
-        videosQuery.order('created_at', { ascending: false }).limit(60)
+        videosQuery.order('created_at', { ascending: false }).limit(60),
+        postIds.length
+          ? supabase.from('post_reactions').select('post_id').in('post_id', postIds)
+          : Promise.resolve({ data: [], error: null })
       ]);
 
       if (videoResult.error) throw videoResult.error;
+      if (reactionsResult.error) console.warn('[KONECTA Profile] reaction metrics:', reactionsResult.error.message);
+      const likesByPost = {};
+      (reactionsResult.data || []).forEach(reaction => { likesByPost[String(reaction.post_id)] = (likesByPost[String(reaction.post_id)] || 0) + 1; });
       if (mediaResult.error) {
         console.warn('[KONECTA Profile] media lookup:', mediaResult.error.message);
       }
@@ -114,7 +120,8 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
       const postRows = rows.map(post => ({
         ...post,
         image_url: imageByPost[post.id] || null,
-        video: videoByPost[String(post.id)] || null
+        video: videoByPost[String(post.id)] || null,
+        likes_count: likesByPost[String(post.id)] || 0
       }));
 
       const attachedVideoPosts = new Set(
@@ -128,7 +135,8 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
           created_at: video.created_at,
           status: 'published',
           image_url: video.thumbnail_url || null,
-          video
+          video,
+          likes_count: 0
         }));
 
       setProfilePosts(
