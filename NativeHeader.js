@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   screenBack: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md, backgroundColor: KONECTA_COLORS.primarySoft },
   screenTitle: { flex: 1, marginLeft: KONECTA_SPACING.md, color: BLUE, fontFamily: fonts.bold, fontSize: 16 },
   screenSpacer: { width: 40 },
-  container: { width: '100%', backgroundColor: KONECTA_COLORS.surface, borderBottomWidth: 1, borderBottomColor: LINE, zIndex: 30 },
+  container: { width: '100%', backgroundColor: KONECTA_COLORS.surface, borderBottomWidth: 0, borderBottomColor: 'transparent', zIndex: 30 },
   toolbar: { minHeight: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: KONECTA_SPACING.md },
   brand: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, paddingVertical: KONECTA_SPACING.xs, paddingRight: KONECTA_SPACING.sm },
   brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center', shadowColor: BLUE, shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
