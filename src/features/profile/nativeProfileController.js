@@ -179,6 +179,33 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
     }
   };
 
+
+  const changeCover = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], allowsEditing: true, aspect: [16, 5], quality: 0.72
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      if (asset.fileSize && asset.fileSize > 12 * 1024 * 1024) {
+        return Alert.alert('Imagem demasiado grande', 'O limite da capa é 12 MB.');
+      }
+      setAvatarSaving(true);
+      const uploadedCover = await uploadToStorage({ ...asset, kind: 'image' }, 'profile-covers');
+      const { error } = await supabase.from('profiles')
+        .update({ cover_url: uploadedCover.url }).eq('user_id', session.user.id);
+      if (error) throw error;
+      await loadMyProfile();
+      Alert.alert('Perfil', 'Capa atualizada.');
+    } catch (error) {
+      Alert.alert('Capa do perfil', error?.message || 'Não foi possível atualizar a capa.');
+    } finally {
+      setAvatarSaving(false);
+    }
+  };
+
   const saveProfile = async () => {
     const display_name = String(profileNameDraft || '').trim();
     const username = String(profileUsernameDraft || '').trim().replace(/^@/, '').toLowerCase();
@@ -201,5 +228,5 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
     }
   };
 
-  return { loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, saveProfile };
+  return { loadMyProfile, openPublicProfile, loadProfileOverview, toggleFollow, changeAvatar, changeCover, saveProfile };
 }
