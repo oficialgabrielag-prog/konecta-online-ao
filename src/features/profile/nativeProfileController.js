@@ -39,7 +39,7 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
     const userId = session?.user?.id;
     if (!userId) return;
     try {
-      const [postCount, followerCount, followingCount, ownPosts] = await Promise.all([
+      const [postCount, followerCount, followingCount, ownPosts, profileViews] = await Promise.all([
         supabase.from('posts').select('id', { count: 'exact', head: true })
           .eq('author_id', userId).eq('status', 'published'),
         supabase.from('follows').select('follower_id', { count: 'exact', head: true })
@@ -48,18 +48,21 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
           .eq('follower_id', userId),
         supabase.from('posts').select('id, body, created_at, status')
           .eq('author_id', userId).eq('status', 'published')
-          .order('created_at', { ascending: false }).limit(35)
+          .order('created_at', { ascending: false }).limit(35),
+        supabase.from('profile_views').select('id', { count: 'exact', head: true }).eq('profile_id', userId)
       ]);
 
       if (postCount.error) throw postCount.error;
       if (ownPosts.error) throw ownPosts.error;
       if (followerCount.error) throw followerCount.error;
       if (followingCount.error) throw followingCount.error;
+      if (profileViews.error) console.warn('[KONECTA Profile] profile views:', profileViews.error.message);
 
       setProfileStats({
         posts: postCount.count || 0,
         followers: followerCount.count || 0,
-        following: followingCount.count || 0
+        following: followingCount.count || 0,
+        views: profileViews.count || 0
       });
 
       const rows = ownPosts.data || [];
