@@ -280,14 +280,22 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
     <Header title="Perfil" subtitle="KONECTA" onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!profile?<Text style={s.note}>Este perfil não está disponível.</Text>:<>
-      {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{width:'100%',height:142,borderRadius:18,backgroundColor:C.soft,marginBottom:12}}/>:null}
-      <View style={{flexDirection:'row',alignItems:'center',gap:13,marginBottom:14,padding:13,borderRadius:18,backgroundColor:C.primarySoft}}>
-        <View style={{width:88,height:88,borderRadius:44,borderWidth:2.5,borderColor:C.blue,padding:2,alignItems:'center',justifyContent:'center',backgroundColor:C.white}}>
-          {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:78,height:78,borderRadius:39,backgroundColor:C.soft}}/>:<View style={{width:78,height:78,borderRadius:39,backgroundColor:C.white,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:28,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-        </View>
-        <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'}}><Text style={[s.lineTitle,{fontSize:17}]}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={18}/>:null}</View><Text style={s.lineDescription}>@{profile.username||'membro'}</Text><Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>
+      <View style={{height:164,borderRadius:22,overflow:'hidden',backgroundColor:C.blue,marginBottom:0}}>
+        {profile.cover_url?<Image source={{uri:profile.cover_url}} style={{position:'absolute',width:'100%',height:'100%'}} resizeMode="cover"/>:null}
+        <View style={{position:'absolute',left:18,top:18}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:2,color:'#DDEBFF'}}>KONECTA · COMUNIDADE</Text><Text style={{fontSize:22,fontWeight:'900',color:C.white,marginTop:7}}>Conhece esta pessoa.</Text></View>
+        <View style={{position:'absolute',right:-30,bottom:-65,width:170,height:170,borderRadius:85,borderWidth:24,borderColor:'rgba(255,255,255,0.14)'}}/>
       </View>
-      {profile.bio?<Text style={s.note}>{profile.bio}</Text>:null}
+      <View style={{flexDirection:'row',alignItems:'center',gap:12,marginTop:-36,marginHorizontal:10,marginBottom:12,padding:12,paddingTop:42,borderRadius:18,backgroundColor:C.white,borderWidth:1,borderColor:C.line,elevation:2}}>
+        <View style={{position:'absolute',left:14,top:-38,width:78,height:78,borderRadius:39,borderWidth:3,borderColor:C.white,padding:2,backgroundColor:C.white}}>
+          {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:68,height:68,borderRadius:34,backgroundColor:C.soft}}/>:<View style={{width:68,height:68,borderRadius:34,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
+        </View>
+        <View style={{flex:1,minWidth:0}}>
+          <View style={{flexDirection:'row',alignItems:'center',gap:5,flexWrap:'wrap'}}><Text numberOfLines={1} style={[s.lineTitle,{fontSize:18,flexShrink:1}]}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={18}/>:null}</View>
+          <Text style={s.lineDescription}>@{profile.username||'membro'}</Text>
+          {!!(profile.municipality||profile.province)&&<Text style={s.lineDescription}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text>}
+        </View>
+      </View>
+      {profile.bio?<Text style={[s.note,{marginHorizontal:10,marginBottom:6}]}>{profile.bio}</Text>:null}
       <View style={{flexDirection:'row',justifyContent:'space-around',paddingVertical:14,borderTopWidth:1,borderBottomWidth:1,borderColor:C.line,marginVertical:10,backgroundColor:C.white}}>
         <Pressable onPress={()=>setProfileSection('Publicações')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.posts}</Text><Text style={s.lineDescription}>Publicações</Text></Pressable>
         <Pressable onPress={()=>showPeople('followers')} style={{alignItems:'center',flex:1}}><Text style={s.lineTitle}>{stats.followers}</Text><Text style={s.lineDescription}>Seguidores</Text></Pressable>
@@ -309,7 +317,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       </Section>:<Section title="Conteúdos">
         {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres os conteúdos.</Text>:<>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:9}}>
-            {['Publicações','Vídeos','Projetos'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={[s.category,profileSection===label&&s.categoryActive]}><Text style={[s.categoryText,profileSection===label&&{color:C.white}]}>{label}</Text></Pressable>)}
+            {['Publicações','Vídeos','Destaques','Mais destacados','Projetos'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={[s.category,profileSection===label&&s.categoryActive,{paddingHorizontal:14,paddingVertical:10}]}><Text style={[s.categoryText,profileSection===label&&{color:C.white}]}>{label}</Text></Pressable>)}
           </ScrollView>
           {profileSection==='Publicações'?(posts.length?posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
             {!!post.body&&<ProfileLinkText style={{fontSize:14,color:C.ink,lineHeight:21,marginBottom:8}}>{post.body}</ProfileLinkText>}
@@ -334,6 +342,14 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
               <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:6,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
+          {profileSection==='Destaques'||profileSection==='Mais destacados'?((profileSection==='Destaques'?posts.slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).length?
+            <View style={{gap:12,paddingTop:8}}>
+              <Text style={{fontSize:12,fontWeight:'800',color:C.muted}}>{profileSection==='Destaques'?'Conteúdos recentes em evidência':'Publicações com mais gostos'}</Text>
+              {(profileSection==='Destaques'?posts.slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).map((post,index)=><Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{borderRadius:15,overflow:'hidden',backgroundColor:C.soft,borderWidth:1,borderColor:C.line}}>
+                {post.media?.[0]?.media_url?<Image source={{uri:post.media[0].media_url}} style={{width:'100%',height:150}} resizeMode="cover"/>:null}
+                <View style={{padding:12}}><Text numberOfLines={2} style={{fontSize:13,fontWeight:'800',color:C.ink}}>{post.body||'Publicação KONECTA'}</Text><Text style={{fontSize:11,color:C.muted,marginTop:5}}>★ {postMetrics[post.id]?.likes||0} gostos · {postMetrics[post.id]?.comments||0} comentários</Text></View>
+              </Pressable>)}
+            </View>:<Text style={s.note}>Ainda não existem conteúdos para destacar.</Text>):null}
           {profileSection==='Projetos'?(projects.length?projects.map(project=><View key={project.id} style={s.listRow}>{project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:110,borderRadius:10,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{project.title}</Text><Text style={s.lineDescription}>{project.category||'Projeto'} · {project.status||'Ativo'}</Text>{project.description?<Text style={s.note}>{project.description}</Text>:null}</View>):<Text style={s.note}>Ainda não existem projetos.</Text>):null}
         </>}
       </Section>}
