@@ -171,15 +171,16 @@ export default function NativeVideosScreen(props) {
                     <Music2 size={13} color="#FFFFFF" style={{position:'absolute',top:-11,left:-3}}/>
                   </Pressable> : null}
                 </View>
-                <View style={{position:'absolute',left:15,right:76,bottom:navBottom,paddingTop:8,paddingBottom:7,paddingHorizontal:2,borderRadius:0,backgroundColor:'transparent',borderWidth:0}}>
-                  <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8}}>
-                    {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:39,height:39,borderRadius:20,backgroundColor:COLORS.primary}}/>:<View style={{width:39,height:39,borderRadius:20,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text></View>}
-                    <View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Membro KONECTA'}</Text>{selectedVideo.author?.is_verified===true?<VerifiedBadge size={14}/>:null}</View><Text numberOfLines={1} style={{fontSize:11,color:'#D0D8E5',marginTop:3}}>{selectedVideo.author?.username?'@'+selectedVideo.author.username:''}</Text></View>
-                    {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} style={{paddingHorizontal:15,paddingVertical:8,borderRadius:20,borderWidth:1,borderColor:'rgba(255,255,255,0.3)',backgroundColor:safeFollowing.includes(selectedVideo.author_id)?'rgba(255,255,255,0.1)':COLORS.primary}}><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{safeFollowing.includes(selectedVideo.author_id)?'A seguir':'Seguir'}</Text></Pressable>:null}
+                <View style={{position:'absolute',left:16,right:78,bottom:navBottom,paddingTop:8,paddingBottom:8,paddingHorizontal:2,backgroundColor:'transparent'}}>
+                  <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',maxWidth:'100%'}}>
+                    <Text numberOfLines={1} style={{fontSize:18,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>@{selectedVideo.author?.username||'membro.konecta'}</Text>
+                    {selectedVideo.author?.is_verified===true?<VerifiedBadge size={17}/>:null}
                   </Pressable>
-                  {!!selectedVideo.caption ? <LinkifiedText style={{fontSize:14,lineHeight:20,color:'#FFFFFF',marginTop:11}}>{selectedVideo.caption}</LinkifiedText> : null}
-                  {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{height:38,flexDirection:'row',alignItems:'center',gap:9,marginTop:11,paddingHorizontal:13,paddingVertical:7,borderRadius:20,backgroundColor:'rgba(255,255,255,0.12)',borderWidth:1,borderColor:'rgba(255,255,255,0.10)'}}><Music2 size={16} color="#FFFFFF"/><Text numberOfLines={1} style={{fontSize:11,fontWeight:'800',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text><ChevronRight size={15} color="#FFFFFF"/></Pressable> : null}
-                  
+                  {!!selectedVideo.caption ? <LinkifiedText style={{fontSize:15,lineHeight:21,color:'#FFFFFF',marginTop:8}}>{selectedVideo.caption}</LinkifiedText> : null}
+                  {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack(selectedVideo.music_track)} style={{height:30,flexDirection:'row',alignItems:'center',gap:8,marginTop:8,paddingHorizontal:1}}>
+                    <Music2 size={17} color="#FFFFFF"/>
+                    <Text numberOfLines={1} style={{fontSize:12,fontWeight:'700',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text>
+                  </Pressable> : null}
                 </View>
                 {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
