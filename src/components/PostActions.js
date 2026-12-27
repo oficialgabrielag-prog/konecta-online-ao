@@ -29,7 +29,6 @@ export function PostActions({ liked, likes = 0, comments = 0, onLike, onComment,
       </Pressable>
       <Pressable onPress={onShare} style={styles.button} hitSlop={8} android_ripple={{color:'#E7F3FF',borderless:true,radius:26}} accessibilityRole="button" accessibilityLabel="Partilhar">
         <Share2 size={22} strokeWidth={2} color={muted} />
-        <Text style={styles.count}>Partilhar</Text>
       </Pressable>
     </View>
   );
