@@ -69,6 +69,7 @@ export default function NativeProfileScreen(props) {
               <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.followers}</Text><Text style={styles.profileStatLabel}>Seguidores</Text></Pressable>
               <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.following}</Text><Text style={styles.profileStatLabel}>A seguir</Text></Pressable>
             </View>
+            <View style={{marginTop:9,paddingHorizontal:13,paddingVertical:11,borderRadius:13,backgroundColor:'#EAF2FF',flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#23436F'}}>Visitas ao teu perfil</Text><Text style={{fontSize:15,fontWeight:'900',color:'#0866FF'}}>{profileStats.views||0}</Text></View>
             <View style={[styles.profileButtons,{marginTop:13,gap:9}]}>
               <Pressable style={[styles.profileEditButton,{borderRadius:13}]} onPress={() => setProfileTab(profileTab==='Mais'?'Posts':'Mais')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
               <Pressable style={[styles.profileMessageButton,{borderRadius:13}]} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
