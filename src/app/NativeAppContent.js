@@ -1345,11 +1345,16 @@ function AppContent() {
     onMoveShouldSetPanResponder: (_event, gesture) => {
       const horizontal = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.45;
       if (!horizontal) return false;
-      if (activeConversation) return gesture.dx < -55;
+      if (activeConversation) return gesture.dx < -55 || (gesture.x0 < 40 && gesture.dx > 55);
       return gesture.x0 < 40 && gesture.dx > 55;
     },
     onPanResponderRelease: (_event, gesture) => {
       if (activeConversation && gesture.dx < -90) {
+        setActiveConversation(null);
+        setConversationMenuOpen(false);
+        return;
+      }
+      if (activeConversation && gesture.dx > 90 && gesture.x0 < 40) {
         setActiveConversation(null);
         setConversationMenuOpen(false);
         return;
