@@ -43,9 +43,14 @@ export default function NativeProfileScreen(props) {
     supabase
   } = props;
   return (
-        <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:24}}>
-            {myProfile?.cover_url ? <Image source={{uri:myProfile.cover_url}} style={styles.profileCover} resizeMode="cover"/> : null}
-            <View style={styles.profileIdentity}>
+        <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:32}}>
+            <View style={{height:174,backgroundColor:'#0866FF',overflow:'hidden',borderBottomLeftRadius:24,borderBottomRightRadius:24}}>
+              {myProfile?.cover_url ? <Image source={{uri:myProfile.cover_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
+              <View style={{position:'absolute',left:20,top:22}}><Text style={{fontSize:11,fontWeight:'900',letterSpacing:2,color:'#DCEBFF'}}>KONECTA · PERFIL</Text><Text style={{fontSize:24,fontWeight:'900',color:'#FFFFFF',marginTop:7}}>A tua presença.</Text><Text style={{fontSize:12,color:'#EAF2FF',marginTop:3}}>Mostra à comunidade quem és.</Text></View>
+              <View style={{position:'absolute',right:-24,bottom:-54,width:170,height:170,borderRadius:85,borderWidth:25,borderColor:'rgba(255,255,255,0.12)'}}/>
+            </View>
+            <View style={{paddingHorizontal:16,marginTop:-48}}>
+            <View style={[styles.profileIdentity,{backgroundColor:'#FFFFFF',borderRadius:20,padding:13,shadowColor:'#0B3D91',shadowOpacity:0.10,shadowRadius:14,elevation:3}]}>
               <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
                 {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
                 <View style={styles.profileAvatarEdit}><Plus size={22} color={COLORS.white}/></View>
@@ -57,14 +62,14 @@ export default function NativeProfileScreen(props) {
                 {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
               </View>
             </View>
-            <View style={styles.profileStats}>
+            <View style={[styles.profileStats,{marginTop:14,backgroundColor:'#F2F6FF',borderRadius:16,paddingVertical:15}]}>
               <View style={styles.profileStat}><Text style={styles.profileStatNumber}>{profileStats.posts}</Text><Text style={styles.profileStatLabel}>Publicações</Text></View>
               <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.followers}</Text><Text style={styles.profileStatLabel}>Seguidores</Text></Pressable>
               <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.following}</Text><Text style={styles.profileStatLabel}>A seguir</Text></Pressable>
             </View>
-            <View style={styles.profileButtons}>
-              <Pressable style={styles.profileEditButton} onPress={() => setProfileTab(profileTab==='Mais'?'Posts':'Mais')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
-              <Pressable style={styles.profileMessageButton} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
+            <View style={[styles.profileButtons,{marginTop:13,gap:9}]}>
+              <Pressable style={[styles.profileEditButton,{borderRadius:13}]} onPress={() => setProfileTab(profileTab==='Mais'?'Posts':'Mais')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
+              <Pressable style={[styles.profileMessageButton,{borderRadius:13}]} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
             </View>
             {profileTab==='Mais' ? <View style={styles.profileEditForm}>
               <Text style={styles.profileFormTitle}>Editar informações</Text>
@@ -74,7 +79,8 @@ export default function NativeProfileScreen(props) {
               <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable>
               <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
             </View> : <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profileTabs}>
+              <View style={{marginTop:16,marginBottom:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu conteúdo</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>Publicações, vídeos e projetos num só lugar.</Text></View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:10}]}>
                 {['Posts','Vídeos','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
               {profileTab==='Posts' || profileTab==='Vídeos' || profileTab==='Ideias' || profileTab==='Mais' ?
@@ -89,6 +95,7 @@ export default function NativeProfileScreen(props) {
                 <View style={styles.profileList}><Text style={styles.empty}>Os teus eventos aparecerão aqui quando forem carregados.</Text></View>}
               <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
             </>}
+            </View>
           </ScrollView>
   );
 }
