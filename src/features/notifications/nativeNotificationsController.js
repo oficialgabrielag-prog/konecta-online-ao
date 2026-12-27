@@ -1,4 +1,5 @@
 import { NATIVE_TAB_BY_ROUTE, resolveKonectaDeepLink } from '../../navigation/deepLinks';
+import { KONECTA_COLORS } from '../../design-system/tokens';
 
 export function createNotificationsController({ supabase, Alert, Notifications, Constants, Platform, Linking, loadPostComments, openPublicProfile, resolveStoryPhotoUrl, openStory, state }) {
   const { session, setPushBusy, setPushDeviceToken, setPushStatus, pushDeviceToken, notifications, setNotifications, setNotificationsLoading, isAdmin, setTab, posts, profiles, messages, videos, setSelectedVideo, stories } = state;
@@ -12,13 +13,13 @@ const activateNativePush = async (silent = false) => {
         await Promise.all([
           Notifications.setNotificationChannelAsync('default', {
             name: 'KONECTA', importance: Notifications.AndroidImportance.HIGH,
-            vibrationPattern: [0, 250, 250, 250], lightColor: COLORS.gold,
+            vibrationPattern: [0, 250, 250, 250], lightColor: KONECTA_COLORS.primary,
             sound: 'default', enableVibrate: true, enableLights: true
           }),
           Notifications.setNotificationChannelAsync('calls', {
             name: 'Chamadas KONECTA', description: 'Chamadas de voz e videochamadas recebidas',
             importance: Notifications.AndroidImportance.MAX,
-            vibrationPattern: [0, 400, 250, 400, 250, 400], lightColor: COLORS.gold,
+            vibrationPattern: [0, 400, 250, 400, 250, 400], lightColor: KONECTA_COLORS.primary,
             sound: 'default', enableVibrate: true, enableLights: true,
             lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC
           })
@@ -41,9 +42,10 @@ const activateNativePush = async (silent = false) => {
       if (lookupError) throw lookupError;
       const now = new Date().toISOString();
       const result = existingDevice
-        ? await supabase.from('push_devices').update({ enabled: true, last_seen_at: now }).eq('id', existingDevice.id)
-        : await supabase.from('push_devices').insert({ user_id: session.user.id, device_token: token, platform, enabled: true, last_seen_at: now });
+        ? await supabase.from('push_devices').update({ enabled: true, last_seen_at: now }).eq('id', existingDevice.id).select('id').single()
+        : await supabase.from('push_devices').insert({ user_id: session.user.id, device_token: token, platform, enabled: true, last_seen_at: now }).select('id').single();
       if (result.error) throw result.error;
+      if (!result.data?.id) throw new Error('O token push foi emitido, mas não foi possível confirmar o registo no Supabase.');
       setPushStatus('Notificações push ativadas neste dispositivo.');
       if (!silent) Alert.alert('Notificações ativadas', 'Este dispositivo já está registado para receber avisos da KONECTA.');
       return true;
