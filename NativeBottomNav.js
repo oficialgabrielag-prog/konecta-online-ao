@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Home, Plus, UserRound, PlayCircle, Star } from 'lucide-react-native';
@@ -14,11 +14,11 @@ const NAV_ITEMS = [
   { id: 'profile', label: 'Perfil', icon: UserRound, requiresAuth: true }
 ];
 
-export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu, dark = false }) {
+export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu, dark = false, videoOverlay = false }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.container, dark && styles.containerDark, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      <View style={styles.row}>
+    <View style={[styles.container, dark && styles.containerDark, videoOverlay && styles.containerVideoOverlay, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      <View style={[styles.row, videoOverlay && styles.rowVideoOverlay]}>
         {NAV_ITEMS.map(item => {
           const selected = current === item.id;
           const Icon = item.icon;
@@ -38,15 +38,27 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
               accessibilityState={{ selected }}
               hitSlop={6}
             >
-              <View style={[styles.iconWrap, create && styles.createButton]}>
-                <Icon
-                  size={create ? 29 : item.id === 'videos' ? 26 : 24}
-                  color={create ? '#FFFFFF' : dark ? (item.id === 'home' ? BLUE : '#E5E7EB') : selected ? BLUE : '#303744'}
-                  fill={create ? 'none' : (item.id === 'home' && (selected || dark) ? BLUE : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
-                  strokeWidth={item.id === 'home' && (selected || dark) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
-                />
+              <View style={[styles.iconWrap, create && styles.createButton, videoOverlay && create && styles.createButtonVideoOverlay]}>
+                {videoOverlay && create ? (
+                  <>
+                    <View style={styles.createShadowPink}/>
+                    <View style={styles.createShadowCyan}/>
+                    <View style={styles.createFace}>
+                      <Icon size={27} color={BLUE} strokeWidth={2.6}/>
+                    </View>
+                  </>
+                ) : (
+                  <Icon
+                    size={create ? 29 : item.id === 'videos' ? 26 : 24}
+                    color={create ? '#FFFFFF' : videoOverlay ? '#FFFFFF' : dark ? (item.id === 'home' ? BLUE : '#E5E7EB') : selected ? BLUE : '#303744'}
+                    fill={create ? 'none' : (item.id === 'home' && (selected || dark || videoOverlay) ? '#FFFFFF' : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
+                    strokeWidth={item.id === 'home' && (selected || dark || videoOverlay) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
+                  />
+                )}
                 {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot}/> : null}
               </View>
+              {videoOverlay && !create ? <Text numberOfLines={1} style={styles.videoOverlayLabel}>{item.label}</Text> : null}
+              {videoOverlay && item.id === 'home' && selected ? <View style={styles.videoOverlayActiveMark}/> : null}
             </Pressable>
           );
         })}
@@ -66,6 +78,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -3 },
     elevation: 12
   },
+  containerVideoOverlay: { backgroundColor: 'transparent', borderTopWidth: 0, borderTopColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   containerDark: {
     backgroundColor: '#05070B',
     borderTopColor: BLUE,
@@ -73,6 +86,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     elevation: 0
   },
+  rowVideoOverlay: { height: 62, paddingHorizontal: 2 },
   row: {
     height: 54,
     flexDirection: 'row',
@@ -81,7 +95,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9
   },
   tab: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center' },
+  videoOverlayLabel: { marginTop: -2, fontSize: 10.5, lineHeight: 13, fontWeight: '600', color: '#FFFFFF' },
+  videoOverlayActiveMark: { width: 22, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF', marginTop: 2 },
   iconWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  createButtonVideoOverlay: { width: 56, height: 38, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
+  createShadowPink: { position: 'absolute', top: 0, left: 3, right: 0, bottom: 0, borderRadius: 10, backgroundColor: '#FE2C55' },
+  createShadowCyan: { position: 'absolute', top: 0, left: 0, right: 3, bottom: 0, borderRadius: 10, backgroundColor: '#25F4EE' },
+  createFace: { position: 'absolute', top: 0, left: 3, right: 3, bottom: 0, borderRadius: 10, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   createButton: {
     width: 44,
     height: 44,
