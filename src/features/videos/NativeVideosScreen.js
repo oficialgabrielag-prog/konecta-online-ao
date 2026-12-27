@@ -132,9 +132,9 @@ export default function NativeVideosScreen(props) {
                   <View style={{height:46,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8,flex:1}}>
                       <View style={{width:38,height:38,alignItems:'center',justifyContent:'center'}}>
-                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#37A2FF"/><stop offset="1" stop-color="#0866FF"/></linearGradient></defs><path fill="url(#kg)" d="M12 8h13v28L53 10h18L43 39l29 31H54L25 43v27H12z"/></svg>'} width={38} height={38}/>
+                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0B6BF0" d="M12 8h13v28L53 10h18L43 39l29 31H54L25 43v27H12z"/></svg>'} width={38} height={38}/>
                       </View>
-                      <Text style={{fontSize:22,fontWeight:'900',letterSpacing:-0.8,color:'#FFFFFF'}}>KONECTA</Text>
+                      <Text style={{fontSize:25,fontWeight:'900',letterSpacing:-1.1,color:'#FFFFFF',marginLeft:-7}}>onecta</Text>
                     </View>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
                       <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:40,height:40,borderRadius:20,backgroundColor:'rgba(255,255,255,0.13)',alignItems:'center',justifyContent:'center'}}><Search size={21} color="#FFFFFF" strokeWidth={2.2}/></Pressable>
@@ -171,7 +171,7 @@ export default function NativeVideosScreen(props) {
                     <Music2 size={13} color="#FFFFFF" style={{position:'absolute',top:-11,left:-3}}/>
                   </Pressable> : null}
                 </View>
-                <View style={{position:'absolute',left:16,right:78,bottom:navBottom,paddingTop:8,paddingBottom:8,paddingHorizontal:2,backgroundColor:'transparent'}}>
+                <View style={{position:'absolute',left:16,right:78,bottom:navBottom+18,paddingTop:8,paddingBottom:8,paddingHorizontal:2,backgroundColor:'transparent',zIndex:20}}>
                   <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',maxWidth:'100%'}}>
                     <Text numberOfLines={1} style={{fontSize:18,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>@{selectedVideo.author?.username||'membro.konecta'}</Text>
                     {selectedVideo.author?.is_verified===true?<VerifiedBadge size={17}/>:null}
@@ -181,6 +181,9 @@ export default function NativeVideosScreen(props) {
                     <Music2 size={17} color="#FFFFFF"/>
                     <Text numberOfLines={1} style={{fontSize:12,fontWeight:'700',color:'#FFFFFF',flex:1}}>{selectedVideo.music_track.title||'Som deste vídeo'} · {selectedVideo.music_track.artist||'KONECTA Music'}</Text>
                   </Pressable> : null}
+                </View>
+                <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:navBottom+3,height:3,zIndex:25,backgroundColor:'rgba(255,255,255,0.34)'}}>
+                  <View style={{width:'32%',height:3,backgroundColor:'#0B6BF0'}}/>
                 </View>
                 {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
