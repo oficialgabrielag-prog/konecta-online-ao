@@ -1346,8 +1346,7 @@ function AppContent() {
       const horizontal = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.45;
       if (!horizontal) return false;
       if (activeConversation) return gesture.dx < -55;
-      if (tab === 'Destaques') return gesture.dx > 55;
-      return gesture.x0 < 26 && gesture.dx > 55;
+      return gesture.x0 < 40 && gesture.dx > 55;
     },
     onPanResponderRelease: (_event, gesture) => {
       if (activeConversation && gesture.dx < -90) {
@@ -1355,11 +1354,7 @@ function AppContent() {
         setConversationMenuOpen(false);
         return;
       }
-      if (tab === 'Destaques' && gesture.dx > 90) {
-        setTab('Início');
-        return;
-      }
-      if (gesture.dx < 105 || gesture.x0 >= 26) return;
+      if (gesture.dx < 105 || gesture.x0 >= 40) return;
       if (selectedStory) { setSelectedStory(null); return; }
       if (tab === 'Criar') { setTab('Início'); return; }
       if (tab === 'Respostas') { setTab('Comentários'); setSelectedCommentThread(null); return; }
