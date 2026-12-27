@@ -359,7 +359,6 @@ export default function KonectaHighlights({
                     title="Partilhar"
                   >
                     <Share2 size={18} />
-                    <span>Partilhar</span>
                   </button>
                 </div>
               </article>
