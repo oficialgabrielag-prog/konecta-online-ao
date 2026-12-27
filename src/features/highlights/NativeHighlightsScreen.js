@@ -59,11 +59,11 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   lineTitle: { fontSize: 14, fontWeight: '800', color: C.ink },
   note: { fontSize: 13, color: C.muted, lineHeight: 20, marginBottom: 6 },
-  highlightCard: { width: '48.3%', backgroundColor: C.white, borderRadius: 16, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#DCE8F8', shadowColor: C.blue, shadowOpacity: 0.09, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  highlightCard: { width: '48.3%', minWidth: 0, backgroundColor: C.white, borderRadius: 16, padding: 10, marginBottom: 12, borderWidth: 1, borderColor: '#DCE8F8', shadowColor: C.blue, shadowOpacity: 0.09, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   highlightImage: { width: '100%', aspectRatio: 1.12, borderRadius: 11, marginBottom: 9, backgroundColor: C.soft },
-  highlightActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4, borderTopWidth: 1, borderTopColor: C.line, marginTop: 9, paddingTop: 8 },
+  highlightActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'nowrap', gap: 2, borderTopWidth: 1, borderTopColor: C.line, marginTop: 9, paddingTop: 8 },
   highlightAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 },
-  highlightActionText: { fontSize: 9, fontWeight: '800', color: C.muted },
+  highlightActionText: { fontSize: 9, fontWeight: '800', color: C.muted, flexShrink: 1 },
   highlightCategory: { paddingHorizontal: 15, paddingVertical: 11, borderRadius: 24, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA' },
   modeRow: { flexDirection: 'row', gap: 9, marginBottom: 11 },
   modeTab: { flex: 1, minHeight: 42, borderRadius: 22, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA', alignItems: 'center', justifyContent: 'center' },
@@ -181,7 +181,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <View style={s.promoRule}/>
     </Animated.View>:<View style={[s.promoHero,{backgroundColor:C.blue}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
     <View style={s.modeRow}>
-      <Pressable onPress={()=>setViewMode('normal')} style={[s.modeTab,viewMode==='normal'&&s.modeTabActive]}><Text style={[s.modeTabText,viewMode==='normal'&&{color:C.white}]}>Destaques normais</Text></Pressable>
+      <Pressable onPress={()=>setViewMode('normal')} style={[s.modeTab,viewMode==='normal'&&s.modeTabActive]}><Text style={[s.modeTabText,viewMode==='normal'&&{color:C.white}]}>Destaques</Text></Pressable>
       <Pressable onPress={()=>setViewMode('top')} style={[s.modeTab,viewMode==='top'&&s.modeTabActive]}><Text style={[s.modeTabText,viewMode==='top'&&{color:C.white}]}>Mais destacados ★</Text></Pressable>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:14}}>{categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label==='Todos'?'Todos':label==='Vídeos'?'▶  Vídeos':label==='Fotos'?'▣  Fotos':label==='Música'?'♫  Música':'Comunidades'}</Text></Pressable>)}</ScrollView>
@@ -229,10 +229,13 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
         <View>
           {item.display_image_url&&!item.video_url?<Image source={{uri:item.display_image_url}} style={s.highlightImage} resizeMode="cover"/>:null}
           {item.video_url?<View style={{marginBottom:9}}><NativeHighlightVideo uri={item.video_url}/></View>:null}
-          <Pressable onPress={()=>item.author_id&&onOpenAuthor?.(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
-            {item.author_avatar?<Image source={{uri:item.author_avatar}} style={{width:42,height:42,borderRadius:21,backgroundColor:C.soft}}/>:<View style={{width:42,height:42,borderRadius:21,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'800',color:C.blue}}>{String(item.author_name||'K').slice(0,1).toUpperCase()}</Text></View>}
-            <View style={{flex:1}}><Text style={{fontSize:13,fontWeight:'800',color:C.ink}}>{item.author_name}</Text><Text style={{fontSize:11,color:C.muted,marginTop:2}}>{dateLabel(item.created_at)}</Text></View>
-            <Text style={{fontSize:10,fontWeight:'800',color:C.blue}}>★ {item.promotion_label||item.tag||'Fixado pela moderação'}</Text>
+          <Pressable onPress={()=>item.author_id&&onOpenAuthor?.(item.author_id)} style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:12,minWidth:0}}>
+            {item.author_avatar?<Image source={{uri:item.author_avatar}} style={{width:40,height:40,borderRadius:20,backgroundColor:C.soft}}/>:<View style={{width:40,height:40,borderRadius:20,backgroundColor:C.primarySoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'800',color:C.blue}}>{String(item.author_name||'K').slice(0,1).toUpperCase()}</Text></View>}
+            <View style={{flex:1,minWidth:0}}>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={{fontSize:12,fontWeight:'800',color:C.ink,flexShrink:1}}>{item.author_name||'Membro KONECTA'}</Text>
+              <Text numberOfLines={1} style={{fontSize:10,color:C.muted,marginTop:2}}>{dateLabel(item.created_at)}</Text>
+              <Text numberOfLines={1} style={{fontSize:9,fontWeight:'900',color:C.blue,marginTop:3}}>★ {item.promotion_label||item.tag||'Fixado pela moderação'}</Text>
+            </View>
           </Pressable>
           {!!item.title&&<Text style={[s.lineTitle,{marginBottom:6}]}>{item.title}</Text>}
           {!!item.body&&<Text style={[s.note,{fontSize:13,lineHeight:19,color:C.ink,marginBottom:9}]} numberOfLines={5}>{item.body}</Text>}
