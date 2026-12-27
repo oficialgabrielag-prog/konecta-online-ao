@@ -1454,9 +1454,20 @@ function AppContent() {
     </SafeAreaView>
   );
 
+  const isVideoScreen = tab === 'Vídeos';
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']} {...swipeBackResponder.panHandlers}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" translucent={false}/>
+    <SafeAreaView
+      style={[styles.safe, isVideoScreen ? { backgroundColor: '#000000' } : null]}
+      edges={isVideoScreen ? [] : ['top']}
+      {...swipeBackResponder.panHandlers}
+    >
+      <StatusBar
+        barStyle={isVideoScreen ? 'light-content' : 'dark-content'}
+        backgroundColor={isVideoScreen ? '#000000' : '#FFFFFF'}
+        translucent={false}
+        hidden={isVideoScreen}
+      />
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
       {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
         <Animated.View style={{zIndex:30,elevation:12,height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,76],extrapolate:'clamp'}),overflow:'hidden'}}>
