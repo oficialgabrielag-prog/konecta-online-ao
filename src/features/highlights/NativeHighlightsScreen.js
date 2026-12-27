@@ -65,6 +65,10 @@ const s = StyleSheet.create({
   highlightAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 },
   highlightActionText: { fontSize: 9, fontWeight: '800', color: C.muted },
   highlightCategory: { paddingHorizontal: 15, paddingVertical: 11, borderRadius: 24, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA' },
+  modeRow: { flexDirection: 'row', gap: 9, marginBottom: 11 },
+  modeTab: { flex: 1, minHeight: 42, borderRadius: 22, backgroundColor: '#EEF4FF', borderWidth: 1, borderColor: '#E4ECFA', alignItems: 'center', justifyContent: 'center' },
+  modeTabActive: { backgroundColor: C.blue, borderColor: C.blue },
+  modeTabText: { fontSize: 12, fontWeight: '900', color: C.ink },
   highlightCategoryActive: { backgroundColor: C.blue },
   categoryText: { fontSize: 12, fontWeight: '800', color: C.ink },
 });
@@ -74,7 +78,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   const [showcaseVideos,setShowcaseVideos]=useState([]);
   const [promotionLevels,setPromotionLevels]=useState([]);
   const [loading,setLoading]=useState(true);
-  const [category,setCategory]=useState('Mais destacados');
+  const [category,setCategory]=useState('Todos');
   const [viewMode,setViewMode]=useState('normal');
   const [metrics,setMetrics]=useState({});
   const heroEntrance = useRef(new Animated.Value(0)).current;
@@ -92,7 +96,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
     Animated.timing(heroEntrance, { toValue: 1, duration: 520, useNativeDriver: true }).start();
     return () => heroEntrance.stopAnimation();
   }, [heroEntrance]);
-  const categories=['Mais destacados','Vídeos','Fotos','Música','Comunidades'];
+  const categories=['Todos','Vídeos','Fotos','Música','Comunidades'];
 
   const loadHighlights=async()=>{
     setLoading(true);
@@ -149,7 +153,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
   };
   const normalItems=items.filter(item=>(Number(item.promotion_priority)||0)<=0);
   const topItems=items.filter(item=>(Number(item.promotion_priority)||0)>0).slice().sort((a,b)=>(Number(b.promotion_priority)||0)-(Number(a.promotion_priority)||0));
-  const visible=category==='Mais destacados'?topItems:items.filter(item=>item.category_resolved===category);
+  const visible=(viewMode==='top'?topItems:normalItems).filter(item=>category==='Todos'||item.category_resolved===category);
   const dateLabel=value=>{if(!value)return 'Destaque recente';const d=new Date(value);return Number.isNaN(d.getTime())?'Destaque recente':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'short',year:'numeric'});};
   const toggleHighlightLike=async(postId)=>{
     if(!userId||!postId)return;
@@ -176,7 +180,11 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
       <Text style={s.promoCopy}>Descubra publicações, talentos e iniciativas em evidência na comunidade.</Text>
       <View style={s.promoRule}/>
     </Animated.View>:<View style={[s.promoHero,{backgroundColor:C.blue}]}><Text style={s.promoEyebrow}>KONECTA / SELEÇÃO EDITORIAL</Text><Text style={s.promoTitle}>Publicações mais destacadas.</Text><Text style={s.promoCopy}>Uma página exclusiva para conteúdos com maior prioridade de promoção.</Text></View>}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:14}}>{categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label==='Mais destacados'?'★  Mais destacados':label==='Vídeos'?'▶  Vídeos':label==='Fotos'?'▣  Fotos':label==='Música'?'♫  Música':'Comunidade'}</Text></Pressable>)}</ScrollView>
+    <View style={s.modeRow}>
+      <Pressable onPress={()=>setViewMode('normal')} style={[s.modeTab,viewMode==='normal'&&s.modeTabActive]}><Text style={[s.modeTabText,viewMode==='normal'&&{color:C.white}]}>Destaques normais</Text></Pressable>
+      <Pressable onPress={()=>setViewMode('top')} style={[s.modeTab,viewMode==='top'&&s.modeTabActive]}><Text style={[s.modeTabText,viewMode==='top'&&{color:C.white}]}>Mais destacados ★</Text></Pressable>
+    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:5,paddingBottom:14}}>{categories.map(label=><Pressable key={label} onPress={()=>setCategory(label)} style={[s.highlightCategory,category===label&&s.highlightCategoryActive]}><Text style={[s.categoryText,category===label&&{color:C.white}]}>{label==='Todos'?'Todos':label==='Vídeos'?'▶  Vídeos':label==='Fotos'?'▣  Fotos':label==='Música'?'♫  Música':'Comunidades'}</Text></Pressable>)}</ScrollView>
     {viewMode==='normal'&&promotionLevels.length>0?<View style={{height:42,overflow:'hidden',borderRadius:12,backgroundColor:C.primarySoft,justifyContent:'center',marginBottom:15,borderWidth:1,borderColor:C.primaryTint}}>
       <Animated.View style={{flexDirection:'row',alignItems:'center',transform:[{translateX:priceTickerX}]}}>
         {[0,1].map(copy=><View key={copy} onLayout={copy===0?event=>{
@@ -238,7 +246,7 @@ export default function DestaqueScreen({ supabase, userId, onBack, onOpenPin, on
         {postId?<View style={s.highlightActions}>
           <Pressable onPress={()=>void toggleHighlightLike(postId)} style={s.highlightAction}><Heart size={18} color={metric.liked?C.danger:C.muted} fill={metric.liked?C.danger:'none'}/><Text style={[s.highlightActionText,metric.liked&&{color:C.danger}]}>Adoro · {metric.likes}</Text></Pressable>
           <Pressable onPress={()=>onComment?.(item)} style={s.highlightAction}><MessageCircle size={18} color={C.muted}/><Text style={s.highlightActionText}>{metric.comments} comentários</Text></Pressable>
-          <Pressable onPress={()=>onShare?.(item)} style={s.highlightAction}><Share2 size={18} color={C.muted}/><Text style={s.highlightActionText}>Partilhar</Text></Pressable>
+          <Pressable onPress={()=>onShare?.(item)} style={[s.highlightAction,{width:38,height:34,justifyContent:'center'}]} accessibilityRole="button" accessibilityLabel="Partilhar"><Share2 size={18} color={C.muted}/></Pressable>
         </View>:null}
       </View>;
     })}</View>:<View style={{alignItems:'center',paddingVertical:42}}><Text style={{fontSize:30,color:C.blue}}>★</Text><Text style={{fontWeight:'800',color:C.ink,marginTop:9}}>{items.length?'Não há destaques nesta categoria.':'Nenhum destaque ainda'}</Text><Text style={[s.note,{textAlign:'center',marginTop:5}]}>Quando a moderação fixar conteúdos, eles aparecerão automaticamente aqui.</Text></View>}
