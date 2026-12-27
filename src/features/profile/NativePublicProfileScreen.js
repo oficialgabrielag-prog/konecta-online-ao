@@ -287,32 +287,32 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
     setPeople(result.data||[]);
   };
 
-  return <ScrollView style={s.page} contentContainerStyle={{paddingHorizontal:14,paddingTop:0,paddingBottom:34}}>
+  return <ScrollView style={s.page} contentContainerStyle={{paddingHorizontal:16,paddingTop:0,paddingBottom:38}}>
     <Header title="Perfil" subtitle="KONECTA" onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!profile?<Text style={s.note}>Este perfil não está disponível.</Text>:<>
-      <View style={{flexDirection:'row',alignItems:'center',gap:12,paddingTop:2,paddingBottom:12}}>
-        <View style={{width:92,height:92,borderRadius:46,borderWidth:2,borderColor:C.line,padding:3,backgroundColor:C.white}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingTop:4,paddingBottom:15}}>
+        <View style={{width:100,height:100,borderRadius:50,borderWidth:2,borderColor:'#C9CCD1',padding:4,backgroundColor:C.white}}>
           {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:'100%',height:'100%',borderRadius:42,backgroundColor:C.soft}}/>:<View style={{flex:1,borderRadius:42,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
         </View>
         <View style={{flex:1,flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:4}}>
           {[['posts','Publicações'],['followers','Seguidores'],['following','A seguir'],['videos','Vídeos']].map(([key,label])=><Pressable key={key} onPress={()=>key==='followers'?showPeople('followers'):key==='following'?showPeople('following'):setProfileSection(key==='videos'?'Vídeos':'Publicações')} style={{flex:1,alignItems:'center'}}>
-            <Text style={{fontSize:17,fontWeight:'900',color:C.ink}}>{stats[key]||0}</Text><Text numberOfLines={1} style={{fontSize:10,color:C.ink,marginTop:2}}>{label}</Text>
+            <Text style={{fontSize:19,fontWeight:'900',color:C.ink}}>{stats[key]||0}</Text><Text numberOfLines={1} style={{fontSize:11,color:C.ink,marginTop:4}}>{label}</Text>
           </Pressable>)}
         </View>
       </View>
       <View style={{paddingBottom:10}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:5}}>
-          <Text numberOfLines={1} style={{fontSize:19,fontWeight:'900',color:C.ink}}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>
+          <Text numberOfLines={1} style={{fontSize:23,fontWeight:'900',color:C.ink}}>{profile.display_name||profile.username||'Membro KONECTA'}</Text>
           {profile.is_verified===true?<VerifiedBadge size={18}/>:null}
         </View>
-        <Text style={{fontSize:13,color:C.muted,marginTop:2}}>@{profile.username||'membro'}</Text>
+        <Text style={{fontSize:15,color:C.muted,marginTop:3}}>@{profile.username||'membro'}</Text>
         {!!(profile.municipality||profile.province)&&<View style={{flexDirection:'row',alignItems:'center',gap:5,marginTop:6}}><Text style={{fontSize:14,color:C.ink}}>⌖</Text><Text style={{fontSize:13,color:C.ink}}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text></View>}
-        {!!profile.bio&&<Text style={{fontSize:14,color:C.ink,marginTop:7,lineHeight:20}}>{profile.bio}</Text>}
+        {!!profile.bio&&<Text style={{fontSize:15,color:C.ink,marginTop:8,lineHeight:22}}>{profile.bio}</Text>}
       </View>
-      {userId!==profileUserId?<View style={{flexDirection:'row',gap:8,marginTop:4,marginBottom:14}}>
-        <Pressable disabled={busy} onPress={toggleFollow} style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:following?C.soft:C.blue,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:14,fontWeight:'900',color:following?C.ink:C.white}}>{busy?'A atualizar…':following?'A seguir':'Seguir'}</Text></Pressable>
-        <Pressable onPress={onMessage} style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:14,fontWeight:'900',color:C.ink}}>Mensagem</Text></Pressable>
-        <Pressable onPress={onShare} style={{width:46,minHeight:44,borderRadius:12,backgroundColor:C.blue,alignItems:'center',justifyContent:'center'}}><Share2 size={19} color={C.white}/></Pressable>
+      {userId!==profileUserId?<View style={{flexDirection:'row',gap:10,marginTop:8,marginBottom:16}}>
+        <Pressable disabled={busy} onPress={toggleFollow} style={{flex:1,minHeight:50,borderRadius:13,backgroundColor:following?C.soft:C.blue,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'800',color:following?C.ink:C.white}}>{busy?'A atualizar…':following?'A seguir':'Seguir'}</Text></Pressable>
+        <Pressable onPress={onMessage} style={{flex:1,minHeight:44,borderRadius:12,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'800',color:C.ink}}>Mensagem</Text></Pressable>
+        <Pressable onPress={onShare} style={{width:52,minHeight:50,borderRadius:12,backgroundColor:C.blue,alignItems:'center',justifyContent:'center'}}><Share2 size={19} color={C.white}/></Pressable>
       </View>:null}
       {peopleMode?<Section title={peopleMode==='followers'?'Seguidores':'A seguir'}>
         <Pressable onPress={()=>setPeopleMode(null)} style={[s.back,{flexDirection:'row',alignItems:'center',gap:3}]}><ChevronLeft size={17} color={C.blue}/><Text style={s.backText}>Voltar aos conteúdos</Text></Pressable>
@@ -321,13 +321,13 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
           <View style={{flex:1,marginLeft:10}}><Text style={s.lineTitle}>{person.display_name||person.username||'Membro KONECTA'}</Text><Text style={s.lineDescription}>@{person.username||'membro'}</Text></View><Text style={s.backText}>Ver</Text>
         </Pressable>)}
       </Section>:<View style={{marginTop:12}}>
-        <Text style={{fontSize:17,fontWeight:'900',color:C.ink,marginBottom:7}}>Conteúdos</Text>
+        <Text style={{fontSize:22,fontWeight:'900',color:C.ink,marginBottom:8}}>Conteúdos</Text>
         {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres os conteúdos.</Text>:<>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:9}}>
-            {['Publicações','Vídeos','Destaques','Mais destacados'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:22,backgroundColor:profileSection===label?C.blue:C.soft}}><Text style={{fontSize:12,fontWeight:'800',color:profileSection===label?C.white:C.muted}}>{label}</Text></Pressable>)}
+            {['Publicações','Vídeos','Destaques','Mais destacados'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:25,backgroundColor:profileSection===label?C.blue:C.soft}}><Text style={{fontSize:14,fontWeight:'700',color:profileSection===label?C.white:C.muted}}>{label}</Text></Pressable>)}
           </ScrollView>
           {profileSection==='Publicações'?(posts.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
-            {posts.map(post=>{const media=post.media?.find(item=>item.media_type==='image')?.media_url||post.video?.thumbnail_url;return <Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32.3%',aspectRatio:0.78,borderRadius:8,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
+            {posts.map(post=>{const media=post.media?.find(item=>item.media_type==='image')?.media_url||post.video?.thumbnail_url;return <Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32%',aspectRatio:0.72,borderRadius:9,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
               {media?<Image source={{uri:media}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
               {post.video?.video_url?<View style={{position:'absolute',top:7,right:7}}><Play size={17} color={C.white} fill={C.white}/></View>:null}
               {!media?<Text numberOfLines={5} style={{padding:7,fontSize:10,color:C.ink}}>{post.body||'Publicação KONECTA'}</Text>:null}
