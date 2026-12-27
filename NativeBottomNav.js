@@ -49,7 +49,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                   </>
                 ) : (
                   <Icon
-                    size={create ? 29 : item.id === 'videos' ? 26 : 24}
+                    size={create ? 31 : item.id === 'videos' ? 29 : 27}
                     color={create ? '#FFFFFF' : videoOverlay ? '#FFFFFF' : dark ? (item.id === 'home' ? BLUE : '#E5E7EB') : selected ? BLUE : '#303744'}
                     fill={create ? 'none' : (item.id === 'home' && (selected || dark || videoOverlay) ? '#FFFFFF' : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
                     strokeWidth={item.id === 'home' && (selected || dark || videoOverlay) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
@@ -70,8 +70,8 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#FFFFFF',
-    borderTopWidth: 2,
-    borderTopColor: '#E8ECF3',
+    borderTopWidth: 0,
+    borderTopColor: 'transparent',
     shadowColor: '#101828',
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -88,16 +88,16 @@ const styles = StyleSheet.create({
   },
   rowVideoOverlay: { height: 70, paddingHorizontal: 1 },
   row: {
-    height: 54,
+    height: 62,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 9
   },
-  tab: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center' },
   videoOverlayLabel: { marginTop: -1, fontSize: 11.5, lineHeight: 14, fontWeight: '600', color: '#FFFFFF' },
   videoOverlayActiveMark: { display: 'none' },
-  iconWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   createButtonVideoOverlay: { width: 56, height: 38, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   createShadowPink: { position: 'absolute', top: 0, left: 3, right: 0, bottom: 0, borderRadius: 10, backgroundColor: '#FE2C55' },
   createShadowCyan: { position: 'absolute', top: 0, left: 0, right: 3, bottom: 0, borderRadius: 10, backgroundColor: '#25F4EE' },
