@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Bell, ChevronRight, MessageCircle, Plus, Search, Users } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
 
 export default function NativeCommunitiesScreen({
@@ -29,6 +30,7 @@ export default function NativeCommunitiesScreen({
     session
   } = state;
 
+  const userId = session?.user?.id;
   const visibleCommunities = communities
     .filter(item => {
       const query = communitySearch.trim().toLowerCase();
@@ -38,37 +40,64 @@ export default function NativeCommunitiesScreen({
       return matches && (
         communityFilter !== 'As minhas' ||
         item.joined ||
-        item.owner_id === session?.user?.id
+        item.owner_id === userId
       );
     })
     .sort((a, b) => communityFilter === 'Populares'
-      ? (b.member_count || 0) - (a.member_count || 0)
+      ? (Number(b.member_count) || 0) - (Number(a.member_count) || 0)
       : 0);
 
+  const blue = COLORS?.primary || '#0B6BF0';
+  const ink = COLORS?.text || '#111827';
+  const muted = COLORS?.muted || '#64748B';
+
   return (
-    <View style={styles.page}>
-      <Text style={styles.sectionTitle}>Comunidades KONECTA</Text>
-      <Action
-        title={showCreateCommunity ? 'Fechar formulário' : 'Criar comunidade'}
-        secondary
+    <View style={[styles.page, { flex: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 12 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: blue, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 29, fontWeight: '900', fontStyle: 'italic' }}>K</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#080D18', fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -0.8 }}>Comunidades</Text>
+            <Text style={{ color: blue, fontSize: 12, fontWeight: '900', letterSpacing: 4, marginTop: 1 }}>KONECTA</Text>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Pressable onPress={() => setTab('Notificações')} accessibilityRole="button" accessibilityLabel="Notificações" style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: '#DCE7F5', alignItems: 'center', justifyContent: 'center' }}>
+            <Bell size={21} color={blue} />
+          </Pressable>
+          <Pressable onPress={() => setTab('Mensagens')} accessibilityRole="button" accessibilityLabel="Mensagens" style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: '#DCE7F5', alignItems: 'center', justifyContent: 'center' }}>
+            <MessageCircle size={20} color={blue} />
+          </Pressable>
+        </View>
+      </View>
+
+      <Pressable
         onPress={() => setShowCreateCommunity(value => !value)}
-      />
-      {showCreateCommunity ?
-        <View style={styles.createCommunityBox}>
-          <Text style={styles.commentsTitle}>Nova comunidade</Text>
+        accessibilityRole="button"
+        style={{ minHeight: 52, borderRadius: 18, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, marginBottom: 14, shadowColor: blue, shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}
+      >
+        <Plus size={21} color="#FFFFFF" strokeWidth={2.5} />
+        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>{showCreateCommunity ? 'Fechar criação' : 'Criar comunidade'}</Text>
+      </Pressable>
+
+      {showCreateCommunity ? (
+        <View style={{ padding: 14, borderRadius: 18, backgroundColor: '#F7FAFF', borderWidth: 1, borderColor: '#DCE8F8', marginBottom: 14, gap: 10 }}>
+          <Text style={{ color: ink, fontSize: 16, fontWeight: '900' }}>Nova comunidade</Text>
           <TextInput
-            style={styles.input}
+            style={{ minHeight: 46, borderRadius: 13, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE7F5', paddingHorizontal: 13, color: ink, fontSize: 14 }}
             value={communityName}
             onChangeText={setCommunityName}
             placeholder="Nome da comunidade"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={muted}
           />
           <TextInput
-            style={[styles.input, styles.communityDescription]}
+            style={{ minHeight: 76, borderRadius: 13, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE7F5', paddingHorizontal: 13, paddingVertical: 11, color: ink, fontSize: 14, textAlignVertical: 'top' }}
             value={communityDescription}
             onChangeText={setCommunityDescription}
             placeholder="Descrição da comunidade"
-            placeholderTextColor={COLORS.muted}
+            placeholderTextColor={muted}
             multiline
           />
           <Action
@@ -76,58 +105,91 @@ export default function NativeCommunitiesScreen({
             onPress={createCommunity}
             disabled={communityBusy || !communityName.trim() || !communityDescription.trim()}
           />
-        </View> : null}
-      <View style={styles.feedHeader}>
-        <Text style={styles.commentsTitle}>Descobrir comunidades</Text>
-        <Pressable onPress={loadCommunities}>
-          <Text style={styles.refresh}>Atualizar</Text>
-        </Pressable>
+        </View>
+      ) : null}
+
+      <View style={{ height: 48, borderRadius: 16, backgroundColor: '#EEF5FF', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 13 }}>
+        <Search size={20} color="#6685A8" />
+        <TextInput
+          style={{ flex: 1, color: ink, fontSize: 15, paddingVertical: 0, paddingHorizontal: 10 }}
+          value={communitySearch}
+          onChangeText={setCommunitySearch}
+          placeholder="Pesquisar comunidades"
+          placeholderTextColor="#7D91A9"
+          returnKeyType="search"
+        />
       </View>
-      <TextInput
-        style={styles.input}
-        value={communitySearch}
-        onChangeText={setCommunitySearch}
-        placeholder="Pesquisar comunidades"
-        placeholderTextColor={COLORS.muted}
-      />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:10}}>
-        {['Todas','As minhas','Populares'].map(filter =>
-          <Pressable
-            key={filter}
-            onPress={() => setCommunityFilter(filter)}
-            style={[styles.chatFilter, communityFilter === filter && styles.chatFilterActive]}
-          >
-            <Text style={[styles.chatFilterText, communityFilter === filter && {color:COLORS.white}]}>
-              {filter}
-            </Text>
-          </Pressable>
-        )}
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 13, alignItems: 'center' }}>
+        {['Todas', 'As minhas', 'Populares'].map(filter => {
+          const active = communityFilter === filter;
+          return (
+            <Pressable
+              key={filter}
+              onPress={() => setCommunityFilter(filter)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={{ minHeight: 40, minWidth: filter === 'As minhas' ? 116 : 94, paddingHorizontal: 17, borderRadius: 22, backgroundColor: active ? blue : '#FFFFFF', borderWidth: active ? 0 : 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ color: active ? '#FFFFFF' : ink, fontSize: 14, fontWeight: active ? '900' : '700' }}>{filter}</Text>
+            </Pressable>
+          );
+        })}
+        <Pressable onPress={loadCommunities} accessibilityRole="button" style={{ paddingHorizontal: 10, minHeight: 38, justifyContent: 'center' }}>
+          <Text style={{ color: blue, fontSize: 12, fontWeight: '800' }}>Atualizar</Text>
+        </Pressable>
       </ScrollView>
-      {communitiesLoading ?
-        <ActivityIndicator color={COLORS.navy} style={{marginTop:20}}/> :
+
+      {communitiesLoading ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color={blue} size="large" />
+        </View>
+      ) : (
         <FlatList
           data={visibleCommunities}
           keyExtractor={community => String(community.id)}
-          contentContainerStyle={{paddingBottom:24}}
-          ListEmptyComponent={<Text style={styles.empty}>Não foram encontradas comunidades.</Text>}
-          renderItem={({item}) =>
-            <Pressable
-              onPress={() => {
-                setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'});
-                setTab('Detalhes');
-              }}
-              style={styles.communityCard}
-            >
-              <Text style={styles.bookTitle}>{item.name}</Text>
-              <Text style={styles.bookSynopsis}>{item.description || 'Comunidade KONECTA'}</Text>
-              <View style={styles.feedHeader}>
-                <Text style={styles.date}>{item.member_count} membros</Text>
-                <Text style={styles.refresh}>{item.joined ? 'Já és membro · Abrir ›' : 'Ver comunidade ›'}</Text>
+          contentContainerStyle={{ paddingBottom: 28, flexGrow: 1 }}
+          ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: '#E8EDF3' }} />}
+          ListEmptyComponent={
+            <View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 42 }}>
+              <View style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: '#EAF3FF', alignItems: 'center', justifyContent: 'center', marginBottom: 13 }}>
+                <Users size={29} color={blue} />
               </View>
-            </Pressable>
+              <Text style={{ color: ink, fontSize: 16, fontWeight: '900', textAlign: 'center' }}>Ainda não há comunidades para mostrar</Text>
+              <Text style={{ color: muted, fontSize: 13, textAlign: 'center', marginTop: 6, lineHeight: 19 }}>Cria uma comunidade ou experimenta outra pesquisa.</Text>
+            </View>
           }
+          renderItem={({ item }) => {
+            const mine = item.owner_id === userId;
+            return (
+              <Pressable
+                onPress={() => {
+                  setSelectedEntity({ kind: 'community', id: item.id, returnTab: 'Comunidades' });
+                  setTab('Detalhes');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={'Abrir comunidade ' + (item.name || 'KONECTA')}
+                style={{ minHeight: 86, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 }}
+              >
+                <View style={{ width: 58, height: 58, borderRadius: 15, backgroundColor: blue, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 31, fontWeight: '900', fontStyle: 'italic' }}>K</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                    <Text numberOfLines={1} style={{ color: '#101828', fontSize: 17, fontWeight: '900', flexShrink: 1 }}>{item.name || 'Comunidade KONECTA'}</Text>
+                    {mine ? <View style={{ backgroundColor: '#E7F0FF', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ color: blue, fontSize: 10, fontWeight: '900' }}>Sua</Text></View> : null}
+                  </View>
+                  <Text numberOfLines={1} style={{ color: '#65758B', fontSize: 13, marginTop: 4 }}>{Number(item.member_count) || 0} membros</Text>
+                </View>
+                <View style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#F0F6FF', borderWidth: 1, borderColor: '#C9DDF7', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                  <Text style={{ color: blue, fontSize: 13, fontWeight: '900' }}>Abrir</Text>
+                  <ChevronRight size={16} color={blue} />
+                </View>
+              </Pressable>
+            );
+          }}
         />
-      }
+      )}
     </View>
   );
 }
