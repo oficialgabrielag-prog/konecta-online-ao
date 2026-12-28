@@ -2,16 +2,24 @@ export function createCommunitiesController({ supabase, Alert, state }) {
   const { session, communitiesLoading, setCommunitiesLoading, setCommunities, communityName, communityDescription, setCommunityBusy, setCommunityName, setCommunityDescription, setShowCreateCommunity } = state;
   const loadCommunities = async () => {
     setCommunitiesLoading(true);
-    const { data, error } = await supabase.from('communities')
-      .select('id, name, slug, description, owner_id, avatar_url, cover_url, visibility, created_at, community_members(user_id)')
-      .order('created_at', { ascending: false }).limit(60);
-    if (error) Alert.alert('Comunidades', error.message);
-    else setCommunities((data || []).map(c => ({
-      ...c,
-      member_count: c.community_members?.length || 0,
-      joined: c.owner_id === session.user.id || (c.community_members || []).some(m => m.user_id === session.user.id)
-    })));
-    setCommunitiesLoading(false);
+    try {
+      const { data, error } = await supabase.from('communities')
+        .select('id, name, slug, description, owner_id, avatar_url, cover_url, visibility, created_at, community_members(user_id)')
+        .order('created_at', { ascending: false }).limit(60);
+      if (error) throw error;
+      const currentUserId = session?.user?.id;
+      setCommunities((data || []).map(c => ({
+        ...c,
+        member_count: c.community_members?.length || 0,
+        joined: Boolean(currentUserId) && (c.owner_id === currentUserId || (c.community_members || []).some(m => m.user_id === currentUserId))
+      })));
+    } catch (error) {
+      console.warn('[KONECTA Comunidades] falha ao carregar:', error?.message || error);
+      Alert.alert('Comunidades', error?.message || 'Não foi possível carregar as comunidades.');
+      setCommunities([]);
+    } finally {
+      setCommunitiesLoading(false);
+    }
   };
 
   const createCommunity = async () => {
