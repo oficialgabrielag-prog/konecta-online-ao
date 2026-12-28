@@ -44,7 +44,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                     <View style={styles.createShadowPink}/>
                     <View style={styles.createShadowCyan}/>
                     <View style={styles.createFace}>
-                      <Icon size={27} color={BLUE} strokeWidth={2.6}/>
+                      <Icon size={30} color={BLUE} strokeWidth={2.6}/>
                     </View>
                   </>
                 ) : (
@@ -55,7 +55,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                     strokeWidth={item.id === 'home' && (selected || dark || videoOverlay) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
                   />
                 )}
-                {item.id === 'home' && unread > 0 ? <View style={styles.unreadDot}/> : null}
+                {item.id === 'home' && !videoOverlay && unread > 0 ? <View style={styles.unreadDot}/> : null}
               </View>
               {videoOverlay && !create ? <Text numberOfLines={1} style={styles.videoOverlayLabel}>{item.label}</Text> : null}
               {videoOverlay && item.id === 'home' && selected ? <View style={styles.videoOverlayActiveMark}/> : null}
