@@ -16,6 +16,9 @@ export default function NativeKonectaCoinsWallet({ supabase, session }) {
   const [adBusy, setAdBusy] = useState(false);
   const [checkingReward, setCheckingReward] = useState(false);
   const [notice, setNotice] = useState('');
+  const [clockNow, setClockNow] = useState(Date.now());
+
+  useEffect(() => { const timer = setInterval(() => setClockNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
 
   const rewardedAd = useMemo(() => {
     if (!userId) return null;
@@ -32,11 +35,9 @@ export default function NativeKonectaCoinsWallet({ supabase, session }) {
     if (!userId) return;
     setLoadingWallet(true);
     try {
-      const now = new Date();
-      const luanda = new Date(now.toLocaleString('en-US', { timeZone: 'Africa/Luanda' }));
-      const start = new Date(luanda.getFullYear(), luanda.getMonth(), luanda.getDate());
-      const offsetMinutes = -60;
-      const startUtc = new Date(start.getTime() - offsetMinutes * 60000).toISOString();
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Luanda', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+      const dateParts = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      const startUtc = new Date(Date.UTC(Number(dateParts.year), Number(dateParts.month) - 1, Number(dateParts.day)) - 60 * 60 * 1000).toISOString();
 
       const [walletResult, countResult, latestResult] = await Promise.all([
         supabase.from('konecta_coin_wallets').select('balance').eq('user_id', userId).maybeSingle(),
@@ -103,7 +104,7 @@ export default function NativeKonectaCoinsWallet({ supabase, session }) {
   }, [rewardedAd, refreshWallet]);
 
   const canWatch = todayCount < DAILY_LIMIT && !adBusy && !checkingReward;
-  const cooldownRemaining = lastRewardAt ? Math.max(0, 30000 - (Date.now() - new Date(lastRewardAt).getTime())) : 0;
+  const cooldownRemaining = lastRewardAt ? Math.max(0, 30000 - (clockNow - new Date(lastRewardAt).getTime())) : 0;
   const startCooldown = cooldownRemaining > 0;
 
   const watchAd = async () => {
