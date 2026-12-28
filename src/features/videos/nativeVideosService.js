@@ -6,7 +6,7 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
   if (!supabase || !userId) throw new Error('Sessão necessária para carregar vídeos.');
 
   const { data, error } = await supabase.from('videos')
-    .select('id, post_id, author_id, video_url, thumbnail_url, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
+    .select('id, post_id, author_id, video_url, thumbnail_url, storage_provider, storage_key, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
     .eq('status', 'published')
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -58,8 +58,18 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
   const trackMap = {};
   (trackResult.data || []).forEach(track => { trackMap[track.id] = track; });
 
-  const videos = visibleRows.map(video => ({
+  const videos = visibleRows.map(video => {
+    // Os objetos R2 devem ser reproduzidos pela rota pública do Worker.
+    // Algumas versões antigas guardaram no registo um URL de origem que exige
+    // autorização; reconstruir a rota pública a partir da chave evita esse 401.
+    const storageKey = String(video.storage_key || '').replace(/^\\/+/, '');
+    const isR2 = String(video.storage_provider || '').toLowerCase() === 'r2';
+    const publicVideoUrl = isR2 && storageKey
+      ? 'https://konecta-r2-media.oficialgabrielag.workers.dev/media/' + storageKey.split('/').map(encodeURIComponent).join('/')
+      : video.video_url;
+    return ({
     ...video,
+    video_url: publicVideoUrl,
     author: authors[video.author_id] || {},
     caption: captions[video.post_id] || '',
     music_volume: video.music_volume ?? postMap[video.post_id]?.music_volume ?? 0.8,
@@ -69,7 +79,8 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
     music_track: trackMap[video.music_track_id]
       || trackMap[postMap[video.post_id]?.music_track_id]
       || (video.music_url ? { audio_url: video.music_url, title: video.music_title || 'Música do vídeo' } : null)
-  }));
+  });
+  });
 
   const metricPostIds = [...new Set(videos.map(video => video.post_id).filter(Boolean))];
   let metrics = {};
