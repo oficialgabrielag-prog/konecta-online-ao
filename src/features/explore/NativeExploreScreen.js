@@ -50,7 +50,6 @@ export default function NativeExploreScreen(props) {
                 <Pressable onPress={()=>setTab('Mais')} accessibilityRole="button" accessibilityLabel="Menu"><Text style={{fontSize:23,color:COLORS.text||COLORS.navy}}>☰</Text></Pressable>
               </View>
             </View>
-            {exploreTabsVisible ? <Text style={[styles.sectionTitle,{fontSize:30,fontWeight:'900',color:COLORS.text||COLORS.navy,paddingHorizontal:14,marginTop:2}]}>Explorar</Text> : null}
     
             {/* Separadores fixos: altura limitada e scroll apenas na horizontal. */}
             <ScrollView
@@ -60,7 +59,7 @@ export default function NativeExploreScreen(props) {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {['Publicações','Vídeos','Pessoas','Comunidades'].map(label=>(
+              {['Publicações','Vídeos','Pessoas','Comunidades','Ideias','Projetos','Organizações'].map(label=>(
                 <Pressable
                   key={label}
                   onPress={()=>loadExploreCategory(label)}
