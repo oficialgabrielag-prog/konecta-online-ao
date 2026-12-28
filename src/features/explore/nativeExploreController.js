@@ -56,7 +56,7 @@ export function createExploreController({ supabase, Alert, state }) {
         setPeople(candidates);
         const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
         setFollowingIds((follows || []).map(x=>x.following_id));
-      } else if (category === 'Publicações') {
+      } else if (['Publicações','Tendências','Para ti'].includes(category)) {
         const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
         if(result.error)throw result.error;
         const initialRows=result.data||[],tail=initialRows[initialRows.length-1];exploreCursorRef.current=tail?.created_at&&tail?.id?{created_at:tail.created_at,id:tail.id}:null;setExploreHasMore(initialRows.length===40);
@@ -76,6 +76,17 @@ export function createExploreController({ supabase, Alert, state }) {
         const authorRes=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',authorIds):{data:[]};
         const authorMap={};(authorRes.data||[]).forEach(x=>authorMap[x.user_id]=x);
         rows=(result.data||[]).map(x=>{const video=videoMap[x.id]||null;return {...x,image_url:mediaMap[x.id]||null,video_url:video?.video_url||null,thumbnail_url:video?.thumbnail_url||mediaMap[x.id]||null,isVideo:!!video?.video_url,likes_count:reactionCounts[x.id]||0,comments_count:commentCounts[x.id]||0,author:authorMap[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authorMap[x.author_id]?.display_name||'Membro KONECTA'};});
+        if(category==='Tendências'){
+          rows.sort((a,b)=>(Number(b.likes_count||0)*2+Number(b.comments_count||0))- (Number(a.likes_count||0)*2+Number(a.comments_count||0)));
+        } else if(category==='Para ti'){
+          const {data:followRows,error:followError}=await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
+          if(followError)throw followError;
+          const followed=new Set((followRows||[]).map(x=>x.following_id));
+          rows.sort((a,b)=>{
+            const score=x=>(followed.has(x.author_id)?5:0)+Number(x.likes_count||0)*2+Number(x.comments_count||0);
+            return score(b)-score(a);
+          });
+        }
       } else if (category === 'Ideias') {
         const result = await supabase.from('ideas').select('id,title,description,category,image_url,cover_url,author_id,status,created_at').order('created_at',{ascending:false}).limit(40);
         if (result.error) throw result.error;
