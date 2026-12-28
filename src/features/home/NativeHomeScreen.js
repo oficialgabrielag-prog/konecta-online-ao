@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Dimensions, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Globe, MoreHorizontal, Pause, Play, MessageCircle } from '../../app/nativeAppConstants';
 import { NativeVideoPlayer, ExpandablePostText } from '../../components/native/NativeAppPrimitives';
 import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl } from '../../components/native/NativeFeedComponents';
@@ -10,51 +10,58 @@ import { PostActions } from '../../components/PostActions';
 import { rankNativeHomeVideos, buildNativeHomeFeedItems } from '../feed/nativeFeedRecommendations';
 
 
-function HomeRecommendedVideoInsertion({ video, onOpen, colors }) {
-  const creator = video?.author?.display_name || video?.author?.username || 'Criador KONECTA';
-  const reason = video?.ai_recommendation?.reason || video?.agent_recommendation?.reason || 'Descobre este vídeo da comunidade';
+function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
+  const cardWidth = Math.max(280, Dimensions.get('window').width - 28);
+  if (!videos.length) return null;
   return (
-    <View style={{ paddingTop: 16, paddingBottom: 17, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: '#FFFFFF' }}>
-      <View style={{ paddingHorizontal: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontSize: 14, fontWeight: '900', color: colors.navy }}>Vídeo recomendado</Text>
-          <Text numberOfLines={1} style={{ fontSize: 11, color: colors.muted, marginTop: 2 }}>{reason}</Text>
-        </View>
-        <Text style={{ fontSize: 11, color: colors.primary, fontWeight: '900' }}>9:16</Text>
-      </View>
-      <Pressable
-        onPress={() => onOpen?.(video)}
-        accessibilityRole="button"
-        accessibilityLabel={`Abrir vídeo de ${creator}`}
-        style={{ marginHorizontal: 12, borderRadius: 15, overflow: 'hidden', backgroundColor: '#081426' }}
+    <View style={{ paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E9EEF5', backgroundColor: '#FFFFFF' }}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        decelerationRate="fast"
+        snapToInterval={cardWidth + 10}
+        snapToAlignment="start"
+        disableIntervalMomentum
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}
       >
-        <View style={{ width: '100%', aspectRatio: 9 / 16, backgroundColor: '#081426', overflow: 'hidden' }}>
-          {video?.thumbnail_url ? (
-            <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
-          ) : (
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#12315A' }}>
-              <Text style={{ fontSize: 42, fontWeight: '900', color: '#FFFFFF' }}>K</Text>
-            </View>
-          )}
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.20)', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(0,0,0,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' }}>
-              <Play size={25} color="#FFFFFF" fill="#FFFFFF" />
-            </View>
-          </View>
-          <View pointerEvents="none" style={{ position: 'absolute', left: 13, right: 13, bottom: 15 }}>
-            <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '900', textShadowColor: '#000000', textShadowRadius: 5 }}>
-              {video?.caption || 'Vídeo da comunidade KONECTA'}
-            </Text>
-            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', marginTop: 5, textShadowColor: '#000000', textShadowRadius: 4 }}>
-              @{video?.author?.username || creator}
-            </Text>
-          </View>
-        </View>
-      </Pressable>
+        {videos.map(video => {
+          const creator = video?.author?.display_name || video?.author?.username || 'KONECTA';
+          return (
+            <Pressable
+              key={String(video.id)}
+              onPress={() => onOpen?.(video)}
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir vídeo de ${creator}`}
+              style={{ width: cardWidth, height: 270, borderRadius: 14, overflow: 'hidden', backgroundColor: '#081426' }}
+            >
+              {video?.thumbnail_url ? (
+                <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
+              ) : (
+                <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#12315A' }}>
+                  <Text style={{ fontSize: 42, fontWeight: '900', color: '#FFFFFF' }}>K</Text>
+                </View>
+              )}
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.16)', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Play size={22} color="#FFFFFF" fill="#FFFFFF" />
+                </View>
+              </View>
+              <View pointerEvents="none" style={{ position: 'absolute', left: 13, right: 13, bottom: 13 }}>
+                <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 19, fontWeight: '900', textShadowColor: '#000000', textShadowRadius: 5 }}>
+                  {video?.caption || 'Vídeo da comunidade'}
+                </Text>
+                <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', marginTop: 4, textShadowColor: '#000000', textShadowRadius: 4 }}>
+                  @{video?.author?.username || creator}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
-
 export default function NativeHomeScreen({
   state, styles, COLORS, supabase, onFeedScroll, loadFeed, loadNextFeed,
   openStory, setTab, setFeedFilter, loadBooks, loadExploreCategory,
@@ -158,7 +165,9 @@ export default function NativeHomeScreen({
        feedPosts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
        homeFeedItems.map((feedItem,index)=>{
         if (feedItem.type === 'video') {
-          return <HomeRecommendedVideoInsertion key={feedItem.id} video={feedItem.video} colors={COLORS} onOpen={openRecommendedVideo}/>;
+          const firstVideoIndex = homeFeedItems.findIndex(item => item.type === 'video');
+          if (index !== firstVideoIndex) return null;
+          return <HomeRecommendedVideoInsertion key="home-video-strip" videos={rankedRecommendedVideos} onOpen={openRecommendedVideo}/>;
         }
         const item = feedItem.post;
         const postIndex = feedItem.postIndex;
