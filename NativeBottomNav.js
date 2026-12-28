@@ -49,7 +49,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                   </>
                 ) : (
                   <Icon
-                    size={videoOverlay ? 30 : create ? 31 : item.id === 'videos' ? 29 : 27}
+                    size={videoOverlay ? 34 : create ? 31 : item.id === 'videos' ? 29 : 27}
                     color={create ? '#FFFFFF' : videoOverlay ? '#FFFFFF' : dark ? (item.id === 'home' ? BLUE : '#E5E7EB') : selected ? BLUE : '#303744'}
                     fill={create ? 'none' : (item.id === 'home' && (selected || dark || videoOverlay) ? '#FFFFFF' : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
                     strokeWidth={item.id === 'home' && (selected || dark || videoOverlay) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
@@ -96,13 +96,13 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center' },
   rowVideoOverlayTab: { height: 78 },
-  videoOverlayLabel: { marginTop: 0, fontSize: 13.5, lineHeight: 17, fontWeight: '700', color: '#FFFFFF' },
+  videoOverlayLabel: { marginTop: 0, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' },
   videoOverlayActiveMark: { position: 'absolute', bottom: 7, width: 22, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF' },
   iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  createButtonVideoOverlay: { width: 60, height: 42, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
-  createShadowPink: { position: 'absolute', top: 0, left: 3, right: 0, bottom: 0, borderRadius: 10, backgroundColor: '#FE2C55' },
-  createShadowCyan: { position: 'absolute', top: 0, left: 0, right: 3, bottom: 0, borderRadius: 10, backgroundColor: '#25F4EE' },
-  createFace: { position: 'absolute', top: 0, left: 3, right: 3, bottom: 0, borderRadius: 10, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  createButtonVideoOverlay: { width: 64, height: 48, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
+  createShadowPink: { position: 'absolute', top: 0, left: 3, right: 0, bottom: 0, borderRadius: 11, backgroundColor: '#FE2C55' },
+  createShadowCyan: { position: 'absolute', top: 0, left: 0, right: 3, bottom: 0, borderRadius: 11, backgroundColor: '#25F4EE' },
+  createFace: { position: 'absolute', top: 0, left: 3, right: 3, bottom: 0, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   createButton: {
     width: 44,
     height: 44,
