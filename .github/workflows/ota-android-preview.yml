@@ -1,4 +1,5 @@
 name: KONECTA Android OTA Preview (fingerprint gated)
+# Temporary no-build OTA dispatch for current native feature branch
 
 on:
   workflow_dispatch:
