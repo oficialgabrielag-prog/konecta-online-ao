@@ -1,7 +1,0 @@
-{
-  "purpose": "One-shot trigger for guarded Android preview OTA",
-  "targetCommit": "bb8d2594244c482ab811d9e4a318b7aa4acaad4d",
-  "platform": "android",
-  "channel": "preview",
-  "fingerprintRequired": "54e8131d47dda4d9d05e30b433889dbdee566a1f"
-}
