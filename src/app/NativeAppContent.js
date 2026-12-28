@@ -1593,7 +1593,7 @@ function AppContent() {
                 </View>
                 {post.body ? <LinkifiedText style={[styles.postBody,{fontSize:15,color:'#1F2937',lineHeight:22,marginBottom:10}]}>{post.body}</LinkifiedText> : null}
                 {post.image_url ? <Pressable onPress={()=>setSelectedPostImage(post.image_url)}><Image source={{uri:post.image_url}} style={[styles.feedImage,{width:'100%',borderRadius:12,marginHorizontal:0}]} resizeMode="cover"/></Pressable> : null}
-                {post.video_url ? <NativeVideoPlayer uri={post.video_url}/> : null}
+                {post.video_url ? <Pressable onPress={()=>{const matchingVideo=videos.find(video=>String(video.post_id)===String(post.id));setSelectedVideo(matchingVideo||{id:post.id,post_id:post.id,author_id:post.author_id,video_url:post.video_url,caption:post.body||'',author:profile});setTab('Vídeos');}}><NativeVideoPlayer uri={post.video_url}/></Pressable> : null}
                 <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingTop:12}}>
                   <Pressable onPress={() => togglePostLike(post.id)} style={{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:5}}>
                     <Heart size={21} color={postReactions[post.id]?.liked?'#FF2D55':'#202938'} fill={postReactions[post.id]?.liked?'#FF2D55':'none'}/>
