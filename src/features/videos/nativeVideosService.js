@@ -63,8 +63,22 @@ export function resolveNativeVideoPlaybackUrl(video) {
     }
   }
 
-  if (/^http:\/\/res\.cloudinary\.com\//i.test(rawUrl)) {
-    return rawUrl.replace(/^http:\/\//i, 'https://');
+  if (/^https?:\/\/res\.cloudinary\.com\//i.test(rawUrl)) {
+    // Older uploads include MOV files and MP4s encoded with device-specific
+    // codecs. Force a broadly supported Android stream (MP4/H.264/AAC) at
+    // Cloudinary's delivery edge without changing the stored original asset.
+    const secureUrl = rawUrl.replace(/^http:\/\//i, 'https://');
+    const uploadMarker = '/video/upload/';
+    const markerIndex = secureUrl.indexOf(uploadMarker);
+    if (markerIndex >= 0) {
+      const afterUpload = markerIndex + uploadMarker.length;
+      const hasCompatibleTransform = /(?:^|\/)(?:f_mp4|vc_h264|ac_aac)(?:,|\/)/i.test(secureUrl.slice(afterUpload));
+      const transformed = hasCompatibleTransform
+        ? secureUrl
+        : secureUrl.slice(0, afterUpload) + 'f_mp4,vc_h264,ac_aac/' + secureUrl.slice(afterUpload);
+      return transformed.replace(/\.(?:mov|m4v|webm|3gp)(?=([?#]|$))/i, '.mp4');
+    }
+    return secureUrl;
   }
   return rawUrl;
 }
