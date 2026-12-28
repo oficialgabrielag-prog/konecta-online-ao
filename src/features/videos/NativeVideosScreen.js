@@ -89,6 +89,8 @@ export default function NativeVideosScreen(props) {
   videoHasMore
   } = props;
   const [videoEngagement, setVideoEngagement] = React.useState({ saves: 0, shares: 0, saved: false, saving: false });
+  const [creatorAvatarFailed, setCreatorAvatarFailed] = React.useState(false);
+  React.useEffect(() => { setCreatorAvatarFailed(false); }, [selectedVideo?.author_id, selectedVideo?.author?.avatar_url]);
   React.useEffect(() => {
     let active = true;
     const loadEngagement = async () => {
@@ -231,7 +233,7 @@ export default function NativeVideosScreen(props) {
                 <View style={{position:'absolute',right:10,bottom:actionRailBottom,alignItems:'center',gap:14}}>
                   <View style={{width:66,height:70,alignItems:'center',justifyContent:'flex-start'}}>
                     <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:64,height:64,borderRadius:32,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                      {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:60,height:60,borderRadius:30}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
+                      {selectedVideo.author?.avatar_url && !creatorAvatarFailed?<Image source={{uri:selectedVideo.author.avatar_url}} onError={()=>setCreatorAvatarFailed(true)} style={{width:60,height:60,borderRadius:30}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
                     </Pressable>
                     {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={safeFollowing.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{position:'absolute',bottom:-1,right:0,width:24,height:24,borderRadius:12,backgroundColor:COLORS.primary,borderWidth:1.5,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Plus size={13} color="#FFFFFF"/></Pressable>:null}
                   </View>
