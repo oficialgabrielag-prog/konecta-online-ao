@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Globe, MoreHorizontal, Pause, Play, MessageCircle } from '../../app/nativeAppConstants';
 import { NativeVideoPlayer, ExpandablePostText } from '../../components/native/NativeAppPrimitives';
@@ -13,13 +13,15 @@ export default function NativeHomeScreen({
   openStory, setTab, setFeedFilter, loadBooks, loadExploreCategory,
   toggleFollow, openPublicProfile, openMedlinkApp, setPostOptionsPost,
   formatRelativeTime, loadPostComments, openMusicTrack, togglePostLike,
-  openInternalShare, openBook
+  openInternalShare, openBook, videos = [], loadVideos, setSelectedVideo
 }) {
   const {
     loading, myProfile, stories, feedFilter, people = [], session, followingIds = [],
     posts, profiles, homePostLayoutsRef, postImageRatios, setPostImageRatios,
     postReactions = {}, musicStatus, activeMusicTrack, musicPlayer
   } = state;
+  useEffect(() => { if (loadVideos && videos.length === 0) void loadVideos(); }, [loadVideos, videos.length]);
+  const openRecommendedVideo = video => { if (!video) return; setSelectedVideo?.(video); setTab('Vídeos'); };
   const contentHeightRef = useRef(0);
   const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
   const lastRequestedContentHeightRef = useRef(-1);
@@ -64,6 +66,19 @@ export default function NativeHomeScreen({
         if(label==='Vídeos'){setTab('Vídeos');return;}
         if(label==='Eventos'){setTab('Eventos');return;}
       }}/>
+      {videos.length > 0 ? <View style={{paddingTop:16,paddingBottom:15,borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:'#FFFFFF'}}>
+        <View style={{paddingHorizontal:16,marginBottom:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+          <View><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Vídeos recomendados</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:2}}>Descobre o que a comunidade está a ver</Text></View>
+          <Pressable onPress={()=>setTab('Vídeos')} hitSlop={8}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.primary}}>Ver Reels</Text></Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:14,gap:10}}>
+          {videos.slice(0,10).map(video=><Pressable key={String(video.id)} onPress={()=>openRecommendedVideo(video)} style={{width:118,height:174,borderRadius:13,overflow:'hidden',backgroundColor:'#101827'}}>
+            {video.thumbnail_url ? <Image source={{uri:video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%'}} resizeMode="cover"/> : <View style={{position:'absolute',inset:0,backgroundColor:'#172B4D',alignItems:'center',justifyContent:'center'}}><Play size={32} color="#FFFFFF" fill="#FFFFFF"/></View>}
+            <View style={{position:'absolute',left:0,right:0,bottom:0,top:0,backgroundColor:'rgba(0,0,0,0.20)',alignItems:'center',justifyContent:'center'}}><View style={{width:38,height:38,borderRadius:19,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={19} color="#FFFFFF" fill="#FFFFFF"/></View></View>
+            <View style={{position:'absolute',left:7,right:7,bottom:8}}><Text numberOfLines={2} style={{fontSize:11,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#000000',textShadowRadius:4}}>{video.caption||video.author?.display_name||'Vídeo KONECTA'}</Text><Text numberOfLines={1} style={{fontSize:9,color:'#FFFFFF',marginTop:3}}>@{video.author?.username||video.author?.display_name||'criador'}</Text></View>
+          </Pressable>)}
+        </ScrollView>
+      </View> : null}
       {session?.user?.id && people.length > 0 ? <View style={{paddingTop:18,paddingBottom:16,borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:'#FFFFFF'}}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,marginBottom:12}}>
           <View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Pessoas para conhecer</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Descobre novos membros da comunidade</Text></View>
