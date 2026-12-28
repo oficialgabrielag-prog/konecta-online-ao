@@ -18,7 +18,7 @@ export default function NativeHomeScreen({
   const {
     loading, myProfile, stories, feedFilter, people = [], session, followingIds = [],
     posts, profiles, homePostLayoutsRef, postImageRatios, setPostImageRatios,
-    postReactions = {}, musicStatus, activeMusicTrack, musicPlayer
+    postReactions = {}, musicStatus, activeMusicTrack, musicPlayer, videoMetrics = {}
   } = state;
   const videoLoadStartedRef = useRef(false);
   useEffect(() => { if (!videoLoadStartedRef.current && loadVideos && videos.length === 0) { videoLoadStartedRef.current = true; void loadVideos(); } }, []);
@@ -73,7 +73,7 @@ export default function NativeHomeScreen({
           <Pressable onPress={()=>setTab('Vídeos')} hitSlop={8}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.primary}}>Ver Reels</Text></Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:14,gap:10}}>
-          {videos.slice(0,10).map(video=><Pressable key={String(video.id)} onPress={()=>openRecommendedVideo(video)} style={{width:118,height:174,borderRadius:13,overflow:'hidden',backgroundColor:'#101827'}}>
+          {[...videos].sort((a,b)=>((videoMetrics[b.post_id]?.likes||0)+(videoMetrics[b.post_id]?.comments||0)*2)-((videoMetrics[a.post_id]?.likes||0)+(videoMetrics[a.post_id]?.comments||0)*2)).slice(0,10).map(video=><Pressable key={String(video.id)} onPress={()=>openRecommendedVideo(video)} style={{width:118,height:174,borderRadius:13,overflow:'hidden',backgroundColor:'#101827'}}>
             {video.thumbnail_url ? <Image source={{uri:video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%'}} resizeMode="cover"/> : <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#172B4D',alignItems:'center',justifyContent:'center'}}><Play size={32} color="#FFFFFF" fill="#FFFFFF"/></View>}
             <View style={{position:'absolute',left:0,right:0,bottom:0,top:0,backgroundColor:'rgba(0,0,0,0.20)',alignItems:'center',justifyContent:'center'}}><View style={{width:38,height:38,borderRadius:19,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={19} color="#FFFFFF" fill="#FFFFFF"/></View></View>
             <View style={{position:'absolute',left:7,right:7,bottom:8}}><Text numberOfLines={2} style={{fontSize:11,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#000000',textShadowRadius:4}}>{video.caption||video.author?.display_name||'Vídeo KONECTA'}</Text><Text numberOfLines={1} style={{fontSize:9,color:'#FFFFFF',marginTop:3}}>@{video.author?.username||video.author?.display_name||'criador'}</Text></View>
