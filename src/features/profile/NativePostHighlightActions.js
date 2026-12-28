@@ -5,9 +5,10 @@ export default function NativePostHighlightActions({ supabase, session, posts = 
   const userId = session?.user?.id;
   const [active, setActive] = useState({});
   const [busyId, setBusyId] = useState(null);
+  const postIdsKey = posts.map(post => post.id).filter(Boolean).join(',');
 
   const loadActive = useCallback(async () => {
-    const ids = posts.map(post => post.id).filter(Boolean);
+    const ids = postIdsKey ? postIdsKey.split(',') : [];
     if (!userId || !ids.length) return;
     const { data, error } = await supabase
       .from('konecta_post_highlights')
@@ -23,7 +24,7 @@ export default function NativePostHighlightActions({ supabase, session, posts = 
     const next = {};
     (data || []).forEach(item => { next[item.post_id] = item.expires_at; });
     setActive(next);
-  }, [posts, supabase, userId]);
+  }, [postIdsKey, supabase, userId]);
 
   useEffect(() => { void loadActive(); }, [loadActive]);
 
