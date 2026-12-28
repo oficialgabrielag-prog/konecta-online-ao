@@ -127,7 +127,7 @@ export function createExploreController({ supabase, Alert, state }) {
   };
 
   const loadMoreExplorePublications = async () => {
-    if(exploreCategory!=='Publicações'||!exploreHasMore||exploreLoadingMoreRef.current||!exploreCursorRef.current)return;
+    if(!['Publicações','Tendências','Para ti'].includes(exploreCategory)||!exploreHasMore||exploreLoadingMoreRef.current||!exploreCursorRef.current)return;
     exploreLoadingMoreRef.current=true;setExploreLoadingMore(true);const cursor=exploreCursorRef.current;
     try{
       const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published')
@@ -145,7 +145,24 @@ export function createExploreController({ supabase, Alert, state }) {
       const media={},videosMap={},likes={},comments={};(mr.data||[]).forEach(x=>{if(x.media_type==='image'&&!media[x.post_id])media[x.post_id]=x.media_url;});(vr.data||[]).forEach(x=>videosMap[x.post_id]=x);(rr.data||[]).forEach(x=>likes[x.post_id]=(likes[x.post_id]||0)+1);(cr.data||[]).forEach(x=>comments[x.post_id]=(comments[x.post_id]||0)+1);
       const authorIds=[...new Set(rows.map(x=>x.author_id).filter(Boolean))],authors={};if(authorIds.length){const p=await supabase.from('profiles').select('user_id,display_name,username,avatar_url,is_verified').in('user_id',authorIds);(p.data||[]).forEach(x=>authors[x.user_id]=x);}
       const mapped=rows.map(x=>{const v=videosMap[x.id]||null;return {...x,image_url:media[x.id]||null,video_url:v?.video_url||null,thumbnail_url:v?.thumbnail_url||media[x.id]||null,isVideo:!!v?.video_url,likes_count:likes[x.id]||0,comments_count:comments[x.id]||0,author:authors[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authors[x.author_id]?.display_name||'Membro KONECTA'};});
-      setExploreItems(current=>{const seen=new Set(current.map(x=>String(x.id||x.user_id)));return [...current,...mapped.filter(x=>!seen.has(String(x.id||x.user_id)))];});
+      const clean=String(exploreQuery||'').trim().toLowerCase();
+      const filtered=clean?mapped.filter(x=>String(x.title||x.body||'').toLowerCase().includes(clean)||String(x.subtitle||'').toLowerCase().includes(clean)):mapped;
+      let followed=null;
+      if(exploreCategory==='Para ti'){
+        const followResult=await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
+        if(followResult.error)throw followResult.error;
+        followed=new Set((followResult.data||[]).map(x=>x.following_id));
+      }
+      setExploreItems(current=>{
+        const seen=new Set(current.map(x=>String(x.id||x.user_id)));
+        const merged=[...current,...filtered.filter(x=>!seen.has(String(x.id||x.user_id)))];
+        if(exploreCategory==='Tendências') merged.sort((a,b)=>(Number(b.likes_count||0)*2+Number(b.comments_count||0))-(Number(a.likes_count||0)*2+Number(a.comments_count||0)));
+        if(exploreCategory==='Para ti') merged.sort((a,b)=>{
+          const score=x=>(followed?.has(x.author_id)?5:0)+Number(x.likes_count||0)*2+Number(x.comments_count||0);
+          return score(b)-score(a);
+        });
+        return merged;
+      });
     }catch(error){console.warn('[KONECTA Explorar] Próxima página:',error?.message||error);}
     finally{exploreLoadingMoreRef.current=false;setExploreLoadingMore(false);}
   };
