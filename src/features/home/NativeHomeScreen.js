@@ -81,7 +81,7 @@ export default function NativeHomeScreen({
       .catch(() => {});
     return () => { active = false; };
   }, [session?.user?.id, supabase, feedFilter]);
-  const openRecommendedVideo = video => { if (!video) return; setSelectedVideo?.(video); setTab('Vídeos'); };
+  const openRecommendedVideo = video => { if (!video) return; if (session?.user?.id && supabase?.functions?.invoke) { void supabase.functions.invoke('neuralfeed', { body: { action: 'feedback', video_id: video.id, event_type: 'watch', watch_ms: 0 } }).catch(() => {}); } setSelectedVideo?.(video); setTab('Vídeos'); };
   const contentHeightRef = useRef(0);
   const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
   const lastRequestedContentHeightRef = useRef(-1);
