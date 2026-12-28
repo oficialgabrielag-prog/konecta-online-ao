@@ -192,21 +192,27 @@ export default function VideoFeedPlayer({
     });
 
     if (hasMusic && audioPlayer) {
-      try {
-        audioPlayer.pause();
-        audioPlayer.loop = false;
-        audioPlayer.volume = Math.max(0, Math.min(1, Number(musicVolume)));
-        Promise.resolve(audioPlayer.replace({ uri: musicUri, name: musicTrack?.title || 'KONECTA Music' }))
-          .then(() => audioPlayer.seekTo(musicStartMs / 1000))
-          .then(() => {
-            if (!alive) return;
-            audioPrepared.current = true;
-            return startPreparedMusic();
-          })
-          .catch(error => console.warn('[KONECTA VideoFeedPlayer] music load:', error?.message || error));
-      } catch (error) {
-        console.warn('[KONECTA VideoFeedPlayer] music init:', error?.message || error);
-      }
+      const prepareAndStartMusic = async () => {
+        try {
+          audioPlayer.pause();
+          audioPlayer.loop = false;
+          audioPlayer.volume = Math.max(0, Math.min(1, Number(musicVolume)));
+          await Promise.resolve(audioPlayer.replace({ uri: musicUri, name: musicTrack?.title || 'KONECTA Music' }));
+          if (!alive) return;
+          await audioPlayer.seekTo(Math.max(0, Number(musicStartMs || 0) / 1000));
+          if (!alive) return;
+          audioPrepared.current = true;
+          // Reels com faixa adicionada devem iniciar a faixa assim que o vídeo estiver pronto.
+          if (player.status === 'readyToPlay' && player.playing && active) {
+            await audioPlayer.play();
+          } else {
+            void startPreparedMusic();
+          }
+        } catch (error) {
+          console.warn('[KONECTA VideoFeedPlayer] music load/play:', error?.message || error);
+        }
+      };
+      void prepareAndStartMusic();
     }
 
     return () => {
@@ -221,6 +227,25 @@ export default function VideoFeedPlayer({
 
   useEffect(() => {
     if (!active) return undefined;
+    const restartVideoAndMusic = async () => {
+      if (videoLoopInProgress.current) return;
+      videoLoopInProgress.current = true;
+      try {
+        if (hasMusic && audioPlayer) audioPlayer.pause();
+        await player.seekTo(Math.max(0, Number(videoStartMs || 0) / 1000));
+        if (hasMusic && audioPlayer) await audioPlayer.seekTo(Math.max(0, Number(musicStartMs || 0) / 1000));
+        if (active) {
+          player.play();
+          if (hasMusic && audioPlayer && audioPrepared.current) await audioPlayer.play();
+        }
+        setProgress(0);
+      } catch (error) {
+        console.warn('[KONECTA VideoFeedPlayer] replay:', error?.message || error);
+      } finally {
+        setTimeout(() => { videoLoopInProgress.current = false; }, 500);
+      }
+    };
+    const endSub = player.addListener('playToEnd', () => { void restartVideoAndMusic(); });
     const timeSub = player.addListener('timeUpdate', event => {
       const current = Math.max(0, Number(event.currentTime || 0));
       const duration = Math.max(0, Number(player.duration || 0));
@@ -262,7 +287,7 @@ export default function VideoFeedPlayer({
         }
       }
     });
-    return () => timeSub.remove();
+    return () => { timeSub.remove(); endSub.remove(); };
   }, [player, audioPlayer, hasMusic, videoStartMs, videoEndMs, musicStartMs, musicEndMs, active]);
 
   useEffect(() => {
@@ -370,9 +395,9 @@ export default function VideoFeedPlayer({
       <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
         <VideoView player={player} pointerEvents="none" style={{ width: '100%', height: '100%' }} contentFit={fullscreen ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" />
         {hasMusic ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 12, top: fullscreen ? safeInsets.top + 70 : 10, maxWidth: '76%', paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>♫</Text>
-            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', flexShrink: 1 }}>{musicLabel}{musicArtist ? ' · ' + musicArtist : ''}</Text>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 14, bottom: fullscreen ? Math.max(safeInsets.bottom, 8) + 202 : 12, maxWidth: '70%', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.66)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>♫</Text>
+            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', flexShrink: 1 }}>{musicLabel}{musicArtist ? ' · ' + musicArtist : ''}</Text>
           </View>
         ) : null}
         {playerStatus !== 'readyToPlay' && !playbackError ? (
@@ -398,7 +423,7 @@ export default function VideoFeedPlayer({
             setProgressWidth(event.nativeEvent.layout.width);
             progressBarRef.current?.measureInWindow?.(x => setProgressLeft(Number(x) || 0));
           }}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 94 : 0, height: 34, justifyContent: 'center', paddingHorizontal: 0 }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 150 : 0, height: 38, justifyContent: 'center', paddingHorizontal: 0 }}
           accessibilityRole="adjustable"
           accessibilityLabel="Progresso do vídeo. Arraste para recuar ou avançar."
           accessibilityValue={{ min: 0, max: 100, now: Math.round((scrubProgress ?? progress) * 100) }}
