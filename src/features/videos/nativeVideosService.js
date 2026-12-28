@@ -1,4 +1,24 @@
 /**
+ * Normaliza o URL de reprodução dos vídeos guardados no Cloudflare R2.
+ * O Worker é a origem pública estável e suporta pedidos HTTP Range do player.
+ */
+export function resolveNativeVideoPlaybackUrl(video) {
+  const provider = String(video?.storage_provider || '').toLowerCase();
+  let key = String(video?.storage_key || '').replace(/^\\/+/, '');
+  if (provider === 'r2' && !key) {
+    const rawUrl = String(video?.video_url || '');
+    const marker = '.r2.dev/';
+    const markerIndex = rawUrl.indexOf(marker);
+    if (markerIndex >= 0) key = rawUrl.slice(markerIndex + marker.length).split(/[?#]/, 1)[0];
+  }
+  if (provider === 'r2' && key && !key.includes('..') && !key.startsWith('/')) {
+    const encodedKey = key.split('/').map(part => encodeURIComponent(part)).join('/');
+    return 'https://konecta-r2-media.oficialgabrielag.workers.dev/media/' + encodedKey;
+  }
+  return String(video?.video_url || '');
+}
+
+/**
  * Carrega uma página de vídeos publicados e os dados relacionados usados pelo
  * ecrã nativo. A gestão de estado e de alertas permanece no App.js.
  */
@@ -62,11 +82,7 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
     // Os objetos R2 devem ser reproduzidos pela rota pública do Worker.
     // Algumas versões antigas guardaram no registo um URL de origem que exige
     // autorização; reconstruir a rota pública a partir da chave evita esse 401.
-    const storageKey = String(video.storage_key || '').replace(/^\/+/, '');
-    const isR2 = String(video.storage_provider || '').toLowerCase() === 'r2';
-    const publicVideoUrl = isR2 && storageKey
-      ? 'https://konecta-r2-media.oficialgabrielag.workers.dev/media/' + storageKey.split('/').map(encodeURIComponent).join('/')
-      : video.video_url;
+    const publicVideoUrl = resolveNativeVideoPlaybackUrl(video);
     return ({
     ...video,
     video_url: publicVideoUrl,
