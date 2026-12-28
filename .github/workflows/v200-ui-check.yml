@@ -8,6 +8,8 @@ on:
       - src/app/NativeAppContent.js
       - NativeBottomNav.js
       - src/features/videos/NativeVideosScreen.js
+      - src/features/videos/nativeVideosService.js
+      - VideoFeedPlayer.js
       - src/components/native/KonectaUI.js
       - src/features/home/NativeHomeScreen.js
       - src/features/feed/NativeFeedScreen.js
@@ -43,6 +45,8 @@ jobs:
             'src/app/NativeAppContent.js',
             'NativeBottomNav.js',
             'src/features/videos/NativeVideosScreen.js',
+            'src/features/videos/nativeVideosService.js',
+            'VideoFeedPlayer.js',
             'src/components/native/KonectaUI.js',
             'src/features/home/NativeHomeScreen.js',
             'src/features/feed/NativeFeedScreen.js',
