@@ -200,15 +200,15 @@ export default function NativeVideosScreen(props) {
                   <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8,flex:1}}>
                       <View style={{flexDirection:'row',alignItems:'center',gap:0,flex:1}}>
-                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0B6BF0" d="M12 8h13v28L53 10h18L43 39l29 31H54L25 43v27H12z"/></svg>'} width={62} height={62}/>
+                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none"><path d="M16 9V71" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><path d="M21 40L63 9" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><path d="M21 40L63 71" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><circle cx="22" cy="40" r="6" fill="#18B9FF"/><circle cx="63" cy="9" r="5" fill="#18B9FF"/><circle cx="63" cy="71" r="5" fill="#0B6BF0"/></svg>'} width={62} height={62}/>
                         <Text style={{fontSize:35,fontWeight:'900',letterSpacing:-1.5,color:'#FFFFFF',marginLeft:-7}}>onecta</Text>
                       </View>
                     </View>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:52,height:52,borderRadius:26,backgroundColor:'rgba(255,255,255,0.16)',alignItems:'center',justifyContent:'center'}}><Search size={29} color="#FFFFFF" strokeWidth={2.2}/></Pressable>
-                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:48,height:48,borderRadius:24,backgroundColor:'rgba(255,255,255,0.16)',alignItems:'center',justifyContent:'center'}}>
+                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:48,height:48,alignItems:'center',justifyContent:'center',backgroundColor:'transparent'}}><Search size={29} color="#FFFFFF" strokeWidth={2.2}/></Pressable>
+                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Notificações');}} accessibilityRole="button" accessibilityLabel="Notificações" hitSlop={8} style={{width:46,height:48,alignItems:'center',justifyContent:'center',backgroundColor:'transparent'}}>
                         <Bell size={28} color="#FFFFFF" strokeWidth={2.1}/>
-                        {notifications.filter(item=>!item.read_at).length>0?<View style={{position:'absolute',top:-1,right:-1,minWidth:18,height:18,paddingHorizontal:4,borderRadius:10,backgroundColor:'#F32655',alignItems:'center',justifyContent:'center',borderWidth:1.5,borderColor:'#080B14'}}><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{notifications.filter(item=>!item.read_at).length>9?'9+':notifications.filter(item=>!item.read_at).length}</Text></View>:null}
+                        {notifications.some(item=>!item.read_at)?<View style={{position:'absolute',top:7,right:7,width:10,height:10,borderRadius:5,backgroundColor:'#18B9FF',borderWidth:1.5,borderColor:'#05070B'}}/>:null}
                       </Pressable>
                     </View>
                   </View>
