@@ -431,3 +431,5 @@ export default function VideoFeedPlayer({
     </View>
   );
 }
+
+// KONECTA OTA trigger: reels progress bar removed.
