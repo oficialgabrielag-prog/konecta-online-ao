@@ -60,7 +60,8 @@ export interface R2BucketBinding {
 }
 
 export interface WorkerEnv {
-  MEDIA_BUCKET: R2BucketBinding;
+  KONECTA_MEDIA?: R2BucketBinding;
+  MEDIA_BUCKET?: R2BucketBinding;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
   ALLOWED_ORIGINS?: string;
@@ -446,6 +447,7 @@ function inferKeyOwner(objectKey: string): string | null {
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
+    const mediaBucket = env.KONECTA_MEDIA || env.MEDIA_BUCKET;
     const origin = request.headers.get('Origin');
     const isReadMethod = request.method === 'GET' || request.method === 'HEAD';
     const corsHeaders = buildCorsHeaders(origin, env.ALLOWED_ORIGINS, isReadMethod);
@@ -535,8 +537,8 @@ export default {
       if (origin && !resolveWorkerCorsOrigin(origin, env.ALLOWED_ORIGINS)) {
         return jsonResponse({ error: 'Origem não autorizada.' }, 403, corsHeaders);
       }
-      if (!env.MEDIA_BUCKET) {
-        return jsonResponse({ error: 'Binding R2 MEDIA_BUCKET não configurado.' }, 500, corsHeaders);
+      if (!mediaBucket) {
+        return jsonResponse({ error: 'Binding KONECTA_MEDIA não configurado.' }, 500, corsHeaders);
       }
 
       const ticketParam = url.searchParams.get('ticket');
@@ -631,7 +633,7 @@ export default {
         return jsonResponse({ error: recheck.reason || 'Ficheiro inválido.' }, 400, corsHeaders);
       }
 
-      await env.MEDIA_BUCKET.put(targetKey, buffer, {
+      await mediaBucket.put(targetKey, buffer, {
         httpMetadata: {
           contentType: recheck.normalizedMime,
           cacheControl: 'public, max-age=31536000, immutable',
@@ -643,7 +645,7 @@ export default {
         },
       });
 
-      const verifiedObj = await env.MEDIA_BUCKET.head(targetKey);
+      const verifiedObj = await mediaBucket.head(targetKey);
       if (!verifiedObj || verifiedObj.size <= 0) {
         return jsonResponse({ error: 'Upload não confirmado no R2.' }, 500, corsHeaders);
       }
@@ -683,11 +685,11 @@ export default {
       if (!isValidWorkerObjectKey(objectKey)) {
         return jsonResponse({ error: 'Chave de média inválida ou não pública.' }, 403, corsHeaders);
       }
-      if (!env.MEDIA_BUCKET) {
+      if (!mediaBucket) {
         return jsonResponse({ error: 'Bucket R2 indisponível.' }, 500, corsHeaders);
       }
 
-      const headMeta = await env.MEDIA_BUCKET.head(objectKey);
+      const headMeta = await mediaBucket.head(objectKey);
       if (!headMeta) {
         return jsonResponse({ error: 'Ficheiro não encontrado.' }, 404, corsHeaders);
       }
@@ -717,8 +719,8 @@ export default {
       }
 
       const obj = parsedRange
-        ? await env.MEDIA_BUCKET.get(objectKey, { range: parsedRange.spec })
-        : await env.MEDIA_BUCKET.get(objectKey);
+        ? await mediaBucket.get(objectKey, { range: parsedRange.spec })
+        : await mediaBucket.get(objectKey);
 
       if (!obj || !obj.body) {
         return jsonResponse({ error: 'Conteúdo não disponível.' }, 404, corsHeaders);
