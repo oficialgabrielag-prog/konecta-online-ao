@@ -134,7 +134,6 @@ export default function NativeVideosScreen(props) {
                       <View style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>
                         <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0B6BF0" d="M12 8h13v28L53 10h18L43 39l29 31H54L25 43v27H12z"/></svg>'} width={44} height={44}/>
                       </View>
-                      <Text style={{fontSize:32,fontWeight:'900',letterSpacing:-1.25,color:'#FFFFFF',marginLeft:-8}}>onecta</Text>
                     </View>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
                       <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:44,height:44,borderRadius:22,backgroundColor:'rgba(255,255,255,0.13)',alignItems:'center',justifyContent:'center'}}><Search size={24} color="#FFFFFF" strokeWidth={2.2}/></Pressable>
