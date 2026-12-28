@@ -1576,36 +1576,36 @@ function AppContent() {
           contentContainerStyle={{paddingBottom:18,flexGrow:postComments.length===0?1:0}}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'}
-          ListHeaderComponent={()=><View>
-            {          const post = posts.find(item => item.id === expandedPostId) || expandedPostSnapshot;
-          const profile = post ? profiles[post.author_id] || {} : {};
-          return post ? <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:12,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EEF2F7'}}>
-            <View style={{flexDirection:'row',alignItems:'center',gap:11,marginBottom:10}}>
-              <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{width:46,height:46,borderRadius:23,backgroundColor:'#0B6BF0',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
-                {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:46,height:46,borderRadius:23}}/>:<Text style={{fontSize:18,fontWeight:'900',color:'#FFFFFF'}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text>}
-              </Pressable>
-              <View style={{flex:1}}>
-                <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#111827'}}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={15}/>:null}</Pressable>
-                <Text style={{fontSize:12,color:'#8A94A6',marginTop:2}}>{post.created_at ? new Date(post.created_at).toLocaleString() : ''}</Text>
-              </View>
-              <MoreHorizontal size={21} color="#7B8493"/>
-            </View>
-            {post.body ? <LinkifiedText style={[styles.postBody,{fontSize:15,color:'#1F2937',lineHeight:22,marginBottom:10}]}>{post.body}</LinkifiedText> : null}
-            {post.image_url ? <Pressable onPress={()=>setSelectedPostImage(post.image_url)}><Image source={{uri:post.image_url}} style={[styles.feedImage,{width:'100%',borderRadius:12,marginHorizontal:0}]} resizeMode="cover"/></Pressable> : null}
-            {post.video_url ? <NativeVideoPlayer uri={post.video_url}/> : null}
-            <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingTop:12}}>
-              <Pressable onPress={() => togglePostLike(post.id)} style={{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:5}}>
-                <Heart size={21} color={postReactions[post.id]?.liked?'#FF2D55':'#202938'} fill={postReactions[post.id]?.liked?'#FF2D55':'none'}/>
-                <Text style={{fontSize:13,fontWeight:'800',color:'#202938'}}>{postReactions[post.id]?.count || 0} Curtir</Text>
-              </Pressable>
-              <View style={{width:1,height:18,backgroundColor:'#E8EDF4'}}/>
-              <View style={{flexDirection:'row',alignItems:'center',gap:5}}><MessageCircle size={19} color="#202938"/><Text style={{fontSize:13,fontWeight:'800',color:'#202938'}}>{postComments.length} comentários</Text></View>
-            </View>
-          </View> : <Text style={styles.empty}>Esta publicação já não está disponível.</Text>;
-        })()}
-        <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:'#FFFFFF'}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Comentários</Text></View>}
-            <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:'#FFFFFF'}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Comentários</Text></View>
-          </View>}
+          ListHeaderComponent={() => {
+            const post = posts.find(item => item.id === expandedPostId) || expandedPostSnapshot;
+            const profile = post ? profiles[post.author_id] || {} : {};
+            return <View>
+              {post ? <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:12,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EEF2F7'}}>
+                <View style={{flexDirection:'row',alignItems:'center',gap:11,marginBottom:10}}>
+                  <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{width:46,height:46,borderRadius:23,backgroundColor:'#0B6BF0',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+                    {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:46,height:46,borderRadius:23}}/>:<Text style={{fontSize:18,fontWeight:'900',color:'#FFFFFF'}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text>}
+                  </Pressable>
+                  <View style={{flex:1}}>
+                    <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#111827'}}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={15}/>:null}</Pressable>
+                    <Text style={{fontSize:12,color:'#8A94A6',marginTop:2}}>{post.created_at ? new Date(post.created_at).toLocaleString() : ''}</Text>
+                  </View>
+                  <Pressable onPress={()=>setPostOptionsPost(post)} hitSlop={8}><MoreHorizontal size={21} color="#7B8493"/></Pressable>
+                </View>
+                {post.body ? <LinkifiedText style={[styles.postBody,{fontSize:15,color:'#1F2937',lineHeight:22,marginBottom:10}]}>{post.body}</LinkifiedText> : null}
+                {post.image_url ? <Pressable onPress={()=>setSelectedPostImage(post.image_url)}><Image source={{uri:post.image_url}} style={[styles.feedImage,{width:'100%',borderRadius:12,marginHorizontal:0}]} resizeMode="cover"/></Pressable> : null}
+                {post.video_url ? <NativeVideoPlayer uri={post.video_url}/> : null}
+                <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingTop:12}}>
+                  <Pressable onPress={() => togglePostLike(post.id)} style={{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:5}}>
+                    <Heart size={21} color={postReactions[post.id]?.liked?'#FF2D55':'#202938'} fill={postReactions[post.id]?.liked?'#FF2D55':'none'}/>
+                    <Text style={{fontSize:13,fontWeight:'800',color:'#202938'}}>{postReactions[post.id]?.count || 0} Curtir</Text>
+                  </Pressable>
+                  <View style={{width:1,height:18,backgroundColor:'#E8EDF4'}}/>
+                  <View style={{flexDirection:'row',alignItems:'center',gap:5}}><MessageCircle size={19} color="#202938"/><Text style={{fontSize:13,fontWeight:'800',color:'#202938'}}>{postComments.length} comentários</Text></View>
+                </View>
+              </View> : <Text style={styles.empty}>Esta publicação já não está disponível.</Text>}
+              <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:'#FFFFFF'}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Comentários</Text></View>
+            </View>;
+          }}
           ListEmptyComponent={<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>}
           renderItem={({item:comment})=>{
             const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);const expanded=!!expandedCommentThreads[comment.id];
