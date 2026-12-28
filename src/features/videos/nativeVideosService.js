@@ -4,7 +4,7 @@
  */
 export function resolveNativeVideoPlaybackUrl(video) {
   const provider = String(video?.storage_provider || '').toLowerCase();
-  let key = String(video?.storage_key || '').replace(/^\\/+/, '');
+  let key = String(video?.storage_key || '').replace(/^\/+/, '');
   if (provider === 'r2' && !key) {
     const rawUrl = String(video?.video_url || '');
     const marker = '.r2.dev/';
