@@ -34,7 +34,7 @@ function getCachedFeedCursor(cached) {
 }
 
 export function createFeedDataController({ supabase, Alert, AsyncStorage, MEDLINK_PUBLIC_FEED_URL, state, requestGenerationRef }) {
-  const { session, setLoading, posts, setPosts, setFeedHasMore, feedCursorRef, profiles, setProfiles, setPostReactions, feedHasMore, feedLoadingMoreRef, setFeedLoadingMore } = state;
+  const { session, setLoading, posts, setPosts, setFeedHasMore, feedCursorRef, profiles, setProfiles, postReactions = {}, setPostReactions, feedHasMore, feedLoadingMoreRef, setFeedLoadingMore } = state;
   // Invalidate in-flight pagination whenever a fresh feed load starts.
   // This prevents an older page response from overwriting a newer refresh.
   // The controller is recreated during React renders, so this counter must live in a stable ref.
