@@ -73,6 +73,7 @@ export default function NativeMusicScreen({
         placeholder="Pesquisar música"
         placeholderTextColor={COLORS.muted}
       />
+      <Text style={[styles.date,{marginHorizontal:16,marginBottom:8}]}>Descobre, ouve e utiliza faixas na KONECTA.</Text>
       <View style={styles.musicTabs}>
         {['Para ti','Tendências','Favoritos'].map(label=>
           <Pressable key={label} onPress={()=>setMusicLibraryTab(label)} style={styles.musicTab}>
