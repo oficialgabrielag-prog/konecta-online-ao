@@ -1,4 +1,5 @@
 import React from 'react';
+import NativeKonectaCoinsWallet from './NativeKonectaCoinsWallet';
 
 export default function NativeProfileScreen(props) {
   const {
@@ -63,6 +64,7 @@ export default function NativeProfileScreen(props) {
                 {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
               </View>
             </View>
+            <NativeKonectaCoinsWallet supabase={supabase} session={session}/>
             <View style={[styles.profileStats,{marginTop:14,backgroundColor:'#F2F6FF',borderRadius:16,paddingVertical:15}]}>
               <View style={styles.profileStat}><Text style={styles.profileStatNumber}>{profileStats.posts}</Text><Text style={styles.profileStatLabel}>Publicações</Text></View>
               <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.followers}</Text><Text style={styles.profileStatLabel}>Seguidores</Text></Pressable>
