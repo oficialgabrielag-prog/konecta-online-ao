@@ -1,0 +1,36 @@
+name: Publish guarded KONECTA Android preview OTA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish_android_preview:
+    name: Verify installed runtime and publish Android OTA
+    type: update
+    environment: preview
+    params:
+      platform: android
+      channel: preview
+      message: "KONECTA Android video feed and playback fixes"
+    hooks:
+      before_update:
+        - name: Generate and verify installed Android fingerprint
+          run: |
+            set -euo pipefail
+            npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > /tmp/konecta-android-fingerprint.json
+            node <<'NODE'
+            const fs = require('fs');
+            const raw = fs.readFileSync('/tmp/konecta-android-fingerprint.json', 'utf8');
+            const start = raw.indexOf('{');
+            const end = raw.lastIndexOf('}');
+            if (start < 0 || end < start) throw new Error('Fingerprint command returned invalid JSON.');
+            const payload = JSON.parse(raw.slice(start, end + 1));
+            const actual = String(payload?.hash || '').toLowerCase();
+            const expected = '54e8131d47dda4d9d05e30b433889dbdee566a1f';
+            console.log('Generated Android preview fingerprint:', actual);
+            if (actual !== expected) {
+              console.error('Fingerprint mismatch: OTA publication blocked.');
+              process.exit(2);
+            }
+            console.log('Fingerprint matches the installed Android runtime. OTA publication is allowed.');
+            NODE
