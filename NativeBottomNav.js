@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center' },
   rowVideoOverlayTab: { height: 78 },
   videoOverlayLabel: { marginTop: 0, fontSize: 13.5, lineHeight: 17, fontWeight: '700', color: '#FFFFFF' },
-  videoOverlayActiveMark: { display: 'none' },
+  videoOverlayActiveMark: { position: 'absolute', bottom: 7, width: 22, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF' },
   iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   createButtonVideoOverlay: { width: 60, height: 42, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   createShadowPink: { position: 'absolute', top: 0, left: 3, right: 0, bottom: 0, borderRadius: 10, backgroundColor: '#FE2C55' },
