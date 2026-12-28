@@ -162,6 +162,14 @@ export default function NativeVideosScreen(props) {
   const inlineCommentBottom = navBottom + 116;
   const safeFollowing = Array.isArray(following) ? following : (Array.isArray(followingIds) ? followingIds : []);
   const safeMusicPlayer = musicPlayer || null;
+  // Keep the feed order stable while the active item changes during vertical swipes.
+  // Prepending selectedVideo on every change reorders the FlatList and can make it
+  // jump back to the first item, hiding videos from other creators.
+  const videoFeedItems = React.useMemo(() => {
+    if (!selectedVideo) return filteredVideos;
+    const alreadyInFeed = filteredVideos.some(video => String(video.id) === String(selectedVideo.id));
+    return alreadyInFeed ? filteredVideos : [selectedVideo, ...filteredVideos];
+  }, [filteredVideos, selectedVideo?.id]);
   return (
     <View style={{flex:1,backgroundColor:'#05070B'}}>
             {videosLoading && !videos.length ? (
@@ -175,7 +183,7 @@ export default function NativeVideosScreen(props) {
                 <View style={{width:76,height:76,borderRadius:26,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}>
                   <Play size={38} color="#FFFFFF"/>
                 </View>
-                <Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{videoFilter==='Seguindo'?'Ainda não há vídeos de quem segues':videoSearch?'Nenhum vídeo encontrado':'Ainda não há vídeos'}</Text>
+                <Text style={{fontSize:19,fontWeight:'900',color:'#FFFFFF',marginTop:18}}>{videoFilter==='Seguindo'?'Ainda não há vídeos de quem segues':videoSearch?'Nenhum vídeo encontrado':'Ainda não há vídeos'}</Text>
                 <Text style={{fontSize:13,color:'#AAB7C9',textAlign:'center',lineHeight:20,marginTop:8}}>{videoFilter==='Seguindo'?'Segue alguns criadores para veres os vídeos deles aqui.':videoSearch?'Experimenta outro nome ou termo de pesquisa.':'Quando a comunidade publicar vídeos, vais encontrá-los aqui em formato vertical.'}</Text>
                 <Pressable onPress={()=>{setVideoSearch('');setVideoFilter('Para ti');setSelectedVideo(videos[0]||null);if(!videos.length)loadVideos();}} style={{marginTop:20,paddingHorizontal:20,paddingVertical:12,borderRadius:22,backgroundColor:COLORS.primary}}>
                   <Text style={{color:'#FFFFFF',fontSize:13,fontWeight:'800'}}>Ver vídeos Para ti</Text>
@@ -187,7 +195,7 @@ export default function NativeVideosScreen(props) {
               {selectedVideo ? <View style={{flex:1,backgroundColor:'#05070B'}}>
                 <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#000000'}}>
                   <VideoFeedList
-                    videos={selectedVideo ? [selectedVideo, ...filteredVideos.filter(video => String(video.id) !== String(selectedVideo.id))] : filteredVideos}
+                    videos={videoFeedItems}
                     selectedVideoId={selectedVideo?.id}
                     audioPlayer={safeMusicPlayer}
                     onActiveVideoChange={video => setSelectedVideo(current => String(current?.id) === String(video.id) ? current : video)}
@@ -200,8 +208,8 @@ export default function NativeVideosScreen(props) {
                   <View style={{height:52,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8,flex:1}}>
                       <View style={{flexDirection:'row',alignItems:'center',gap:0,flex:1}}>
-                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none"><path d="M16 9V71" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><path d="M21 40L63 9" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><path d="M21 40L63 71" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><circle cx="22" cy="40" r="6" fill="#18B9FF"/><circle cx="63" cy="9" r="5" fill="#18B9FF"/><circle cx="63" cy="71" r="5" fill="#0B6BF0"/></svg>'} width={62} height={62}/>
-                        <Text style={{fontSize:35,fontWeight:'900',letterSpacing:-1.5,color:'#FFFFFF',marginLeft:-7}}>onecta</Text>
+                        <SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none"><path d="M16 9V71" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><path d="M21 40L63 9" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><path d="M21 40L63 71" stroke="#0B6BF0" stroke-width="13" stroke-linecap="round"/><circle cx="22" cy="40" r="6" fill="#18B9FF"/><circle cx="63" cy="9" r="5" fill="#18B9FF"/><circle cx="63" cy="71" r="5" fill="#0B6BF0"/></svg>'} width={52} height={52}/>
+                        <Text style={{fontSize:29,fontWeight:'900',letterSpacing:-1.2,color:'#FFFFFF',marginLeft:-6}}>onecta</Text>
                       </View>
                     </View>
                     <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
@@ -220,10 +228,10 @@ export default function NativeVideosScreen(props) {
                 <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:340,zIndex:1}}>
                   <SvgXml xml={VIDEO_BOTTOM_GRADIENT} width="100%" height="100%"/>
                 </View>
-                <View style={{position:'absolute',right:10,bottom:actionRailBottom,alignItems:'center',gap:18}}>
-                  <View style={{width:70,height:74,alignItems:'center',justifyContent:'flex-start'}}>
-                    <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:70,height:70,borderRadius:35,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                      {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:66,height:66,borderRadius:33}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
+                <View style={{position:'absolute',right:10,bottom:actionRailBottom,alignItems:'center',gap:14}}>
+                  <View style={{width:66,height:70,alignItems:'center',justifyContent:'flex-start'}}>
+                    <Pressable onPress={()=>{setSelectedVideo(null);openPublicProfile(selectedVideo.author_id);}} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:64,height:64,borderRadius:32,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                      {selectedVideo.author?.avatar_url?<Image source={{uri:selectedVideo.author.avatar_url}} style={{width:60,height:60,borderRadius:30}}/>:<Text style={{fontSize:20,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
                     </Pressable>
                     {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={safeFollowing.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{position:'absolute',bottom:-1,right:0,width:24,height:24,borderRadius:12,backgroundColor:COLORS.primary,borderWidth:1.5,borderColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><Plus size={13} color="#FFFFFF"/></Pressable>:null}
                   </View>
