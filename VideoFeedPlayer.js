@@ -5,6 +5,7 @@ import KonectaIcon from './NativeIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const BLUE = '#0B6BF0';
+// KONECTA Reels: draggable timeline, synchronized music seek and conditional track badge.
 
 export default function VideoFeedPlayer({
   uri,
