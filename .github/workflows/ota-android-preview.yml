@@ -2,6 +2,11 @@ name: KONECTA Android OTA Preview (fingerprint gated)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - .ota-trigger/once.txt
 
 permissions:
   contents: read
