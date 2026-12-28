@@ -2131,7 +2131,6 @@ function AppContent() {
         setProfileUsernameDraft,
         setSelectedEntity,
         setTab,
-        signOut,
         styles,
         supabase
       }} />}
