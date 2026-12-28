@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import KonectaIcon from '../../../NativeIcon';
 import { theme } from '../../theme/theme';
+import { resolveNativeVideoPlaybackUrl } from '../videos/nativeVideosService';
 
 const C = {
   ...theme.colors,
@@ -176,7 +177,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       if(canView){
         const [postRes,videoRes,projectRes,featuredRes]=await Promise.all([
           supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
-          supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
+          supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,storage_provider,storage_key,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
           supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30),
           supabase.from('profile_featured_posts').select('post_id,position').eq('user_id',profileUserId).order('position',{ascending:true})
         ]);
@@ -188,7 +189,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         const postIds=(postRes.data||[]).map(row=>row.id);
         const [mediaRes,postVideoRes,reactionsRes,commentsRes]=await Promise.all([
           postIds.length?supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',postIds).order('position',{ascending:true}):Promise.resolve({data:[],error:null}),
-          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,created_at,status').in('post_id',postIds).eq('author_id',profileUserId).eq('status','published'):Promise.resolve({data:[],error:null}),
+          postIds.length?supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,storage_provider,storage_key,created_at,status').in('post_id',postIds).eq('author_id',profileUserId).eq('status','published'):Promise.resolve({data:[],error:null}),
           postIds.length?supabase.from('post_reactions').select('post_id,user_id').in('post_id',postIds):Promise.resolve({data:[],error:null}),
           postIds.length?supabase.from('post_comments').select('post_id').in('post_id',postIds).eq('status','published'):Promise.resolve({data:[],error:null})
         ]);
@@ -208,7 +209,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         const mediaByPost={};
         (mediaRes.data||[]).forEach(media=>{if(!mediaByPost[media.post_id])mediaByPost[media.post_id]=[];mediaByPost[media.post_id].push(media);});
         const videoByPost={};
-        (postVideoRes.data||[]).forEach(video=>videoByPost[video.post_id]=video);
+        (postVideoRes.data||[]).forEach(video=>videoByPost[video.post_id]={...video,video_url:resolveNativeVideoPlaybackUrl(video)});
         setPosts((postRes.data||[]).map(post=>({...post,media:mediaByPost[post.id]||[],video:videoByPost[post.id]||null})));
 
         const metrics={};postIds.forEach(id=>{metrics[id]={likes:0,comments:0,liked:false};});
@@ -221,6 +222,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         [...(videoRes.data||[]),...(postVideoRes.data||[])].forEach(video=>{
           if(video?.id&&video.video_url&&String(video.author_id)===String(profileUserId))profileVideosById.set(String(video.id),{
             ...video,
+            video_url:resolveNativeVideoPlaybackUrl(video),
             caption:captionByPost[String(video.post_id)]||''
           });
         });
