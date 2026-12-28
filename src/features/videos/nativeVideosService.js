@@ -62,7 +62,7 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
     // Os objetos R2 devem ser reproduzidos pela rota pública do Worker.
     // Algumas versões antigas guardaram no registo um URL de origem que exige
     // autorização; reconstruir a rota pública a partir da chave evita esse 401.
-    const storageKey = String(video.storage_key || '').replace(/^\\/+/, '');
+    const storageKey = String(video.storage_key || '').replace(/^\/+/, '');
     const isR2 = String(video.storage_provider || '').toLowerCase() === 'r2';
     const publicVideoUrl = isR2 && storageKey
       ? 'https://konecta-r2-media.oficialgabrielag.workers.dev/media/' + storageKey.split('/').map(encodeURIComponent).join('/')
