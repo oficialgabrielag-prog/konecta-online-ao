@@ -58,20 +58,33 @@ export default function VideoFeedPlayer({
 
     let alive = true;
     setPlayerStatus(player.status || 'loading');
-    const statusSub = player.addListener('statusChange', event => {
-      const status = event?.status || 'loading';
-      setPlayerStatus(status);
-      if (status === 'readyToPlay') setPlaybackError('');
-      if (status === 'error') setPlaybackError(event?.error?.message || 'Não foi possível abrir este vídeo. Verifica a ligação e tenta novamente.');
-    });
-    // Evita o indicador infinito quando a origem responde com 401/403 ou não termina
-    // o handshake de reprodução. O utilizador recebe uma ação de recuperação.
-    const loadingTimeout = setTimeout(() => {
-      if (alive && player.status !== 'readyToPlay') {
+    // O timeout só cobre estados de carregamento. Se o servidor já devolveu um
+    // erro (por exemplo 401/403), preservamos a mensagem real em vez de a ocultar.
+    let loadingTimeout = setTimeout(() => {
+      const currentStatus = player.status;
+      if (alive && currentStatus !== 'readyToPlay' && currentStatus !== 'error') {
         setPlaybackError('O vídeo demorou demasiado a responder. Verifica o acesso ao ficheiro e tenta novamente.');
         setPlayerStatus('error');
       }
     }, 18000);
+    const clearLoadingTimeout = () => {
+      if (loadingTimeout) {
+        clearTimeout(loadingTimeout);
+        loadingTimeout = null;
+      }
+    };
+    const statusSub = player.addListener('statusChange', event => {
+      const status = event?.status || 'loading';
+      setPlayerStatus(status);
+      if (status === 'readyToPlay') {
+        clearLoadingTimeout();
+        setPlaybackError('');
+      }
+      if (status === 'error') {
+        clearLoadingTimeout();
+        setPlaybackError(event?.error?.message || 'Não foi possível abrir este vídeo. Verifica a ligação e tenta novamente.');
+      }
+    });
 
     const syncVideoSource = async () => {
       const sourceChanged = sourceUriRef.current !== uri;
@@ -104,7 +117,7 @@ export default function VideoFeedPlayer({
     void syncVideoSource();
     return () => {
       alive = false;
-      clearTimeout(loadingTimeout);
+      clearLoadingTimeout();
       statusSub.remove();
     };
   }, [player, uri, videoStartMs, audioPlayer, active]);
