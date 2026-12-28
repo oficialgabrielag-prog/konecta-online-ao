@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const BLUE = '#0B6BF0';
 // KONECTA Reels: draggable timeline, synchronized music seek and conditional track badge.
+// Reels playback fix: keep timeline clear of creator overlay and replay video/music together.
 
 export default function VideoFeedPlayer({
   uri,
