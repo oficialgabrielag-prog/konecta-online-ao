@@ -2,6 +2,11 @@ name: KONECTA Android OTA Preview (fingerprint gated)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - src/app/NativeAppContent.js
 
 permissions:
   contents: read
@@ -57,7 +62,16 @@ jobs:
           npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > android-fingerprint.json
           node <<'NODE'
           const fs = require('fs');
-          const data = JSON.parse(fs.readFileSync('android-fingerprint.json', 'utf8'));
+          const fingerprintOutput = fs.readFileSync('android-fingerprint.json', 'utf8');
+          // EAS CLI may prepend the preview-environment notice to its JSON output.
+          const jsonStart = fingerprintOutput.indexOf('{');
+          const jsonEnd = fingerprintOutput.lastIndexOf('}');
+          if (jsonStart < 0 || jsonEnd < jsonStart) {
+            console.error('Fingerprint command did not return a JSON payload.');
+            console.error(fingerprintOutput.slice(0, 1000));
+            process.exit(1);
+          }
+          const data = JSON.parse(fingerprintOutput.slice(jsonStart, jsonEnd + 1));
           const hashes = [];
           function walk(value) {
             if (!value || typeof value !== 'object') return;
