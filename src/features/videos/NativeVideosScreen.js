@@ -240,7 +240,7 @@ export default function NativeVideosScreen(props) {
                     <Music2 size={14} color="#FFFFFF" style={{position:'absolute',top:-11,left:-3}}/>
                   </Pressable>
                 </View>
-                <View style={{position:'absolute',left:12,right:86,bottom:navBottom+20,paddingTop:8,paddingBottom:8,paddingHorizontal:2,backgroundColor:'transparent',zIndex:20}}>
+                <View style={{position:'absolute',left:12,right:86,bottom:navBottom+55,paddingTop:8,paddingBottom:8,paddingHorizontal:2,backgroundColor:'transparent',zIndex:20}}>
                   <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} style={{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',maxWidth:'100%'}}>
                     <Text numberOfLines={1} style={{fontSize:22,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>@{selectedVideo.author?.username||'membro.konecta'}</Text>
                     {selectedVideo.author?.is_verified===true?<VerifiedBadge size={17}/>:null}
