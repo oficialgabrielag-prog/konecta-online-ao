@@ -157,6 +157,7 @@ export default function NativeVideosScreen(props) {
       Alert.alert('Guardar vídeo', error?.message || 'Não foi possível guardar este vídeo.');
     }
   };
+  // Facebook Reels reference layout: edge-to-edge video, creator footer and fixed comment field.
   const formatVideoCount = value => Number(value || 0).toLocaleString('pt-AO');
   const insets = useSafeAreaInsets();
   const navBottom = Math.max(insets.bottom, 8) + 66;
