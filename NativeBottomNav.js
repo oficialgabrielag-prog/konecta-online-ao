@@ -32,7 +32,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                 if (item.requiresAuth && !user) return onOpenAuth?.();
                 onSelect?.(item.id);
               }}
-              style={styles.tab}
+              style={[styles.tab, videoOverlay && styles.rowVideoOverlayTab]}
               accessibilityRole="button"
               accessibilityLabel={item.label}
               accessibilityState={{ selected }}
@@ -49,7 +49,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                   </>
                 ) : (
                   <Icon
-                    size={create ? 31 : item.id === 'videos' ? 29 : 27}
+                    size={videoOverlay ? 30 : create ? 31 : item.id === 'videos' ? 29 : 27}
                     color={create ? '#FFFFFF' : videoOverlay ? '#FFFFFF' : dark ? (item.id === 'home' ? BLUE : '#E5E7EB') : selected ? BLUE : '#303744'}
                     fill={create ? 'none' : (item.id === 'home' && (selected || dark || videoOverlay) ? '#FFFFFF' : (item.id === 'highlights' && dark ? '#E5E7EB' : 'none'))}
                     strokeWidth={item.id === 'home' && (selected || dark || videoOverlay) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     elevation: 0
   },
-  rowVideoOverlay: { height: 70, paddingHorizontal: 1 },
+  rowVideoOverlay: { height: 78, paddingHorizontal: 1 },
   row: {
     height: 62,
     flexDirection: 'row',
@@ -95,10 +95,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9
   },
   tab: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center' },
-  videoOverlayLabel: { marginTop: -1, fontSize: 11.5, lineHeight: 14, fontWeight: '600', color: '#FFFFFF' },
+  rowVideoOverlayTab: { height: 78 },
+  videoOverlayLabel: { marginTop: 0, fontSize: 13.5, lineHeight: 17, fontWeight: '700', color: '#FFFFFF' },
   videoOverlayActiveMark: { display: 'none' },
   iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  createButtonVideoOverlay: { width: 56, height: 38, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
+  createButtonVideoOverlay: { width: 60, height: 42, borderRadius: 10, marginTop: -8, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
   createShadowPink: { position: 'absolute', top: 0, left: 3, right: 0, bottom: 0, borderRadius: 10, backgroundColor: '#FE2C55' },
   createShadowCyan: { position: 'absolute', top: 0, left: 0, right: 3, bottom: 0, borderRadius: 10, backgroundColor: '#25F4EE' },
   createFace: { position: 'absolute', top: 0, left: 3, right: 3, bottom: 0, borderRadius: 10, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
