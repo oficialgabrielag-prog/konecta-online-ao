@@ -22,3 +22,5 @@ export default function NativeApp() {
     </AppErrorBoundary>
   );
 }
+
+// KONECTA Android OTA trigger: responsive 95% visual scale.
