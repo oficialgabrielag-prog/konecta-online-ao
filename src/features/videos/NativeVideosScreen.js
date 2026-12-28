@@ -208,7 +208,7 @@ export default function NativeVideosScreen(props) {
                     hasMore={videoHasMore}
                   />
                 </View>
-                <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Math.max(insets.top,StatusBar.currentHeight||0),paddingHorizontal:22,paddingBottom:3,backgroundColor:'#000000',zIndex:5}}>
+                <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Math.max(insets.top,StatusBar.currentHeight||0),paddingHorizontal:22,paddingBottom:3,backgroundColor:'transparent',zIndex:5}}>
                   <View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                     <View style={{flexDirection:'row',alignItems:'center',flex:1,gap:18}}>
                       <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} style={{width:30,height:46,alignItems:'center',justifyContent:'center'}}>
@@ -270,7 +270,7 @@ export default function NativeVideosScreen(props) {
                 </Pressable>
                 {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
-                <View style={{position:'absolute',left:0,right:0,bottom:0,zIndex:30,elevation:30,backgroundColor:'#000000',paddingHorizontal:12,paddingTop:7,paddingBottom:Math.max(insets.bottom,6)+4}}>
+                <View style={{position:'absolute',left:0,right:0,bottom:0,zIndex:30,elevation:30,backgroundColor:'transparent',paddingHorizontal:12,paddingTop:7,paddingBottom:Math.max(insets.bottom,6)+4}}>
                   <View style={{height:40,borderRadius:24,backgroundColor:'#252525',flexDirection:'row',alignItems:'center',paddingHorizontal:16}}>
                     <TextInput value={commentDraft} onChangeText={setCommentDraft} placeholder="Adicione um comentário..." placeholderTextColor="#A7A7A7" style={{flex:1,color:'#FFFFFF',fontSize:15,paddingVertical:0}} returnKeyType="send" onSubmitEditing={()=>{if(commentDraft.trim())publishComment();}}/>
                     {!!commentDraft.trim()?<Pressable onPress={publishComment} accessibilityRole="button" accessibilityLabel="Enviar comentário" style={{paddingLeft:10}}><Text style={{fontSize:15,fontWeight:'800',color:'#FFFFFF'}}>Enviar</Text></Pressable>:null}
