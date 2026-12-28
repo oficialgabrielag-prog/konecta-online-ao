@@ -685,6 +685,30 @@ export default {
       if (!isValidWorkerObjectKey(objectKey)) {
         return jsonResponse({ error: 'Chave de média inválida ou não pública.' }, 403, corsHeaders);
       }
+      if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+        return jsonResponse({ error: 'Verificação pública de vídeo indisponível.' }, 503, corsHeaders);
+      }
+      // O próprio RLS do Supabase confirma se o vídeo pertence a uma publicação pública.
+      // Objectos de rascunho, em revisão ou ligados a perfis privados não são entregues.
+      const visibilityUrl = new URL(`${env.SUPABASE_URL.replace(/\\/+$/, '')}/rest/v1/videos`);
+      visibilityUrl.searchParams.set('select', 'id');
+      visibilityUrl.searchParams.set('storage_key', `eq.${objectKey}`);
+      visibilityUrl.searchParams.set('status', 'eq.published');
+      visibilityUrl.searchParams.set('limit', '1');
+      const visibilityResponse = await fetch(visibilityUrl.toString(), {
+        headers: {
+          apikey: env.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+          Accept: 'application/json',
+        },
+      });
+      if (!visibilityResponse.ok) {
+        return jsonResponse({ error: 'Não foi possível validar a publicação deste vídeo.' }, 503, corsHeaders);
+      }
+      const visibleRows = await visibilityResponse.json() as Array<{ id: string }>;
+      if (!Array.isArray(visibleRows) || visibleRows.length === 0) {
+        return jsonResponse({ error: 'Vídeo não encontrado ou não publicado publicamente.' }, 404, corsHeaders);
+      }
       if (!mediaBucket) {
         return jsonResponse({ error: 'Bucket R2 indisponível.' }, 500, corsHeaders);
       }
