@@ -89,6 +89,7 @@ export default function NativeProfileScreen(props) {
                 {['Posts','Vídeos','Destaques','Mais destacados','Ideias','Projectos','Eventos','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
               {profileTab==='Posts' || profileTab==='Vídeos' || profileTab==='Destaques' || profileTab==='Mais destacados' || profileTab==='Ideias' || profileTab==='Mais' ?
+                <>
                 <View style={styles.profileGrid}>
                   {(profileTab==='Destaques'?profilePosts.filter(p=>!p.video).slice(0,3):profileTab==='Mais destacados'?[...profilePosts].sort((a,b)=>(Number(b.likes_count)||0)-(Number(a.likes_count)||0)).slice(0,3):profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Vídeos'&&p.video)||(profileTab==='Ideias'&&!p.video&&!p.image_url))).map(p=>
                     <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{if(p.video?.video_url){setSelectedVideo?.({...p.video,author_id:session.user.id});setTab('Vídeos');return;}const snapshot={...p,author_id:session.user.id,video_url:null};void loadPostComments(p.id,{post:snapshot});}}>
@@ -96,8 +97,8 @@ export default function NativeProfileScreen(props) {
                     </Pressable>)}
                   {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
                 </View>
-              {(profileTab==='Posts' || profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p => p.status === 'published' || !p.status)} /> : null}
-              : profileTab==='Projectos' ?
+                {(profileTab==='Posts' || profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p => p.status === 'published' || !p.status)} /> : null}
+                </> : profileTab==='Projectos' ?
                 <View style={styles.profileList}>{projects.filter(p=>p.owner_id===session.user.id).map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!projects.some(p=>p.owner_id===session.user.id)?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> :
                 <View style={styles.profileList}><Text style={styles.empty}>Os teus eventos aparecerão aqui quando forem carregados.</Text></View>}
               <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
