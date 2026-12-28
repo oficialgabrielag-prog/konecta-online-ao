@@ -24,15 +24,20 @@ export default function VideoFeedPlayer({
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [scrubProgress, setScrubProgress] = useState(null);
   const [progressWidth, setProgressWidth] = useState(0);
+  const [progressLeft, setProgressLeft] = useState(0);
+  const progressBarRef = useRef(null);
   const [playerStatus, setPlayerStatus] = useState('loading');
   const [playbackError, setPlaybackError] = useState('');
   const safeInsets = useSafeAreaInsets();
   const audioPrepared = useRef(false);
   const lastMusicLoopAt = useRef(0);
   const videoLoopInProgress = useRef(false);
-  const hasMusic = Boolean((musicTrack?.audio_url || musicTrack?.music_url) && audioPlayer);
-  const musicUri = musicTrack?.audio_url || musicTrack?.music_url;
+  const musicUri = musicTrack?.audio_url || musicTrack?.music_url || musicTrack?.url || null;
+  const hasMusic = Boolean(musicUri && audioPlayer && Number(musicVolume) > 0);
+  const musicLabel = String(musicTrack?.title || musicTrack?.name || 'Música do vídeo').trim();
+  const musicArtist = String(musicTrack?.artist || musicTrack?.artist_name || '').trim();
 
   const player = useVideoPlayer(uri || null, instance => {
     // O ciclo é sincronizado manualmente para reiniciar também a música no início do vídeo.
@@ -287,16 +292,33 @@ export default function VideoFeedPlayer({
     }
   }, [videoStartMs, videoEndMs, player, hasMusic, audioPlayer, audioPrepared, musicStartMs]);
 
+  const fractionFromGesture = useCallback((event, gestureState) => {
+    if (progressWidth <= 0) return null;
+    const pageX = Number(gestureState?.moveX || event?.nativeEvent?.pageX || 0);
+    const fraction = (pageX - progressLeft) / progressWidth;
+    return Math.max(0, Math.min(1, fraction));
+  }, [progressWidth, progressLeft]);
+
   const progressPan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => fullscreen,
     onMoveShouldSetPanResponder: () => fullscreen,
-    onPanResponderGrant: event => {
-      if (progressWidth > 0) void seekToFraction(event.nativeEvent.locationX / progressWidth);
+    onPanResponderGrant: (event, gestureState) => {
+      const fraction = fractionFromGesture(event, gestureState);
+      if (fraction === null) return;
+      setScrubProgress(fraction);
     },
-    onPanResponderMove: event => {
-      if (progressWidth > 0) void seekToFraction(event.nativeEvent.locationX / progressWidth);
+    onPanResponderMove: (event, gestureState) => {
+      const fraction = fractionFromGesture(event, gestureState);
+      if (fraction !== null) setScrubProgress(fraction);
     },
-  }), [fullscreen, progressWidth, seekToFraction]);
+    onPanResponderRelease: (event, gestureState) => {
+      const fraction = fractionFromGesture(event, gestureState);
+      if (fraction !== null) void seekToFraction(fraction);
+      setScrubProgress(null);
+    },
+    onPanResponderTerminate: () => setScrubProgress(null),
+    onPanResponderTerminationRequest: () => false,
+  }), [fullscreen, fractionFromGesture, seekToFraction]);
 
   const togglePlayback = () => {
     const invoke = (target, method, ...args) => {
@@ -346,6 +368,12 @@ export default function VideoFeedPlayer({
     <View style={{ flex: fullscreen ? 1 : undefined, width: '100%', backgroundColor: '#05070B', justifyContent: 'center' }}>
       <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
         <VideoView player={player} pointerEvents="none" style={{ width: '100%', height: '100%' }} contentFit={fullscreen ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" />
+        {hasMusic ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 12, top: fullscreen ? safeInsets.top + 70 : 10, maxWidth: '76%', paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>♫</Text>
+            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', flexShrink: 1 }}>{musicLabel}{musicArtist ? ' · ' + musicArtist : ''}</Text>
+          </View>
+        ) : null}
         {playerStatus !== 'readyToPlay' && !playbackError ? (
           <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '44%', alignItems: 'center', gap: 9 }}>
             <ActivityIndicator color="#FFFFFF" size="large" />
@@ -363,15 +391,25 @@ export default function VideoFeedPlayer({
         ) : null}
         {!playing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '45%', width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><KonectaIcon name="play" size={28} color="#FFFFFF" /></View> : null}
         <View
+          ref={progressBarRef}
           {...(fullscreen ? progressPan.panHandlers : {})}
-          onLayout={event => setProgressWidth(event.nativeEvent.layout.width)}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 94 : 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
+          onLayout={event => {
+            setProgressWidth(event.nativeEvent.layout.width);
+            progressBarRef.current?.measureInWindow?.(x => setProgressLeft(Number(x) || 0));
+          }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 94 : 0, height: 34, justifyContent: 'center', paddingHorizontal: 0 }}
           accessibilityRole="adjustable"
-          accessibilityLabel="Progresso do vídeo"
+          accessibilityLabel="Progresso do vídeo. Arraste para recuar ou avançar."
+          accessibilityValue={{ min: 0, max: 100, now: Math.round((scrubProgress ?? progress) * 100) }}
+          accessibilityActions={[{ name: 'increment', label: 'Avançar cinco por cento' }, { name: 'decrement', label: 'Recuar cinco por cento' }]}
+          onAccessibilityAction={event => {
+            const delta = event.nativeEvent.actionName === 'increment' ? 0.05 : -0.05;
+            void seekToFraction(Math.max(0, Math.min(1, progress + delta)));
+          }}
         >
-          <View style={{ position: 'absolute', left: 0, right: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.32)' }} />
-          <View style={{ position: 'absolute', left: 0, width: (progress * 100) + '%', height: 3, backgroundColor: BLUE }} />
-          {fullscreen ? <View style={{ position: 'absolute', left: Math.max(0, Math.min(progressWidth - 10, progress * progressWidth - 5)), width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: BLUE }} /> : null}
+          <View style={{ position: 'absolute', left: 0, right: 0, height: scrubProgress === null ? 3 : 5, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.42)' }} />
+          <View style={{ position: 'absolute', left: 0, width: ((scrubProgress ?? progress) * 100) + '%', height: scrubProgress === null ? 3 : 5, borderRadius: 4, backgroundColor: BLUE }} />
+          {fullscreen ? <View style={{ position: 'absolute', left: Math.max(0, Math.min(progressWidth - 13, (scrubProgress ?? progress) * progressWidth - 6)), width: scrubProgress === null ? 12 : 16, height: scrubProgress === null ? 12 : 16, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: BLUE }} /> : null}
         </View>
       </Pressable>
       {!hideControls ? (
