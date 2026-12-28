@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { resolveNativeVideoPlaybackUrl } from '../videos/nativeVideosService';
 
 export function createProfileController({ supabase, Alert, state, uploadToStorage }) {
   const {
@@ -68,7 +69,7 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
       const rows = ownPosts.data || [];
       const postIds = rows.map(post => post.id).filter(Boolean);
       const videosQuery = supabase.from('videos')
-        .select('id, post_id, author_id, video_url, thumbnail_url, created_at, status')
+        .select('id, post_id, author_id, video_url, thumbnail_url, storage_provider, storage_key, created_at, status')
         .eq('author_id', userId)
         .eq('status', 'published');
 
@@ -103,7 +104,7 @@ export function createProfileController({ supabase, Alert, state, uploadToStorag
         video?.video_url &&
         video.status === 'published' &&
         String(video.author_id) === String(userId)
-      );
+      ).map(video => ({ ...video, video_url: resolveNativeVideoPlaybackUrl(video) }));
       ownVideos.forEach(video => {
         if (video.post_id) videoByPost[String(video.post_id)] = video;
       });
