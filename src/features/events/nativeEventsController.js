@@ -2,18 +2,17 @@ export function createEventsController({ supabase, Alert, state }) {
   const { session, eventsLoading, setEventsLoading, setEvents, eventTitle, eventStartsAt, eventDescription, eventCoverUrl, eventVenue, setEventBusy, setEventTitle, setEventDescription, setEventVenue, setShowCreateEvent, setEventCoverUrl } = state;
   const loadEvents = async () => {
     setEventsLoading(true);
-    const { data, error } = await supabase.from('events')
-      .select('*, event_attendees(event_id,user_id,response)')
-      .order('starts_at', { ascending: true }).limit(30);
-    if (error) {
-      Alert.alert('Eventos', error.message);
-      setEvents([]);
-    } else {
+    try {
+      const { data, error } = await supabase.from('events')
+        .select('*, event_attendees(event_id,user_id,response)')
+        .order('starts_at', { ascending: true }).limit(30);
+      if (error) throw error;
       const rows = data || [];
       const ids = [...new Set(rows.map(e => e.organizer_id).filter(Boolean))];
-      const { data: profs } = ids.length
+      const { data: profs, error: profilesError } = ids.length
         ? await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id', ids)
-        : { data: [] };
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
       const map = {};
       (profs || []).forEach(p => { map[p.user_id] = p; });
       setEvents(rows.map(e => ({
@@ -22,8 +21,13 @@ export function createEventsController({ supabase, Alert, state }) {
         my_response: (e.event_attendees || []).find(a => a.user_id === session?.user?.id)?.response || null,
         organizer: map[e.organizer_id] || {}
       })));
+    } catch (error) {
+      console.warn('[KONECTA Eventos] falha ao carregar:', error?.message || error);
+      Alert.alert('Eventos', error?.message || 'Não foi possível carregar os eventos.');
+      setEvents([]);
+    } finally {
+      setEventsLoading(false);
     }
-    setEventsLoading(false);
   };
 
   const createEvent = async () => {
