@@ -1,7 +1,0 @@
-{
-  "purpose": "One-time guarded OTA release for approved KONECTA video feed fixes",
-  "targetCommit": "3c38e51304703cf30002f40f763ea89c2d488777",
-  "platform": "android",
-  "channel": "preview",
-  "requiredRuntimeFingerprint": "54e8131d47dda4d9d05e30b433889dbdee566a1f"
-}
