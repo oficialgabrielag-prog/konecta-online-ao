@@ -418,27 +418,7 @@ export default function VideoFeedPlayer({
           </View>
         ) : null}
         {!playing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '45%', width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><KonectaIcon name="play" size={28} color="#FFFFFF" /></View> : null}
-        <View
-          ref={progressBarRef}
-          {...(fullscreen ? progressPan.panHandlers : {})}
-          onLayout={event => {
-            setProgressWidth(event.nativeEvent.layout.width);
-            progressBarRef.current?.measureInWindow?.(x => setProgressLeft(Number(x) || 0));
-          }}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 72 : 0, height: 38, justifyContent: 'center', paddingHorizontal: 0 }}
-          accessibilityRole="adjustable"
-          accessibilityLabel="Progresso do vídeo. Arraste para recuar ou avançar."
-          accessibilityValue={{ min: 0, max: 100, now: Math.round((scrubProgress ?? progress) * 100) }}
-          accessibilityActions={[{ name: 'increment', label: 'Avançar cinco por cento' }, { name: 'decrement', label: 'Recuar cinco por cento' }]}
-          onAccessibilityAction={event => {
-            const delta = event.nativeEvent.actionName === 'increment' ? 0.05 : -0.05;
-            void seekToFraction(Math.max(0, Math.min(1, progress + delta)));
-          }}
-        >
-          <View style={{ position: 'absolute', left: 0, right: 0, height: scrubProgress === null ? 3 : 5, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.42)' }} />
-          <View style={{ position: 'absolute', left: 0, width: ((scrubProgress ?? progress) * 100) + '%', height: scrubProgress === null ? 3 : 5, borderRadius: 4, backgroundColor: BLUE }} />
-          {fullscreen ? <View style={{ position: 'absolute', left: Math.max(0, Math.min(progressWidth - 13, (scrubProgress ?? progress) * progressWidth - 6)), width: scrubProgress === null ? 12 : 16, height: scrubProgress === null ? 12 : 16, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: BLUE }} /> : null}
-        </View>
+        {/* Barra visual de progresso removida a pedido: reprodução continua sem timeline visível. */}
       </Pressable>
       {!hideControls ? (
       <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.48)', borderRadius: 24, marginHorizontal: 14 } : { height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, backgroundColor: '#101828' }}>
