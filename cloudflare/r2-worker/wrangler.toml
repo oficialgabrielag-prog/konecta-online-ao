@@ -3,7 +3,7 @@ main = "worker.ts"
 compatibility_date = "2025-11-01"
 
 [[r2_buckets]]
-binding = "MEDIA_BUCKET"
+binding = "KONECTA_MEDIA"
 bucket_name = "konecta-media"
 
 [vars]
