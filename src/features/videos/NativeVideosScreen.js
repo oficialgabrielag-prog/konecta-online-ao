@@ -208,20 +208,20 @@ export default function NativeVideosScreen(props) {
                     hasMore={videoHasMore}
                   />
                 </View>
-                <View style={{position:'absolute',top:0,left:0,right:0,paddingHorizontal:22,paddingBottom:4,backgroundColor:'#000000',zIndex:5}}>
-                  <View style={{height:70,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+                <View style={{position:'absolute',top:0,left:0,right:0,paddingTop:Math.max(insets.top,StatusBar.currentHeight||0),paddingHorizontal:22,paddingBottom:3,backgroundColor:'#000000',zIndex:5}}>
+                  <View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
                     <View style={{flexDirection:'row',alignItems:'center',flex:1,gap:18}}>
-                      <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} style={{width:34,height:52,alignItems:'center',justifyContent:'center'}}>
-                        <ChevronLeft size={42} color="#FFFFFF" strokeWidth={2.4}/>
+                      <Pressable onPress={closeVideoExperience} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} style={{width:30,height:46,alignItems:'center',justifyContent:'center'}}>
+                        <ChevronLeft size={29} color="#FFFFFF" strokeWidth={2.4}/>
                       </Pressable>
-                      <Text style={{fontSize:34,fontWeight:'800',letterSpacing:-0.8,color:'#FFFFFF'}}>Reels</Text>
+                      <Text style={{fontSize:27,fontWeight:'800',letterSpacing:-0.5,color:'#FFFFFF'}}>Reels</Text>
                     </View>
-                    <View style={{flexDirection:'row',alignItems:'center',gap:24}}>
-                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:48,height:52,alignItems:'center',justifyContent:'center'}}>
-                        <Search size={43} color="#FFFFFF" strokeWidth={1.8}/>
+                    <View style={{flexDirection:'row',alignItems:'center',gap:17}}>
+                      <Pressable onPress={()=>setVideoSearchVisible(value=>!value)} accessibilityRole="button" accessibilityLabel="Pesquisar vídeos" hitSlop={8} style={{width:38,height:46,alignItems:'center',justifyContent:'center'}}>
+                        <Search size={29} color="#FFFFFF" strokeWidth={1.8}/>
                       </Pressable>
-                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Perfil');}} accessibilityRole="button" accessibilityLabel="Abrir perfil" hitSlop={8} style={{width:48,height:52,alignItems:'center',justifyContent:'center'}}>
-                        <UserRound size={43} color="#FFFFFF" strokeWidth={1.8}/>
+                      <Pressable onPress={()=>{setSelectedVideo(null);setTab('Perfil');}} accessibilityRole="button" accessibilityLabel="Abrir perfil" hitSlop={8} style={{width:38,height:46,alignItems:'center',justifyContent:'center'}}>
+                        <UserRound size={29} color="#FFFFFF" strokeWidth={1.8}/>
                       </Pressable>
                     </View>
                   </View>
@@ -233,43 +233,46 @@ export default function NativeVideosScreen(props) {
                 <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:340,zIndex:1}}>
                   <SvgXml xml={VIDEO_BOTTOM_GRADIENT} width="100%" height="100%"/>
                 </View>
-                <View style={{position:'absolute',right:12,bottom:insets.bottom+142,alignItems:'center',gap:26,zIndex:8}}>
+                <View style={{position:'absolute',right:16,bottom:insets.bottom+128,alignItems:'center',gap:17,zIndex:8}}>
                   <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:62,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo">
-                    <Heart size={49} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF2D55':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF2D55':'none'} strokeWidth={1.8}/>
-                    <Text style={{fontSize:17,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.likes||0)}</Text>
+                    <Heart size={37} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF2D55':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF2D55':'none'} strokeWidth={1.8}/>
+                    <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.likes||0)}</Text>
                   </Pressable>
                   <Pressable onPress={()=>{const id=selectedVideo.post_id;if(id){setVideoCommentsVisible(true);loadPostComments(id,{keepTab:true});}}} style={{minWidth:62,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Ver comentários">
-                    <MessageCircle size={49} color="#FFFFFF" strokeWidth={1.8}/>
-                    <Text style={{fontSize:17,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.comments||0)}</Text>
+                    <MessageCircle size={37} color="#FFFFFF" strokeWidth={1.8}/>
+                    <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.comments||0)}</Text>
                   </Pressable>
                   <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{minWidth:62,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
-                    <KonectaIcon name="share" size={49} color="#FFFFFF"/>
-                    <Text style={{fontSize:17,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoEngagement.shares)}</Text>
+                    <KonectaIcon name="share" size={37} color="#FFFFFF"/>
+                    <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoEngagement.shares)}</Text>
                   </Pressable>
                 </View>
-                <View style={{position:'absolute',left:22,right:100,bottom:insets.bottom+78,paddingTop:8,paddingBottom:8,backgroundColor:'transparent',zIndex:10}}>
+                <View style={{position:'absolute',left:14,right:82,bottom:insets.bottom+72,paddingTop:6,paddingBottom:6,backgroundColor:'transparent',zIndex:10}}>
                   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
-                    <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:68,height:68,borderRadius:34,borderWidth:2.5,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
-                      {selectedVideo.author?.avatar_url && !creatorAvatarFailed?<Image source={{uri:selectedVideo.author.avatar_url}} onError={()=>setCreatorAvatarFailed(true)} style={{width:64,height:64,borderRadius:32}}/>:<Text style={{fontSize:22,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
+                    <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:44,height:44,borderRadius:22,borderWidth:2,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                      {selectedVideo.author?.avatar_url && !creatorAvatarFailed?<Image source={{uri:selectedVideo.author.avatar_url}} onError={()=>setCreatorAvatarFailed(true)} style={{width:40,height:40,borderRadius:20}}/>:<Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
                     </Pressable>
                     <View style={{flex:1,minWidth:0}}>
                       <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
-                        <Text numberOfLines={1} style={{fontSize:19,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Criador KONECTA'}</Text>
-                        {selectedVideo.author?.is_verified===true?<VerifiedBadge size={18}/>:null}
+                        <Text numberOfLines={1} style={{fontSize:15,fontWeight:'900',color:'#FFFFFF',flexShrink:1}}>{selectedVideo.author?.display_name||selectedVideo.author?.username||'Criador KONECTA'}</Text>
+                        {selectedVideo.author?.is_verified===true?<VerifiedBadge size={15}/>:null}
                       </View>
-                      <Text numberOfLines={1} style={{fontSize:13,color:'#FFFFFF',marginTop:2}}>@{selectedVideo.author?.username||'membro.konecta'}</Text>
+                      <Text numberOfLines={1} style={{fontSize:11,color:'#FFFFFF',marginTop:1}}>@{selectedVideo.author?.username||'membro.konecta'}</Text>
                     </View>
-                    {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={safeFollowing.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{paddingHorizontal:17,paddingVertical:9,borderRadius:8,borderWidth:1.5,borderColor:'rgba(255,255,255,0.72)',backgroundColor:'rgba(0,0,0,0.18)'}}>
-                      <Text style={{fontSize:16,fontWeight:'800',color:'#FFFFFF'}}>{safeFollowing.includes(selectedVideo.author_id)?'A seguir':'Assinar'}</Text>
+                    {selectedVideo.author_id!==session?.user?.id?<Pressable onPress={()=>toggleFollow(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel={safeFollowing.includes(selectedVideo.author_id)?'Deixar de seguir':'Seguir criador'} style={{paddingHorizontal:12,paddingVertical:6,borderRadius:7,borderWidth:1.2,borderColor:'rgba(255,255,255,0.72)',backgroundColor:'rgba(0,0,0,0.18)'}}>
+                      <Text style={{fontSize:13,fontWeight:'800',color:'#FFFFFF'}}>{safeFollowing.includes(selectedVideo.author_id)?'A seguir':'Assinar'}</Text>
                     </Pressable>:null}
                   </View>
-                  {!!selectedVideo.caption?<Text numberOfLines={2} style={{fontSize:16,lineHeight:22,color:'#FFFFFF',marginTop:12}}>{selectedVideo.caption}</Text>:null}
+                  {!!selectedVideo.caption?<Text numberOfLines={2} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{selectedVideo.caption}</Text>:null}
                 </View>
+                <Pressable onPress={()=>setVideoOptionsOpen(true)} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo" hitSlop={12} style={{position:'absolute',right:22,bottom:insets.bottom+79,width:38,height:38,alignItems:'center',justifyContent:'center',zIndex:12}}>
+                  <MoreHorizontal size={27} color="#FFFFFF" strokeWidth={2.4}/>
+                </Pressable>
                 {videoInlineComments.length ? <View pointerEvents="none" style={{position:'absolute',left:14,bottom:inlineCommentBottom,maxWidth:'70%',gap:6}}>{videoInlineComments.slice(-1).map(comment=><FloatingVideoComment key={comment.id} colors={COLORS} VerifiedBadgeComponent={VerifiedBadge} TextComponent={Text} comment={comment}/>)}</View> : null}
                 <FloatingVideoHeart colors={COLORS} HeartIcon={Heart} trigger={videoHeartBurst}/>
-                <View style={{position:'absolute',left:0,right:0,bottom:0,zIndex:30,elevation:30,backgroundColor:'#000000',paddingHorizontal:22,paddingTop:12,paddingBottom:Math.max(insets.bottom,10)+8}}>
-                  <View style={{height:58,borderRadius:30,backgroundColor:'#252525',flexDirection:'row',alignItems:'center',paddingHorizontal:22}}>
-                    <TextInput value={commentDraft} onChangeText={setCommentDraft} placeholder="Adicione um comentário..." placeholderTextColor="#A7A7A7" style={{flex:1,color:'#FFFFFF',fontSize:17,paddingVertical:0}} returnKeyType="send" onSubmitEditing={()=>{if(commentDraft.trim())publishComment();}}/>
+                <View style={{position:'absolute',left:0,right:0,bottom:0,zIndex:30,elevation:30,backgroundColor:'#000000',paddingHorizontal:12,paddingTop:7,paddingBottom:Math.max(insets.bottom,6)+4}}>
+                  <View style={{height:40,borderRadius:24,backgroundColor:'#252525',flexDirection:'row',alignItems:'center',paddingHorizontal:16}}>
+                    <TextInput value={commentDraft} onChangeText={setCommentDraft} placeholder="Adicione um comentário..." placeholderTextColor="#A7A7A7" style={{flex:1,color:'#FFFFFF',fontSize:15,paddingVertical:0}} returnKeyType="send" onSubmitEditing={()=>{if(commentDraft.trim())publishComment();}}/>
                     {!!commentDraft.trim()?<Pressable onPress={publishComment} accessibilityRole="button" accessibilityLabel="Enviar comentário" style={{paddingLeft:10}}><Text style={{fontSize:15,fontWeight:'800',color:'#FFFFFF'}}>Enviar</Text></Pressable>:null}
                   </View>
                 </View>
