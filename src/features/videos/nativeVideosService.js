@@ -76,78 +76,97 @@ export function resolveNativeVideoPlaybackUrl(video) {
 export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
   if (!supabase || !userId) throw new Error('Sessão necessária para carregar vídeos.');
 
-  const { data, error } = await supabase.from('videos')
-    .select('id, post_id, author_id, video_url, thumbnail_url, storage_provider, storage_key, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
-    .eq('status', 'published')
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false })
-    .range(offset, offset + 4);
-  if (error) throw error;
+  const PAGE_SIZE = 20;
+  const TARGET_VISIBLE = 5;
+  const followedResult = await supabase.from('follows')
+    .select('following_id').eq('follower_id', userId);
+  if (followedResult.error) throw followedResult.error;
+  const followedIds = (followedResult.data || []).map(row => row.following_id).filter(Boolean);
+  const followedSet = new Set(followedIds.map(String));
 
-  const rows = data || [];
-  const postIds = [...new Set(rows.map(video => video.post_id).filter(Boolean))];
-  const [postsResult, followsResult] = await Promise.all([
-    postIds.length
-      ? supabase.from('posts').select('id, body, music_track_id, music_start_ms, music_end_ms, music_volume, visibility, status').in('id', postIds)
-      : Promise.resolve({ data: [] }),
-    supabase.from('follows').select('following_id').eq('follower_id', userId)
-  ]);
-  if (postsResult.error) throw postsResult.error;
-  if (followsResult.error) throw followsResult.error;
-
+  let nextOffset = Math.max(0, Number(offset) || 0);
+  let hasMore = true;
+  const visibleRows = [];
   const postMap = {};
-  (postsResult.data || []).forEach(post => { postMap[post.id] = post; });
-  const followedIds = (followsResult.data || []).map(follow => follow.following_id).filter(Boolean);
-  const visibleRows = rows.filter(video => {
-    if (video.author_id === userId) return true;
-    const post = postMap[video.post_id];
-    if (post?.status && !['published', 'approved'].includes(String(post.status).toLowerCase())) return false;
-    const visibility = post?.visibility || 'public';
-    if (visibility === 'private') return false;
-    if (visibility === 'followers' || visibility === 'friends') return followedIds.includes(video.author_id);
-    return true;
-  });
+
+  // Search through more than one database page when moderated/removed/private
+  // posts are skipped, so they cannot hide public videos belonging to others.
+  while (visibleRows.length < TARGET_VISIBLE && hasMore) {
+    const { data, error } = await supabase.from('videos')
+      .select('id, post_id, author_id, video_url, thumbnail_url, storage_provider, storage_key, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(nextOffset, nextOffset + PAGE_SIZE - 1);
+    if (error) throw error;
+
+    const batch = data || [];
+    nextOffset += batch.length;
+    hasMore = batch.length === PAGE_SIZE;
+    if (!batch.length) break;
+
+    const postIds = [...new Set(batch.map(video => video.post_id).filter(Boolean))];
+    const postsResult = postIds.length
+      ? await supabase.from('posts')
+        .select('id, body, music_track_id, music_start_ms, music_end_ms, music_volume, visibility, status')
+        .in('id', postIds)
+      : { data: [], error: null };
+    if (postsResult.error) throw postsResult.error;
+    (postsResult.data || []).forEach(post => { postMap[post.id] = post; });
+
+    batch.forEach(video => {
+      if (visibleRows.some(item => String(item.id) === String(video.id))) return;
+      // The creator can still see their own video; everyone else only sees
+      // published/approved posts with public or followed-only visibility.
+      if (String(video.author_id) !== String(userId)) {
+        const post = postMap[video.post_id];
+        if (!post || !['published', 'approved'].includes(String(post.status || '').toLowerCase())) return;
+        const visibility = String(post.visibility || 'public').toLowerCase();
+        if (visibility === 'private') return;
+        if (['followers', 'friends'].includes(visibility) && !followedSet.has(String(video.author_id))) return;
+      }
+      visibleRows.push(video);
+    });
+  }
 
   const authorIds = [...new Set(visibleRows.map(video => video.author_id).filter(Boolean))];
   const authorsResult = authorIds.length
     ? await supabase.from('profiles').select('user_id, display_name, username, avatar_url, is_verified').in('user_id', authorIds)
-    : { data: [] };
+    : { data: [], error: null };
   if (authorsResult.error) throw authorsResult.error;
   const authors = {};
   (authorsResult.data || []).forEach(author => { authors[author.user_id] = author; });
-  const captions = {};
-  (postsResult.data || []).forEach(post => { captions[post.id] = post.body || ''; });
 
   const trackIds = [...new Set([
     ...visibleRows.map(video => video.music_track_id),
-    ...(postsResult.data || []).map(post => post.music_track_id)
+    ...visibleRows.map(video => postMap[video.post_id]?.music_track_id)
   ].filter(Boolean))];
   const trackResult = trackIds.length
     ? await supabase.from('music_tracks').select('id,title,artist,audio_url,cover_url').in('id', trackIds)
-    : { data: [] };
+    : { data: [], error: null };
   if (trackResult.error) throw trackResult.error;
   const trackMap = {};
   (trackResult.data || []).forEach(track => { trackMap[track.id] = track; });
 
   const videos = visibleRows.map(video => {
-    const publicVideoUrl = resolveNativeVideoPlaybackUrl(video);
+    const post = postMap[video.post_id] || {};
     return {
       ...video,
-      video_url: publicVideoUrl,
+      video_url: resolveNativeVideoPlaybackUrl(video),
       author: authors[video.author_id] || {},
-      caption: captions[video.post_id] || '',
-      music_volume: video.music_volume ?? postMap[video.post_id]?.music_volume ?? 0.8,
-      music_start_ms: video.music_start_ms ?? postMap[video.post_id]?.music_start_ms ?? 0,
-      music_end_ms: video.music_end_ms ?? postMap[video.post_id]?.music_end_ms ?? null,
+      caption: post.body || '',
+      music_volume: video.music_volume ?? post.music_volume ?? 0.8,
+      music_start_ms: video.music_start_ms ?? post.music_start_ms ?? 0,
+      music_end_ms: video.music_end_ms ?? post.music_end_ms ?? null,
       original_audio_volume: video.video_volume ?? video.original_audio_volume ?? 0.8,
       music_track: trackMap[video.music_track_id]
-        || trackMap[postMap[video.post_id]?.music_track_id]
+        || trackMap[post.music_track_id]
         || (video.music_url ? { audio_url: video.music_url, title: video.music_title || 'Música do vídeo' } : null)
     };
   });
 
   const metricPostIds = [...new Set(videos.map(video => video.post_id).filter(Boolean))];
-  let metrics = {};
+  const metrics = {};
   if (metricPostIds.length) {
     const [reactionResult, commentResult] = await Promise.all([
       supabase.from('post_reactions').select('post_id,user_id').in('post_id', metricPostIds),
@@ -155,13 +174,11 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
     ]);
     if (reactionResult.error) throw reactionResult.error;
     if (commentResult.error) throw commentResult.error;
-    videos.forEach(video => {
-      if (video.post_id) metrics[video.post_id] = { likes: 0, comments: 0, liked: false };
-    });
+    videos.forEach(video => { if (video.post_id) metrics[video.post_id] = { likes: 0, comments: 0, liked: false }; });
     (reactionResult.data || []).forEach(reaction => {
       if (metrics[reaction.post_id]) {
         metrics[reaction.post_id].likes++;
-        if (reaction.user_id === userId) metrics[reaction.post_id].liked = true;
+        if (String(reaction.user_id) === String(userId)) metrics[reaction.post_id].liked = true;
       }
     });
     (commentResult.data || []).forEach(comment => {
@@ -174,7 +191,7 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
     metrics,
     postIds: metricPostIds,
     followedIds,
-    hasMore: rows.length === 5,
-    nextOffset: offset + rows.length
+    hasMore,
+    nextOffset
   };
 }
