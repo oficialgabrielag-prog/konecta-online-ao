@@ -1,21 +1,72 @@
 /**
+ * Resolve URLs from the legacy R2 public endpoint and the current KONECTA media Worker.
+ * Native playback must never use an R2 origin URL directly: the Worker validates
+ * publication visibility and supports byte-range requests required by expo-video.
+ */
+const KONECTA_R2_MEDIA_BASE = 'https://konecta-r2-media.oficialgabrielag.workers.dev/media/';
+
+function decodePath(value) {
+  try { return decodeURIComponent(String(value || '')); } catch { return String(value || ''); }
+}
+
+function extractR2Key(video) {
+  const storedKey = String(video?.storage_key || '').trim();
+  if (storedKey) return decodePath(storedKey).replace(/^\/+/, '');
+
+  const rawUrl = String(video?.video_url || '').trim();
+  if (!rawUrl) return '';
+  try {
+    const parsed = new URL(rawUrl);
+    const pathname = decodePath(parsed.pathname);
+    if (pathname.startsWith('/media/')) return pathname.slice('/media/'.length).replace(/^\/+/, '');
+    if (pathname.startsWith('/konecta/')) return pathname.slice(1).replace(/^\/+/, '');
+    if (parsed.hostname.endsWith('.r2.dev') || parsed.hostname.endsWith('.r2.cloudflarestorage.com')) {
+      return pathname.replace(/^\/+/, '');
+    }
+  } catch {
+    const marker = '/konecta/';
+    const index = rawUrl.indexOf(marker);
+    if (index >= 0) return decodePath(rawUrl.slice(index + 1).split(/[?#]/, 1)[0]).replace(/^\/+/, '');
+  }
+  return '';
+}
+
+function isSafeR2VideoKey(key) {
+  return Boolean(key)
+    && key.length <= 512
+    && !key.includes('..')
+    && !key.includes('\\')
+    && /^konecta\/(?:videos|reels\/videos|posts\/images)\/[a-z0-9_-]{1,80}\/[a-z0-9_.-]{1,180}\.(?:mp4|mov|webm|m4v|3gp)$/i.test(key);
+}
+
+/**
  * Normaliza o URL de reprodução dos vídeos guardados no Cloudflare R2.
- * O Worker é a origem pública estável e suporta pedidos HTTP Range do player.
+ * Reconhece também registos antigos sem storage_provider/storage_key preenchidos.
  */
 export function resolveNativeVideoPlaybackUrl(video) {
+  const rawUrl = String(video?.video_url || '').trim();
   const provider = String(video?.storage_provider || '').toLowerCase();
-  let key = String(video?.storage_key || '').replace(/^\/+/, '');
-  if (provider === 'r2' && !key) {
-    const rawUrl = String(video?.video_url || '');
-    const marker = '.r2.dev/';
-    const markerIndex = rawUrl.indexOf(marker);
-    if (markerIndex >= 0) key = rawUrl.slice(markerIndex + marker.length).split(/[?#]/, 1)[0];
+  let r2Origin = provider === 'r2';
+
+  if (rawUrl) {
+    try {
+      const host = new URL(rawUrl).hostname.toLowerCase();
+      r2Origin = r2Origin || host.endsWith('.r2.dev') || host.endsWith('.r2.cloudflarestorage.com')
+        || host === 'konecta-r2-media.oficialgabrielag.workers.dev';
+    } catch {}
   }
-  if (provider === 'r2' && key && !key.includes('..') && !key.startsWith('/')) {
-    const encodedKey = key.split('/').map(part => encodeURIComponent(part)).join('/');
-    return 'https://konecta-r2-media.oficialgabrielag.workers.dev/media/' + encodedKey;
+
+  if (r2Origin) {
+    const key = extractR2Key(video);
+    if (isSafeR2VideoKey(key)) {
+      return KONECTA_R2_MEDIA_BASE + key.split('/').map(part => encodeURIComponent(part)).join('/');
+    }
   }
-  return String(video?.video_url || '');
+
+  if (/^http:\/\/res\.cloudinary\.com\//i.test(rawUrl)) {
+    return rawUrl.replace(/^http:\/\//i, 'https://');
+  }
+  return rawUrl;
 }
 
 /**
@@ -79,23 +130,20 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
   (trackResult.data || []).forEach(track => { trackMap[track.id] = track; });
 
   const videos = visibleRows.map(video => {
-    // Os objetos R2 devem ser reproduzidos pela rota pública do Worker.
-    // Algumas versões antigas guardaram no registo um URL de origem que exige
-    // autorização; reconstruir a rota pública a partir da chave evita esse 401.
     const publicVideoUrl = resolveNativeVideoPlaybackUrl(video);
-    return ({
-    ...video,
-    video_url: publicVideoUrl,
-    author: authors[video.author_id] || {},
-    caption: captions[video.post_id] || '',
-    music_volume: video.music_volume ?? postMap[video.post_id]?.music_volume ?? 0.8,
-    music_start_ms: video.music_start_ms ?? postMap[video.post_id]?.music_start_ms ?? 0,
-    music_end_ms: video.music_end_ms ?? postMap[video.post_id]?.music_end_ms ?? null,
-    original_audio_volume: video.video_volume ?? video.original_audio_volume ?? 0.8,
-    music_track: trackMap[video.music_track_id]
-      || trackMap[postMap[video.post_id]?.music_track_id]
-      || (video.music_url ? { audio_url: video.music_url, title: video.music_title || 'Música do vídeo' } : null)
-  });
+    return {
+      ...video,
+      video_url: publicVideoUrl,
+      author: authors[video.author_id] || {},
+      caption: captions[video.post_id] || '',
+      music_volume: video.music_volume ?? postMap[video.post_id]?.music_volume ?? 0.8,
+      music_start_ms: video.music_start_ms ?? postMap[video.post_id]?.music_start_ms ?? 0,
+      music_end_ms: video.music_end_ms ?? postMap[video.post_id]?.music_end_ms ?? null,
+      original_audio_volume: video.video_volume ?? video.original_audio_volume ?? 0.8,
+      music_track: trackMap[video.music_track_id]
+        || trackMap[postMap[video.post_id]?.music_track_id]
+        || (video.music_url ? { audio_url: video.music_url, title: video.music_title || 'Música do vídeo' } : null)
+    };
   });
 
   const metricPostIds = [...new Set(videos.map(video => video.post_id).filter(Boolean))];
