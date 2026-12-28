@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const BLUE = '#0B6BF0';
 // KONECTA Reels: draggable timeline, synchronized music seek and conditional track badge.
 // Reels playback fix: keep timeline clear of creator overlay and replay video/music together.
+// Reels overlay order: description, music icon, then seekable progress timeline.
 
 export default function VideoFeedPlayer({
   uri,
@@ -396,9 +397,8 @@ export default function VideoFeedPlayer({
       <Pressable onPress={togglePlayback} style={fullscreen ? { flex: 1, width: '100%', backgroundColor: '#05070B' } : { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#05070B' }}>
         <VideoView player={player} pointerEvents="none" style={{ width: '100%', height: '100%' }} contentFit={fullscreen ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" />
         {hasMusic ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 14, bottom: fullscreen ? Math.max(safeInsets.bottom, 8) + 202 : 12, maxWidth: '70%', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.66)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>♫</Text>
-            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', flexShrink: 1 }}>{musicLabel}{musicArtist ? ' · ' + musicArtist : ''}</Text>
+          <View pointerEvents="none" accessibilityLabel="Este vídeo contém música" style={{ position: 'absolute', left: 16, bottom: fullscreen ? Math.max(safeInsets.bottom, 8) + 116 : 12, width: 34, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 17 }}>🎵</Text>
           </View>
         ) : null}
         {playerStatus !== 'readyToPlay' && !playbackError ? (
@@ -424,7 +424,7 @@ export default function VideoFeedPlayer({
             setProgressWidth(event.nativeEvent.layout.width);
             progressBarRef.current?.measureInWindow?.(x => setProgressLeft(Number(x) || 0));
           }}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 150 : 0, height: 38, justifyContent: 'center', paddingHorizontal: 0 }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 72 : 0, height: 38, justifyContent: 'center', paddingHorizontal: 0 }}
           accessibilityRole="adjustable"
           accessibilityLabel="Progresso do vídeo. Arraste para recuar ou avançar."
           accessibilityValue={{ min: 0, max: 100, now: Math.round((scrubProgress ?? progress) * 100) }}
