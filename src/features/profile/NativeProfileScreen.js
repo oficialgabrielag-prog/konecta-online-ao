@@ -1,5 +1,6 @@
 import React from 'react';
 import NativeKonectaCoinsWallet from './NativeKonectaCoinsWallet';
+import NativePostHighlightActions from './NativePostHighlightActions';
 
 export default function NativeProfileScreen(props) {
   const {
@@ -94,7 +95,9 @@ export default function NativeProfileScreen(props) {
                       {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
                     </Pressable>)}
                   {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
-                </View> : profileTab==='Projectos' ?
+                </View>
+              {(profileTab==='Posts' || profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p => p.status === 'published' || !p.status)} /> : null}
+              : profileTab==='Projectos' ?
                 <View style={styles.profileList}>{projects.filter(p=>p.owner_id===session.user.id).map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!projects.some(p=>p.owner_id===session.user.id)?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> :
                 <View style={styles.profileList}><Text style={styles.empty}>Os teus eventos aparecerão aqui quando forem carregados.</Text></View>}
               <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
