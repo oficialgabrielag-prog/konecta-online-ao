@@ -1525,6 +1525,9 @@ function AppContent() {
         togglePostLike={togglePostLike}
         openInternalShare={openInternalShare}
         openBook={openBook}
+        videos={videos}
+        loadVideos={loadVideos}
+        setSelectedVideo={setSelectedVideo}
       />}
       {tab === 'Feed' && <NativeFeedScreen {...{
         ActivityIndicator,
@@ -1566,8 +1569,15 @@ function AppContent() {
           <Pressable onPress={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }} style={{width:38,height:38,borderRadius:19,backgroundColor:'#EFF5FF',alignItems:'center',justifyContent:'center'}}><ChevronLeft size={23} color="#0B6BF0"/></Pressable>
           <Text style={{fontSize:20,fontWeight:'900',color:'#111827'}}>Publicação</Text>
         </View>
-        {(() => {
-          const post = posts.find(item => item.id === expandedPostId) || expandedPostSnapshot;
+        <FlatList
+          style={{flex:1,minHeight:0}}
+          data={postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id))}
+          keyExtractor={comment=>String(comment.id)}
+          contentContainerStyle={{paddingBottom:18,flexGrow:postComments.length===0?1:0}}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'}
+          ListHeaderComponent={()=><View>
+            {          const post = posts.find(item => item.id === expandedPostId) || expandedPostSnapshot;
           const profile = post ? profiles[post.author_id] || {} : {};
           return post ? <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:12,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EEF2F7'}}>
             <View style={{flexDirection:'row',alignItems:'center',gap:11,marginBottom:10}}>
@@ -1593,33 +1603,37 @@ function AppContent() {
             </View>
           </View> : <Text style={styles.empty}>Esta publicação já não está disponível.</Text>;
         })()}
-        <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:'#FFFFFF'}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Comentários</Text></View>
-        <FlatList
-          style={{flex:1,minHeight:0}}
-          data={postComments.filter(comment=>!comment.parent_comment_id||!postComments.some(parent=>parent.id===comment.parent_comment_id))}
-          keyExtractor={comment=>String(comment.id)}
-          contentContainerStyle={{paddingBottom:18,flexGrow:postComments.length===0?1:0}}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS==='ios'?'interactive':'on-drag'}
+        <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:'#FFFFFF'}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Comentários</Text></View>}
+            <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:'#FFFFFF'}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Comentários</Text></View>
+          </View>}
           ListEmptyComponent={<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>}
           renderItem={({item:comment})=>{
             const replies=postComments.filter(reply=>reply.parent_comment_id===comment.id);const expanded=!!expandedCommentThreads[comment.id];
+            const commentMenu=()=>Alert.alert('Comentário', 'O que pretendes fazer?', [
+              {text:'Responder',onPress:()=>{setCommentReplyTo(comment);setCommentDraft('');}},
+              {text:'Ver conversa',onPress:()=>{setSelectedCommentThread(comment);setTab('Respostas');}},
+              ...(String(comment.author_id)===String(session?.user?.id)?[{text:'Eliminar',style:'destructive',onPress:()=>Alert.alert('Eliminar comentário?','Esta ação não pode ser desfeita.',[{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:async()=>{const result=await supabase.from('post_comments').delete().eq('id',comment.id).eq('author_id',session.user.id);if(result.error)Alert.alert('Erro',result.error.message);else await loadPostComments(expandedPostId);}}])}]:[]),
+              {text:'Cancelar',style:'cancel'}
+            ]);
             return <View style={{marginHorizontal:16,marginTop:12,marginBottom:8,flexDirection:'row',alignItems:'flex-start',gap:10}}>
               <Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{width:38,height:38,borderRadius:19,backgroundColor:'#0B6BF0',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
                 {comment.profiles?.avatar_url?<Image source={{uri:comment.profiles.avatar_url}} style={{width:38,height:38,borderRadius:19}}/>:<Text style={{fontSize:14,fontWeight:'900',color:'#FFFFFF'}}>{(comment.profiles?.display_name||comment.profiles?.username||'K').slice(0,1).toUpperCase()}</Text>}
               </Pressable>
               <View style={{flex:1,minWidth:0}}>
-                <View style={{alignSelf:'flex-start',maxWidth:'100%',backgroundColor:'#F2F6FF',borderRadius:16,paddingHorizontal:13,paddingVertical:9}}>
-                  <Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,marginBottom:4}}><Text style={{fontSize:13,fontWeight:'900',color:'#111827'}}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text>{comment.profiles?.is_verified===true?<VerifiedBadge size={13}/>:null}</Pressable>
-                  <LinkifiedText style={{fontSize:14,color:'#253044',lineHeight:20}}>{comment.body}</LinkifiedText>
-                  {comment.sticker?.image_url?<Image source={{uri:comment.sticker.image_url}} style={{width:112,height:112,resizeMode:'contain',marginTop:7}}/>:null}
+                <View style={{flexDirection:'row',alignItems:'flex-start',gap:5}}>
+                  <View style={{flex:1,alignSelf:'flex-start',maxWidth:'100%',backgroundColor:'#F2F6FF',borderRadius:16,paddingHorizontal:13,paddingVertical:9}}>
+                    <Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,marginBottom:4}}><Text style={{fontSize:13,fontWeight:'900',color:'#111827'}}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text>{comment.profiles?.is_verified===true?<VerifiedBadge size={13}/>:null}</Pressable>
+                    <LinkifiedText style={{fontSize:14,color:'#253044',lineHeight:20}}>{comment.body}</LinkifiedText>
+                    {comment.sticker?.image_url?<Image source={{uri:comment.sticker.image_url}} style={{width:112,height:112,resizeMode:'contain',marginTop:7}}/>:null}
+                  </View>
+                  <Pressable onPress={commentMenu} hitSlop={9} accessibilityRole="button" accessibilityLabel="Opções do comentário" style={{width:32,height:32,alignItems:'center',justifyContent:'center'}}><MoreHorizontal size={19} color={COLORS.muted}/></Pressable>
                 </View>
-              <View style={{flexDirection:'row',gap:18,marginTop:7,alignItems:'center'}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Pressable onPress={()=>setExpandedCommentThreads(current=>({...current,[comment.id]:!current[comment.id]}))}><Text style={styles.refresh}>{expanded?'Ocultar respostas':'Ver respostas'} · {replies.length}</Text></Pressable></View>
-              {expanded?replies.map(reply=><View key={reply.id} style={{marginLeft:24,marginTop:10,paddingLeft:10,borderLeftWidth:2,borderLeftColor:COLORS.primarySoft}}><Pressable onPress={()=>openPublicProfile(reply.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,alignSelf:'flex-start'}}><Text style={[styles.author,{fontSize:12}]}>{reply.profiles?.display_name||reply.profiles?.username||'Membro KONECTA'}</Text>{reply.profiles?.is_verified===true?<VerifiedBadge size={13}/>:null}</Pressable><LinkifiedText style={styles.commentText}>{reply.body}</LinkifiedText>{reply.sticker?.image_url?<Image source={{uri:reply.sticker.image_url}} style={{width:90,height:90,resizeMode:'contain',marginTop:5}}/>:null}<Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable></View>):null}
-              <Text style={styles.date}>{comment.created_at?new Date(comment.created_at).toLocaleString():''}</Text></View></View>;
+                <View style={{flexDirection:'row',gap:18,marginTop:7,alignItems:'center'}}><Pressable onPress={()=>{setCommentReplyTo(comment);setCommentDraft('');}}><Text style={styles.refresh}>Responder</Text></Pressable><Pressable onPress={()=>{setSelectedCommentThread(comment);setTab('Respostas');}}><Text style={styles.refresh}>Ver respostas · {replies.length}</Text></Pressable></View>
+                <Text style={styles.date}>{comment.created_at?new Date(comment.created_at).toLocaleString():''}</Text>
+              </View>
+            </View>;
           }}
-        />
-        <View style={{backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EAF0F7',paddingHorizontal:14,paddingTop:10,paddingBottom:Platform.OS==='android'?12:18}}>
+        />        <View style={{backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EAF0F7',paddingHorizontal:14,paddingTop:10,paddingBottom:Platform.OS==='android'?12:18}}>
           {commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:8}}><Text style={{fontSize:11,color:'#0B6BF0',fontWeight:'800'}}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={{fontSize:11,color:'#0B6BF0',fontWeight:'800'}}>Cancelar</Text></Pressable></View>:null}
           {selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:7}}><Image source={{uri:selectedCommentSticker.image_url}} style={{width:42,height:42,resizeMode:'contain'}}/><Text numberOfLines={1} style={{flex:1,fontSize:11,color:'#0B6BF0',fontWeight:'800'}}>{selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><Text style={{color:'#E33B55',fontWeight:'900'}}>Remover ×</Text></Pressable></View>:null}
           <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
