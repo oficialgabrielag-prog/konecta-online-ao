@@ -1,0 +1,8 @@
+{
+  "purpose": "One-time trigger for final KONECTA full-screen video design OTA",
+  "sourceBranch": "konecta-full-experience-evolution-2026-12-14",
+  "verifiedCodeCommit": "9f6cb9769cb4bdad1a7f22b7f7c1f8ce6b448a53",
+  "platform": "android",
+  "channel": "preview",
+  "requiredRuntimeFingerprint": "54e8131d47dda4d9d05e30b433889dbdee566a1f"
+}
