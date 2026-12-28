@@ -7,6 +7,53 @@ import { Text } from '../../components/native/NativeTypography';
 import { Image } from '../../components/native/NativeImage';
 import { Stories, Filters } from '../../components/native/KonectaUI';
 import { PostActions } from '../../components/PostActions';
+import { rankNativeHomeVideos, buildNativeHomeFeedItems } from '../feed/nativeFeedRecommendations';
+
+
+function HomeRecommendedVideoInsertion({ video, onOpen, colors }) {
+  const creator = video?.author?.display_name || video?.author?.username || 'Criador KONECTA';
+  const reason = video?.ai_recommendation?.reason || video?.agent_recommendation?.reason || 'Descobre este vídeo da comunidade';
+  return (
+    <View style={{ paddingTop: 16, paddingBottom: 17, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: '#FFFFFF' }}>
+      <View style={{ paddingHorizontal: 14, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 14, fontWeight: '900', color: colors.navy }}>Vídeo recomendado</Text>
+          <Text numberOfLines={1} style={{ fontSize: 11, color: colors.muted, marginTop: 2 }}>{reason}</Text>
+        </View>
+        <Text style={{ fontSize: 11, color: colors.primary, fontWeight: '900' }}>9:16</Text>
+      </View>
+      <Pressable
+        onPress={() => onOpen?.(video)}
+        accessibilityRole="button"
+        accessibilityLabel={`Abrir vídeo de ${creator}`}
+        style={{ marginHorizontal: 12, borderRadius: 15, overflow: 'hidden', backgroundColor: '#081426' }}
+      >
+        <View style={{ width: '100%', aspectRatio: 9 / 16, backgroundColor: '#081426', overflow: 'hidden' }}>
+          {video?.thumbnail_url ? (
+            <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
+          ) : (
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#12315A' }}>
+              <Text style={{ fontSize: 42, fontWeight: '900', color: '#FFFFFF' }}>K</Text>
+            </View>
+          )}
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.20)', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(0,0,0,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center' }}>
+              <Play size={25} color="#FFFFFF" fill="#FFFFFF" />
+            </View>
+          </View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 13, right: 13, bottom: 15 }}>
+            <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '900', textShadowColor: '#000000', textShadowRadius: 5 }}>
+              {video?.caption || 'Vídeo da comunidade KONECTA'}
+            </Text>
+            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', marginTop: 5, textShadowColor: '#000000', textShadowRadius: 4 }}>
+              @{video?.author?.username || creator}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function NativeHomeScreen({
   state, styles, COLORS, supabase, onFeedScroll, loadFeed, loadNextFeed,
@@ -26,6 +73,16 @@ export default function NativeHomeScreen({
   const contentHeightRef = useRef(0);
   const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
   const lastRequestedContentHeightRef = useRef(-1);
+  const feedPosts = posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id)));
+  const rankedRecommendedVideos = rankNativeHomeVideos(videos, videoMetrics, {
+    followingIds,
+    currentUserId: session?.user?.id
+  });
+  const homeFeedItems = buildNativeHomeFeedItems(
+    feedPosts,
+    feedFilter === 'Seguindo' ? [] : rankedRecommendedVideos,
+    3
+  );
   const maybeLoadNextPage = () => {
     const { offset, viewport } = scrollMetricsRef.current;
     const remaining = contentHeightRef.current - offset - viewport;
@@ -67,19 +124,6 @@ export default function NativeHomeScreen({
         if(label==='Vídeos'){setTab('Vídeos');return;}
         if(label==='Eventos'){setTab('Eventos');return;}
       }}/>
-      {videos.length > 0 ? <View style={{paddingTop:16,paddingBottom:15,borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:'#FFFFFF'}}>
-        <View style={{paddingHorizontal:16,marginBottom:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-          <View><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Vídeos recomendados</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:2}}>Descobre o que a comunidade está a ver</Text></View>
-          <Pressable onPress={()=>setTab('Vídeos')} hitSlop={8}><Text style={{fontSize:12,fontWeight:'900',color:COLORS.primary}}>Ver Reels</Text></Pressable>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:14,gap:10}}>
-          {[...videos].sort((a,b)=>((videoMetrics[b.post_id]?.likes||0)+(videoMetrics[b.post_id]?.comments||0)*2)-((videoMetrics[a.post_id]?.likes||0)+(videoMetrics[a.post_id]?.comments||0)*2)).slice(0,10).map(video=><Pressable key={String(video.id)} onPress={()=>openRecommendedVideo(video)} style={{width:118,height:174,borderRadius:13,overflow:'hidden',backgroundColor:'#101827'}}>
-            {video.thumbnail_url ? <Image source={{uri:video.thumbnail_url}} style={{position:'absolute',width:'100%',height:'100%'}} resizeMode="cover"/> : <View style={{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'#172B4D',alignItems:'center',justifyContent:'center'}}><Play size={32} color="#FFFFFF" fill="#FFFFFF"/></View>}
-            <View style={{position:'absolute',left:0,right:0,bottom:0,top:0,backgroundColor:'rgba(0,0,0,0.20)',alignItems:'center',justifyContent:'center'}}><View style={{width:38,height:38,borderRadius:19,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={19} color="#FFFFFF" fill="#FFFFFF"/></View></View>
-            <View style={{position:'absolute',left:7,right:7,bottom:8}}><Text numberOfLines={2} style={{fontSize:11,fontWeight:'900',color:'#FFFFFF',textShadowColor:'#000000',textShadowRadius:4}}>{video.caption||video.author?.display_name||'Vídeo KONECTA'}</Text><Text numberOfLines={1} style={{fontSize:9,color:'#FFFFFF',marginTop:3}}>@{video.author?.username||video.author?.display_name||'criador'}</Text></View>
-          </Pressable>)}
-        </ScrollView>
-      </View> : null}
       {session?.user?.id && people.length > 0 ? <View style={{paddingTop:18,paddingBottom:16,borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:'#FFFFFF'}}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,marginBottom:12}}>
           <View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Pessoas para conhecer</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Descobre novos membros da comunidade</Text></View>
@@ -98,9 +142,14 @@ export default function NativeHomeScreen({
           })}
         </ScrollView>
       </View> : null}
-      {loading&&posts.length===0?<HomeFeedSkeleton/>:
-       posts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
-       posts.filter(item=>!item.video_url&&(feedFilter!=='Seguindo'||followingIds.includes(item.author_id))).map((item,index)=>{
+      {loading&&feedPosts.length===0?<HomeFeedSkeleton/>:
+       feedPosts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
+       homeFeedItems.map((feedItem,index)=>{
+        if (feedItem.type === 'video') {
+          return <HomeRecommendedVideoInsertion key={feedItem.id} video={feedItem.video} colors={COLORS} onOpen={openRecommendedVideo}/>;
+        }
+        const item = feedItem.post;
+        const postIndex = feedItem.postIndex;
         const profile=profiles[item.author_id]||{};
         return <React.Fragment key={'home-post-'+String(item.id)}>
           <HomePostEntrance onLayout={({nativeEvent})=>{const layout=nativeEvent?.layout;if(layout)homePostLayoutsRef.current[item.id]={y:layout.y,height:layout.height};}}>
@@ -134,7 +183,7 @@ export default function NativeHomeScreen({
               </Pressable>:<PostActions liked={!!postReactions[item.id]?.liked} likes={postReactions[item.id]?.count||0} comments={item.comments_count||0} onLike={()=>togglePostLike(item.id)} onComment={()=>loadPostComments(item.id)} onShare={()=>openInternalShare({type:'post',id:item.id,title:(item.body||'Publicação KONECTA').slice(0,80)})}/>}
             </Pressable>
           </HomePostEntrance>
-          {index===0?<FeedRecommendations colors={COLORS} ImageComponent={Image} supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>:null}
+          {postIndex===0?<FeedRecommendations colors={COLORS} ImageComponent={Image} supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>:null}
         </React.Fragment>;
       })}
       <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}>
