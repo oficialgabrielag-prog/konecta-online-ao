@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Globe, MoreHorizontal, Pause, Play, MessageCircle } from '../../app/nativeAppConstants';
 import { NativeVideoPlayer, ExpandablePostText } from '../../components/native/NativeAppPrimitives';
@@ -68,13 +68,25 @@ export default function NativeHomeScreen({
     postReactions = {}, musicStatus, activeMusicTrack, musicPlayer, videoMetrics = {}
   } = state;
   const videoLoadStartedRef = useRef(false);
+  const [aiRecommendedVideos, setAiRecommendedVideos] = useState([]);
   useEffect(() => { if (!videoLoadStartedRef.current && loadVideos && videos.length === 0) { videoLoadStartedRef.current = true; void loadVideos(); } }, []);
+  useEffect(() => {
+    let active = true;
+    if (!session?.user?.id || !supabase?.functions?.invoke || feedFilter === 'Seguindo') return () => { active = false; };
+    supabase.functions.invoke('neuralfeed', { body: { action: 'feed', limit: 24 } })
+      .then(({ data, error }) => {
+        if (!active || error || !Array.isArray(data?.videos)) return;
+        setAiRecommendedVideos(data.videos);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [session?.user?.id, supabase, feedFilter]);
   const openRecommendedVideo = video => { if (!video) return; setSelectedVideo?.(video); setTab('Vídeos'); };
   const contentHeightRef = useRef(0);
   const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
   const lastRequestedContentHeightRef = useRef(-1);
   const feedPosts = posts.filter(item => !item.video_url && (feedFilter !== 'Seguindo' || followingIds.includes(item.author_id)));
-  const rankedRecommendedVideos = rankNativeHomeVideos(videos, videoMetrics, {
+  const rankedRecommendedVideos = rankNativeHomeVideos(aiRecommendedVideos.length ? aiRecommendedVideos : videos, videoMetrics, {
     followingIds,
     currentUserId: session?.user?.id
   });
