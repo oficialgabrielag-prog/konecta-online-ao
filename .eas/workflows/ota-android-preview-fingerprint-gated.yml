@@ -1,0 +1,20 @@
+name: KONECTA Android OTA Preview (fingerprint gated)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fingerprint:
+    name: Verify installed Android runtime
+    type: fingerprint
+    environment: preview
+
+  publish_android_update:
+    name: Publish Android preview OTA
+    needs: [fingerprint]
+    if: ${{ needs.fingerprint.outputs.android_fingerprint_hash == '54e8131d47dda4d9d05e30b433889dbdee566a1f' }}
+    type: update
+    environment: preview
+    params:
+      channel: preview
+      platform: android
