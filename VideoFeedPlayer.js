@@ -64,6 +64,14 @@ export default function VideoFeedPlayer({
       if (status === 'readyToPlay') setPlaybackError('');
       if (status === 'error') setPlaybackError(event?.error?.message || 'Não foi possível abrir este vídeo. Verifica a ligação e tenta novamente.');
     });
+    // Evita o indicador infinito quando a origem responde com 401/403 ou não termina
+    // o handshake de reprodução. O utilizador recebe uma ação de recuperação.
+    const loadingTimeout = setTimeout(() => {
+      if (alive && player.status !== 'readyToPlay') {
+        setPlaybackError('O vídeo demorou demasiado a responder. Verifica o acesso ao ficheiro e tenta novamente.');
+        setPlayerStatus('error');
+      }
+    }, 18000);
 
     const syncVideoSource = async () => {
       const sourceChanged = sourceUriRef.current !== uri;
@@ -96,6 +104,7 @@ export default function VideoFeedPlayer({
     void syncVideoSource();
     return () => {
       alive = false;
+      clearTimeout(loadingTimeout);
       statusSub.remove();
     };
   }, [player, uri, videoStartMs, audioPlayer, active]);
