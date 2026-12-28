@@ -1,4 +1,5 @@
 name: KONECTA V200 Android bundle validation
+# Validate the creator-feed ordering and community video pagination fixes.
 
 on:
   push:
