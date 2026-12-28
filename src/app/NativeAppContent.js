@@ -145,7 +145,7 @@ import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScre
 
 const COLORS = { ...theme.colors, navy: theme.colors.navy, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
 
-// Profile sign-out is handled directly by the Supabase client in NativeProfileScreen.
+// NativeProfileScreen uses the Supabase auth client directly; no signOut prop is required.
 function AppContent() {
   const [fontsLoaded, fontsError] = useFonts({
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold,
