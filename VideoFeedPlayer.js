@@ -352,7 +352,7 @@ export default function VideoFeedPlayer({
         <View
           {...(fullscreen ? progressPan.panHandlers : {})}
           onLayout={event => setProgressWidth(event.nativeEvent.layout.width)}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 51 : 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: fullscreen && hideControls ? Math.max(safeInsets.bottom, 8) + 94 : 0, height: 24, justifyContent: 'center', paddingHorizontal: 0 }}
           accessibilityRole="adjustable"
           accessibilityLabel="Progresso do vídeo"
         >
