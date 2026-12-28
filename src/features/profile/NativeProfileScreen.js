@@ -39,7 +39,6 @@ export default function NativeProfileScreen(props) {
     setSelectedEntity,
     setSelectedVideo,
     setTab,
-    signOut,
     styles,
     supabase
   } = props;
