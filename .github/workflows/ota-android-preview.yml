@@ -2,6 +2,11 @@ name: KONECTA Android OTA Preview (fingerprint gated)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - src/app/NativeAppContent.js
 
 permissions:
   contents: read
@@ -67,18 +72,12 @@ jobs:
             process.exit(1);
           }
           const data = JSON.parse(fingerprintOutput.slice(jsonStart, jsonEnd + 1));
-          const hashes = [];
-          function walk(value) {
-            if (!value || typeof value !== 'object') return;
-            for (const [key, item] of Object.entries(value)) {
-              if ((key === 'hash' || key === 'fingerprintHash') && typeof item === 'string' && /^[a-f0-9]{40}$/i.test(item)) hashes.push(item);
-              walk(item);
-            }
+          const actual = typeof data?.hash === 'string' ? data.hash.toLowerCase() : '';
+          if (!/^[a-f0-9]{40}$/.test(actual)) {
+            console.error('Fingerprint JSON does not contain one valid root project hash.');
+            console.error(JSON.stringify(data, null, 2));
+            process.exit(1);
           }
-          walk(data);
-          const unique = [...new Set(hashes.map(x => x.toLowerCase()))];
-          if (unique.length !== 1) { console.error('Could not identify exactly one fingerprint hash.'); console.error(JSON.stringify(data, null, 2)); process.exit(1); }
-          const actual = unique[0];
           const expected = '54e8131d47dda4d9d05e30b433889dbdee566a1f';
           console.log('Android preview fingerprint:', actual);
           if (actual !== expected) { console.error('FINGERPRINT MISMATCH. OTA publication blocked.'); process.exit(2); }
