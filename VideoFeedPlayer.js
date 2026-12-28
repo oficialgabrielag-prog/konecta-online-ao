@@ -8,6 +8,7 @@ const BLUE = '#0B6BF0';
 // KONECTA Reels: draggable timeline, synchronized music seek and conditional track badge.
 // Reels playback fix: keep timeline clear of creator overlay and replay video/music together.
 // Reels overlay order: description, music icon, then seekable progress timeline.
+// Final layout contract: description, optional music glyph, seekable progress bar.
 
 export default function VideoFeedPlayer({
   uri,
