@@ -7,6 +7,7 @@ on:
       - konecta-full-experience-evolution-2026-12-14
     paths:
       - VideoFeedPlayer.js
+      - src/app/NativeApp.js
 
 permissions:
   contents: read
