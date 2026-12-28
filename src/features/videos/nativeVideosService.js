@@ -3,6 +3,7 @@
  * Native playback must never use an R2 origin URL directly: the Worker validates
  * publication visibility and supports byte-range requests required by expo-video.
  */
+// Android Reels compatibility: deliver legacy Cloudinary uploads as MP4/H.264/AAC.
 const KONECTA_R2_MEDIA_BASE = 'https://konecta-r2-media.oficialgabrielag.workers.dev/media/';
 
 function decodePath(value) {
