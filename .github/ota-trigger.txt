@@ -2,3 +2,4 @@ One-shot Android preview OTA trigger. Fingerprint gate is mandatory.
 Home feed: interleave personalized video groups between posts, diversify creators, preserve horizontal swipe.
 KONECTA comment RLS and safer native video multipart upload
 2026-12-29 organization and community feeds, threaded replies, comment RLS, Android video upload stability
+Retry OTA after JSX syntax correction for entity feeds
