@@ -3,3 +3,4 @@ Home feed: interleave personalized video groups between posts, diversify creator
 KONECTA comment RLS and safer native video multipart upload
 2026-12-29 organization and community feeds, threaded replies, comment RLS, Android video upload stability
 Retry OTA after JSX syntax correction for entity feeds
+Retry OTA after complete entity feed JSX refactor and response route restoration
