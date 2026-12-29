@@ -42,3 +42,10 @@ community-forms-dynamic-explore-2026-12-29
 explore-dynamic-header-category-pages-agent-ranking-2026-12-29
 
 explore-final-recommendation-label-2026-12-29
+
+
+messages-dynamic-header-clean-layout-2026-12-29
+- Collapse the inbox and conversation headers while scrolling down.
+- Restore the header when scrolling upward or returning to the top.
+- Refine spacing, search and KONECTA AI entry for a quieter, cleaner messages layout.
+- Android OTA only; preserve fingerprint 54e8131d47dda4d9d05e30b433889dbdee566a1f.
