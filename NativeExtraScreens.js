@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { theme } from './src/theme/theme';
-import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, Dimensions, Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -351,6 +351,10 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [communityPosts,setCommunityPosts]=useState([]);
   const [organizationResponses,setOrganizationResponses]=useState([]);
   const [communityResponses,setCommunityResponses]=useState([]);
+  const [eventResponses,setEventResponses]=useState([]);
+  const [ideaResponses,setIdeaResponses]=useState([]);
+  const [ideaVotes,setIdeaVotes]=useState([]);
+  const [ideaAttachments,setIdeaAttachments]=useState([]);
   const [entityResponseDraft,setEntityResponseDraft]=useState('');
   const [entityResponseTarget,setEntityResponseTarget]=useState(null);
   const [entityResponseBusy,setEntityResponseBusy]=useState(false);
@@ -384,7 +388,10 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const config={
     community:{table:'communities',member:'community_members',fk:'community_id',action:'Participar'},
     organization:{table:'organizations',member:'organization_followers',fk:'organization_id',action:'Seguir organização'},
-    project:{table:'projects',member:'project_members',fk:'project_id',action:'Participar no projeto'}
+    project:{table:'projects',member:'project_members',fk:'project_id',action:'Participar no projeto'},
+    event:{table:'events',member:'event_attendees',fk:'event_id',action:'Participar no evento'},
+    workshop:{table:'events',member:'event_attendees',fk:'event_id',action:'Inscrever-me no workshop'},
+    idea:{table:'ideas',member:'idea_collaborators',fk:'idea_id',action:'Colaborar na ideia'}
   }[kind] || {table:'communities',member:'community_members',fk:'community_id',action:'Participar'};
 
   const readRows=async(query,label)=>{
@@ -442,6 +449,34 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         setDiscussions(discussionRows.map(row=>({...row,profile:profileMap[row.author_id]||null,sticker:discussionStickerMap[row.id]||null})));
         setApplications(applicationRows.map(row=>({...row,profile:profileMap[row.applicant_id]||null})));
         setEntity({...data,ownerProfile:profileMap[data.owner_id]||null});
+      } else if(kind==='event'||kind==='workshop'){
+        const [attendeeRows,commentRows]=await Promise.all([
+          readRows(supabase.from('event_attendees').select('event_id,user_id,response,responded_at').eq('event_id',entityId),'participantes do evento'),
+          readRows(supabase.from('event_comments').select('id,event_id,author_id,parent_comment_id,body,created_at,status').eq('event_id',entityId).eq('status','published').order('created_at',{ascending:true}).limit(300),'discussão do evento')
+        ]);
+        const ids=[...new Set([data.organizer_id,...attendeeRows.map(row=>row.user_id),...commentRows.map(row=>row.author_id)].filter(Boolean))];
+        const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis do evento'):[];
+        const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
+        setMembers(attendeeRows.filter(row=>row.response==='going').map(row=>({...row,status:'active',profile:profileMap[row.user_id]||null})));
+        setEventResponses(commentRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setOrganizationResponses([]);setCommunityResponses([]);setIdeaResponses([]);
+        setEntity({...data,owner_id:data.organizer_id,ownerProfile:profileMap[data.organizer_id]||null});
+      } else if(kind==='idea'){
+        const [collaboratorRows,commentRows,voteRows,attachmentRows]=await Promise.all([
+          readRows(supabase.from('idea_collaborators').select('idea_id,user_id,collaborator_role,status,joined_at').eq('idea_id',entityId).eq('status','active'),'colaboradores da ideia'),
+          readRows(supabase.from('idea_comments').select('id,idea_id,author_id,parent_comment_id,body,created_at').eq('idea_id',entityId).order('created_at',{ascending:true}).limit(300),'discussão da ideia'),
+          readRows(supabase.from('idea_votes').select('idea_id,user_id,vote,created_at').eq('idea_id',entityId),'votações da ideia'),
+          readRows(supabase.from('idea_attachments').select('id,idea_id,uploaded_by,file_url,file_name,mime_type,file_size,created_at').eq('idea_id',entityId).order('created_at',{ascending:false}),'anexos da ideia')
+        ]);
+        const ids=[...new Set([data.author_id,...collaboratorRows.map(row=>row.user_id),...commentRows.map(row=>row.author_id)].filter(Boolean))];
+        const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da ideia'):[];
+        const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
+        setMembers(collaboratorRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
+        setDiscussions(commentRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setIdeaVotes(voteRows);setIdeaAttachments(attachmentRows);
+        setIdeaResponses(commentRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setEntity({...data,owner_id:data.author_id,ownerProfile:profileMap[data.author_id]||null});
+        setOrganizationResponses([]);setCommunityResponses([]);setEventResponses([]);
       } else {
         const [memberRows,communityPostRows]=await Promise.all([
           readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros'),
@@ -471,19 +506,23 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
   useEffect(()=>{if(entityId){setEntityResponseTarget(null);setEntityResponseDraft('');setOrganizationResponses([]);setCommunityResponses([]);load();}},[entityId,kind]);
 
-  const isLeader=entity?.owner_id===userId||members.some(row=>row.user_id===userId&&row.status==='active'&&['owner','admin'].includes(row.member_role));
+  const isLeader=entity?.owner_id===userId||entity?.organizer_id===userId||entity?.author_id===userId||members.some(row=>row.user_id===userId&&row.status==='active'&&['owner','admin'].includes(row.member_role));
   const isMember=kind==='organization'
     ? followers.some(row=>row.user_id===userId)
-    : members.some(row=>row.user_id===userId&&(!row.status||row.status==='active'));
+    : members.some(row=>row.user_id===userId&&(!row.status||row.status==='active')&&(kind!=='event'&&kind!=='workshop'||row.response==='going'));
   const isProjectFollowing=projectFollowers.some(row=>row.user_id===userId);
   const myApplication=applications.find(row=>row.applicant_id===userId)||null;
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-PT');};
   const profileName=profile=>profile?.display_name||profile?.username||'Membro KONECTA';
-  const tabs=kind==='organization'
-    ? ['Visão geral','Feed','Respostas','Documentos','Equipa']
-    : kind==='project'
-      ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Equipa','Candidaturas','Anexos']
-      : ['Visão geral','Feed','Respostas','Membros'];
+  const tabs=(kind==='event'||kind==='workshop')
+    ? ['Visão geral','Discussão','Participantes','Agenda']
+    : kind==='idea'
+      ? ['Visão geral','Discussão','Votações','Colaboradores','Anexos']
+      : kind==='organization'
+        ? ['Visão geral','Feed','Respostas','Documentos','Equipa']
+        : kind==='project'
+          ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Equipa','Candidaturas','Anexos']
+          : ['Visão geral','Feed','Respostas','Membros'];
 
   const togglePrimary=async()=>{
     if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para continuar.');
@@ -492,7 +531,15 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     setBusy(true);
     try{
       let result;
-      if(kind==='organization'){
+      if(kind==='event'||kind==='workshop'){
+        result=isMember
+          ? await supabase.from('event_attendees').delete().match({event_id:entityId,user_id:userId})
+          : await supabase.from('event_attendees').upsert({event_id:entityId,user_id:userId,response:'going',responded_at:new Date().toISOString()},{onConflict:'event_id,user_id'});
+      }else if(kind==='idea'){
+        result=isMember
+          ? await supabase.from('idea_collaborators').delete().match({idea_id:entityId,user_id:userId})
+          : await supabase.from('idea_collaborators').upsert({idea_id:entityId,user_id:userId,collaborator_role:'contributor',status:'active',joined_at:new Date().toISOString()},{onConflict:'idea_id,user_id'});
+      }else if(kind==='organization'){
         result=isMember
           ? await supabase.from('organization_followers').delete().match({organization_id:entityId,user_id:userId})
           : await supabase.from('organization_followers').insert({organization_id:entityId,user_id:userId,created_at:new Date().toISOString()});
@@ -507,6 +554,17 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       await load();
     }catch(error){Alert.alert('Ação não concluída',error?.message||'Verifica as permissões da tua conta.');}
     finally{setBusy(false);}
+  };
+
+  const toggleIdeaVote=async()=>{
+    if(!userId)return Alert.alert('Votação','Inicia sessão para votar.');
+    if(!entity?.voting_enabled)return Alert.alert('Votação','A votação está encerrada nesta ideia.');
+    const current=ideaVotes.find(row=>row.user_id===userId);
+    const result=current?.vote==='up'
+      ? await supabase.from('idea_votes').delete().match({idea_id:entityId,user_id:userId})
+      : await supabase.from('idea_votes').upsert({idea_id:entityId,user_id:userId,vote:'up',updated_at:new Date().toISOString()},{onConflict:'idea_id,user_id'});
+    if(result.error)return Alert.alert('Votação',result.error.message);
+    await load();
   };
 
   const toggleProjectFollow=async()=>{
@@ -655,10 +713,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     if(target.scope==='community'&&!isMember&&!isLeader)return Alert.alert('Comunidade','Participa na comunidade para responder.');
     setEntityResponseBusy(true);
     try{
-      const table=target.scope==='organization'?'organization_post_comments':'post_comments';
-      const payload=target.scope==='organization'
-        ?{organization_post_id:target.postId,author_id:userId,parent_comment_id:target.parentCommentId||null,body,status:'published'}
-        :{post_id:target.postId,author_id:userId,parent_comment_id:target.parentCommentId||null,body,status:'published'};
+      const tableMap={organization:'organization_post_comments',community:'post_comments',event:'event_comments',idea:'idea_comments'};
+      const fkMap={organization:'organization_post_id',community:'post_id',event:'event_id',idea:'idea_id'};
+      const table=tableMap[target.scope];
+      if(!table)throw new Error('Tipo de conversa não suportado.');
+      const payload={[fkMap[target.scope]]:target.postId,author_id:userId,parent_comment_id:target.parentCommentId||null,body,...(['organization','community','event'].includes(target.scope)?{status:'published'}:{})};
       const {error}=await supabase.from(table).insert(payload);
       if(error)throw error;
       setEntityResponseDraft('');
@@ -682,13 +741,15 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     </Pressable>;
   };
 
+  const entityTitle=kind==='community'?'Comunidade':kind==='organization'?'Organização':kind==='project'?'Projeto':kind==='idea'?'Ideia':kind==='workshop'?'Workshop':'Evento';
+  const feedViewportHeight=Math.max(420,Dimensions.get('window').height-250);
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <Header title={kind==='community'?'Comunidade':kind==='organization'?'Organização':'Projeto'} subtitle="KONECTA" onBack={onBack}/>
+    <Header title={entityTitle} subtitle="KONECTA" onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!entity?<Text style={s.note}>Este registo não está disponível ou não tens permissão para o consultar.</Text>:<>
-      {(entity.cover_url||entity.banner_url)?<Image source={{uri:entity.cover_url||entity.banner_url}} resizeMode="cover" style={{width:'100%',height:150,borderRadius:13,backgroundColor:C.soft,marginBottom:12}}/>:null}
+      {(entity.cover_url||entity.banner_url||entity.cover_photo_url)?<Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url}} resizeMode="cover" style={{width:'100%',height:150,borderRadius:13,backgroundColor:C.soft,marginBottom:12}}/>:null}
       <Section title={entity.name||entity.title||'Detalhes'}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:9}}>
-          {kind==='organization'&&entity.logo_url?<Image source={{uri:entity.logo_url}} style={{width:58,height:58,borderRadius:13,backgroundColor:C.soft}}/>:null}
+          {(kind==='organization'||kind==='idea')&&(entity.logo_url||entity.cover_url)?<Image source={{uri:entity.logo_url||entity.cover_url}} style={{width:58,height:58,borderRadius:13,backgroundColor:C.soft}}/>:null}
           <View style={{flex:1}}>
             <Text style={s.lineTitle}>{entity.name||entity.title}</Text>
             <Text style={s.lineDescription}>{[entity.category,entity.subcategory,entity.province,entity.municipality].filter(Boolean).join(' · ')||entity.status||'KONECTA'}</Text>
@@ -696,15 +757,17 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         </View>
         <Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text>
         {entity.mission?<Text style={s.note}>Missão: {entity.mission}</Text>:null}
-        {kind==='project'&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil</Text></Pressable>:null}
+        {['project','idea','event','workshop'].includes(kind)&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil</Text></Pressable>:null}
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingVertical:12}}>
           <View><Text style={s.lineTitle}>{kind==='organization'?(isMember?'Sim':'Não'):(isMember||isLeader?members.length:'—')}</Text><Text style={s.lineDescription}>{kind==='organization'?'Segues esta organização':'Membros ativos'}</Text></View>
           {kind==='organization'?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Equipa</Text></View>:null}
+          {(kind==='event'||kind==='workshop')?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Participantes</Text></View>:null}
+          {kind==='idea'?<><View><Text style={s.lineTitle}>{ideaVotes.filter(row=>row.vote==='up').length}</Text><Text style={s.lineDescription}>Apoios</Text></View><View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Colaboradores</Text></View></>:null}
           {kind==='project'?<><View><Text style={s.lineTitle}>{tasks.length}</Text><Text style={s.lineDescription}>Tarefas</Text></View><View><Text style={s.lineTitle}>{milestones.length}</Text><Text style={s.lineDescription}>Marcos</Text></View><View><Text style={s.lineTitle}>{updates.length}</Text><Text style={s.lineDescription}>Atualizações</Text></View></>:null}
           <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
         </View>
         <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):kind==='community'?(isMember?'Já participas · Sair':'Participar na comunidade'):(isMember?'A seguir':'Seguir organização')}</Text></Pressable>
+          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))} onPress={togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):kind==='idea'?(isLeader?'Autor da ideia':isMember?'Colaboras · Sair':'Quero colaborar'):(kind==='event'||kind==='workshop')?(isLeader?'Organizador':isMember?'Inscrito · Cancelar inscrição':kind==='workshop'?'Inscrever-me no workshop':'Participar no evento'):kind==='community'?(isMember?'Já participas · Sair':'Participar na comunidade'):(isMember?'A seguir':'Seguir organização')}</Text></Pressable>
           {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
         </View>
         {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website</Text></Pressable>:null}
@@ -730,7 +793,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           {posts.length === 0 ? (
             <Text style={s.note}>Ainda não existem publicações disponíveis.</Text>
           ) : (
-            <ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">
+            <ScrollView style={{height:feedViewportHeight}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">
               {posts.map(post => (
                 <View key={post.id} style={{minHeight:500,paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line,justifyContent:'center'}}>
                   <Text style={s.lineTitle}>{post.title||'Publicação'}</Text>
@@ -868,7 +931,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
                 {rows.length===0 ? (
                   <Text style={[s.note,{marginTop:12}]}>Ainda não existem respostas. Abre uma publicação no Feed para iniciar a conversa.</Text>
                 ) : (
-                  <ScrollView style={{height:410}} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                  <ScrollView style={{height:Math.min(feedViewportHeight,520)}} nestedScrollEnabled showsVerticalScrollIndicator={false}>
                     {ordered.map(row=>{
                       const postId=scope==='organization'?row.organization_post_id:row.post_id;
                       const parent=Boolean(row.parent_comment_id);
