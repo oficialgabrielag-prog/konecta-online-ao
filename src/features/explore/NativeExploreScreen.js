@@ -56,6 +56,7 @@ export default function NativeExploreScreen(props) {
               </View>
             </View>
     
+            {exploreTabsVisible ? (
             <ScrollView
               horizontal
               style={{height:52,flexGrow:0,flexShrink:0}}
@@ -77,6 +78,7 @@ export default function NativeExploreScreen(props) {
               ))}
             </ScrollView>
     
+            ) : null}
             <View style={[styles.searchRow,{height:0,opacity:0,overflow:'hidden',margin:0,padding:0}]}>
               <TextInput
                 style={[styles.input,styles.searchInput,{height:44,minHeight:44,paddingVertical:0,marginBottom:0}]}
