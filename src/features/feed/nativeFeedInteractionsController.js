@@ -88,7 +88,7 @@ export function createFeedInteractionsController({ supabase, Alert, state, inter
     }
     const parentCommentId = commentReplyTo?.id || null;
     const { data, error } = await supabase.from('post_comments').insert({
-      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body: body || (selectedCommentSticker ? '\u200B' : ''), status: 'published'
+      post_id: expandedPostId, author_id: session.user.id, parent_comment_id: parentCommentId, body: body || (selectedCommentSticker ? '\u200B' : ''), status: 'published'
     }).select('id, post_id, author_id, parent_comment_id, body, created_at').single();
     if (error) return Alert.alert('Comentário', error.message);
     let sticker=selectedCommentSticker;
