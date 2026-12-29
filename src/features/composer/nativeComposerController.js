@@ -1,4 +1,6 @@
 
+import ReactNativeBlobUtil from 'react-native-blob-util';
+
 export function createComposerController({ supabase, Alert, ImagePicker, fetchImpl, FormDataImpl, loadFeed, state }) {
   const { setPickedMedia, setVideoPreviewVisible, setVideoTrimStartMs, setVideoTrimEndMs, setOriginalAudioVolume, videos, session, posts, setUploadProgress, events, setEventCoverUrl, projects, setProjectCoverUrl, setOrganizationMediaBusy, organizations, setOrganizationLogoUrl, setOrganizationCoverUrl, organizationMediaBusy, setTab, draft, setDraft, pickedMedia, shareToMedlink, setShareToMedlink, isProductPost, setIsProductPost, productPrice, setProductPrice, productPhone, setProductPhone, productUrl, setProductUrl, videoTrimStartMs, videoTrimEndMs, originalAudioVolume, pickedMusicTrack, setPickedMusicTrack, musicTrimStartMs, musicTrimEndMs, musicVolume, setPublishing } = state;
   const fetch = fetchImpl;
@@ -31,41 +33,36 @@ const chooseMedia = async (kind) => {
     const isVideo = asset.kind === 'video';
     const isAudio = asset.kind === 'audio';
     const mimeType = asset.mimeType || (isAudio ? 'audio/mp4' : isVideo ? 'video/mp4' : 'image/jpeg');
+    const filename = asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg');
+    const kind = isAudio ? 'music' : isVideo ? 'reel' : (target === 'covers' ? 'cover' : target === 'avatars' ? 'avatar' : target);
     setUploadProgress(5);
-    let r2Error = null;
-    // Em Android, converter vídeos grandes para Blob no JavaScript pode duplicar
-    // a memória do ficheiro e encerrar o processo. Enviar vídeos por multipart nativo.
-    if (!isVideo) {
-      try {
-        const localFile = await fetch(asset.uri);
-        const fileBlob = await localFile.blob();
-        const response = await fetch('https://konecta-r2-media.oficialgabrielag.workers.dev/?kind=' + encodeURIComponent(target), {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': mimeType },
-          body: fileBlob
-        });
-        const payload = await response.json();
-        if (!response.ok || !payload.publicUrl) throw new Error(payload?.error || 'Falha no envio para Cloudflare R2.');
-        setUploadProgress(100);
-        return { url: payload.publicUrl, storageProvider: 'r2', storageKey: payload.storageKey || payload.objectKey };
-      } catch (error) {
-        r2Error = error;
-      }
+    const worker = 'https://konecta-r2-media.oficialgabrielag.workers.dev';
+    const authResponse = await fetch(worker + '/upload/authorize', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: Number(asset.fileSize || 0), filename })
+    });
+    const authorization = await authResponse.json();
+    if (!authResponse.ok || !authorization.uploadUrl || !authorization.publicUrl) {
+      throw new Error(authorization?.error || 'Não foi possível autorizar o envio da mídia.');
     }
-    {
-      // Cloudinary multipart nativo evita criar uma segunda cópia Blob de vídeos grandes.
-      const form = new FormData();
-      form.append('file', { uri: asset.uri, name: asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
-      form.append('upload_preset', (isVideo || isAudio) ? 'konecta_videos' : 'konecta_imagens');
-      form.append('folder', 'konecta/' + target);
-      form.append('tags', 'konecta,' + target + ',' + (isAudio ? 'audio' : isVideo ? 'video' : 'image') + ',user_' + session.user.id);
-      const resourceType = (isVideo || isAudio) ? 'video' : 'image';
-      const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/' + resourceType + '/upload', { method: 'POST', body: form });
-      const payload = await response.json();
-      if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || r2Error?.message || 'Falha no envio para Cloudflare R2 e Cloudinary.');
-      setUploadProgress(100);
-      return { url: payload.secure_url, storageProvider: 'cloudinary', storageKey: payload.public_id || null };
+    setUploadProgress(12);
+    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
+    if (!localPath) throw new Error('O ficheiro selecionado não tem um caminho local válido.');
+    const uploadResponse = await ReactNativeBlobUtil.fetch(
+      'PUT',
+      authorization.uploadUrl,
+      { 'Content-Type': mimeType },
+      ReactNativeBlobUtil.wrap(localPath)
+    );
+    const uploadStatus = uploadResponse.info().status;
+    let uploadPayload = {};
+    try { uploadPayload = uploadResponse.json(); } catch {}
+    if (uploadStatus < 200 || uploadStatus >= 300) {
+      throw new Error(uploadPayload?.error || 'O armazenamento não aceitou o ficheiro (' + uploadStatus + ').');
     }
+    setUploadProgress(100);
+    return { url: authorization.publicUrl, storageProvider: 'r2', storageKey: authorization.objectKey || null };
   };
 
 
