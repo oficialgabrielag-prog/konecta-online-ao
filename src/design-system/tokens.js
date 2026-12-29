@@ -4,7 +4,7 @@
  * Keep product data and business rules out of this module.
  */
 export const KONECTA_COLORS = Object.freeze({
-  primary: '#0A66F0',
+  primary: '#0866FF',
   primaryDark: '#0756D6',
   primaryLight: '#2D8BFF',
   primarySoft: '#EAF2FF',
