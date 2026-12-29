@@ -22,7 +22,7 @@ export function rankNativeHomeVideos(videos, metrics = {}, options = {}) {
     unique.set(id, video);
   });
 
-  return Array.from(unique.values()).map(video => {
+  const ranked = Array.from(unique.values()).map(video => {
     const stats = metrics[video.post_id] || {};
     const likes = Math.max(0, Number(stats.likes) || 0);
     const comments = Math.max(0, Number(stats.comments) || 0);
@@ -31,7 +31,7 @@ export function rankNativeHomeVideos(videos, metrics = {}, options = {}) {
     const ageHours = Number.isFinite(createdAt) && createdAt > 0
       ? Math.max(0, (now - createdAt) / 3600000)
       : 24 * 30;
-    const recency = Math.max(0, 24 - Math.min(24, ageHours)) / 24;
+    const freshness = Math.exp(-ageHours / 72);
     const followed = following.has(String(video.author_id || ''));
     const rawAgentScore = video.ai_recommendation?.score ?? video.agent_recommendation?.score ?? video.recommendation_score;
     const numericAgentScore = Number(rawAgentScore);
@@ -40,20 +40,40 @@ export function rankNativeHomeVideos(videos, metrics = {}, options = {}) {
       ? (numericAgentScore >= 0 && numericAgentScore <= 1 ? numericAgentScore * 100 : numericAgentScore)
       : null;
     const score = hasAgentScore
-      ? agentScore * 100 + engagement * 0.02 + recency
-      : engagement + recency + (followed ? 0.5 : 0);
+      ? agentScore * 100 + engagement * 0.02 + freshness
+      : engagement * 0.03 + freshness * 2 + (followed ? 0.65 : 0);
     return { video, score };
-  }).sort((a, b) => b.score - a.score).map(item => item.video);
+  }).sort((a, b) => b.score - a.score);
+
+  // Keep the best-ranked creators visible without letting one account dominate.
+  const selected = [];
+  const deferred = [];
+  const authorCounts = new Map();
+  ranked.forEach(item => {
+    const authorId = String(item.video.author_id || 'unknown');
+    const count = authorCounts.get(authorId) || 0;
+    if (count >= 2) {
+      deferred.push(item);
+      return;
+    }
+    selected.push(item);
+    authorCounts.set(authorId, count + 1);
+  });
+  return selected.concat(deferred).map(item => item.video);
 }
 
 /**
- * Mixes one vertical-video recommendation after every N normal publications.
- * A video appears only once per feed sequence; normal publication order is kept.
+ * Intercala grupos pequenos de vídeos na sequência de publicações.
+ * Cada grupo aparece depois de N publicações e permite deslizar horizontalmente
+ * entre as recomendações daquele ponto do feed.
  */
-export function buildNativeHomeFeedItems(posts, recommendedVideos, insertEvery = 3) {
+export function buildNativeHomeFeedItems(posts, recommendedVideos, insertEvery = 3, videosPerInsertion = 2) {
   const interval = Math.max(1, Math.floor(Number(insertEvery) || 3));
+  const groupSize = Math.max(1, Math.min(3, Math.floor(Number(videosPerInsertion) || 2)));
   const feedItems = [];
+  const safeVideos = Array.isArray(recommendedVideos) ? recommendedVideos : [];
   let videoIndex = 0;
+
   (Array.isArray(posts) ? posts : []).forEach((post, postIndex) => {
     feedItems.push({
       type: 'post',
@@ -61,15 +81,21 @@ export function buildNativeHomeFeedItems(posts, recommendedVideos, insertEvery =
       post,
       postIndex
     });
-    if ((postIndex + 1) % interval === 0 && videoIndex < (recommendedVideos || []).length) {
-      const video = recommendedVideos[videoIndex++];
-      feedItems.push({
-        type: 'video',
-        id: 'recommended-video:' + String(video.id),
-        video,
-        postIndex
-      });
+
+    if ((postIndex + 1) % interval === 0 && videoIndex < safeVideos.length) {
+      const videos = safeVideos.slice(videoIndex, videoIndex + groupSize)
+        .filter(video => video && video.id && video.video_url);
+      videoIndex += videos.length;
+      if (videos.length) {
+        feedItems.push({
+          type: 'video',
+          id: 'recommended-videos:' + videos.map(video => String(video.id)).join(':'),
+          videos,
+          postIndex
+        });
+      }
     }
   });
+
   return feedItems;
 }
