@@ -93,7 +93,7 @@ export default function NativeExploreScreen(props) {
               >
                 <Text style={styles.searchButtonText}>Pesquisar</Text>
               </Pressable>
-            </View> : null}
+            </View>
             {exploreCategory === 'Pessoas' ? <Pressable onPress={() => { const next = !peopleNearbyOnly; setPeopleNearbyOnly(next); void loadExploreCategory('Pessoas', exploreQuery, next); }} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',paddingHorizontal:14,paddingVertical:9,borderRadius:20,backgroundColor:peopleNearbyOnly?COLORS.primary:COLORS.primarySoft,marginBottom:9}}><Text style={{fontSize:13,fontWeight:'900',color:peopleNearbyOnly?COLORS.white:COLORS.primaryDark}}>⌖  {peopleNearbyOnly ? 'Sugestões na tua localização' : 'Pessoas da tua região'}</Text><Text style={{fontSize:12,color:peopleNearbyOnly?COLORS.white:COLORS.muted,marginLeft:5}}>· opcional</Text></Pressable> : null}
     
             {/* Apenas esta área cresce e desloca-se verticalmente. */}
@@ -159,9 +159,16 @@ export default function NativeExploreScreen(props) {
                           {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
                           {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.42)',paddingHorizontal:7,paddingVertical:5,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
                           {exploreCategory==='Vídeos'?<View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:7,paddingVertical:7,backgroundColor:'rgba(0,0,0,0.45)'}}><Text numberOfLines={2} style={{fontSize:10,fontWeight:'800',color:COLORS.white}}>{item.caption||item.title||'Vídeo KONECTA'}</Text></View>:null}
-                        </View>
-                        <Text numberOfLines={2} style={{fontSize:14,fontWeight:'700',color:'#111827',marginTop:7}}>{item.caption||item.title||item.body||'Descobrir na KONECTA'}</Text>
-                        <Text numberOfLines={1} style={{fontSize:12,color:'#87909B',marginTop:4}}>{item.author?.name||item.author_name||item.username||'KONECTA'}</Text>
+                        <>
+                          <View style={{width:'100%',aspectRatio:0.66,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:12,borderWidth:0,borderColor:'transparent'}}>
+                            {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
+                            {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
+                            {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.42)',paddingHorizontal:7,paddingVertical:5,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
+                            {exploreCategory==='Vídeos'?<View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:7,paddingVertical:7,backgroundColor:'rgba(0,0,0,0.45)'}}><Text numberOfLines={2} style={{fontSize:10,fontWeight:'800',color:COLORS.white}}>{item.caption||item.title||'Vídeo KONECTA'}</Text></View>:null}
+                          </View>
+                          <Text numberOfLines={2} style={{fontSize:14,fontWeight:'700',color:'#111827',marginTop:7}}>{item.caption||item.title||item.body||'Descobrir na KONECTA'}</Text>
+                          <Text numberOfLines={1} style={{fontSize:12,color:'#87909B',marginTop:4}}>{item.author?.name||item.author_name||item.username||'KONECTA'}</Text>
+                        </>
                       ):(
                         <>
                           <View style={[styles.avatar,{backgroundColor:COLORS.primarySoft}]}>
