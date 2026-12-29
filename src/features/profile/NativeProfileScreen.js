@@ -127,7 +127,7 @@ export default function NativeProfileScreen(props) {
               <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Actualizar perfil</Text></Pressable>
               <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
             </View> : <>
-              <View style={{marginTop:20,marginBottom:7}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu espaço</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>20 experiências próprias ligadas aos teus dados.</Text></View>
+              <View style={{marginTop:16,marginBottom:2}}><Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.4,color:'#17212F'}}>Conteúdos</Text></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:11}]}>
                 {['Posts','Vídeos','Fotografias','Destaques','Mais populares','Ideias','Projectos','Eventos','Organizações','Comunidades','Actividade','Estatísticas','Portefólio','Colecções','Interacções','Seguidores','A seguir','Sobre','Identidade','Editar perfil'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
