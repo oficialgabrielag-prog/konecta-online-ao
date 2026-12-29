@@ -341,11 +341,11 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
             {['Publicações','Vídeos','Destaques','Mais destacados','Ideias','Projetos','Eventos','Organizações','Comunidades'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:25,backgroundColor:profileSection===label?C.blue:C.soft}}><Text style={{fontSize:14,fontWeight:'700',color:profileSection===label?C.white:C.muted}}>{label}</Text></Pressable>)}
           </ScrollView>
           {profileSection==='Publicações'?(posts.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
-            {posts.map(post=>{const media=post.media?.find(item=>item.media_type==='image')?.media_url||post.video?.thumbnail_url;return <Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32%',aspectRatio:0.72,borderRadius:9,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
+            {posts.map(post=>{const media=post.media?.find(item=>item.media_type==='image')?.media_url||post.video?.thumbnail_url;return <Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32%',aspectRatio:0.56,borderRadius:10,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
               {media?<Image source={{uri:media}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
               {post.video?.video_url?<View style={{position:'absolute',top:7,right:7}}><Play size={17} color={C.white} fill={C.white}/></View>:null}
               {!media?<Text numberOfLines={5} style={{padding:7,fontSize:10,color:C.ink}}>{post.body||'Publicação KONECTA'}</Text>:null}
-              <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:5,fontSize:10,fontWeight:'800',color:C.white,textShadowColor:'#000',textShadowRadius:4}}>{post.body||'Publicação'}</Text>
+              <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:5,fontSize:11,fontWeight:'800',lineHeight:14,color:C.white,textShadowColor:'#000',textShadowRadius:5}}>{post.body||'Publicação'}</Text>
             </Pressable>;})}
           </View>:<Text style={s.note}>Ainda não existem publicações.</Text>):null}
           {profileSection==='Vídeos'?(videos.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
