@@ -660,7 +660,7 @@ export const CommunityDetail: React.FC<CommunityDetailProps> = ({
                       <div key={post.id} className="community-post space-y-3 overflow-hidden">
                         <div className="community-post-header">
                           <div 
-                            onClick={() => (post.user_id || (post as any).author_id) && onSelectUser?.(post.user_id || (post as any).author_id)}
+                            onClick={() => !(post as any).is_anonymous && (post.user_id || (post as any).author_id) && onSelectUser?.(post.user_id || (post as any).author_id)}
                             className="flex items-center gap-2.5 cursor-pointer group/author"
                           >
                             <StoryRingAvatar
@@ -672,7 +672,7 @@ export const CommunityDetail: React.FC<CommunityDetailProps> = ({
                               fallbackTextClass="text-xs font-bold text-[#173F7D] bg-[#F0F2F5]"
                             />
                             <div>
-                              <h4 className="text-sm font-bold text-[#1C1E21] group-hover/author:underline">{post.profiles?.full_name || 'Membro Konecta'}</h4>
+                              <h4 className="text-sm font-bold text-[#1C1E21]">{(post as any).is_anonymous ? 'Membro anónimo' : (post.profiles?.full_name || 'Membro Konecta')}</h4>
                               <span className="text-xs text-[#65676B]">{new Date(post.created_at).toLocaleDateString('pt-AO')}</span>
                             </div>
                           </div>
