@@ -378,7 +378,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [updateBody,setUpdateBody]=useState('');
   const [discussionBody,setDiscussionBody]=useState('');
   const [applicationMessage,setApplicationMessage]=useState('');
-  const [communityDraft,setCommunityDraft]=useState('');  const [organizationPostTitle,setOrganizationPostTitle]=useState('');
+  const [communityDraft,setCommunityDraft]=useState('');
+  const [communityComposerMode,setCommunityComposerMode]=useState('Normal');  const [organizationPostTitle,setOrganizationPostTitle]=useState('');
   const [organizationPostBody,setOrganizationPostBody]=useState('');
   const [communityCommentDraft,setCommunityCommentDraft]=useState('');
   const [communityCommentTarget,setCommunityCommentTarget]=useState(null);
