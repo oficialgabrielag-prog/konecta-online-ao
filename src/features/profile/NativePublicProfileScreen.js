@@ -305,7 +305,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
     <Header title="Perfil" subtitle="KONECTA" onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!profile?<Text style={s.note}>Este perfil não está disponível.</Text>:<>
       <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingTop:4,paddingBottom:15}}>
-        <View style={{width:100,height:100,borderRadius:50,borderWidth:2,borderColor:'#C9CCD1',padding:4,backgroundColor:C.white}}>
+        <View style={{width:108,height:108,borderRadius:54,borderWidth:2,borderColor:'#C9CCD1',padding:4,backgroundColor:C.white}}>
           {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:'100%',height:'100%',borderRadius:42,backgroundColor:C.soft}}/>:<View style={{flex:1,borderRadius:42,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29,fontWeight:'900',color:C.blue}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text></View>}
         </View>
         <View style={{flex:1,flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:4}}>
@@ -349,10 +349,12 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
             </Pressable>;})}
           </View>:<Text style={s.note}>Ainda não existem publicações.</Text>):null}
           {profileSection==='Vídeos'?(videos.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
-            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'32.3%',aspectRatio:0.78,borderRadius:8,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
+            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'32.3%',aspectRatio:0.82,borderRadius:9,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
               {video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
               <View style={{position:'absolute',top:7,right:7}}><Play size={18} color={C.white} fill={C.white}/></View>
-              <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:5,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
+              <View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:7,paddingVertical:7,backgroundColor:'rgba(0,0,0,0.22)'}}>
+                <Text numberOfLines={1} style={{color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{Number(video.views_count||video.view_count||0).toLocaleString('pt-AO')} visualizações</Text>
+              </View>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
           {profileSection==='Ideias'?(ideas.length?<View style={{gap:8,paddingTop:4}}>
