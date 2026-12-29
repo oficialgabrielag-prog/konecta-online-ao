@@ -1,9 +1,4 @@
-One-shot Android preview OTA trigger. Fingerprint gate is mandatory.
-Home feed: interleave personalized video groups between posts, diversify creators, preserve horizontal swipe.
-KONECTA comment RLS and safer native video multipart upload
-2026-12-29 organization and community feeds, threaded replies, comment RLS, Android video upload stability
-Retry OTA after JSX syntax correction for entity feeds
-Retry OTA after complete entity feed JSX refactor and response route restoration
-2026-12-29 native entity feeds for communities, organizations, projects, ideas, events and workshops; profiles, visibility settings, threaded discussions, secured RLS
-2026-12-29 apply Facebook-style community visual, anonymous community posts, moderation queue, community events and navigation
-Community Viva: seven workspaces, Supabase RLS and Realtime, mission tasks, proposal voting, resource requests; fingerprint-gated Android OTA validation.
+KONECTA Android OTA requested
+Target branch: konecta-full-experience-evolution-2026-12-14
+Source commit: 2d3da67665f000859f6de8c545f21c42f13ee795
+Requested at: 2026-12-29T15:47:00+01:00
