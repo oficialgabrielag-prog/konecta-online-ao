@@ -16,3 +16,8 @@ Workflow YAML parser indentation fix: 973fcd040d7355e9dac235c06f74d62457e884e5
 30 independent Community Viva pages
 profile-20-screens-2026-12-29
 profile-jsx-fix-2026-12-29
+
+KONECTA Design System polish 2026-12-29
+- Refine semantic brand colors, spacing and radii.
+- Polish shared header, stories, discovery suggestions, feed filters, post rhythm and bottom navigation.
+- Keep Android OTA fingerprint gate: 54e8131d47dda4d9d05e30b433889dbdee566a1f.
