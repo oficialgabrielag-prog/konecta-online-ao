@@ -86,8 +86,14 @@ export default function NativeExploreScreen(props) {
             ) : null}
               </>
             ) : null}
-            {trendDetail ? (
-              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:COLORS.white}}><Pressable onPress={()=>setTrendDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:COLORS.navy}}>‹</Text></Pressable><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Tendências</Text><Text style={{fontSize:11,color:COLORS.muted}}>Publicações em destaque para descobrir</Text></View></View>
+            {categoryDetail ? (
+              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:COLORS.white}}>
+                <Pressable onPress={()=>setCategoryDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:COLORS.navy}}>‹</Text></Pressable>
+                <View style={{flex:1}}>
+                  <Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>{exploreCategory}</Text>
+                  <Text style={{fontSize:11,color:COLORS.muted}}>{trendDetail?'Recomendadas automaticamente pelo agente KONECTA':'Descobre conteúdos desta secção'}</Text>
+                </View>
+              </View>
             ) : null}
             <View style={[styles.searchRow,{height:0,opacity:0,overflow:'hidden',margin:0,padding:0}]}>
               <TextInput
