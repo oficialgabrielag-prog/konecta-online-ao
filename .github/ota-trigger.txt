@@ -49,3 +49,9 @@ messages-dynamic-header-clean-layout-2026-12-29
 - Restore the header when scrolling upward or returning to the top.
 - Refine spacing, search and KONECTA AI entry for a quieter, cleaner messages layout.
 - Android OTA only; preserve fingerprint 54e8131d47dda4d9d05e30b433889dbdee566a1f.
+Profile visual reference applied 2026-12-29
+- Public and personal profiles aligned to the supplied white/blue reference.
+- Refined identity row, profile metrics, actions, content tabs and three-column video grid.
+- Fixed V200 shared primary color token to #0866FF.
+- Validated code commit: 10a0ebf952965e591f8d2896814058c1049a0a05
+- Android OTA only; required fingerprint: 54e8131d47dda4d9d05e30b433889dbdee566a1f.
