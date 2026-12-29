@@ -349,6 +349,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [posts,setPosts]=useState([]);
   const [postMetrics,setPostMetrics]=useState({});
   const [communityPosts,setCommunityPosts]=useState([]);
+  const [organizationResponses,setOrganizationResponses]=useState([]);
+  const [communityResponses,setCommunityResponses]=useState([]);
+  const [entityResponseDraft,setEntityResponseDraft]=useState('');
+  const [entityResponseTarget,setEntityResponseTarget]=useState(null);
+  const [entityResponseBusy,setEntityResponseBusy]=useState(false);
   const [documents,setDocuments]=useState([]);
   const [tasks,setTasks]=useState([]);
   const [milestones,setMilestones]=useState([]);
@@ -402,14 +407,18 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           readRows(supabase.from('organization_members').select('*').eq('organization_id',entityId),'equipa da organização'),
           readRows(supabase.from('organization_followers').select('user_id').eq('organization_id',entityId),'seguidores da organização')
         ]);
+        const orgPostIds=postRows.map(row=>row.id).filter(Boolean);
+        const responseRows=orgPostIds.length?await readRows(supabase.from('organization_post_comments').select('id,organization_post_id,author_id,parent_comment_id,body,created_at,status').in('organization_post_id',orgPostIds).eq('status','published').order('created_at',{ascending:true}).limit(300),'respostas da organização'):[];
         setPosts(postRows.filter(row=>row.status!=='removed'));
         setDocuments(docRows);
         setFollowers(followerRows);
-        const ids=[...new Set([...teamRows.map(row=>row.user_id),...postRows.map(row=>row.author_id)].filter(Boolean))];
+        const ids=[...new Set([...teamRows.map(row=>row.user_id),...postRows.map(row=>row.author_id),...responseRows.map(row=>row.author_id)].filter(Boolean))];
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da organização'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
         setMembers(teamRows.filter(row=>!row.membership_status||row.membership_status==='active').map(row=>({...row,profile:profileMap[row.user_id]||null})));
         setPosts(current=>current.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setOrganizationResponses(responseRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setCommunityResponses([]);
       } else if(kind==='project'){
         const [memberRows,taskRows,milestoneRows,updateRows,discussionRows,attachmentRows,applicationRows,projectFollowerRows]=await Promise.all([
           readRows(supabase.from('project_members').select('*').eq('project_id',entityId),'membros do projeto'),
@@ -439,17 +448,20 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           readRows(supabase.from('posts').select('id,body,author_id,created_at,status').eq('community_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(40),'publicações da comunidade')
         ]);
         const communityPostIds=communityPostRows.map(row=>row.id).filter(Boolean);
-        const [communityMediaResult,communityVideoResult]=await Promise.all([
+        const [communityMediaResult,communityVideoResult,communityResponseRows]=await Promise.all([
           communityPostIds.length?readRows(supabase.from('post_media').select('post_id,media_url,media_type,position').in('post_id',communityPostIds).order('position',{ascending:true}),'imagens da comunidade'):[],
-          communityPostIds.length?readRows(supabase.from('videos').select('post_id,video_url,thumbnail_url').in('post_id',communityPostIds).eq('status','published'),'vídeos da comunidade'):[]
+          communityPostIds.length?readRows(supabase.from('videos').select('post_id,video_url,thumbnail_url').in('post_id',communityPostIds).eq('status','published'),'vídeos da comunidade'):[],
+          communityPostIds.length?readRows(supabase.from('post_comments').select('id,post_id,author_id,parent_comment_id,body,created_at,status').in('post_id',communityPostIds).eq('status','published').order('created_at',{ascending:true}).limit(300),'respostas da comunidade'):[]
         ]);
         const communityMediaMap={};communityMediaResult.forEach(media=>{if(!communityMediaMap[media.post_id])communityMediaMap[media.post_id]=[];communityMediaMap[media.post_id].push(media);});
         const communityVideoMap={};communityVideoResult.forEach(video=>{communityVideoMap[video.post_id]=video;});
-        const ids=[...new Set([...memberRows.map(row=>row.user_id),...communityPostRows.map(row=>row.author_id)].filter(Boolean))];
+        const ids=[...new Set([...memberRows.map(row=>row.user_id),...communityPostRows.map(row=>row.author_id),...communityResponseRows.map(row=>row.author_id)].filter(Boolean))];
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da comunidade'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
         setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
         setCommunityPosts(communityPostRows.map(row=>({...row,profile:profileMap[row.author_id]||null,media:communityMediaMap[row.id]||[],video:communityVideoMap[row.id]||null})));
+        setCommunityResponses(communityResponseRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
+        setOrganizationResponses([]);
       }
     } catch(error) {
       Alert.alert('Detalhes',error?.message||'Não foi possível carregar este conteúdo.');
@@ -468,10 +480,10 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-PT');};
   const profileName=profile=>profile?.display_name||profile?.username||'Membro KONECTA';
   const tabs=kind==='organization'
-    ? ['Visão geral','Publicações','Documentos','Equipa']
+    ? ['Visão geral','Feed','Respostas','Documentos','Equipa']
     : kind==='project'
       ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Equipa','Candidaturas','Anexos']
-      : ['Visão geral','Publicações','Membros'];
+      : ['Visão geral','Feed','Respostas','Membros'];
 
   const togglePrimary=async()=>{
     if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para continuar.');
@@ -626,6 +638,36 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     catch(error){Alert.alert('Partilhar',error?.message||'Não foi possível partilhar.');}
   };
 
+  const openPostResponses=(scope,postId,context)=>{
+    setEntityResponseTarget({scope,postId,parentCommentId:null,context:context||'Publicação'});
+    setEntityResponseDraft('');
+    setActiveSection('Respostas');
+  };
+  const openReplyToResponse=(scope,postId,response)=>{
+    setEntityResponseTarget({scope,postId,parentCommentId:response.id,context:'Resposta a '+profileName(response.profile)});
+    setEntityResponseDraft('@'+profileName(response.profile)+' ');
+  };
+  const sendEntityResponse=async()=>{
+    const body=entityResponseDraft.trim();
+    const target=entityResponseTarget;
+    if(!body||!target||entityResponseBusy)return;
+    if(!userId)return Alert.alert('Respostas','Inicia sessão para responder.');
+    if(target.scope==='community'&&!isMember&&!isLeader)return Alert.alert('Comunidade','Participa na comunidade para responder.');
+    setEntityResponseBusy(true);
+    try{
+      const table=target.scope==='organization'?'organization_post_comments':'post_comments';
+      const payload=target.scope==='organization'
+        ?{organization_post_id:target.postId,author_id:userId,parent_comment_id:target.parentCommentId||null,body,status:'published'}
+        :{post_id:target.postId,author_id:userId,parent_comment_id:target.parentCommentId||null,body,status:'published'};
+      const {error}=await supabase.from(table).insert(payload);
+      if(error)throw error;
+      setEntityResponseDraft('');
+      setEntityResponseTarget(null);
+      await load();
+      Alert.alert('Resposta enviada','A tua resposta já está no feed.');
+    }catch(error){Alert.alert('Resposta',error?.message||'Não foi possível enviar a resposta.');}
+    finally{setEntityResponseBusy(false);}
+  };
   const openExternal=async(url)=>{
     if(!url)return;
     try{await Linking.openURL(url);}catch(error){Alert.alert('Ligação','Não foi possível abrir esta ligação.');}
@@ -676,19 +718,20 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         <Section title="Sobre a organização"><Text style={s.note}>Categoria: {entity.category||'—'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Localização: {[entity.municipality,entity.province,entity.address].filter(Boolean).join(' · ')||'Não indicada'}</Text><Text style={s.note}>Verificação: {entity.verification_status==='verified'?'Verificada':'Ainda não verificada'}</Text><Text style={s.note}>Contactos: {[entity.contact_email,entity.contact_phone].filter(Boolean).join(' · ')||'Não indicados'}</Text></Section>
         <Section title="Atividade"><Text style={s.note}>{posts.length} publicações visíveis · {documents.length} documentos · {members.length} membros na equipa.</Text></Section>
       </>:null}
-      {kind==='organization'&&activeSection==='Publicações'?<Section title="Publicações da organização">
+      {kind==='organization'&&activeSection==='Feed'?<Section title="Publicações da organização">
         {isLeader?<View style={{gap:9,marginBottom:14}}>
           <Field label="Título (opcional)" value={organizationPostTitle} onChangeText={setOrganizationPostTitle} placeholder="Título da publicação"/>
           <Field label="Nova publicação" value={organizationPostBody} onChangeText={setOrganizationPostBody} placeholder="Comunicado, notícia ou atualização da organização…" multiline/>
           <Button title={busy?'A publicar…':'Publicar como organização'} onPress={publishOrganizationPost} disabled={busy||!organizationPostBody.trim()}/>
         </View>:null}
-        {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+        {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:<ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">{posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
           <Text style={s.lineTitle}>{post.title||'Publicação'}</Text><Text style={[s.note,{marginTop:5}]}>{post.content||post.body||''}</Text>
           {post.video_url?<EntityInlineVideo uri={post.video_url}/>:null}
           {(Array.isArray(post.media)?post.media:Array.isArray(post.media_urls)?post.media_urls:[]).map((media,index)=>{const uri=media.url||media.media_url||media.secure_url;return uri&&String(media.media_type||media.type||'image').toLowerCase().includes('image')?<Image key={media.id||index} source={{uri}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null;})}
           {(post.image_url||post.media_url)&&!post.media?.length?<Image source={{uri:post.image_url||post.media_url}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null}
           <Text style={s.status}>{profileName(post.profile)} · {dateLabel(post.created_at)}</Text>
-        </View>)}
+           <Pressable onPress={()=>openPostResponses('organization',post.id,post.title||'Publicação da organização')} style={{alignSelf:'flex-start',paddingHorizontal:14,paddingVertical:10,borderRadius:18,backgroundColor:'#EAF3FF',marginTop:12}}><Text style={{color:C.blue,fontWeight:'900'}}>Ver respostas e comentar</Text></Pressable>
+        </View>)}</ScrollView>
       </Section>:null}
       {kind==='organization'&&activeSection==='Documentos'?<Section title="Biblioteca de documentos">
         {!documents.length?<Text style={s.note}>Ainda não existem documentos disponibilizados.</Text>:documents.map(doc=><Pressable key={doc.id} onPress={()=>openExternal(doc.document_url||doc.file_url)} style={s.listRow}><Text style={s.lineTitle}>{doc.title||'Documento'}</Text><Text style={s.lineDescription}>{doc.document_category||doc.category||'Documento'} · {doc.visibility||'Público'} · {dateLabel(doc.created_at)}</Text><Text style={s.backText}>Abrir ficheiro ›</Text></Pressable>)}
@@ -749,9 +792,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       </Section>:null}
 
       {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
-      {kind==='community'&&activeSection==='Publicações'?<Section title="Publicações da comunidade">
+      {kind==='community'&&activeSection==='Feed'?<Section title="Publicações da comunidade">
         {isMember||isLeader?<><Field label="Nova publicação" value={communityDraft} onChangeText={setCommunityDraft} placeholder="Partilha uma ideia com a comunidade…" multiline/><Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy||!communityDraft.trim()}/></>:<Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text>}
-        {!communityPosts.length?<Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>:communityPosts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+        {!communityPosts.length?<Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>:<ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">{communityPosts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
           <Pressable onPress={()=>onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:7}}>
             {post.profile?.avatar_url?<Image source={{uri:post.profile.avatar_url}} style={{width:32,height:32,borderRadius:16,backgroundColor:C.soft}}/>:null}
             <View style={{flex:1}}><Text style={s.lineTitle}>{profileName(post.profile)}</Text><Text style={s.lineDescription}>@{post.profile?.username||'membro'} · {dateLabel(post.created_at)}</Text></View>
@@ -760,11 +803,38 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           {(post.media||[]).filter(media=>String(media.media_type||'').toLowerCase()==='image').map((media,index)=><Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>)}
           {post.video?.video_url?<EntityInlineVideo uri={post.video.video_url}/>:null}
           <View style={{flexDirection:'row',gap:18,alignItems:'center',paddingTop:10}}>
-            <Pressable onPress={()=>setCommunityCommentTarget(communityCommentTarget===post.id?null:post.id)}><Text style={s.backText}>Comentar</Text></Pressable>
+            <Pressable onPress={()=>openPostResponses('community',post.id,'Publicação da comunidade')}><Text style={s.backText}>Ver respostas e comentar</Text></Pressable>
             <Pressable onPress={()=>shareCommunityPost(post)}><Text style={s.backText}>Partilhar</Text></Pressable>
           </View>
           {communityCommentTarget===post.id?<View style={{marginTop:9}}>{selectedEntitySticker&&entityStickerContext==='community'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}<View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Pressable onPress={()=>openEntityStickerPicker('community')} style={[s.button,{marginTop:0,paddingHorizontal:12,backgroundColor:'#EAF3FF'}]}><Text style={[s.buttonText,{color:C.blue}]}>☺</Text></Pressable><TextInput value={communityCommentDraft} onChangeText={setCommunityCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={C.muted} style={[s.input,{flex:1,marginBottom:0}]}/><Pressable disabled={communityCommentBusy||(!communityCommentDraft.trim()&&!selectedEntitySticker)} onPress={()=>publishCommunityComment(post)} style={[s.button,{marginTop:0,paddingHorizontal:13,opacity:communityCommentBusy?.5:1}]}><Text style={s.buttonText}>Enviar</Text></Pressable></View></View>:null}
-        </View>)}
+        </View>)}</ScrollView>
+      </Section>:null}
+      {(kind==='organization'||kind==='community')&&activeSection==='Respostas'?<Section title={kind==='organization'?'Respostas da organização':'Respostas da comunidade'}>
+        <Text style={s.note}>Feed independente de conversas. Desliza verticalmente para percorrer comentários e respostas.</Text>
+        {(()=>{
+          const scope=kind==='organization'?'organization':'community';
+          const rows=scope==='organization'?organizationResponses:communityResponses;
+          const ordered=rows.filter(row=>!row.parent_comment_id).flatMap(root=>[root,...rows.filter(row=>row.parent_comment_id===root.id)]);
+          return <>
+            {!rows.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem respostas. Abre uma publicação no Feed para iniciar a conversa.</Text>:<ScrollView style={{height:410}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">
+              {ordered.map(row=>{
+                const postId=scope==='organization'?row.organization_post_id:row.post_id;
+                const parent=Boolean(row.parent_comment_id);
+                return <View key={row.id} style={{minHeight:105,marginLeft:parent?18:0,paddingVertical:13,paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:parent?'#F7FAFF':'#FFFFFF'}}>
+                  <Text style={s.lineTitle}>{profileName(row.profile)}</Text>
+                  <Text style={[s.note,{marginTop:5}]}>{row.body}</Text>
+                  <Text style={s.status}>{dateLabel(row.created_at)}{parent?' · Resposta':''}</Text>
+                  <Pressable onPress={()=>openReplyToResponse(scope,postId,row)} style={{alignSelf:'flex-start',paddingVertical:7}}><Text style={s.backText}>Responder</Text></Pressable>
+                </View>;
+              })}
+            </ScrollView>}
+            <View style={{marginTop:13,padding:12,borderRadius:14,backgroundColor:'#F4F8FF',borderWidth:1,borderColor:'#DCE8F7'}}>
+              <Text style={s.lineTitle}>{entityResponseTarget?.context||'Nova resposta'}</Text>
+              <TextInput value={entityResponseDraft} onChangeText={setEntityResponseDraft} placeholder="Escreve uma resposta…" placeholderTextColor={C.muted} multiline style={[s.input,{minHeight:74,textAlignVertical:'top',marginTop:8}]}/>
+              <View style={{flexDirection:'row',justifyContent:'flex-end',marginTop:6}}><Button title={entityResponseBusy?'A enviar…':'Enviar resposta'} onPress={sendEntityResponse} disabled={entityResponseBusy||!entityResponseDraft.trim()||!entityResponseTarget}/></View>
+            </View>
+          </>;
+        })()}
       </Section>:null}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
         {!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}
