@@ -1,2 +1,3 @@
 One-shot Android preview OTA trigger. Fingerprint gate is mandatory.
 Home feed: interleave personalized video groups between posts, diversify creators, preserve horizontal swipe.
+KONECTA comment RLS and safer native video multipart upload
