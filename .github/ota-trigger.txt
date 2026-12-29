@@ -5,3 +5,4 @@ KONECTA comment RLS and safer native video multipart upload
 Retry OTA after JSX syntax correction for entity feeds
 Retry OTA after complete entity feed JSX refactor and response route restoration
 2026-12-29 native entity feeds for communities, organizations, projects, ideas, events and workshops; profiles, visibility settings, threaded discussions, secured RLS
+2026-12-29 apply Facebook-style community visual, anonymous community posts, moderation queue, community events and navigation
