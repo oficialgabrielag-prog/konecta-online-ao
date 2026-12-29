@@ -22,3 +22,5 @@ export async function runCommunityAssistant(supabase,communityId,userId,data){
 
 export async function voteCommunityProposal(supabase,proposalId,optionId,userId){const{error}=await supabase.from('community_votes').insert({proposal_id:proposalId,option_id:optionId,voter_id:userId});if(error)throw error;}
 export async function requestCommunityResource(supabase,resourceId,userId){const{error}=await supabase.from('community_resource_requests').insert({resource_id:resourceId,requester_id:userId,quantity:1});if(error)throw error;}
+
+export async function setCommunityTaskStatus(supabase,taskId,status){const{error}=await supabase.from('community_tasks').update({status,updated_at:new Date().toISOString()}).eq('id',taskId);if(error)throw error;}
