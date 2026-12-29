@@ -2,7 +2,7 @@ import React,{useState}from'react';
 import{Alert,Pressable,ScrollView,Text,TextInput,View}from'react-native';
 import{Activity,Target,Users,Vote,TrendingUp,Package,Brain,MapPin,FileText,RefreshCw,ChevronRight}from'lucide-react-native';
 import{COMMUNITY_VIVA_PAGE_BY_ID,COMMUNITY_VIVA_PAGES}from'./communityVivaPages';
-import{createCommunityVivaItem,createCommunityTask,runCommunityAssistant}from'./communityVivaService';
+import{createCommunityVivaItem}from'./communityVivaService';
 const BLUE='#0A66F0',INK='#17202B',MUTED='#667085',BORDER='#E6EAF0',SOFT='#F5F7FA';
 const ICONS={radar:MapPin,missions:Target,talents:Users,assembly:Vote,impact:TrendingUp,resources:Package,agent:Brain};
 const LABELS={radar:'Pedidos e necessidades',missions:'Missões e tarefas',talents:'Competências partilhadas',assembly:'Propostas e decisões',impact:'Resultados registados',resources:'Recursos disponíveis',agent:'Inteligência comunitária'};
@@ -16,8 +16,7 @@ export default function CommunityVivaPageScreen({pageId,data={},assistant,onBack
  const showAgent=page.area==='agent';
  const formTitle=page.area==='radar'?'Partilhar uma necessidade':page.area==='missions'?'Criar uma missão':page.area==='talents'?'Apresentar uma competência':page.area==='assembly'?'Apresentar uma proposta':page.area==='impact'?'Registar um resultado':'Disponibilizar um recurso';
  const submit=async()=>{if(title.trim().length<3){Alert.alert('Título','Escreve pelo menos 3 caracteres.');return;}setSaving(true);try{
-  if(page.area==='missions'&&page.id==='resultados-das-missoes'){await createCommunityTask(supabase,(data.missions||[])[0]?.id,userId,title.trim());}
-  else if(page.area==='talents'){await createCommunityVivaItem(supabase,'talents',communityId,userId,{skill:title.trim(),description:description.trim(),experience:extra.trim()||null,availability:'available',category,is_public:true});}
+  if(page.area==='talents'){await createCommunityVivaItem(supabase,'talents',communityId,userId,{skill:title.trim(),description:description.trim(),experience:extra.trim()||null,availability:'available',category,is_public:true});}
   else if(page.area==='radar'){await createCommunityVivaItem(supabase,'radar',communityId,userId,{title:title.trim(),description:description.trim(),category,urgency,location_label:location.trim()||null,status:'open'});}
   else if(page.area==='missions'){await createCommunityVivaItem(supabase,'missions',communityId,userId,{title:title.trim(),description:description.trim(),status:'proposed',category,location_label:location.trim()||null});}
   else if(page.area==='assembly'){await createCommunityVivaItem(supabase,'assembly',communityId,userId,{title:title.trim(),description:description.trim(),voting_type:'yes_no',status:'open',category});}
