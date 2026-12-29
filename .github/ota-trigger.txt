@@ -1,6 +1,10 @@
 KONECTA Android OTA requested
 Target branch: konecta-full-experience-evolution-2026-12-14
-Source commits: 689f32026618e935ada1e15516901d6a8cb3b14a, 23e857ecb9800a27878b82a78160f04c2b97838c
-Purpose: replace generic AI-looking community placeholders with native social community presentation; compact seven-area navigation; real community initials and editorial list styling.
+Community Viva completion commits:
+- 4e9e10d14c05035f2236839246fa898304937ca0 (service validation and agent force refresh)
+- 1263906f47bffbe97dfc8410b8465f9edc676034 (community realtime subscriptions and missing import removal)
+- 9f663b5c169b345a16a899faa3f534f79f3346a2 (community initials parsing)
+- fbe1edb46b70eeca311644af2621065c9023a924 (agent forced refresh support)
+- 47f4412c529b42864e6bd55e62e4dc08086f9fef (agent refresh after live community changes)
 Fingerprint requirement: 54e8131d47dda4d9d05e30b433889dbdee566a1f
-No native build requested.
+No native build requested; publish Android OTA only if fingerprint matches.
