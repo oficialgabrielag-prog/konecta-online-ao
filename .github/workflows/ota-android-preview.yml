@@ -42,6 +42,9 @@ jobs:
           const files = [
             'src/features/home/NativeHomeScreen.js',
             'src/features/feed/nativeFeedRecommendations.js',
+            'NativeExtraScreens.js',
+            'src/features/composer/nativeComposerController.js',
+            'src/features/feed/nativeFeedInteractionsController.js',
           ];
           for (const file of files) {
             const source = fs.readFileSync(file, 'utf8');
