@@ -848,6 +848,55 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           )}
         </Section>
       ) : null}
+      {(kind==='organization'||kind==='community') && activeSection==='Respostas' ? (
+        <Section title={kind==='organization'?'Respostas da organização':'Respostas da comunidade'}>
+          <Text style={s.note}>Feed independente de conversas. Desliza verticalmente para percorrer comentários e respostas.</Text>
+          {(() => {
+            const scope=kind==='organization'?'organization':'community';
+            const rows=scope==='organization'?organizationResponses:communityResponses;
+            const ordered=[];
+            const seen=new Set();
+            const appendThread=(parent,depth=0)=>{
+              if(seen.has(parent.id))return;
+              seen.add(parent.id);
+              ordered.push({...parent,_depth:depth});
+              rows.filter(row=>row.parent_comment_id===parent.id).forEach(child=>appendThread(child,depth+1));
+            };
+            rows.filter(row=>!row.parent_comment_id).forEach(root=>appendThread(root));
+            return (
+              <>
+                {rows.length===0 ? (
+                  <Text style={[s.note,{marginTop:12}]}>Ainda não existem respostas. Abre uma publicação no Feed para iniciar a conversa.</Text>
+                ) : (
+                  <ScrollView style={{height:410}} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+                    {ordered.map(row=>{
+                      const postId=scope==='organization'?row.organization_post_id:row.post_id;
+                      const parent=Boolean(row.parent_comment_id);
+                      return (
+                        <View key={row.id} style={{marginLeft:Math.min(Number(row._depth||0)*14,56),paddingVertical:13,paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:parent?'#F7FAFF':'#FFFFFF'}}>
+                          <Text style={s.lineTitle}>{profileName(row.profile)}</Text>
+                          <Text style={[s.note,{marginTop:5}]}>{row.body}</Text>
+                          <Text style={s.status}>{dateLabel(row.created_at)}{parent?' · Resposta':''}</Text>
+                          <Pressable onPress={()=>openReplyToResponse(scope,postId,row)} style={{alignSelf:'flex-start',paddingVertical:7}}>
+                            <Text style={s.backText}>Responder</Text>
+                          </Pressable>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+                <View style={{marginTop:13,padding:12,borderRadius:14,backgroundColor:'#F4F8FF',borderWidth:1,borderColor:'#DCE8F7'}}>
+                  <Text style={s.lineTitle}>{entityResponseTarget?.context||'Nova resposta'}</Text>
+                  <TextInput value={entityResponseDraft} onChangeText={setEntityResponseDraft} placeholder="Escreve uma resposta…" placeholderTextColor={C.muted} multiline style={[s.input,{minHeight:74,textAlignVertical:'top',marginTop:8}]}/>
+                  <View style={{flexDirection:'row',justifyContent:'flex-end',marginTop:6}}>
+                    <Button title={entityResponseBusy?'A enviar…':'Enviar resposta'} onPress={sendEntityResponse} disabled={entityResponseBusy||!entityResponseDraft.trim()||!entityResponseTarget}/>
+                  </View>
+                </View>
+              </>
+            );
+          })()}
+        </Section>
+      ) : null}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
         {!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}
       </Section>:null}
