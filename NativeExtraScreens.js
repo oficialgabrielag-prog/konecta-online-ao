@@ -718,7 +718,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         <Section title="Sobre a organização"><Text style={s.note}>Categoria: {entity.category||'—'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Localização: {[entity.municipality,entity.province,entity.address].filter(Boolean).join(' · ')||'Não indicada'}</Text><Text style={s.note}>Verificação: {entity.verification_status==='verified'?'Verificada':'Ainda não verificada'}</Text><Text style={s.note}>Contactos: {[entity.contact_email,entity.contact_phone].filter(Boolean).join(' · ')||'Não indicados'}</Text></Section>
         <Section title="Atividade"><Text style={s.note}>{posts.length} publicações visíveis · {documents.length} documentos · {members.length} membros na equipa.</Text></Section>
       </>:null}
-      {kind==='organization'&&activeSection==='Feed'?<Section title="Publicações da organização">
+      {kind==='organization'&&activeSection==='Feed'&&(<Section title="Publicações da organização">
         {isLeader?<View style={{gap:9,marginBottom:14}}>
           <Field label="Título (opcional)" value={organizationPostTitle} onChangeText={setOrganizationPostTitle} placeholder="Título da publicação"/>
           <Field label="Nova publicação" value={organizationPostBody} onChangeText={setOrganizationPostBody} placeholder="Comunicado, notícia ou atualização da organização…" multiline/>
@@ -732,7 +732,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <Text style={s.status}>{profileName(post.profile)} · {dateLabel(post.created_at)}</Text>
            <Pressable onPress={()=>openPostResponses('organization',post.id,post.title||'Publicação da organização')} style={{alignSelf:'flex-start',paddingHorizontal:14,paddingVertical:10,borderRadius:18,backgroundColor:'#EAF3FF',marginTop:12}}><Text style={{color:C.blue,fontWeight:'900'}}>Ver respostas e comentar</Text></Pressable>
         </View>)}</ScrollView>
-      </Section>:null}
+      </Section>)}
       {kind==='organization'&&activeSection==='Documentos'?<Section title="Biblioteca de documentos">
         {!documents.length?<Text style={s.note}>Ainda não existem documentos disponibilizados.</Text>:documents.map(doc=><Pressable key={doc.id} onPress={()=>openExternal(doc.document_url||doc.file_url)} style={s.listRow}><Text style={s.lineTitle}>{doc.title||'Documento'}</Text><Text style={s.lineDescription}>{doc.document_category||doc.category||'Documento'} · {doc.visibility||'Público'} · {dateLabel(doc.created_at)}</Text><Text style={s.backText}>Abrir ficheiro ›</Text></Pressable>)}
       </Section>:null}
@@ -792,7 +792,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       </Section>:null}
 
       {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
-      {kind==='community'&&activeSection==='Feed'?<Section title="Publicações da comunidade">
+      {kind==='community'&&activeSection==='Feed'&&(<Section title="Publicações da comunidade">
         {isMember||isLeader?<><Field label="Nova publicação" value={communityDraft} onChangeText={setCommunityDraft} placeholder="Partilha uma ideia com a comunidade…" multiline/><Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy||!communityDraft.trim()}/></>:<Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text>}
         {!communityPosts.length?<Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>:<ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">{communityPosts.map(post=><View key={post.id} style={{minHeight:500,paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line,justifyContent:'center'}}>
           <Pressable onPress={()=>onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:7}}>
@@ -808,8 +808,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           </View>
           {communityCommentTarget===post.id?<View style={{marginTop:9}}>{selectedEntitySticker&&entityStickerContext==='community'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}<View style={{flexDirection:'row',gap:8,alignItems:'center'}}><Pressable onPress={()=>openEntityStickerPicker('community')} style={[s.button,{marginTop:0,paddingHorizontal:12,backgroundColor:'#EAF3FF'}]}><Text style={[s.buttonText,{color:C.blue}]}>☺</Text></Pressable><TextInput value={communityCommentDraft} onChangeText={setCommunityCommentDraft} placeholder="Escreve um comentário…" placeholderTextColor={C.muted} style={[s.input,{flex:1,marginBottom:0}]}/><Pressable disabled={communityCommentBusy||(!communityCommentDraft.trim()&&!selectedEntitySticker)} onPress={()=>publishCommunityComment(post)} style={[s.button,{marginTop:0,paddingHorizontal:13,opacity:communityCommentBusy?.5:1}]}><Text style={s.buttonText}>Enviar</Text></Pressable></View></View>:null}
         </View>)}</ScrollView>
-      </Section>:null}
-      {(kind==='organization'||kind==='community')&&activeSection==='Respostas'?<Section title={kind==='organization'?'Respostas da organização':'Respostas da comunidade'}>
+      </Section>)}
+      {(kind==='organization'||kind==='community')&&activeSection==='Respostas'&&(<Section title={kind==='organization'?'Respostas da organização':'Respostas da comunidade'}>
         <Text style={s.note}>Feed independente de conversas. Desliza verticalmente para percorrer comentários e respostas.</Text>
         {(()=>{
           const scope=kind==='organization'?'organization':'community';
@@ -843,7 +843,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
             </View>
           </>;
         })()}
-      </Section>:null}
+      </Section>)}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
         {!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}
       </Section>:null}
