@@ -12,7 +12,7 @@ export const MENU = [
     { id: 'search', label: 'Pesquisas', nativeTarget: 'Explorar' },
     { id: 'profiles', label: 'Perfis', nativeTarget: 'Explorar' },
     { id: 'explore', label: 'Explorar conteúdos', nativeTarget: 'Explorar' },
-    { id: 'ideas', label: 'Ideias', nativeTarget: 'Explorar' },
+    { id: 'ideas', label: 'Ideias', nativeTarget: 'Ideias' },
     { id: 'videos', label: 'Vídeos', nativeTarget: 'Vídeos' },
   ]},
   { title: 'Conhecimento & Oportunidades', items: [
