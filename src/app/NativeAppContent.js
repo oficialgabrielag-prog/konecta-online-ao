@@ -926,13 +926,18 @@ function AppContent() {
         const {data} = await supabase.from('profiles').select('user_id').eq('username',route.params.username).maybeSingle();
         if (active && data?.user_id) openPublicProfile(data.user_id);
       }
-      if (['community','organization','project'].includes(route.type)) {
+      if (['community','organization','project','idea','event','workshop'].includes(route.type)) {
         const kind = route.type;
-        const table = kind === 'community' ? 'communities' : kind === 'organization' ? 'organizations' : 'projects';
-        const key = kind === 'project' ? 'id' : 'slug';
+        const table = kind === 'community' ? 'communities'
+          : kind === 'organization' ? 'organizations'
+          : kind === 'project' ? 'projects'
+          : kind === 'idea' ? 'ideas' : 'events';
+        const key = ['organization','community'].includes(kind) ? 'slug' : 'id';
         const value = route.params?.[key] || route.params?.slug || route.params?.id;
         if (value) {
-          const {data} = await supabase.from(table).select('id').eq(key,value).maybeSingle();
+          let lookup = supabase.from(table).select('id').eq(key,value);
+          if (kind === 'workshop') lookup = lookup.eq('event_type','workshop');
+          const {data} = await lookup.maybeSingle();
           if (active && data?.id) { setSelectedEntity({kind,id:data.id,returnTab:target}); setTab('Detalhes'); }
         }
       }
