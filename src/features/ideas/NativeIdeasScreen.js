@@ -15,6 +15,7 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
   const [hasMore, setHasMore] = useState(true);
   const [composerOpen, setComposerOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -25,13 +26,14 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
   const requestRef = useRef(0);
 
   const loadIdeas = useCallback(async (reset = false) => {
-    if (loadingMore && !reset) return;
+    if (loadingMoreRef.current && !reset) return;
     const requestId = ++requestRef.current;
     if (reset) {
       cursorRef.current = null;
       setHasMore(true);
       setRefreshing(true);
     } else if (cursorRef.current) {
+      loadingMoreRef.current = true;
       setLoadingMore(true);
     } else {
       setLoading(true);
@@ -80,10 +82,11 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
       if (requestId === requestRef.current) {
         setLoading(false);
         setRefreshing(false);
+        loadingMoreRef.current = false;
         setLoadingMore(false);
       }
     }
-  }, [supabase, userId, loadingMore]);
+  }, [supabase, userId]);
 
   useEffect(() => { loadIdeas(true); }, [loadIdeas]);
 
