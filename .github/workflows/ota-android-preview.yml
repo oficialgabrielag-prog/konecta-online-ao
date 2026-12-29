@@ -50,6 +50,7 @@ jobs:
             'src/features/events/nativeEventsController.js',
             'src/app/state/useEventsState.js',
             'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/ProfileSectionScreens.js',
             'src/features/profile/NativePublicProfileScreen.js',
             'src/app/NativeAppContent.js',
             'src/features/communities/NativeCommunitiesScreen.js',
