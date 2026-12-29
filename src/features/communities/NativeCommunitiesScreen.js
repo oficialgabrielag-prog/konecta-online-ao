@@ -50,7 +50,7 @@ export default function NativeCommunitiesScreen({
       : 0);
 
   const blue = COLORS?.primary || '#0B6BF0';
-  const communityInitials = (name) => String(name || 'Comunidade').trim().split(/\\s+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
+  const communityInitials = (name) => String(name || 'Comunidade').trim().split(/\s+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
   const ink = COLORS?.text || '#111827';
   const muted = COLORS?.muted || '#64748B';
 
