@@ -1,2 +1,2 @@
 One-shot Android preview OTA trigger. Fingerprint gate is mandatory.
-NeuralFeed engagement telemetry: watch, skip, like, save, share.
+Home feed: interleave personalized video groups between posts, diversify creators, preserve horizontal swipe.
