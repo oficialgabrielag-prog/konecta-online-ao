@@ -1,6 +1,6 @@
 KONECTA Android OTA requested
 Target branch: konecta-full-experience-evolution-2026-12-14
-Source commit: de454fb8fe83f92f931e71ebb3fcc93916f1c1d2
-Purpose: full Comunidade Viva modules, compact seven-area navigation, autonomous AI community agent
+Source commit: 7e71783a22a376906e0eca274d48e1024b5128df
+Purpose: fix JSX syntax in Comunidade Viva; full seven-area modules and autonomous AI agent
 Fingerprint requirement: 54e8131d47dda4d9d05e30b433889dbdee566a1f
 No native build requested.
