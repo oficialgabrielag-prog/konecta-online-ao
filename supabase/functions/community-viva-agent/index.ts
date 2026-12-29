@@ -31,6 +31,7 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body = await req.json(); } catch { return reply({ ok: false, error: "Pedido inválido." }, 400); }
   const communityId = String(body?.community_id || "");
+  const force = body?.force === true;
   if (!/^[0-9a-f-]{36}$/i.test(communityId)) return reply({ ok: false, error: "Comunidade inválida." }, 400);
   const { data: member, error: memberError } = await db.from("community_members")
     .select("membership_role").eq("community_id", communityId).eq("user_id", user.id).maybeSingle();
@@ -40,7 +41,7 @@ Deno.serve(async (req: Request) => {
     .eq("community_id", communityId).eq("action", "autonomous_community_scan")
     .eq("status", "completed").order("created_at", { ascending: false }).limit(1).maybeSingle();
   const cooldown = 15 * 60 * 1000;
-  if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < cooldown && previous.output) {
+  if (!force && previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < cooldown && previous.output) {
     return reply({ ok: true, cached: true, run_id: previous.id, output: previous.output });
   }
 
