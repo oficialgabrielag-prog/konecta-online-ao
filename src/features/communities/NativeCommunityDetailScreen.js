@@ -7,6 +7,7 @@ import {
   Lock, MessageCircle, Plus, Settings, ShieldCheck, Smile, Users, Vote, X, Send
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
+import ReactNativeBlobUtil from 'react-native-blob-util';
 import { Text } from '../../components/native/NativeTypography';
 
 const BLUE = '#0866FF';
@@ -112,19 +113,32 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
   }, [supabase, communityId, load]);
 
   const uploadImage = async (asset, target) => {
-    const form = new FormData();
-    form.append('file', {
-      uri: asset.uri,
-      name: asset.fileName || (target === 'covers' ? 'community-cover.jpg' : 'community-post.jpg'),
-      type: asset.mimeType || 'image/jpeg'
+    const mimeType = asset.mimeType || 'image/jpeg';
+    const filename = asset.fileName || (target === 'covers' ? 'community-cover.jpg' : 'community-post.jpg');
+    const kind = target === 'covers' ? 'cover' : 'post';
+    const worker = 'https://konecta-r2-media.oficialgabrielag.workers.dev';
+    const authResponse = await fetch(worker + '/upload/authorize', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + (await supabase.auth.getSession()).data.session?.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: Number(asset.fileSize || 0), filename })
     });
-    form.append('upload_preset', 'konecta_imagens');
-    form.append('folder', 'konecta/' + target);
-    form.append('tags', 'konecta,community,' + target + ',user_' + userId);
-    const response = await fetch('https://api.cloudinary.com/v1_1/qe3ptsoj/image/upload', { method: 'POST', body: form });
-    const payload = await response.json();
-    if (!response.ok || !payload.secure_url) throw new Error(payload?.error?.message || 'Não foi possível enviar a imagem.');
-    return payload.secure_url;
+    const authorization = await authResponse.json();
+    if (!authResponse.ok || !authorization.uploadUrl || !authorization.publicUrl) {
+      throw new Error(authorization?.error || 'Não foi possível autorizar o envio da imagem.');
+    }
+    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
+    if (!localPath) throw new Error('A imagem selecionada não tem um caminho local válido.');
+    const uploaded = await ReactNativeBlobUtil.fetch(
+      'PUT',
+      authorization.uploadUrl,
+      { 'Content-Type': mimeType },
+      ReactNativeBlobUtil.wrap(localPath)
+    );
+    const status = uploaded.info().status;
+    let payload = {};
+    try { payload = uploaded.json(); } catch {}
+    if (status < 200 || status >= 300) throw new Error(payload?.error || 'Falha ao guardar a imagem (' + status + ').');
+    return authorization.publicUrl;
   };
 
   const chooseImage = async (target) => {
