@@ -112,6 +112,7 @@ export default function NativeExploreScreen(props) {
                     const y=Math.max(0,event.nativeEvent.contentOffset.y||0);
                     if(y<12){setExploreTabsVisible(true);}
                     else if(y>exploreLastY.current+5){setExploreTabsVisible(false);}
+                    else if(y<exploreLastY.current-5){setExploreTabsVisible(true);}
                     exploreLastY.current=y;
                   }}
                   scrollEventThrottle={16}
