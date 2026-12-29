@@ -52,6 +52,9 @@ jobs:
             'src/features/profile/NativeProfileScreen.js',
             'src/features/profile/NativePublicProfileScreen.js',
             'src/app/NativeAppContent.js',
+            'src/features/communities/NativeCommunitiesScreen.js',
+            'src/features/communities/NativeCommunityVivaScreen.js',
+            'src/features/communities/communityVivaService.js',
             'src/navigation/deepLinks.js',
             'src/navigation/menu.js',
           ];
