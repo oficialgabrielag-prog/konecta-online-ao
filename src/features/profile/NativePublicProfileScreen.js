@@ -120,6 +120,10 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
   const [featuredPostIds,setFeaturedPostIds]=useState([]);
   const [videos,setVideos]=useState([]);
   const [projects,setProjects]=useState([]);
+  const [ideas,setIdeas]=useState([]);
+  const [events,setEvents]=useState([]);
+  const [organizations,setOrganizations]=useState([]);
+  const [communities,setCommunities]=useState([]);
   const [profileSection,setProfileSection]=useState('Publicações');
   const [stats,setStats]=useState({posts:0,followers:0,following:0,videos:0,projects:0});
   const [following,setFollowing]=useState(false);
@@ -150,7 +154,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         if(!seen?.length) await supabase.from('profile_views').insert({profile_id:profileUserId,viewer_id:userId});
       }
       if(!currentProfile){
-        setPosts([]);setVideos([]);setProjects([]);setPostMetrics({});
+        setPosts([]);setVideos([]);setProjects([]);setIdeas([]);setEvents([]);setOrganizations([]);setCommunities([]);setPostMetrics({});
         setFollowing(false);setCanViewPrivateContent(false);setPeople([]);
         setStats({posts:0,followers:0,following:0,videos:0,projects:0});
         return;
@@ -175,11 +179,15 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
       setStats({posts:0,followers:followersRes.count||0,following:followingRes.count||0,videos:0,projects:0});
 
       if(canView){
-        const [postRes,videoRes,projectRes,featuredRes]=await Promise.all([
+        const [postRes,videoRes,projectRes,featuredRes,ideaRes,eventRes,organizationRes,communityRes]=await Promise.all([
           supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(30),
           supabase.from('videos').select('id,post_id,author_id,video_url,thumbnail_url,storage_provider,storage_key,created_at,status').eq('author_id',profileUserId).eq('status','published').order('created_at',{ascending:false}).limit(50),
           supabase.from('projects').select('id,title,description,category,status,cover_url,created_at').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30),
-          supabase.from('profile_featured_posts').select('post_id,position').eq('user_id',profileUserId).order('position',{ascending:true})
+          supabase.from('profile_featured_posts').select('post_id,position').eq('user_id',profileUserId).order('position',{ascending:true}),
+          supabase.from('ideas').select('id,author_id,title,summary,category,status,cover_url,created_at').eq('author_id',profileUserId).order('created_at',{ascending:false}).limit(30),
+          supabase.from('events').select('id,organizer_id,title,event_type,starts_at,status,venue,cover_photo_url').eq('organizer_id',profileUserId).order('starts_at',{ascending:true}).limit(30),
+          supabase.from('organizations').select('id,owner_id,name,category,verification_status,logo_url').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30),
+          supabase.from('communities').select('id,owner_id,name,description,avatar_url').eq('owner_id',profileUserId).order('created_at',{ascending:false}).limit(30)
         ]);
         if(!isCurrent())return;
         if(postRes.error)throw postRes.error;
@@ -230,6 +238,10 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         setVideos(profileVideos);
         setProfileSection(profileVideos.length?'Vídeos':'Publicações');
         setProjects(projectRes.error?[]:projectRes.data||[]);
+        setIdeas(ideaRes.error?[]:ideaRes.data||[]);
+        setEvents(eventRes.error?[]:eventRes.data||[]);
+        setOrganizations(organizationRes.error?[]:organizationRes.data||[]);
+        setCommunities(communityRes.error?[]:communityRes.data||[]);
         setStats(s=>({...s,posts:postRes.data?.length||0,videos:profileVideos.length,projects:projectRes.error?0:projectRes.data?.length||0}));
       }else{
         setPosts([]);setVideos([]);setProjects([]);setPostMetrics({});
@@ -326,7 +338,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
         <Text style={{fontSize:22,fontWeight:'900',color:C.ink,marginBottom:8}}>Conteúdos</Text>
         {!canViewPrivateContent?<Text style={s.note}>Este perfil é privado. Segue este membro para veres os conteúdos.</Text>:<>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:9}}>
-            {['Publicações','Vídeos','Destaques','Mais destacados'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:25,backgroundColor:profileSection===label?C.blue:C.soft}}><Text style={{fontSize:14,fontWeight:'700',color:profileSection===label?C.white:C.muted}}>{label}</Text></Pressable>)}
+            {['Publicações','Vídeos','Destaques','Mais destacados','Ideias','Projetos','Eventos','Organizações','Comunidades'].map(label=><Pressable key={label} onPress={()=>setProfileSection(label)} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:25,backgroundColor:profileSection===label?C.blue:C.soft}}><Text style={{fontSize:14,fontWeight:'700',color:profileSection===label?C.white:C.muted}}>{label}</Text></Pressable>)}
           </ScrollView>
           {profileSection==='Publicações'?(posts.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
             {posts.map(post=>{const media=post.media?.find(item=>item.media_type==='image')?.media_url||post.video?.thumbnail_url;return <Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32%',aspectRatio:0.72,borderRadius:9,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
@@ -343,6 +355,31 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
               <Text numberOfLines={2} style={{position:'absolute',left:6,right:6,bottom:5,color:C.white,fontSize:10,fontWeight:'800',textShadowColor:'#000',textShadowRadius:4}}>{video.caption||'Vídeo'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
+          {profileSection==='Ideias'?(ideas.length?<View style={{gap:8,paddingTop:4}}>
+            {ideas.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'idea',id:item.id})} style={s.listRow}>
+              <Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.category||'Ideia'} · {item.status||'Submetida'}</Text><Text style={s.note}>{item.summary||'Proposta publicada na KONECTA.'}</Text>
+            </Pressable>)}
+          </View>:<Text style={s.note}>Ainda não existem ideias públicas.</Text>):null}
+          {profileSection==='Projetos'?(projects.length?<View style={{gap:8,paddingTop:4}}>
+            {projects.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'project',id:item.id})} style={s.listRow}>
+              <Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.category||'Projeto'} · {item.status||'Ativo'}</Text><Text style={s.note}>{item.description||'Projeto KONECTA.'}</Text>
+            </Pressable>)}
+          </View>:<Text style={s.note}>Ainda não existem projetos públicos.</Text>):null}
+          {profileSection==='Eventos'?(events.length?<View style={{gap:8,paddingTop:4}}>
+            {events.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:item.event_type==='workshop'?'workshop':'event',id:item.id})} style={s.listRow}>
+              <Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'}</Text><Text style={s.note}>{item.venue||'Angola'} · {item.status||'Agendado'}</Text>
+            </Pressable>)}
+          </View>:<Text style={s.note}>Ainda não existem eventos ou workshops públicos.</Text>):null}
+          {profileSection==='Organizações'?(organizations.length?<View style={{gap:8,paddingTop:4}}>
+            {organizations.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'organization',id:item.id})} style={s.listRow}>
+              <Text style={s.lineTitle}>{item.name}</Text><Text style={s.lineDescription}>{item.category||'Organização'} · {item.verification_status==='verified'?'Verificada':'Por verificar'}</Text>
+            </Pressable>)}
+          </View>:<Text style={s.note}>Ainda não existem organizações públicas.</Text>):null}
+          {profileSection==='Comunidades'?(communities.length?<View style={{gap:8,paddingTop:4}}>
+            {communities.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'community',id:item.id})} style={s.listRow}>
+              <Text style={s.lineTitle}>{item.name}</Text><Text style={s.note}>{item.description||'Comunidade KONECTA.'}</Text>
+            </Pressable>)}
+          </View>:<Text style={s.note}>Ainda não existem comunidades públicas.</Text>):null}
           {profileSection==='Destaques'||profileSection==='Mais destacados'?((profileSection==='Destaques'?posts.filter(post=>featuredPostIds.includes(String(post.id))).sort((a,b)=>featuredPostIds.indexOf(String(a.id))-featuredPostIds.indexOf(String(b.id))).slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).length?
             <View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
               {(profileSection==='Destaques'?posts.filter(post=>featuredPostIds.includes(String(post.id))).sort((a,b)=>featuredPostIds.indexOf(String(a.id))-featuredPostIds.indexOf(String(b.id))).slice(0,3):[...posts].sort((a,b)=>(postMetrics[b.id]?.likes||0)-(postMetrics[a.id]?.likes||0)).slice(0,3)).map(post=><Pressable key={post.id} onPress={()=>onOpenPost?.(post)} style={{width:'32.3%',aspectRatio:0.78,borderRadius:8,overflow:'hidden',backgroundColor:C.soft,justifyContent:'center'}}>
