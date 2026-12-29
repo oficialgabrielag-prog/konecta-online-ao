@@ -74,14 +74,14 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
         supabase.from('posts').select('id,author_id,community_id,body,status,visibility,is_anonymous,created_at,post_media(*),post_polls(id,question,closes_at,allow_multiple,poll_options(id,option_text,position))').eq('community_id', communityId).order('created_at', { ascending: false }).limit(50)
       ]);
       if (communityResult.error) throw communityResult.error;
-      if (memberResult.error) throw memberResult.error;
+      if (memberResult.error) console.warn('[KONECTA Comunidade] membros:', memberResult.error.message);
       if (postResult.error) throw postResult.error;
       const communityData = communityResult.data;
       setCommunity(communityData || null);
       setEditName(communityData?.name || '');
       setEditDescription(communityData?.description || '');
       setEditVisibility(communityData?.visibility || 'public');
-      const memberRows = memberResult.data || [];
+      const memberRows = memberResult.error ? [] : (memberResult.data || []);
       setMembers(memberRows);
       setIsMember(Boolean(userId) && (communityData?.owner_id === userId || memberRows.some(row => row.user_id === userId)));
       const postRows = postResult.data || [];
