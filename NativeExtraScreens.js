@@ -515,9 +515,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-PT');};
   const profileName=profile=>profile?.display_name||profile?.username||'Membro KONECTA';
   const tabs=(kind==='event'||kind==='workshop')
-    ? ['Visão geral','Discussão','Participantes','Agenda']
+    ? ['Visão geral','Discussão','Respostas','Participantes','Agenda']
     : kind==='idea'
-      ? ['Visão geral','Discussão','Votações','Colaboradores','Anexos']
+      ? ['Visão geral','Discussão','Respostas','Votações','Colaboradores','Anexos']
       : kind==='organization'
         ? ['Visão geral','Feed','Respostas','Documentos','Equipa']
         : kind==='project'
@@ -936,7 +936,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           {communityPosts.length === 0 ? (
             <Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>
           ) : (
-            <ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">
+            <ScrollView style={{height:feedViewportHeight}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">
               {communityPosts.map(post => (
                 <View key={post.id} style={{minHeight:500,paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line,justifyContent:'center'}}>
                   <Pressable onPress={()=>onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:7}}>
