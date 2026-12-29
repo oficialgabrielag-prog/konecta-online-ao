@@ -4,6 +4,7 @@ export function useEventsState() {
   const [events, setEvents] = useState([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventTitle, setEventTitle] = useState('');
+  const [eventType, setEventType] = useState('event');
   const [eventDescription, setEventDescription] = useState('');
   const [eventStartsAt, setEventStartsAt] = useState(new Date(Date.now() + 3600000).toISOString().slice(0,16));
   const [eventVenue, setEventVenue] = useState('');
@@ -19,6 +20,8 @@ export function useEventsState() {
     setEventsLoading,
     eventTitle,
     setEventTitle,
+    eventType,
+    setEventType,
     eventDescription,
     setEventDescription,
     eventStartsAt,
