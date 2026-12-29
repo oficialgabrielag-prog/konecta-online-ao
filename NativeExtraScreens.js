@@ -341,7 +341,7 @@ const s=StyleSheet.create({
 
 // Native detail views for entities already exposed by the KONECTA web app.
 // These views use the same public tables and field contracts used by src/lib/d1Client.ts.
-export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,onOpenProfile}) {
+export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,onOpenProfile,onOpenEntity}) {
   const [entity,setEntity]=useState(null);
   const [members,setMembers]=useState([]);
   const [followers,setFollowers]=useState([]);
@@ -512,7 +512,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     } finally {setLoading(false);}
   };
 
-  useEffect(()=>{if(entityId){setActiveSection('Visão geral');setEntityResponseTarget(null);setEntityResponseDraft('');setOrganizationResponses([]);setCommunityResponses([]);setEventResponses([]);setIdeaResponses([]);load();}},[entityId,kind]);
+  useEffect(()=>{if(entityId){setActiveSection(kind==='community'?'Feed':'Visão geral');setEntityResponseTarget(null);setEntityResponseDraft('');setOrganizationResponses([]);setCommunityResponses([]);setEventResponses([]);setIdeaResponses([]);load();}},[entityId,kind]);
 
   const isLeader=entity?.owner_id===userId||entity?.organizer_id===userId||entity?.author_id===userId||members.some(row=>row.user_id===userId&&(row.status==='active'||row.membership_status==='active'||(!row.status&&!row.membership_status))&&['owner','admin','moderator'].includes(row.member_role||row.membership_role));
   const isMember=kind==='organization'
@@ -1019,7 +1019,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       ) : null}
       {kind==='community'&&activeSection==='Eventos'?<View style={{backgroundColor:'#FFFFFF',padding:18}}>
         <Text style={{fontSize:19,fontWeight:'900',color:'#111827',marginBottom:12}}>Eventos da comunidade</Text>
-        {!communityEvents.length?<Text style={s.note}>Ainda não existem eventos associados a esta comunidade.</Text>:communityEvents.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:item.event_type==='workshop'?'workshop':'event',id:item.id})} style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}>{item.cover_photo_url?<Image source={{uri:item.cover_photo_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'} · {item.venue||'Local a definir'}</Text></Pressable>)}
+        {!communityEvents.length?<Text style={s.note}>Ainda não existem eventos associados a esta comunidade.</Text>:communityEvents.map(item=><Pressable key={item.id} onPress={()=>onOpenEntity?.({kind:item.event_type==='workshop'?'workshop':'event',id:item.id,returnTab:'Detalhes'})} style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}>{item.cover_photo_url?<Image source={{uri:item.cover_photo_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'} · {item.venue||'Local a definir'}</Text></Pressable>)}
       </View>:null}
       {(['organization','community','event','workshop','idea','project'].includes(kind)) && activeSection==='Respostas' ? (
         <Section title={kind==='organization'?'Respostas da organização':kind==='community'?'Respostas da comunidade':kind==='idea'?'Respostas da ideia':kind==='project'?'Respostas do projeto':'Respostas do evento'}>
