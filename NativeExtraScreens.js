@@ -367,6 +367,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [applications,setApplications]=useState([]);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
+  const [visibilityBusy,setVisibilityBusy]=useState(false);
   const [activeSection,setActiveSection]=useState('Visão geral');
   const [taskTitle,setTaskTitle]=useState('');
   const [milestoneTitle,setMilestoneTitle]=useState('');
@@ -521,8 +522,30 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       : kind==='organization'
         ? ['Visão geral','Feed','Respostas','Documentos','Equipa']
         : kind==='project'
-          ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Respostas','Equipa','Candidaturas','Anexos']
-          : ['Visão geral','Feed','Respostas','Membros'];
+          ? ['Visão geral','Feed','Tarefas','Marcos','Discussão','Respostas','Equipa','Candidaturas','Anexos','Definições']
+          : ['Visão geral','Feed','Respostas','Membros','Definições'];
+  const entityVisibilityOptions=(kind==='event'||kind==='workshop')
+    ? [{value:'public',label:'Público'},{value:'followers',label:'Seguidores'},{value:'community',label:'Comunidade'},{value:'private',label:'Privado'}]
+    : [{value:'public',label:'Público'},{value:'private',label:'Privado'}];
+  const updateEntityVisibility=async(value)=>{
+    if(!isLeader||visibilityBusy)return;
+    if(value==='community'&&!entity?.community_id)return Alert.alert('Visibilidade','Associa este evento a uma comunidade antes de escolher esta opção.');
+    setVisibilityBusy(true);
+    const {data,error}=await supabase.from(config.table).update({visibility:value,updated_at:new Date().toISOString()}).eq('id',entityId).select('id,visibility').maybeSingle();
+    setVisibilityBusy(false);
+    if(error)return Alert.alert('Definições',error.message||'Não foi possível guardar a visibilidade.');
+    if(data)setEntity(current=>({...current,visibility:data.visibility}));
+    Alert.alert('Definições','A visibilidade foi atualizada.');
+  };
+  const toggleIdeaVoting=async()=>{
+    if(!isLeader||visibilityBusy)return;
+    setVisibilityBusy(true);
+    const next=!entity.voting_enabled;
+    const {error}=await supabase.from('ideas').update({voting_enabled:next,updated_at:new Date().toISOString()}).eq('id',entityId);
+    setVisibilityBusy(false);
+    if(error)return Alert.alert('Votação',error.message||'Não foi possível alterar a votação.');
+    setEntity(current=>({...current,voting_enabled:next}));
+  };
 
   const togglePrimary=async()=>{
     if(!userId)return Alert.alert('Inicia sessão','É necessário iniciar sessão para continuar.');
@@ -532,6 +555,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     try{
       let result;
       if(kind==='event'||kind==='workshop'){
+        if(!isMember&&entity?.status==='cancelled')throw new Error('Este evento foi cancelado.');
+        if(!isMember&&entity?.capacity&&members.length>=Number(entity.capacity))throw new Error('Este evento já atingiu a capacidade.');
         result=isMember
           ? await supabase.from('event_attendees').delete().match({event_id:entityId,user_id:userId})
           : await supabase.from('event_attendees').upsert({event_id:entityId,user_id:userId,response:'going',responded_at:new Date().toISOString()},{onConflict:'event_id,user_id'});
@@ -845,7 +870,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           {!milestones.length?<Text style={[s.note,{marginTop:12}]}>Ainda não foram definidos marcos.</Text>:milestones.map(item=><Pressable key={item.id} disabled={!isLeader} onPress={()=>toggleMilestone(item)} style={s.listRow}><View style={{flexDirection:'row',alignItems:'center',gap:7}}>{item.status==='completed'?<CheckCircle2 size={16} color={C.success}/>:<Circle size={16} color={C.muted}/>}<Text style={s.lineTitle}>{item.title}</Text></View><Text style={s.lineDescription}>{item.status==='completed'?'Concluído':'Pendente'}{item.due_date?' · Prazo: '+dateLabel(item.due_date):''}</Text></Pressable>)}
         </>}
       </Section>:null}
-      {kind==='project'&&activeSection==='Atualizações'?<Section title="Diário do projeto">
+      {kind==='project'&&activeSection==='Feed'?<Section title="Feed do projeto">
         {isMember||isLeader?<>
           <Field label="Título" value={updateTitle} onChangeText={setUpdateTitle} placeholder="Título da atualização"/>
           <Field label="Descrição" value={updateBody} onChangeText={setUpdateBody} placeholder="Partilha o progresso do projeto…" multiline/>
@@ -1012,6 +1037,32 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           })()}
         </Section>
       ) : null}
+      {activeSection==='Definições'?<Section title="Definições desta área">
+        {!isLeader?<Text style={s.note}>Só o proprietário ou um administrador autorizado pode alterar estas definições.</Text>:<>
+          <Text style={s.lineTitle}>Quem pode encontrar e consultar?</Text>
+          <Text style={[s.note,{marginTop:4}]}>A alteração é aplicada à entidade na base de dados e respeita as políticas de acesso.</Text>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:9}}>
+            {entityVisibilityOptions.map(option=>{
+              const selected=(entity.visibility||'public')===option.value;
+              const unavailable=option.value==='community'&&!entity?.community_id;
+              return <Pressable key={option.value} disabled={visibilityBusy||unavailable} onPress={()=>updateEntityVisibility(option.value)} style={{paddingHorizontal:13,paddingVertical:10,borderRadius:20,backgroundColor:selected?C.blue:C.soft,borderWidth:1,borderColor:selected?C.blue:C.line,opacity:unavailable?.45:1}}>
+                <Text style={{fontSize:12,fontWeight:'900',color:selected?C.white:C.ink}}>{option.label}</Text>
+              </Pressable>;
+            })}
+          </View>
+          {visibilityBusy?<ActivityIndicator color={C.blue} style={{marginTop:12}}/>:null}
+          {(kind==='idea')?<View style={{marginTop:18,paddingTop:14,borderTopWidth:1,borderTopColor:C.line}}>
+            <Text style={s.lineTitle}>Votação da ideia</Text>
+            <Text style={s.note}>Controla se os membros podem apoiar esta proposta.</Text>
+            <Button title={entity.voting_enabled?'Encerrar votação':'Reabrir votação'} onPress={toggleIdeaVoting} disabled={visibilityBusy}/>
+          </View>:null}
+          {(kind==='event'||kind==='workshop')?<View style={{marginTop:18,paddingTop:14,borderTopWidth:1,borderTopColor:C.line}}>
+            <Text style={s.lineTitle}>Acesso do evento</Text>
+            <Text style={s.note}>Estado: {entity.status||'scheduled'} · Capacidade: {entity.capacity||'Sem limite indicado'} · Formato: {entity.format||'presencial'}</Text>
+            <Text style={s.note}>Para alterar datas, capacidade, agenda ou cancelamento, usa a edição do evento no painel próprio.</Text>
+          </View>:null}
+        </>}
+      </Section>:null}
       {kind==='community'&&activeSection==='Membros'?<Section title="Membros da comunidade">
         {!members.length?<Text style={s.note}>Ainda não existem membros disponíveis.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.member_role||'Membro'))}
       </Section>:null}
