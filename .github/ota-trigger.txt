@@ -1,10 +1,12 @@
 KONECTA Android OTA requested
 Target branch: konecta-full-experience-evolution-2026-12-14
-Community Viva completion commits:
-- 4e9e10d14c05035f2236839246fa898304937ca0 (service validation and agent force refresh)
-- 1263906f47bffbe97dfc8410b8465f9edc676034 (community realtime subscriptions and missing import removal)
-- 9f663b5c169b345a16a899faa3f534f79f3346a2 (community initials parsing)
-- fbe1edb46b70eeca311644af2621065c9023a924 (agent forced refresh support)
-- 47f4412c529b42864e6bd55e62e4dc08086f9fef (agent refresh after live community changes)
+Community Viva UI, routes and reliability changes:
+- e7ac6a5ed86f9ae290086ea9ca300484b7d0cc83 (icon-first navigation and stable agent invocation)
+- 99f2bb2cc9f3db881c0335db9efc3ffc579eb13b (community-scoped realtime subscriptions)
+- 3b84c00c6770b16c20bc324bdfeaea4fed5034fc (proposal rollback on partial creation)
+- c59f9dca8f5e91e96fc7b1e241f4a709cf0e148e (independent seven-area route registry)
+- 65ef0026e90dee1030dab60a145eb743e9eb2862 (connect route registry to screen)
+- 0dfb82cbe5b87ad8d35d34adf047226cbc6d2dbe (include route registry in syntax checks)
+Supabase migration: remove duplicate community_needs index.
 Fingerprint requirement: 54e8131d47dda4d9d05e30b433889dbdee566a1f
 No native build requested; publish Android OTA only if fingerprint matches.
