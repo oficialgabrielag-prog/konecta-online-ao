@@ -32,20 +32,28 @@ const chooseMedia = async (kind) => {
     const isAudio = asset.kind === 'audio';
     const mimeType = asset.mimeType || (isAudio ? 'audio/mp4' : isVideo ? 'video/mp4' : 'image/jpeg');
     setUploadProgress(5);
-    try {
-      const localFile = await fetch(asset.uri);
-      const fileBlob = await localFile.blob();
-      const response = await fetch('https://konecta-r2-media.oficialgabrielag.workers.dev/?kind=' + encodeURIComponent(target), {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': mimeType },
-        body: fileBlob
-      });
-      const payload = await response.json();
-      if (!response.ok || !payload.publicUrl) throw new Error(payload?.error || 'Falha no envio para Cloudflare R2.');
-      setUploadProgress(100);
-      return { url: payload.publicUrl, storageProvider: 'r2', storageKey: payload.storageKey || payload.objectKey };
-    } catch (r2Error) {
-      // Cloudinary permanece como fallback para manter a publicação disponível.
+    let r2Error = null;
+    // Em Android, converter vídeos grandes para Blob no JavaScript pode duplicar
+    // a memória do ficheiro e encerrar o processo. Enviar vídeos por multipart nativo.
+    if (!isVideo) {
+      try {
+        const localFile = await fetch(asset.uri);
+        const fileBlob = await localFile.blob();
+        const response = await fetch('https://konecta-r2-media.oficialgabrielag.workers.dev/?kind=' + encodeURIComponent(target), {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': mimeType },
+          body: fileBlob
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.publicUrl) throw new Error(payload?.error || 'Falha no envio para Cloudflare R2.');
+        setUploadProgress(100);
+        return { url: payload.publicUrl, storageProvider: 'r2', storageKey: payload.storageKey || payload.objectKey };
+      } catch (error) {
+        r2Error = error;
+      }
+    }
+    {
+      // Cloudinary multipart nativo evita criar uma segunda cópia Blob de vídeos grandes.
       const form = new FormData();
       form.append('file', { uri: asset.uri, name: asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg'), type: mimeType });
       form.append('upload_preset', (isVideo || isAudio) ? 'konecta_videos' : 'konecta_imagens');
