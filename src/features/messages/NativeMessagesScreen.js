@@ -68,6 +68,18 @@ export default function NativeMessagesScreen(props) {
     tab,
     toggleMessageRecording
   } = props;
+  const [inboxHeaderVisible, setInboxHeaderVisible] = useState(true);
+  const [chatHeaderVisible, setChatHeaderVisible] = useState(true);
+  const inboxLastY = useRef(0);
+  const chatLastY = useRef(0);
+  const handleDynamicScroll = (event, mode) => {
+    const y = Math.max(0, event.nativeEvent.contentOffset.y || 0);
+    const previous = mode === 'chat' ? chatLastY.current : inboxLastY.current;
+    const update = mode === 'chat' ? setChatHeaderVisible : setInboxHeaderVisible;
+    if (y < 10 || y < previous - 7) update(true);
+    else if (y > previous + 7) update(false);
+    if (mode === 'chat') chatLastY.current = y; else inboxLastY.current = y;
+  };
   return (
     <>
       {tab === 'Mensagens' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
@@ -79,7 +91,7 @@ export default function NativeMessagesScreen(props) {
                   <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-voice-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Phone size={19} color={COLORS.text}/></Pressable>
                   <Pressable style={styles.chatCircle} onPress={() => DeviceEventEmitter.emit('konecta:start-video-call', { targetUserId: activeConversation.otherId || activeConversation.person?.user_id, targetUser: activeConversation.person, conversationId: activeConversation.id })}><Video size={19} color={COLORS.text}/></Pressable>
                   <Pressable style={styles.chatCircle} onPress={() => setConversationMenuOpen(value => !value)}><MoreHorizontal size={21} color={COLORS.text}/></Pressable>
-                </View>
+                </View> : null}
                 {conversationMenuOpen ? <View style={styles.chatMenu}>
                   <Pressable style={[styles.chatMenuItem,{flexDirection:'row',alignItems:'center',gap:9}]} onPress={() => { setConversationMenuOpen(false); setTab('Histórico de chamadas'); loadCallHistory(); }}><Timer size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Histórico de chamadas</Text></Pressable>
                   <Pressable style={styles.chatMenuItem} onPress={() => { setConversationMenuOpen(false); const target=activeConversation.otherId||activeConversation.person?.user_id; if(target)openPublicProfile(target); }}><View style={{flexDirection:'row',alignItems:'center',gap:9}}><UserRound size={17} color={COLORS.muted}/><Text style={styles.chatMenuText}>Ver perfil</Text></View></Pressable>
