@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text } from '../../components/native/NativeTypography';
 
 export default function NativeMusicScreen({
@@ -26,6 +26,7 @@ export default function NativeMusicScreen({
   adjustMusicTrim,
   changeMusicVolume
 }) {
+  const [compactHeader, setCompactHeader] = useState(false);
   const {
     musicLibraryTab,setMusicLibraryTab,
     musicSearch,setMusicSearch,
@@ -63,7 +64,7 @@ export default function NativeMusicScreen({
           <ChevronLeft size={21} color={COLORS.primary}/>
           <Text style={styles.refresh}>Voltar</Text>
         </Pressable>
-        <Text style={styles.musicTitle}>Biblioteca de música</Text>
+        <Text style={styles.musicTitle}>{compactHeader ? 'Música' : 'Biblioteca de música'}</Text>
         <Pressable onPress={loadMusicLibrary}><Text style={styles.refresh}>Atualizar</Text></Pressable>
       </View>
       <TextInput
@@ -113,6 +114,8 @@ export default function NativeMusicScreen({
           data={visibleTracks}
           keyExtractor={track=>String(track.id)}
           contentContainerStyle={{paddingBottom:20}}
+          onScroll={event => setCompactHeader(event.nativeEvent.contentOffset.y > 24)}
+          scrollEventThrottle={16}
           ListEmptyComponent={<Text style={styles.empty}>Ainda não há músicas publicadas nesta categoria.</Text>}
           renderItem={({item})=>
             <View style={styles.musicTrackRow}>
