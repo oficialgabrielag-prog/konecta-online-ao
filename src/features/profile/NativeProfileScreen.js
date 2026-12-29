@@ -89,7 +89,7 @@ export default function NativeProfileScreen(props) {
         .subscribe();
     }
     return ()=>{active=false;if(refreshTimer)clearTimeout(refreshTimer);if(channel)supabase.removeChannel(channel);};
-  },[supabase,session?.user?.id,loadProfileOverview]);
+  },[supabase,session?.user?.id]);
   return (
         <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:32}}>
             <View style={{height:174,backgroundColor:'#0866FF',overflow:'hidden',borderBottomLeftRadius:24,borderBottomRightRadius:24}}>
