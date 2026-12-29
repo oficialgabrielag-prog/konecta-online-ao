@@ -350,7 +350,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [postMetrics,setPostMetrics]=useState({});
   const [communityPosts,setCommunityPosts]=useState([]);
   const [communityEvents,setCommunityEvents]=useState([]);
-  const [pendingCommunityPosts,setPendingCommunityPosts]=useState(0);
+  const [pendingCommunityPosts,setPendingCommunityPosts]=useState([]);
   const [communityFeedFilter,setCommunityFeedFilter]=useState('Publicações');
   const [organizationResponses,setOrganizationResponses]=useState([]);
   const [communityResponses,setCommunityResponses]=useState([]);
@@ -484,9 +484,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       } else {
         const [memberRows,communityPostRows,eventRows,pendingRows]=await Promise.all([
           readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros'),
-          readRows(supabase.from('posts').select('id,body,author_id,created_at,status').eq('community_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(60),'publicações da comunidade'),
+          readRows(supabase.from('posts').select('id,body,author_id,created_at,status,is_anonymous').eq('community_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(60),'publicações da comunidade'),
           readRows(supabase.from('events').select('id,title,event_type,starts_at,venue,cover_photo_url,status').eq('community_id',entityId).neq('status','cancelled').order('starts_at',{ascending:true}).limit(30),'eventos da comunidade'),
-          isLeader?readRows(supabase.from('posts').select('id').eq('community_id',entityId).eq('status','review'),'publicações pendentes'):Promise.resolve([])
+          isLeader?readRows(supabase.from('posts').select('id,body,author_id,created_at').eq('community_id',entityId).eq('status','review').order('created_at',{ascending:false}).limit(50),'publicações pendentes'):Promise.resolve([])
         ]);
         const communityPostIds=communityPostRows.map(row=>row.id).filter(Boolean);
         const [communityMediaResult,communityVideoResult,communityResponseRows]=await Promise.all([
@@ -501,7 +501,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
         setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
         setCommunityEvents(eventRows);
-        setPendingCommunityPosts(pendingRows.length);
+        setPendingCommunityPosts(pendingRows);
         setCommunityPosts(communityPostRows.map(row=>({...row,profile:profileMap[row.author_id]||null,media:communityMediaMap[row.id]||[],video:communityVideoMap[row.id]||null})));
         setCommunityResponses(communityResponseRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
         setOrganizationResponses([]);
@@ -703,11 +703,17 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     if(!body)return Alert.alert('Publicação','Escreve algo antes de publicar.');
     setBusy(true);
     const now=new Date().toISOString();
-    const {error}=await supabase.from('posts').insert({author_id:userId,community_id:entityId,body,status:'review',visibility:'public',created_at:now,updated_at:now});
+    const {error}=await supabase.from('posts').insert({author_id:userId,community_id:entityId,body,status:'review',visibility:'public',is_anonymous:communityComposerMode==='Anónimo',created_at:now,updated_at:now});
     setBusy(false);
     if(error)return Alert.alert('Publicação',error.message);
-    setCommunityDraft('');
+    setCommunityDraft('');setCommunityComposerMode('Normal');
     Alert.alert('Enviado para análise','A publicação ficará visível na comunidade depois da aprovação da moderação.');
+    await load();
+  };
+  const approveCommunityPost=async(post)=>{
+    if(!isLeader||!post?.id)return;
+    const {error}=await supabase.from('posts').update({status:'published',updated_at:new Date().toISOString()}).eq('id',post.id).eq('community_id',entityId);
+    if(error)return Alert.alert('Moderação',error.message||'Não foi possível aprovar a publicação.');
     await load();
   };
   const publishCommunityComment=async(post)=>{
@@ -973,41 +979,48 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
       {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
       {kind==='community' && activeSection==='Feed' ? (
-        <Section title="Publicações da comunidade">
-          {isMember||isLeader ? (
-            <>
-              <Field label="Nova publicação" value={communityDraft} onChangeText={setCommunityDraft} placeholder="Partilha uma ideia com a comunidade…" multiline/>
-              <Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy||!communityDraft.trim()}/>
-            </>
-          ) : <Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text>}
-          {communityPosts.length === 0 ? (
-            <Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>
-          ) : (
-            <ScrollView style={{height:feedViewportHeight}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">
-              {communityPosts.map(post => (
-                <View key={post.id} style={{minHeight:500,paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line,justifyContent:'center'}}>
-                  <Pressable onPress={()=>onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:7}}>
-                    {post.profile?.avatar_url ? <Image source={{uri:post.profile.avatar_url}} style={{width:32,height:32,borderRadius:16,backgroundColor:C.soft}}/> : null}
-                    <View style={{flex:1}}>
-                      <Text style={s.lineTitle}>{profileName(post.profile)}</Text>
-                      <Text style={s.lineDescription}>@{post.profile?.username||'membro'} · {dateLabel(post.created_at)}</Text>
-                    </View>
-                  </Pressable>
-                  <Text style={s.note}>{post.body||''}</Text>
-                  {(post.media||[]).filter(media=>String(media.media_type||'').toLowerCase()==='image').map((media,index)=>(
-                    <Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>
-                  ))}
-                  {post.video?.video_url ? <EntityInlineVideo uri={post.video.video_url}/> : null}
-                  <View style={{flexDirection:'row',gap:18,alignItems:'center',paddingTop:10}}>
-                    <Pressable onPress={()=>openPostResponses('community',post.id,'Publicação da comunidade')}><Text style={s.backText}>Ver respostas e comentar</Text></Pressable>
-                    <Pressable onPress={()=>shareCommunityPost(post)}><Text style={s.backText}>Partilhar</Text></Pressable>
-                  </View>
-                </View>
-              ))}
+        <View style={{backgroundColor:'#FFFFFF'}}>
+          {(isMember||isLeader)?<View style={{paddingHorizontal:18,paddingTop:16,paddingBottom:13,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+              <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#E5E7EB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'900',color:C.blue}}>K</Text></View>
+              <TextInput value={communityDraft} onChangeText={setCommunityDraft} placeholder="Escreva algo..." placeholderTextColor="#737780" multiline style={{flex:1,minHeight:46,maxHeight:100,backgroundColor:'#F0F2F5',borderRadius:28,paddingHorizontal:17,paddingVertical:10,fontSize:17,color:'#111827'}}/>
+              <Pressable onPress={()=>Alert.alert('Adicionar foto','Usa a opção de publicação com imagem no compositor principal da KONECTA.')} style={{alignItems:'center',paddingHorizontal:5}}><Text style={{fontSize:24,color:'#43B65D'}}>▣</Text><Text style={{fontSize:11,color:'#111827'}}>Foto</Text></Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:9,paddingTop:12}}>
+              <Pressable onPress={()=>setCommunityComposerMode(communityComposerMode==='Anónimo'?'Normal':'Anónimo')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:communityComposerMode==='Anónimo'?'#DCEBFF':'#F4F5F7'}}><Text style={{fontSize:14,color:communityComposerMode==='Anónimo'?C.blue:'#111827'}}>◉ Post anónimo</Text></Pressable>
+              <Pressable onPress={()=>setCommunityDraft(value=>value+' 😊')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:'#111827'}}>☺ Sentimento</Text></Pressable>
+              <Pressable onPress={()=>Alert.alert('Enquete','As enquetes ainda não estão disponíveis neste compositor.')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:'#111827'}}>◉ Enquete</Text></Pressable>
             </ScrollView>
-          )}
-        </Section>
+            {!!communityDraft.trim()?<Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy}/>:null}
+          </View>:<View style={{padding:18}}><Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text></View>}
+          {isLeader&&pendingCommunityPosts.length>0?<View style={{marginTop:10,padding:18,borderTopWidth:7,borderBottomWidth:7,borderColor:'#B8BCC2',backgroundColor:'#FFFFFF'}}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{width:58,height:58,borderRadius:30,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,color:'#111827'}}>▤</Text></View><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Aguardando aprovação do administrador</Text><Text style={{fontSize:17,color:'#737780',marginTop:5}}>{pendingCommunityPosts.length} posts</Text></View></View>
+            <View style={{flexDirection:'row',gap:9,marginTop:14}}><Pressable onPress={()=>setCommunityFeedFilter('Aguardando aprovação')} style={{flex:1,backgroundColor:'#DCEBFF',borderRadius:12,paddingVertical:12,alignItems:'center'}}><Text style={{fontWeight:'900',fontSize:15,color:'#0866CC'}}>Gerenciar posts</Text></Pressable><Pressable onPress={()=>Alert.alert('Moderação da comunidade','As publicações aguardam aprovação antes de aparecer no feed. Aprova cada publicação abaixo para a tornar visível.')} style={{flex:1,backgroundColor:'#E5E7EB',borderRadius:12,paddingVertical:12,alignItems:'center'}}><Text style={{fontWeight:'900',fontSize:15,color:'#111827'}}>Saiba mais</Text></Pressable></View>
+          </View>:null}
+          <View style={{paddingHorizontal:18,paddingVertical:15,borderBottomWidth:7,borderColor:'#B8BCC2'}}><Text style={{fontSize:18,fontWeight:'900',color:'#111827'}}>De Notificações</Text></View>
+          {communityPosts.filter(post=>communityFeedFilter==='Aguardando aprovação'?false:communityFeedFilter==='Vídeos'?!!post.video?.video_url:communityFeedFilter==='Fotos'?(post.media||[]).some(media=>String(media.media_type||'').toLowerCase()==='image'):true).map(post=>(
+            <View key={post.id} style={{paddingHorizontal:18,paddingTop:15,paddingBottom:18,borderBottomWidth:7,borderBottomColor:'#E5E7EB',backgroundColor:'#FFFFFF'}}>
+              <Pressable onPress={()=>!post.is_anonymous&&onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
+                {post.is_anonymous?<View style={{width:48,height:48,borderRadius:24,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:20}}>◉</Text></View>:post.profile?.avatar_url?<Image source={{uri:post.profile.avatar_url}} style={{width:48,height:48,borderRadius:24,borderWidth:2,borderColor:C.blue}}/>:<View style={{width:48,height:48,borderRadius:24,backgroundColor:'#E5E7EB'}}/>}
+                <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:'#111827'}}>{post.is_anonymous?'Membro anónimo':profileName(post.profile)}</Text><Text style={{fontSize:12,color:'#6B7280'}}>{post.is_anonymous?'Identidade protegida':'@'+(post.profile?.username||'membro')} · {dateLabel(post.created_at)} · 🌐</Text></View>
+                <Text style={{fontSize:22,color:'#6B7280'}}>•••</Text>
+              </Pressable>
+              <Text style={{fontSize:16,color:'#111827',lineHeight:24}}>{post.body||''}</Text>
+              {(post.media||[]).filter(media=>String(media.media_type||'').toLowerCase()==='image').map((media,index)=><Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:260,marginTop:12,backgroundColor:C.soft}}/>)}
+              {post.video?.video_url?<EntityInlineVideo uri={post.video.video_url}/>:null}
+              <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingTop:14,borderTopWidth:1,borderTopColor:'#E5E7EB',marginTop:12}}>
+                <Pressable onPress={()=>openPostResponses('community',post.id,'Publicação da comunidade')}><Text style={s.backText}>♡  Comentar</Text></Pressable>
+                <Pressable onPress={()=>shareCommunityPost(post)}><Text style={s.backText}>↗  Partilhar</Text></Pressable>
+              </View>
+            </View>
+          ))}
+          {communityFeedFilter==='Aguardando aprovação'?pendingCommunityPosts.map(post=><View key={post.id} style={{padding:16,borderBottomWidth:1,borderColor:'#E5E7EB'}}><Text style={s.lineTitle}>{post.body||'Publicação sem texto'}</Text><Text style={s.lineDescription}>{dateLabel(post.created_at)}</Text><Button title="Aprovar publicação" onPress={()=>approveCommunityPost(post)}/></View>):null}
+        </View>
       ) : null}
+      {kind==='community'&&activeSection==='Eventos'?<View style={{backgroundColor:'#FFFFFF',padding:18}}>
+        <Text style={{fontSize:19,fontWeight:'900',color:'#111827',marginBottom:12}}>Eventos da comunidade</Text>
+        {!communityEvents.length?<Text style={s.note}>Ainda não existem eventos associados a esta comunidade.</Text>:communityEvents.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:item.event_type==='workshop'?'workshop':'event',id:item.id})} style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}>{item.cover_photo_url?<Image source={{uri:item.cover_photo_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'} · {item.venue||'Local a definir'}</Text></Pressable>)}
+      </View>:null}
       {(['organization','community','event','workshop','idea','project'].includes(kind)) && activeSection==='Respostas' ? (
         <Section title={kind==='organization'?'Respostas da organização':kind==='community'?'Respostas da comunidade':kind==='idea'?'Respostas da ideia':kind==='project'?'Respostas do projeto':'Respostas do evento'}>
           <Text style={s.note}>Conversa independente, com respostas encadeadas e navegação vertical. Cada resposta permanece ligada ao seu contexto.</Text>
