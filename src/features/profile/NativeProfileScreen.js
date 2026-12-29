@@ -92,14 +92,14 @@ export default function NativeProfileScreen(props) {
   },[supabase,session?.user?.id]);
   return (
         <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:32}}>
-            <View style={{height:174,backgroundColor:'#0866FF',overflow:'hidden',borderBottomLeftRadius:24,borderBottomRightRadius:24}}>
+            <View style={{height:184,backgroundColor:'#0A66F0',overflow:'hidden',borderBottomLeftRadius:22,borderBottomRightRadius:22}}>
               {myProfile?.cover_url ? <Image source={{uri:myProfile.cover_url}} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover"/> : null}
               <View style={{position:'absolute',left:20,top:22,right:118}}><Text style={{fontSize:11,fontWeight:'900',letterSpacing:2,color:'#DCEBFF'}}>KONECTA · PERFIL</Text><Text style={{fontSize:24,fontWeight:'900',color:'#FFFFFF',marginTop:7}}>A tua presença.</Text><Text style={{fontSize:12,color:'#EAF2FF',marginTop:3}}>Mostra à comunidade quem és.</Text></View>
               <Pressable onPress={changeCover} disabled={avatarSaving} style={{position:'absolute',right:14,top:18,backgroundColor:'rgba(255,255,255,0.20)',borderWidth:1,borderColor:'rgba(255,255,255,0.55)',borderRadius:12,paddingHorizontal:11,paddingVertical:9}}><Text style={{fontSize:11,fontWeight:'900',color:'#FFFFFF'}}>{avatarSaving?'A guardar…':'Editar capa'}</Text></Pressable>
               <View style={{position:'absolute',right:-24,bottom:-54,width:170,height:170,borderRadius:85,borderWidth:25,borderColor:'rgba(255,255,255,0.12)'}}/>
             </View>
-            <View style={{paddingHorizontal:16,marginTop:-48}}>
-            <View style={[styles.profileIdentity,{backgroundColor:'#FFFFFF',borderRadius:20,padding:13,shadowColor:'#0B3D91',shadowOpacity:0.10,shadowRadius:14,elevation:3}]}>
+            <View style={{paddingHorizontal:16,marginTop:-52}}>
+            <View style={[styles.profileIdentity,{backgroundColor:'#FFFFFF',borderRadius:18,padding:15,borderWidth:1,borderColor:'#E8EEF6',shadowColor:'#102B50',shadowOpacity:0.07,shadowRadius:16,shadowOffset:{width:0,height:5},elevation:3}]}>
               <Pressable onPress={changeAvatar} disabled={avatarSaving} style={styles.profileAvatarWrap}>
                 {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={styles.profileAvatar}/> : <View style={styles.profileAvatarFallback}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
                 <View style={styles.profileAvatarEdit}><Plus size={22} color={COLORS.white}/></View>
@@ -111,12 +111,12 @@ export default function NativeProfileScreen(props) {
                 {avatarSaving ? <Text style={styles.profileHint}>A atualizar fotografia…</Text> : null}
               </View>
             </View>
-            <View style={[styles.profileStats,{marginTop:14,backgroundColor:'#F2F6FF',borderRadius:16,paddingVertical:15}]}>
+            <View style={[styles.profileStats,{marginTop:14,backgroundColor:'#FFFFFF',borderRadius:16,paddingVertical:16,borderWidth:1,borderColor:'#E8EEF6'}]}>
               <View style={styles.profileStat}><Text style={styles.profileStatNumber}>{profileStats.posts}</Text><Text style={styles.profileStatLabel}>Publicações</Text></View>
               <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.followers}</Text><Text style={styles.profileStatLabel}>Seguidores</Text></Pressable>
               <Pressable style={styles.profileStat} onPress={() => {setTab('Explorar');loadPeople('');}}><Text style={styles.profileStatNumber}>{profileStats.following}</Text><Text style={styles.profileStatLabel}>A seguir</Text></Pressable>
             </View>
-            <View style={{marginTop:9,paddingHorizontal:13,paddingVertical:11,borderRadius:13,backgroundColor:'#EAF2FF',flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#23436F'}}>Visitas ao teu perfil</Text><Text style={{fontSize:15,fontWeight:'900',color:'#0866FF'}}>{profileStats.views||0}</Text></View>
+            <View style={{marginTop:10,paddingHorizontal:14,paddingVertical:13,borderRadius:13,backgroundColor:'#F4F7FC',borderWidth:1,borderColor:'#E8EEF6',flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#23436F'}}>Visitas ao teu perfil</Text><Text style={{fontSize:15,fontWeight:'900',color:'#0866FF'}}>{profileStats.views||0}</Text></View>
             <View style={[styles.profileButtons,{marginTop:13,gap:9}]}>
               <Pressable style={[styles.profileEditButton,{borderRadius:13}]} onPress={() => setProfileTab(profileTab==='Editar perfil'?'Posts':'Editar perfil')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
               <Pressable style={[styles.profileMessageButton,{borderRadius:13}]} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
@@ -129,8 +129,8 @@ export default function NativeProfileScreen(props) {
               <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Actualizar perfil</Text></Pressable>
               <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
             </View> : <>
-              <View style={{marginTop:16,marginBottom:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu espaço</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>20 experiências próprias ligadas aos teus dados.</Text></View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:10}]}>
+              <View style={{marginTop:20,marginBottom:7}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu espaço</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>20 experiências próprias ligadas aos teus dados.</Text></View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:11}]}>
                 {['Posts','Vídeos','Fotografias','Destaques','Mais populares','Ideias','Projectos','Eventos','Organizações','Comunidades','Actividade','Estatísticas','Portefólio','Colecções','Interacções','Seguidores','A seguir','Sobre','Identidade','Editar perfil'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
               <ProfileSectionScreens
