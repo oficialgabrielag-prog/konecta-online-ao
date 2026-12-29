@@ -45,6 +45,15 @@ jobs:
             'NativeExtraScreens.js',
             'src/features/composer/nativeComposerController.js',
             'src/features/feed/nativeFeedInteractionsController.js',
+            'src/features/ideas/NativeIdeasScreen.js',
+            'src/features/events/NativeEventsScreen.js',
+            'src/features/events/nativeEventsController.js',
+            'src/app/state/useEventsState.js',
+            'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/NativePublicProfileScreen.js',
+            'src/app/NativeAppContent.js',
+            'src/navigation/deepLinks.js',
+            'src/navigation/menu.js',
           ];
           for (const file of files) {
             const source = fs.readFileSync(file, 'utf8');
