@@ -118,7 +118,7 @@ export default function NativeProfileScreen(props) {
             </View>
             <View style={{marginTop:9,paddingHorizontal:13,paddingVertical:11,borderRadius:13,backgroundColor:'#EAF2FF',flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#23436F'}}>Visitas ao teu perfil</Text><Text style={{fontSize:15,fontWeight:'900',color:'#0866FF'}}>{profileStats.views||0}</Text></View>
             <View style={[styles.profileButtons,{marginTop:13,gap:9}]}>
-              <Pressable style={[styles.profileEditButton,{borderRadius:13}]} onPress={() => setProfileTab(profileTab==='Editar perfil'?'Visão geral':'Editar perfil')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
+              <Pressable style={[styles.profileEditButton,{borderRadius:13}]} onPress={() => setProfileTab(profileTab==='Editar perfil'?'Posts':'Editar perfil')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
               <Pressable style={[styles.profileMessageButton,{borderRadius:13}]} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
             </View>
             {profileTab==='Editar perfil' ? <View style={styles.profileEditForm}>
@@ -150,7 +150,6 @@ export default function NativeProfileScreen(props) {
               />
               {(profileTab==='Posts'||profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p=>p.status==='published'||!p.status)}/> : null}
               <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
-            </>}
             </>}
             </View>
           </ScrollView>
