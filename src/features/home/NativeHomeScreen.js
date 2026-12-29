@@ -88,7 +88,7 @@ export default function NativeHomeScreen({
       .catch(() => {});
     return () => { active = false; };
   }, [session?.user?.id, supabase, feedFilter]);
-  const openRecommendedVideo = video => { if (!video) return; if (session?.user?.id && supabase?.functions?.invoke) { void supabase.functions.invoke('neuralfeed', { body: { action: 'feedback', video_id: video.id, event_type: 'watch', watch_ms: 0 } }).catch(() => {}); } setSelectedVideo?.(video); setTab('Vídeos'); };
+  const openRecommendedVideo = video => { if (!video) return; setSelectedVideo?.(video); setTab('Vídeos'); };
   const contentHeightRef = useRef(0);
   const scrollMetricsRef = useRef({ offset: 0, viewport: 0 });
   const lastRequestedContentHeightRef = useRef(-1);
@@ -165,9 +165,7 @@ export default function NativeHomeScreen({
        feedPosts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
        homeFeedItems.map((feedItem,index)=>{
         if (feedItem.type === 'video') {
-          const firstVideoIndex = homeFeedItems.findIndex(item => item.type === 'video');
-          if (index !== firstVideoIndex) return null;
-          return <HomeRecommendedVideoInsertion key="home-video-strip" videos={rankedRecommendedVideos} onOpen={openRecommendedVideo}/>;
+          return <HomeRecommendedVideoInsertion key={feedItem.id} videos={feedItem.videos || []} onOpen={openRecommendedVideo}/>;
         }
         const item = feedItem.post;
         const postIndex = feedItem.postIndex;
