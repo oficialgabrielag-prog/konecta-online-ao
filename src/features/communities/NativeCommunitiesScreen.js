@@ -190,9 +190,14 @@ export default function NativeCommunitiesScreen({
                   </View>
                   <Text numberOfLines={1} style={{ color: '#65758B', fontSize: 13, marginTop: 4 }}>{Number(item.member_count) || 0} membros</Text>
                 </View>
-                <View style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#F0F6FF', borderWidth: 1, borderColor: '#C9DDF7', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  <Text style={{ color: blue, fontSize: 13, fontWeight: '900' }}>Abrir</Text>
-                  <ChevronRight size={16} color={blue} />
+                <View style={{alignItems:'flex-end',gap:6}}>
+                  <View style={{ minHeight: 34, paddingHorizontal: 11, borderRadius: 12, backgroundColor: '#F0F6FF', borderWidth: 1, borderColor: '#C9DDF7', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Text style={{ color: blue, fontSize: 12, fontWeight: '900' }}>Abrir</Text>
+                    <ChevronRight size={15} color={blue} />
+                  </View>
+                  <Pressable onPress={()=>{setSelectedEntity({kind:'community',id:item.id,returnTab:'Comunidades'});setTab('Comunidade Viva');}} style={{paddingHorizontal:10,paddingVertical:6,borderRadius:10,backgroundColor:blue}}>
+                    <Text style={{color:'#fff',fontSize:10,fontWeight:'900'}}>Viva</Text>
+                  </Pressable>
                 </View>
               </Pressable>
             );
