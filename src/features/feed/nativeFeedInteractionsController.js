@@ -82,6 +82,11 @@ export function createFeedInteractionsController({ supabase, Alert, state, inter
   const publishComment = async () => {
     const body = commentDraft.trim();
     if ((!body&&!selectedCommentSticker) || !expandedPostId) return;
+    if (!session?.user?.id) {
+      Alert.alert('Comentário', 'Inicia sessão para comentar.');
+      return;
+    }
+    const parentCommentId = commentReplyTo?.id || null;
     const { data, error } = await supabase.from('post_comments').insert({
       post_id: expandedPostId, author_id: session.user.id, parent_comment_id: commentReplyTo?.id || null, body: body || (selectedCommentSticker ? '\u200B' : ''), status: 'published'
     }).select('id, post_id, author_id, parent_comment_id, body, created_at').single();
