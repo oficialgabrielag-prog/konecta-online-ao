@@ -34,21 +34,23 @@ const chooseMedia = async (kind) => {
     const isAudio = asset.kind === 'audio';
     const mimeType = asset.mimeType || (isAudio ? 'audio/mp4' : isVideo ? 'video/mp4' : 'image/jpeg');
     const filename = asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg');
+    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
+    if (!localPath) throw new Error('O ficheiro selecionado não tem um caminho local válido.');
+    const fileInfo = await ReactNativeBlobUtil.fs.stat(localPath);
+    const fileSize = Number(asset.fileSize || fileInfo.size || 0);
     const kind = isAudio ? 'music' : isVideo ? 'reel' : (target === 'covers' ? 'cover' : target === 'avatars' ? 'avatar' : target);
     setUploadProgress(5);
     const worker = 'https://konecta-r2-media.oficialgabrielag.workers.dev';
     const authResponse = await fetch(worker + '/upload/authorize', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: Number(asset.fileSize || 0), filename })
+      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: fileSize, filename })
     });
     const authorization = await authResponse.json();
     if (!authResponse.ok || !authorization.uploadUrl || !authorization.publicUrl) {
       throw new Error(authorization?.error || 'Não foi possível autorizar o envio da mídia.');
     }
     setUploadProgress(12);
-    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
-    if (!localPath) throw new Error('O ficheiro selecionado não tem um caminho local válido.');
     const uploadResponse = await ReactNativeBlobUtil.fetch(
       'PUT',
       authorization.uploadUrl,
