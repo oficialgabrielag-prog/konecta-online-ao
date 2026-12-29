@@ -71,7 +71,7 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
       const [communityResult, memberResult, postResult] = await Promise.all([
         supabase.from('communities').select('*').eq('id', communityId).maybeSingle(),
         supabase.from('community_members').select('user_id,membership_role,joined_at').eq('community_id', communityId).order('joined_at', { ascending: false }).limit(120),
-        supabase.from('posts').select('id,author_id,community_id,body,status,visibility,is_anonymous,created_at,post_media(*),post_polls(id,question,closes_at,allow_multiple,poll_options(id,option_text,position))').eq('community_id', communityId).order('created_at', { ascending: false }).limit(50)
+        supabase.from('posts').select('id,author_id,community_id,body,status,visibility,is_anonymous,created_at,post_media(*),post_polls(id,question,closes_at,allow_multiple,poll_options!poll_options_poll_id_fkey(id,option_text,position))').eq('community_id', communityId).order('created_at', { ascending: false }).limit(50)
       ]);
       if (communityResult.error) throw communityResult.error;
       if (memberResult.error) console.warn('[KONECTA Comunidade] membros:', memberResult.error.message);
