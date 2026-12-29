@@ -1731,10 +1731,10 @@ function AppContent() {
         styles,
         videos
       }} />}
-      {tab === 'Criar' && <ScrollView style={styles.createPage} contentContainerStyle={{paddingBottom:22}}>
+      {tab === 'Criar' && <ScrollView style={[styles.createPage,{backgroundColor:'#FFFFFF'}]} contentContainerStyle={{paddingHorizontal:16,paddingTop:12,paddingBottom:30,backgroundColor:'#FFFFFF'}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={22} color={COLORS.navy}/></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
-        <View style={styles.createComposerBox}>
-          <TextInput style={styles.createDraft} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
+        <View style={[styles.createComposerBox,{backgroundColor:'#FFFFFF',borderColor:'#E7ECF3',borderWidth:1,borderRadius:20,padding:16,shadowColor:'#102A56',shadowOpacity:0.05,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2}]}>
+          <TextInput style={[styles.createDraft,{backgroundColor:'#FFFFFF',color:'#111827',minHeight:150,textAlignVertical:'top'}]} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
           {pickedMedia ? <View style={{marginTop:10,marginBottom:12,borderRadius:14,overflow:'hidden',backgroundColor:'#EAF0F8',borderWidth:1,borderColor:'#DCE6F2'}}>
             {pickedMedia.kind === 'video' ? <NativeVideoPlayer uri={pickedMedia.uri}/> : <Image source={{uri:pickedMedia.uri}} style={{width:'100%',height:260}} resizeMode="contain"/>}
             <Pressable onPress={() => setPickedMedia(null)} style={{padding:10,backgroundColor:'#F7FAFF'}}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable>
