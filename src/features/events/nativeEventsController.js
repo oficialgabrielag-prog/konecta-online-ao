@@ -1,5 +1,5 @@
 export function createEventsController({ supabase, Alert, state }) {
-  const { session, eventsLoading, setEventsLoading, setEvents, eventTitle, eventStartsAt, eventDescription, eventCoverUrl, eventVenue, setEventBusy, setEventTitle, setEventDescription, setEventVenue, setShowCreateEvent, setEventCoverUrl } = state;
+  const { session, eventsLoading, setEventsLoading, setEvents, eventTitle, eventType, eventStartsAt, eventDescription, eventCoverUrl, eventVenue, setEventBusy, setEventTitle, setEventType, setEventDescription, setEventVenue, setShowCreateEvent, setEventCoverUrl } = state;
   const loadEvents = async () => {
     setEventsLoading(true);
     try {
@@ -41,7 +41,7 @@ export function createEventsController({ supabase, Alert, state }) {
       organizer_id: session.user.id, title, description: eventDescription.trim(),
       starts_at: starts.toISOString(), ends_at: starts.toISOString(),
       cover_photo_url: eventCoverUrl || null,
-      venue: eventVenue.trim() || 'Angola', format: 'presencial', event_type: 'event',
+      venue: eventVenue.trim() || 'Angola', format: 'presencial', event_type: eventType === 'workshop' ? 'workshop' : 'event',
       category: 'Comunidade', capacity: 100, visibility: 'public', status: 'scheduled',
       created_at: now, updated_at: now
     }).select().single();
@@ -49,9 +49,9 @@ export function createEventsController({ supabase, Alert, state }) {
       await supabase.from('event_attendees').upsert({
         event_id: data.id, user_id: session.user.id, response: 'going', responded_at: now
       }, { onConflict: 'event_id,user_id' });
-      setEventTitle(''); setEventDescription(''); setEventVenue(''); setShowCreateEvent(false);setEventTitle(''); setEventDescription(''); setEventVenue(''); setEventCoverUrl(''); setShowCreateEvent(false);
+      setEventTitle(''); setEventDescription(''); setEventVenue(''); setEventType('event'); setShowCreateEvent(false); setEventCoverUrl('');
       await loadEvents();
-      Alert.alert('Evento criado', 'O evento foi registado na KONECTA.');
+      Alert.alert(eventType==='workshop'?'Workshop criado':'Evento criado', eventType==='workshop'?'O workshop foi registado na KONECTA.':'O evento foi registado na KONECTA.');
     } else Alert.alert('Eventos', error?.message || 'Não foi possível criar o evento.');
     setEventBusy(false);
   };
