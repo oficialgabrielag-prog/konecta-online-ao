@@ -54,6 +54,7 @@ jobs:
             'src/features/feed/nativeFeedInteractionsController.js',
             'src/features/feed/nativeFeedDataController.js',
             'src/features/profile/NativeProfileScreen.js',
+            'src/features/profile/ProfileSectionScreens.js',
             'src/features/profile/NativePublicProfileScreen.js',
           ];
           for (const file of files) {
