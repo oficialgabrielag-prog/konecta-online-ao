@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Bell, ChevronRight, Menu, MessageCircle, Plus, Search, Users } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
 
@@ -172,7 +172,7 @@ export default function NativeCommunitiesScreen({
           renderItem={({ item }) => {
             const mine = item.owner_id === userId;
             return (
-              <View style={{ minHeight: 92, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 10 }}>
+              <View style={{ minHeight: 112, flexDirection: 'row', alignItems: 'center', paddingVertical: 15, gap: 12 }}>
                 <Pressable
                   onPress={() => {
                     setSelectedEntity({ kind: 'community', id: item.id, returnTab: 'Comunidades' });
@@ -180,10 +180,12 @@ export default function NativeCommunitiesScreen({
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={'Abrir comunidade ' + (item.name || 'KONECTA')}
-                  style={{ flex: 1, minWidth: 0, minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                  style={{ flex: 1, minWidth: 0, minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 10 }}
                 >
-                  <View style={{ width: 54, height: 54, borderRadius: 15, backgroundColor: blue, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 29, fontWeight: '900', fontStyle: 'italic' }}>K</Text>
+                  <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: '#0866FF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: 3, shadowColor: '#0866FF', shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
+                    <View style={{ width: '100%', height: '100%', borderRadius: 34, overflow: 'hidden', backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}>
+                      {item.avatar_url ? <Image source={{ uri: item.avatar_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: blue, fontSize: 25, fontWeight: '900' }}>{communityInitials(item.name)}</Text>}
+                    </View>
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
