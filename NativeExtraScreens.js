@@ -341,7 +341,7 @@ const s=StyleSheet.create({
 
 // Native detail views for entities already exposed by the KONECTA web app.
 // These views use the same public tables and field contracts used by src/lib/d1Client.ts.
-export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,onOpenProfile,onOpenEntity}) {
+export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,onOpenProfile,onOpenEntity,onOpenCommunityViva}) {
   const [entity,setEntity]=useState(null);
   const [members,setMembers]=useState([]);
   const [followers,setFollowers]=useState([]);
@@ -796,6 +796,23 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
             <Pressable onPress={()=>Share.share({message:'Junta-te à comunidade '+(entity.name||'KONECTA')+': https://konectaangola.online/comunidades/'+encodeURIComponent(entity.slug||entity.id)}).catch(()=>Alert.alert('Convite','Não foi possível abrir a partilha.'))} style={{backgroundColor:'#0866FF',borderRadius:13,paddingHorizontal:17,paddingVertical:13,flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:16,color:'#FFFFFF',fontWeight:'900'}}>{isMember?'Convidar':'＋ Convidar'}</Text></Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:10,paddingTop:16}}>{['Vídeos','Fotos','Eventos'].map(label=><Pressable key={label} onPress={()=>{setCommunityFeedFilter(label);setActiveSection(label==='Eventos'?'Eventos':'Feed');}} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:24,backgroundColor:communityFeedFilter===label?'#DCE2E8':'#E5E7EB'}}><Text style={{fontSize:15,color:'#111827',fontWeight:'600'}}>{label}</Text></Pressable>)}</ScrollView>
+          <Pressable
+            onPress={onOpenCommunityViva}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir Comunidade Viva: radar, missões, talentos, assembleia, impacto e recursos"
+            style={{ marginTop: 16, minHeight: 86, borderRadius: 17, padding: 14, backgroundColor: '#EAF3FF', borderWidth: 1, borderColor: '#C9DDF7', flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          >
+            <View style={{ width: 48, height: 48, borderRadius: 15, backgroundColor: '#0866F0', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 25, fontWeight: '900' }}>✦</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#12315A', fontSize: 16, fontWeight: '900' }}>Comunidade Viva</Text>
+              <Text style={{ color: '#486581', fontSize: 12, lineHeight: 17, marginTop: 3 }}>Necessidades, missões, talentos, votações e impacto comunitário.</Text>
+            </View>
+            <View style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: '#0866F0' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>Abrir ›</Text>
+            </View>
+          </Pressable>
         </View>
       </>:<>
       {(entity.cover_url||entity.banner_url||entity.cover_photo_url)?<Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url}} resizeMode="cover" style={{width:'100%',height:150,borderRadius:13,backgroundColor:C.soft,marginBottom:12}}/>:null}
