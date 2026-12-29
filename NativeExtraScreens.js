@@ -349,6 +349,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [posts,setPosts]=useState([]);
   const [postMetrics,setPostMetrics]=useState({});
   const [communityPosts,setCommunityPosts]=useState([]);
+  const [communityEvents,setCommunityEvents]=useState([]);
+  const [pendingCommunityPosts,setPendingCommunityPosts]=useState(0);
+  const [communityFeedFilter,setCommunityFeedFilter]=useState('Publicações');
   const [organizationResponses,setOrganizationResponses]=useState([]);
   const [communityResponses,setCommunityResponses]=useState([]);
   const [eventResponses,setEventResponses]=useState([]);
@@ -479,9 +482,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         setEntity({...data,owner_id:data.author_id,ownerProfile:profileMap[data.author_id]||null});
         setOrganizationResponses([]);setCommunityResponses([]);setEventResponses([]);
       } else {
-        const [memberRows,communityPostRows]=await Promise.all([
+        const [memberRows,communityPostRows,eventRows,pendingRows]=await Promise.all([
           readRows(supabase.from(config.member).select('*').eq(config.fk,entityId),'membros'),
-          readRows(supabase.from('posts').select('id,body,author_id,created_at,status').eq('community_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(40),'publicações da comunidade')
+          readRows(supabase.from('posts').select('id,body,author_id,created_at,status').eq('community_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(60),'publicações da comunidade'),
+          readRows(supabase.from('events').select('id,title,event_type,starts_at,venue,cover_photo_url,status').eq('community_id',entityId).neq('status','cancelled').order('starts_at',{ascending:true}).limit(30),'eventos da comunidade'),
+          isLeader?readRows(supabase.from('posts').select('id').eq('community_id',entityId).eq('status','review'),'publicações pendentes'):Promise.resolve([])
         ]);
         const communityPostIds=communityPostRows.map(row=>row.id).filter(Boolean);
         const [communityMediaResult,communityVideoResult,communityResponseRows]=await Promise.all([
@@ -495,6 +500,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da comunidade'):[];
         const profileMap={};profileRows.forEach(profile=>{profileMap[profile.user_id]=profile;});
         setMembers(memberRows.map(row=>({...row,profile:profileMap[row.user_id]||null})));
+        setCommunityEvents(eventRows);
+        setPendingCommunityPosts(pendingRows.length);
         setCommunityPosts(communityPostRows.map(row=>({...row,profile:profileMap[row.author_id]||null,media:communityMediaMap[row.id]||[],video:communityVideoMap[row.id]||null})));
         setCommunityResponses(communityResponseRows.map(row=>({...row,profile:profileMap[row.author_id]||null})));
         setOrganizationResponses([]);
@@ -769,9 +776,21 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
   const entityTitle=kind==='community'?'Comunidade':kind==='organization'?'Organização':kind==='project'?'Projeto':kind==='idea'?'Ideia':kind==='workshop'?'Workshop':'Evento';
   const feedViewportHeight=Math.max(420,Dimensions.get('window').height-250);
-  return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <Header title={entityTitle} subtitle="KONECTA" onBack={onBack}/>
+  return <ScrollView style={s.page} contentContainerStyle={kind==='community'?{paddingBottom:34}:s.content}>
+    {kind==='community'&&entity?<View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}><Pressable onPress={onBack} style={{width:42}}><ChevronLeft size={25} color="#111111"/></Pressable><Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:17,fontWeight:'900',color:'#111827'}}>{entity.name}</Text><Pressable onPress={()=>setActiveSection('Definições')} style={{width:42,alignItems:'center'}}><Text style={{fontSize:24,fontWeight:'900',color:'#111111'}}>•••</Text></Pressable><Pressable onPress={()=>setCommunityFeedFilter('Pesquisar')} style={{width:32,alignItems:'flex-end'}}><Text style={{fontSize:23,color:'#111111'}}>⌕</Text></Pressable></View>:<Header title={entityTitle} subtitle="KONECTA" onBack={onBack}/>}
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!entity?<Text style={s.note}>Este registo não está disponível ou não tens permissão para o consultar.</Text>:<>
+      {kind==='community'?<>
+        <Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url||entity.avatar_url||'https://konectaangola.online/og-image.png'}} resizeMode="cover" style={{width:'100%',height:190,backgroundColor:'#DCE5EF'}}/>
+        <View style={{paddingHorizontal:18,paddingTop:17,paddingBottom:14,backgroundColor:'#FFFFFF'}}>
+          <Text style={{fontSize:27,fontWeight:'900',color:'#111827'}}>{entity.name||'Comunidade'}</Text>
+          <Text style={{fontSize:15,color:'#6B7280',marginTop:4}}>{entity.visibility==='private'?'🔒 Grupo privado':'🌐 Grupo público'} · <Text style={{fontWeight:'900',color:'#111827'}}>{members.length.toLocaleString('pt-AO')}</Text> membros</Text>
+          <View style={{flexDirection:'row',alignItems:'center',marginTop:15}}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingRight:8}}>{members.slice(0,7).map((member,index)=><Pressable key={member.user_id||index} onPress={()=>onOpenProfile?.(member.user_id)} style={{width:47,height:47,borderRadius:24,borderWidth:2,borderColor:'#FFFFFF',marginLeft:index?-7:0,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{member.profile?.avatar_url?<Image source={{uri:member.profile.avatar_url}} style={{width:'100%',height:'100%'}}/>:<Text style={{fontWeight:'900',color:C.blue}}>{profileName(member.profile).slice(0,1).toUpperCase()}</Text>}</Pressable>)}{members.length>7?<View style={{width:43,height:43,borderRadius:22,backgroundColor:'#6B7280',alignItems:'center',justifyContent:'center',marginLeft:-5}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>+{members.length-7}</Text></View>:null}</ScrollView>
+            <Pressable onPress={()=>setActiveSection('Membros')} style={{backgroundColor:'#0866FF',borderRadius:13,paddingHorizontal:17,paddingVertical:13,flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:16,color:'#FFFFFF',fontWeight:'900'}}>{isMember?'Convidar':'＋ Convidar'}</Text></Pressable>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:10,paddingTop:16}}>{['Vídeos','Fotos','Eventos'].map(label=><Pressable key={label} onPress={()=>{setCommunityFeedFilter(label);setActiveSection(label==='Eventos'?'Eventos':'Feed');}} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:24,backgroundColor:communityFeedFilter===label?'#DCE2E8':'#E5E7EB'}}><Text style={{fontSize:15,color:'#111827',fontWeight:'600'}}>{label}</Text></Pressable>)}</ScrollView>
+        </View>
+      </>:<>
       {(entity.cover_url||entity.banner_url||entity.cover_photo_url)?<Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url}} resizeMode="cover" style={{width:'100%',height:150,borderRadius:13,backgroundColor:C.soft,marginBottom:12}}/>:null}
       <Section title={entity.name||entity.title||'Detalhes'}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:9}}>
@@ -798,10 +817,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         </View>
         {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website</Text></Pressable>:null}
       </Section>
+      </>}
 
-      {<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:12}} contentContainerStyle={{gap:8}}>
+      {kind!=='community'?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:12}} contentContainerStyle={{gap:8}}>
         {tabs.map(tab=><Pressable key={tab} onPress={()=>setActiveSection(tab)} style={[s.category,activeSection===tab&&s.categoryActive]}><Text style={[s.categoryText,activeSection===tab&&{color:C.white}]}>{tab}</Text></Pressable>)}
-      </ScrollView>}
+      </ScrollView>:null}
 
       {kind==='organization'&&activeSection==='Visão geral'?<>
         <Section title="Sobre a organização"><Text style={s.note}>Categoria: {entity.category||'—'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Localização: {[entity.municipality,entity.province,entity.address].filter(Boolean).join(' · ')||'Não indicada'}</Text><Text style={s.note}>Verificação: {entity.verification_status==='verified'?'Verificada':'Ainda não verificada'}</Text><Text style={s.note}>Contactos: {[entity.contact_email,entity.contact_phone].filter(Boolean).join(' · ')||'Não indicados'}</Text></Section>
