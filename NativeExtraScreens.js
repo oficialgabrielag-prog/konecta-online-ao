@@ -724,7 +724,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <Field label="Nova publicação" value={organizationPostBody} onChangeText={setOrganizationPostBody} placeholder="Comunicado, notícia ou atualização da organização…" multiline/>
           <Button title={busy?'A publicar…':'Publicar como organização'} onPress={publishOrganizationPost} disabled={busy||!organizationPostBody.trim()}/>
         </View>:null}
-        {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:<ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">{posts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+        {!posts.length?<Text style={s.note}>Ainda não existem publicações disponíveis.</Text>:<ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">{posts.map(post=><View key={post.id} style={{minHeight:500,paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line,justifyContent:'center'}}>
           <Text style={s.lineTitle}>{post.title||'Publicação'}</Text><Text style={[s.note,{marginTop:5}]}>{post.content||post.body||''}</Text>
           {post.video_url?<EntityInlineVideo uri={post.video_url}/>:null}
           {(Array.isArray(post.media)?post.media:Array.isArray(post.media_urls)?post.media_urls:[]).map((media,index)=>{const uri=media.url||media.media_url||media.secure_url;return uri&&String(media.media_type||media.type||'image').toLowerCase().includes('image')?<Image key={media.id||index} source={{uri}} resizeMode="cover" style={{width:'100%',height:220,borderRadius:10,marginTop:9,backgroundColor:C.soft}}/>:null;})}
@@ -794,7 +794,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
       {kind==='community'&&activeSection==='Feed'?<Section title="Publicações da comunidade">
         {isMember||isLeader?<><Field label="Nova publicação" value={communityDraft} onChangeText={setCommunityDraft} placeholder="Partilha uma ideia com a comunidade…" multiline/><Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy||!communityDraft.trim()}/></>:<Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text>}
-        {!communityPosts.length?<Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>:<ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">{communityPosts.map(post=><View key={post.id} style={{paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line}}>
+        {!communityPosts.length?<Text style={s.note}>Ainda não existem publicações públicas nesta comunidade.</Text>:<ScrollView style={{height:520}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">{communityPosts.map(post=><View key={post.id} style={{minHeight:500,paddingVertical:13,borderBottomWidth:1,borderBottomColor:C.line,justifyContent:'center'}}>
           <Pressable onPress={()=>onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:9,marginBottom:7}}>
             {post.profile?.avatar_url?<Image source={{uri:post.profile.avatar_url}} style={{width:32,height:32,borderRadius:16,backgroundColor:C.soft}}/>:null}
             <View style={{flex:1}}><Text style={s.lineTitle}>{profileName(post.profile)}</Text><Text style={s.lineDescription}>@{post.profile?.username||'membro'} · {dateLabel(post.created_at)}</Text></View>
@@ -814,13 +814,21 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {(()=>{
           const scope=kind==='organization'?'organization':'community';
           const rows=scope==='organization'?organizationResponses:communityResponses;
-          const ordered=rows.filter(row=>!row.parent_comment_id).flatMap(root=>[root,...rows.filter(row=>row.parent_comment_id===root.id)]);
+          const ordered=[];
+          const seen=new Set();
+          const appendThread=(parent,depth=0)=>{
+            if(seen.has(parent.id))return;
+            seen.add(parent.id);
+            ordered.push({...parent,_depth:depth});
+            rows.filter(row=>row.parent_comment_id===parent.id).forEach(child=>appendThread(child,depth+1));
+          };
+          rows.filter(row=>!row.parent_comment_id).forEach(root=>appendThread(root));
           return <>
             {!rows.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem respostas. Abre uma publicação no Feed para iniciar a conversa.</Text>:<ScrollView style={{height:410}} nestedScrollEnabled pagingEnabled showsVerticalScrollIndicator={false} decelerationRate="fast">
               {ordered.map(row=>{
                 const postId=scope==='organization'?row.organization_post_id:row.post_id;
                 const parent=Boolean(row.parent_comment_id);
-                return <View key={row.id} style={{minHeight:105,marginLeft:parent?18:0,paddingVertical:13,paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:parent?'#F7FAFF':'#FFFFFF'}}>
+                return <View key={row.id} style={{minHeight:105,marginLeft:Math.min(Number(row._depth||0)*14,56),paddingVertical:13,paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:parent?'#F7FAFF':'#FFFFFF'}}>
                   <Text style={s.lineTitle}>{profileName(row.profile)}</Text>
                   <Text style={[s.note,{marginTop:5}]}>{row.body}</Text>
                   <Text style={s.status}>{dateLabel(row.created_at)}{parent?' · Resposta':''}</Text>
