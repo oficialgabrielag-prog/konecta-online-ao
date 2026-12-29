@@ -89,6 +89,27 @@ export default function NativeVideosScreen(props) {
   videoHasMore
   } = props;
   const [videoEngagement, setVideoEngagement] = React.useState({ saves: 0, shares: 0, saved: false, saving: false });
+  const trackNeuralFeedback = React.useCallback(async (videoId, eventType, watchMs = 0) => {
+    if (!videoId || !session?.user?.id) return;
+    try {
+      const { error } = await supabase.functions.invoke('neuralfeed', {
+        body: { action: 'feedback', video_id: String(videoId), event_type: eventType, watch_ms: Math.max(0, Math.round(Number(watchMs) || 0)) }
+      });
+      if (error) console.warn('[KONECTA NeuralFeed] feedback:', error.message || error);
+    } catch (error) {
+      console.warn('[KONECTA NeuralFeed] feedback:', error?.message || error);
+    }
+  }, [supabase, session?.user?.id]);
+  React.useEffect(() => {
+    const videoId = selectedVideo?.id;
+    if (!videoId || !session?.user?.id) return undefined;
+    const startedAt = Date.now();
+    return () => {
+      const watchMs = Math.max(0, Date.now() - startedAt);
+      if (watchMs >= 3000) void trackNeuralFeedback(videoId, 'watch', watchMs);
+      else void trackNeuralFeedback(videoId, 'skip', watchMs);
+    };
+  }, [selectedVideo?.id, session?.user?.id, trackNeuralFeedback]);
   const [creatorAvatarFailed, setCreatorAvatarFailed] = React.useState(false);
   React.useEffect(() => { setCreatorAvatarFailed(false); }, [selectedVideo?.author_id, selectedVideo?.author?.avatar_url]);
   React.useEffect(() => {
@@ -99,7 +120,8 @@ export default function NativeVideosScreen(props) {
         return;
       }
       try {
-        const [metricsRes, savedRes] = await Promise.all([
+        if (!existing.data) void trackNeuralFeedback(videoId, 'save');
+      const [metricsRes, savedRes] = await Promise.all([
           supabase.from('video_engagement_counts').select('saves_count,shares_count').eq('video_id', selectedVideo.id).maybeSingle(),
           supabase.from('video_saves').select('video_id').eq('video_id', selectedVideo.id).eq('user_id', session.user.id).maybeSingle()
         ]);
@@ -234,7 +256,7 @@ export default function NativeVideosScreen(props) {
                   <SvgXml xml={VIDEO_BOTTOM_GRADIENT} width="100%" height="100%"/>
                 </View>
                 <View style={{position:'absolute',right:16,bottom:insets.bottom+128,alignItems:'center',gap:17,zIndex:8}}>
-                  <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id)togglePostLike(selectedVideo.post_id);}} style={{minWidth:62,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo">
+                  <Pressable onPress={()=>{const liked=!!videoMetrics[selectedVideo.post_id]?.liked;if(!liked)setVideoHeartBurst(value=>value+1);if(selectedVideo.post_id){togglePostLike(selectedVideo.post_id);if(!liked)void trackNeuralFeedback(selectedVideo.id,'like');}}} style={{minWidth:62,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Gostar do vídeo">
                     <Heart size={37} color={videoMetrics[selectedVideo.post_id]?.liked?'#FF2D55':'#FFFFFF'} fill={videoMetrics[selectedVideo.post_id]?.liked?'#FF2D55':'none'} strokeWidth={1.8}/>
                     <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.likes||0)}</Text>
                   </Pressable>
@@ -242,7 +264,7 @@ export default function NativeVideosScreen(props) {
                     <MessageCircle size={37} color="#FFFFFF" strokeWidth={1.8}/>
                     <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.comments||0)}</Text>
                   </Pressable>
-                  <Pressable onPress={()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})} style={{minWidth:62,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
+                  <Pressable onPress={()=>{void trackNeuralFeedback(selectedVideo.id,'share');openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'});}} style={{minWidth:62,alignItems:'center',justifyContent:'center',gap:4}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
                     <KonectaIcon name="share" size={37} color="#FFFFFF"/>
                     <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoEngagement.shares)}</Text>
                   </Pressable>
