@@ -27,6 +27,8 @@ export default function NativeEventsScreen({
     setShowCreateEvent,
     eventTitle,
     setEventTitle,
+    eventType,
+    setEventType,
     eventDescription,
     setEventDescription,
     eventStartsAt,
@@ -66,7 +68,10 @@ export default function NativeEventsScreen({
       <Action title={showCreateEvent?'Fechar formulário':'Criar evento'} secondary onPress={()=>setShowCreateEvent(value=>!value)}/>
       {showCreateEvent?
         <View style={styles.createCommunityBox}>
-          <Text style={styles.commentsTitle}>Novo evento</Text>
+          <Text style={styles.commentsTitle}>{eventType==='workshop'?'Novo workshop':'Novo evento'}</Text>
+          <View style={{flexDirection:'row',gap:8,marginBottom:6}}>
+            {['event','workshop'].map(type=><Pressable key={type} onPress={()=>setEventType(type)} style={[styles.chatFilter,eventType===type&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,eventType===type&&{color:COLORS.white}]}>{type==='workshop'?'Workshop':'Evento'}</Text></Pressable>)}
+          </View>
           <TextInput style={styles.input} value={eventTitle} onChangeText={setEventTitle} placeholder="Título do evento" placeholderTextColor={COLORS.muted}/>
           <TextInput style={styles.input} value={eventDescription} onChangeText={setEventDescription} placeholder="Descrição" placeholderTextColor={COLORS.muted}/>
           <TextInput style={styles.input} value={eventStartsAt} onChangeText={setEventStartsAt} placeholder="Data/hora (AAAA-MM-DDTHH:mm)" placeholderTextColor={COLORS.muted}/>
@@ -75,7 +80,7 @@ export default function NativeEventsScreen({
             <Text style={styles.chatFilterText}>{eventCoverUrl?'Capa do evento selecionada':'＋ Escolher capa da galeria'}</Text>
           </Pressable>
           {eventCoverUrl?<Image source={{uri:eventCoverUrl}} style={{width:'100%',height:150,borderRadius:12,marginBottom:10}}/>:null}
-          <Action title={eventBusy?'A criar…':'Publicar evento'} onPress={createEvent} disabled={eventBusy||!eventTitle.trim()||!eventStartsAt.trim()}/>
+          <Action title={eventBusy?'A criar…':eventType==='workshop'?'Publicar workshop':'Publicar evento'} onPress={createEvent} disabled={eventBusy||!eventTitle.trim()||!eventStartsAt.trim()}/>
         </View>:null}
       {eventsLoading?
         <ActivityIndicator color={COLORS.navy}/>:
