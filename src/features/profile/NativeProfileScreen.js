@@ -6,6 +6,7 @@ export default function NativeProfileScreen(props) {
   const [profileEvents,setProfileEvents]=useState([]);
   const [profileOrganizations,setProfileOrganizations]=useState([]);
   const [profileCommunities,setProfileCommunities]=useState([]);
+  const [profileProjects,setProfileProjects]=useState([]);
   const {
     Action,
     profileStats = { posts: 0, followers: 0, following: 0 },
@@ -52,17 +53,19 @@ export default function NativeProfileScreen(props) {
     const loadOwnedEntities=async()=>{
       if(!session?.user?.id)return;
       const uid=session.user.id;
-      const [ideasResult,eventsResult,organizationsResult,communitiesResult]=await Promise.all([
+      const [ideasResult,eventsResult,organizationsResult,communitiesResult,projectsResult]=await Promise.all([
         supabase.from('ideas').select('id,title,summary,category,status,created_at').eq('author_id',uid).order('created_at',{ascending:false}).limit(40),
         supabase.from('events').select('id,title,event_type,starts_at,status,venue,cover_photo_url').eq('organizer_id',uid).order('starts_at',{ascending:true}).limit(40),
         supabase.from('organizations').select('id,name,category,verification_status').eq('owner_id',uid).order('created_at',{ascending:false}).limit(40),
-        supabase.from('communities').select('id,name,description').eq('owner_id',uid).order('created_at',{ascending:false}).limit(40)
+        supabase.from('communities').select('id,name,description').eq('owner_id',uid).order('created_at',{ascending:false}).limit(40),
+        supabase.from('projects').select('id,owner_id,title,description,category,status').eq('owner_id',uid).order('created_at',{ascending:false}).limit(40)
       ]);
       if(!active)return;
       if(!ideasResult.error)setProfileIdeas(ideasResult.data||[]);
       if(!eventsResult.error)setProfileEvents(eventsResult.data||[]);
       if(!organizationsResult.error)setProfileOrganizations(organizationsResult.data||[]);
       if(!communitiesResult.error)setProfileCommunities(communitiesResult.data||[]);
+      if(!projectsResult.error)setProfileProjects(projectsResult.data||[]);
     };
     void loadOwnedEntities();
     return ()=>{active=false;};
@@ -121,7 +124,7 @@ export default function NativeProfileScreen(props) {
                 </View>
                 {(profileTab==='Posts' || profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p => p.status === 'published' || !p.status)} /> : null}
                 </> : profileTab==='Projectos' ?
-                <View style={styles.profileList}>{projects.filter(p=>p.owner_id===session.user.id).map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!projects.some(p=>p.owner_id===session.user.id)?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> : profileTab==='Ideias' ?
+                <View style={styles.profileList}>{profileProjects.map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!profileProjects.length?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> : profileTab==='Ideias' ?
                 <View style={styles.profileList}>{profileIdeas.map(item=><Pressable key={item.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'idea',id:item.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{item.title}</Text><Text style={styles.date}>{item.category||'Ideia'} · {item.status||'Submetida'}</Text><Text style={styles.date}>{item.summary||'Proposta publicada na KONECTA.'}</Text></Pressable>)}{!profileIdeas.length?<Text style={styles.empty}>Ainda não publicaste ideias.</Text>:null}</View> : profileTab==='Eventos' ?
                 <View style={styles.profileList}>{profileEvents.map(item=><Pressable key={item.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:item.event_type==='workshop'?'workshop':'event',id:item.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{item.title}</Text><Text style={styles.date}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'}</Text><Text style={styles.date}>{item.venue||'Angola'} · {item.status||'Agendado'}</Text></Pressable>)}{!profileEvents.length?<Text style={styles.empty}>Ainda não organizaste eventos ou workshops.</Text>:null}</View> : profileTab==='Organizações' ?
                 <View style={styles.profileList}>{profileOrganizations.map(item=><Pressable key={item.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'organization',id:item.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{item.name}</Text><Text style={styles.date}>{item.category||'Organização'} · {item.verification_status==='verified'?'Verificada':'Por verificar'}</Text></Pressable>)}{!profileOrganizations.length?<Text style={styles.empty}>Ainda não criaste organizações.</Text>:null}</View> : profileTab==='Comunidades' ?
