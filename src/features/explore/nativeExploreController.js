@@ -1,4 +1,23 @@
 
+function rankAutonomousRecommendations(rows, followedIds = new Set()) {
+  const now = Date.now();
+  const score = post => {
+    const ageHours = Math.max(0, (now - Date.parse(post.created_at || now)) / 3600000);
+    const freshness = Math.max(0, 36 - ageHours) / 3;
+    const engagement = Math.log1p(Number(post.likes_count || 0)) * 2.2 + Math.log1p(Number(post.comments_count || 0)) * 3;
+    const relationship = followedIds.has(post.author_id) ? 4 : 0;
+    const media = post.video_url || post.image_url ? 1.2 : 0;
+    return freshness + engagement + relationship + media;
+  };
+  const ranked = [...rows].sort((a,b)=>score(b)-score(a));
+  const authorUse = new Map();
+  return ranked.map(post => {
+    const count = authorUse.get(post.author_id) || 0;
+    authorUse.set(post.author_id, count + 1);
+    return { ...post, recommendation_score: score(post), recommendation_reason: count ? 'Mais descobertas de autores diferentes' : 'Relevância, novidade e interação' };
+  }).sort((a,b)=>(b.recommendation_score-(authorUse.get(b.author_id)>1?1.5:0))-(a.recommendation_score-(authorUse.get(a.author_id)>1?1.5:0)));
+}
+
 export function createExploreController({ supabase, Alert, state }) {
   const { session, posts, profiles, exploreLastY, setExploreTabsVisible, exploreQuery, exploreCategory, setExploreCategory, setExploreItems, exploreHasMore, setExploreHasMore, setExploreLoadingMore, exploreCursorRef, exploreLoadingMoreRef, setPeople, setPeopleLoading, peopleNearbyOnly, setFollowingIds, myProfile, videos, communities, projects, organizations } = state;
   const loadPeople = async (term = exploreQuery) => {
@@ -76,9 +95,13 @@ export function createExploreController({ supabase, Alert, state }) {
         const authorRes=authorIds.length?await supabase.from('profiles').select('user_id,display_name,username,avatar_url, is_verified').in('user_id',authorIds):{data:[]};
         const authorMap={};(authorRes.data||[]).forEach(x=>authorMap[x.user_id]=x);
         rows=(result.data||[]).map(x=>{const video=videoMap[x.id]||null;return {...x,image_url:mediaMap[x.id]||null,video_url:video?.video_url||null,thumbnail_url:video?.thumbnail_url||mediaMap[x.id]||null,isVideo:!!video?.video_url,likes_count:reactionCounts[x.id]||0,comments_count:commentCounts[x.id]||0,author:authorMap[x.author_id]||{},kind:'Publicação',title:x.body||'Publicação KONECTA',subtitle:authorMap[x.author_id]?.display_name||'Membro KONECTA'};});
-        if(category==='Tendências'){
-          rows.sort((a,b)=>(Number(b.likes_count||0)*2+Number(b.comments_count||0))- (Number(a.likes_count||0)*2+Number(a.comments_count||0)));
-        } else if(category==='Para ti'){
+        if(category==='Tendências' || category==='Para ti'){
+          const {data:followRows,error:followError}=await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
+          if(followError)throw followError;
+          const followed=new Set((followRows||[]).map(x=>x.following_id));
+          rows=rankAutonomousRecommendations(rows,followed);
+        }
+        if(category==='Para ti'){
           const {data:followRows,error:followError}=await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
           if(followError)throw followError;
           const followed=new Set((followRows||[]).map(x=>x.following_id));
