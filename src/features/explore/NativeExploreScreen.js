@@ -37,11 +37,12 @@ export default function NativeExploreScreen(props) {
     styles,
     videos
   } = props;
-  const [trendDetail, setTrendDetail] = useState(false);
-  const openCategory = (label) => { setTrendDetail(label === 'Tendências'); loadExploreCategory(label); };
+  const [categoryDetail, setCategoryDetail] = useState(false);
+  const trendDetail = categoryDetail && exploreCategory === 'Tendências';
+  const openCategory = (label) => { setCategoryDetail(true); loadExploreCategory(label); };
   return (
     <View style={[styles.page,{minHeight:0,backgroundColor:COLORS.white}]}>
-            {exploreTabsVisible && !trendDetail ? (
+            {exploreTabsVisible && !categoryDetail ? (
               <>
             <View style={{height:66,paddingHorizontal:16,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white}}>
               <View style={{flex:1,height:48,borderRadius:14,backgroundColor:'#F1F4F7',flexDirection:'row',alignItems:'center',paddingLeft:16,paddingRight:5}}>
@@ -115,7 +116,7 @@ export default function NativeExploreScreen(props) {
                 </View>
               ) : (
                 <FlatList
-                  key={trendDetail?'explore-trend-detail':exploreCategory==='Vídeos'?'explore-videos':exploreCategory==='Publicações'?'explore-publications':exploreCategory==='Tendências'?'explore-trends':exploreCategory==='Para ti'?'explore-for-you':'explore-list'}
+                  key={categoryDetail?'explore-category-detail-'+exploreCategory:exploreCategory==='Vídeos'?'explore-videos':exploreCategory==='Publicações'?'explore-publications':exploreCategory==='Tendências'?'explore-trends':exploreCategory==='Para ti'?'explore-for-you':'explore-list'}
                   style={{flex:1,minHeight:0}}
                   onScroll={event=>{
                     const y=Math.max(0,event.nativeEvent.contentOffset.y||0);
@@ -129,10 +130,10 @@ export default function NativeExploreScreen(props) {
                   onEndReachedThreshold={0.55}
                   ListFooterComponent={exploreLoadingMore?<ActivityIndicator color={COLORS.primary} style={{paddingVertical:18}}/>:null}
                   data={exploreItems}
-                  numColumns={trendDetail||exploreCategory==='Pessoas'?1:2}
+                  numColumns={categoryDetail||exploreCategory==='Pessoas'?1:2}
                   keyExtractor={item=>String(item.id||item.user_id)}
                   contentContainerStyle={{paddingHorizontal:12,paddingTop:8,paddingBottom:24,flexGrow:exploreItems.length===0?1:0}}
-                  columnWrapperStyle={trendDetail||exploreCategory==='Pessoas'?undefined:{gap:10}}
+                  columnWrapperStyle={categoryDetail||exploreCategory==='Pessoas'?undefined:{gap:10}}
                   keyboardShouldPersistTaps="handled"
                   ListEmptyComponent={<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:28}}><Text style={{fontSize:15,fontWeight:'900',color:COLORS.navy,marginBottom:6}}>{exploreCategory==='Pessoas'?'Ainda não encontrámos pessoas':'Ainda não há resultados nesta secção.'}</Text><Text style={{fontSize:12,color:COLORS.muted,textAlign:'center'}}>{exploreCategory==='Pessoas'?'Experimenta outra pesquisa ou desativa o filtro de localização.':'Volta mais tarde para descobrir novidades.'}</Text></View>}
                   renderItem={({item})=>(
@@ -145,7 +146,7 @@ export default function NativeExploreScreen(props) {
                         else if(item.kind==='Comunidade'||item.kind==='Projeto'||item.kind==='Organização'){const kind=item.kind==='Comunidade'?'community':item.kind==='Projeto'?'project':'organization';setSelectedEntity({kind,id:item.id,returnTab:'Explorar'});setTab('Detalhes');}
                         else if(item.kind==='Ideia')Alert.alert(item.title||'Ideia',item.description||'Ideia partilhada na KONECTA.');
                       }}
-                      style={trendDetail?{flex:1,marginBottom:14,minWidth:0,padding:12,borderRadius:16,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.line}:exploreCategory==='Pessoas'?{flexDirection:'row',alignItems:'center',padding:12,marginHorizontal:2,marginBottom:10,borderRadius:16,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.line}:{flex:1,marginBottom:14,minWidth:0,marginHorizontal:0}}
+                      style={categoryDetail?{flex:1,marginBottom:14,minWidth:0,padding:12,borderRadius:16,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.line}:exploreCategory==='Pessoas'?{flexDirection:'row',alignItems:'center',padding:12,marginHorizontal:2,marginBottom:10,borderRadius:16,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.line}:{flex:1,marginBottom:14,minWidth:0,marginHorizontal:0}}
                     >
                       {exploreCategory==='Pessoas'?(
                         <>
@@ -167,14 +168,15 @@ export default function NativeExploreScreen(props) {
                         </>
                       ):exploreCategory==='Vídeos'||exploreCategory==='Publicações'||exploreCategory==='Tendências'?(
                         <>
-                          <View style={{width:'100%',aspectRatio:trendDetail?1.15:0.66,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:12,borderWidth:0,borderColor:'transparent'}}>
+                          <View style={{width:'100%',aspectRatio:categoryDetail?1.2:0.66,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:12,borderWidth:0,borderColor:'transparent'}}>
                             {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
                             {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
                             {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.42)',paddingHorizontal:7,paddingVertical:5,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
                             {exploreCategory==='Vídeos'?<View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:7,paddingVertical:7,backgroundColor:'rgba(0,0,0,0.45)'}}><Text numberOfLines={2} style={{fontSize:10,fontWeight:'800',color:COLORS.white}}>{item.caption||item.title||'Vídeo KONECTA'}</Text></View>:null}
                           </View>
-                          <Text numberOfLines={2} style={{fontSize:trendDetail?16:14,fontWeight:'700',color:'#111827',marginTop:7}}>{item.caption||item.title||item.body||'Descobrir na KONECTA'}</Text>
-                          <Text numberOfLines={1} style={{fontSize:12,color:'#87909B',marginTop:4}}>{item.author?.name||item.author_name||item.username||'KONECTA'}</Text>
+                          <Text numberOfLines={2} style={{fontSize:categoryDetail?16:14,fontWeight:'700',color:'#111827',marginTop:7}}>{item.caption||item.title||item.body||'Descobrir na KONECTA'}</Text>
+                          <Text numberOfLines={1} style={{fontSize:12,color:'#87909B',marginTop:4}}>{item.author?.name||item.author?.display_name||item.author_name||item.username||'KONECTA'}</Text>
+                          {trendDetail&&item.recommendation_reason?<Text style={{fontSize:10,color:COLORS.primary,marginTop:5,fontWeight:'700'}}>{item.recommendation_reason}</Text>:null}
                         </>
                       ):(
                         <>
