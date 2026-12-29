@@ -26,3 +26,9 @@ KONECTA premium finish pass 2026-12-29
 - Refine profile section frames, empty states, entries and media grid.
 - Polish native profile cover, identity panel, stats and section navigation spacing.
 - Preserve Android runtime fingerprint 54e8131d47dda4d9d05e30b433889dbdee566a1f; OTA only, no native build.
+
+KONECTA Explore discovery redesign 2026-12-29
+- Apply creator-inspired discovery search header and horizontal category chips.
+- Use a two-column vertical media discovery grid with title and creator metadata.
+- Preserve KONECTA bottom navigation and existing Explore data/actions.
+- Android OTA only; preserve fingerprint 54e8131d47dda4d9d05e30b433889dbdee566a1f.
