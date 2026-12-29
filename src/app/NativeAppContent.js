@@ -65,6 +65,7 @@ import NativeProfileScreen from '../features/profile/NativeProfileScreen';
 import NativeMessagesScreen from '../features/messages/NativeMessagesScreen';
 import NativeAIScreen from '../features/ai/NativeAIScreen';
 import NativeEventsScreen from '../features/events/NativeEventsScreen';
+import NativeIdeasScreen from '../features/ideas/NativeIdeasScreen';
 import NativeCommunitiesScreen from '../features/communities/NativeCommunitiesScreen';
 import NativeProjectsScreen from '../features/projects/NativeProjectsScreen';
 import NativeOrganizationsScreen from '../features/organizations/NativeOrganizationsScreen';
@@ -1864,6 +1865,8 @@ function AppContent() {
         chooseEntityCover={chooseEntityCover}
         createEvent={createEvent}
         respondToEvent={respondToEvent}
+        setSelectedEntity={setSelectedEntity}
+        setTab={setTab}
       />}
       {tab === 'Projetos' && <NativeProjectsScreen
         state={appState}
@@ -1978,6 +1981,7 @@ function AppContent() {
         setSelectedEntity={setSelectedEntity}
         setTab={setTab}
       />}
+      {tab === 'Ideias' && <NativeIdeasScreen supabase={supabase} userId={session.user.id} setSelectedEntity={setSelectedEntity} setTab={setTab} />}
       {tab === 'KONECTA AI' && <NativeAIScreen
         state={appState}
         styles={styles}
