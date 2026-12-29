@@ -91,7 +91,7 @@ export default function NativeExploreScreen(props) {
                 <Pressable onPress={()=>setCategoryDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:COLORS.navy}}>‹</Text></Pressable>
                 <View style={{flex:1}}>
                   <Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>{exploreCategory}</Text>
-                  <Text style={{fontSize:11,color:COLORS.muted}}>{trendDetail?'Recomendadas automaticamente pelo agente KONECTA':'Descobre conteúdos desta secção'}</Text>
+                  <Text style={{fontSize:11,color:COLORS.muted}}>{trendDetail?'Seleção automática por relevância e novidade':'Descobre conteúdos desta secção'}</Text>
                 </View>
               </View>
             ) : null}
