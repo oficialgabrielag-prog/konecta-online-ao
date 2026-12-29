@@ -113,7 +113,7 @@ const s = StyleSheet.create({
   categoryText: { fontSize: 11, fontWeight: '800', color: C.muted }
 });
 
-export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile, onOpenVideo, onOpenPost }) {
+export function NativePublicProfileScreen({ supabase, userId, profileUserId, onBack, onMessage, onShare, onOpenProfile, onOpenVideo, onOpenPost, onOpenEntity }) {
   const [profile,setProfile]=useState(null);
   const [posts,setPosts]=useState([]);
   const [postMetrics,setPostMetrics]=useState({});
@@ -356,27 +356,27 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem vídeos.</Text>):null}
           {profileSection==='Ideias'?(ideas.length?<View style={{gap:8,paddingTop:4}}>
-            {ideas.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'idea',id:item.id})} style={s.listRow}>
+            {ideas.map(item=><Pressable key={item.id} onPress={()=>onOpenEntity?.({kind:'idea',id:item.id})} style={s.listRow}>
               <Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.category||'Ideia'} · {item.status||'Submetida'}</Text><Text style={s.note}>{item.summary||'Proposta publicada na KONECTA.'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem ideias públicas.</Text>):null}
           {profileSection==='Projetos'?(projects.length?<View style={{gap:8,paddingTop:4}}>
-            {projects.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'project',id:item.id})} style={s.listRow}>
+            {projects.map(item=><Pressable key={item.id} onPress={()=>onOpenEntity?.({kind:'project',id:item.id})} style={s.listRow}>
               <Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.category||'Projeto'} · {item.status||'Ativo'}</Text><Text style={s.note}>{item.description||'Projeto KONECTA.'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem projetos públicos.</Text>):null}
           {profileSection==='Eventos'?(events.length?<View style={{gap:8,paddingTop:4}}>
-            {events.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:item.event_type==='workshop'?'workshop':'event',id:item.id})} style={s.listRow}>
+            {events.map(item=><Pressable key={item.id} onPress={()=>onOpenEntity?.({kind:item.event_type==='workshop'?'workshop':'event',id:item.id})} style={s.listRow}>
               <Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'}</Text><Text style={s.note}>{item.venue||'Angola'} · {item.status||'Agendado'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem eventos ou workshops públicos.</Text>):null}
           {profileSection==='Organizações'?(organizations.length?<View style={{gap:8,paddingTop:4}}>
-            {organizations.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'organization',id:item.id})} style={s.listRow}>
+            {organizations.map(item=><Pressable key={item.id} onPress={()=>onOpenEntity?.({kind:'organization',id:item.id})} style={s.listRow}>
               <Text style={s.lineTitle}>{item.name}</Text><Text style={s.lineDescription}>{item.category||'Organização'} · {item.verification_status==='verified'?'Verificada':'Por verificar'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem organizações públicas.</Text>):null}
           {profileSection==='Comunidades'?(communities.length?<View style={{gap:8,paddingTop:4}}>
-            {communities.map(item=><Pressable key={item.id} onPress={()=>DeviceEventEmitter.emit('konecta:open-entity',{kind:'community',id:item.id})} style={s.listRow}>
+            {communities.map(item=><Pressable key={item.id} onPress={()=>onOpenEntity?.({kind:'community',id:item.id})} style={s.listRow}>
               <Text style={s.lineTitle}>{item.name}</Text><Text style={s.note}>{item.description||'Comunidade KONECTA.'}</Text>
             </Pressable>)}
           </View>:<Text style={s.note}>Ainda não existem comunidades públicas.</Text>):null}
