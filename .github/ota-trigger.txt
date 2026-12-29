@@ -40,3 +40,5 @@ community-viva-independent-pages-2026-12-29
 community-forms-dynamic-explore-2026-12-29
 
 explore-dynamic-header-category-pages-agent-ranking-2026-12-29
+
+explore-final-recommendation-label-2026-12-29
