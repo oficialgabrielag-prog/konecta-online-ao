@@ -349,7 +349,7 @@ export function NativePublicProfileScreen({ supabase, userId, profileUserId, onB
             </Pressable>;})}
           </View>:<Text style={s.note}>Ainda não existem publicações.</Text>):null}
           {profileSection==='Vídeos'?(videos.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:5,paddingTop:4}}>
-            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'32.3%',aspectRatio:0.82,borderRadius:9,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
+            {videos.map(video=><Pressable key={video.id} onPress={()=>onOpenVideo?.({...video,author_id:profileUserId,author:profile})} style={{width:'32.3%',aspectRatio:0.56,borderRadius:9,overflow:'hidden',backgroundColor:C.soft,alignItems:'center',justifyContent:'center'}}>
               {video.thumbnail_url?<Image source={{uri:video.thumbnail_url}} resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>:null}
               <View style={{position:'absolute',top:7,right:7}}><Play size={18} color={C.white} fill={C.white}/></View>
               <View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:7,paddingVertical:7,backgroundColor:'rgba(0,0,0,0.22)'}}>
