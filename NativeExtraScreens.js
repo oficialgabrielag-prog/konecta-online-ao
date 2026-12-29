@@ -506,7 +506,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
   useEffect(()=>{if(entityId){setEntityResponseTarget(null);setEntityResponseDraft('');setOrganizationResponses([]);setCommunityResponses([]);load();}},[entityId,kind]);
 
-  const isLeader=entity?.owner_id===userId||entity?.organizer_id===userId||entity?.author_id===userId||members.some(row=>row.user_id===userId&&row.status==='active'&&['owner','admin'].includes(row.member_role));
+  const isLeader=entity?.owner_id===userId||entity?.organizer_id===userId||entity?.author_id===userId||members.some(row=>row.user_id===userId&&(row.status==='active'||row.membership_status==='active'||(!row.status&&!row.membership_status))&&['owner','admin','moderator'].includes(row.member_role||row.membership_role));
   const isMember=kind==='organization'
     ? followers.some(row=>row.user_id===userId)
     : members.some(row=>row.user_id===userId&&(!row.status||row.status==='active')&&(kind!=='event'&&kind!=='workshop'||row.response==='going'));
@@ -521,7 +521,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       : kind==='organization'
         ? ['Visão geral','Feed','Respostas','Documentos','Equipa']
         : kind==='project'
-          ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Equipa','Candidaturas','Anexos']
+          ? ['Visão geral','Tarefas','Marcos','Atualizações','Discussão','Respostas','Equipa','Candidaturas','Anexos']
           : ['Visão geral','Feed','Respostas','Membros'];
 
   const togglePrimary=async()=>{
@@ -711,10 +711,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     if(!body||!target||entityResponseBusy)return;
     if(!userId)return Alert.alert('Respostas','Inicia sessão para responder.');
     if(target.scope==='community'&&!isMember&&!isLeader)return Alert.alert('Comunidade','Participa na comunidade para responder.');
+    if(target.scope==='project'&&!isMember&&!isLeader)return Alert.alert('Projeto','Só os membros do projeto podem responder nesta discussão.');
     setEntityResponseBusy(true);
     try{
-      const tableMap={organization:'organization_post_comments',community:'post_comments',event:'event_comments',idea:'idea_comments'};
-      const fkMap={organization:'organization_post_id',community:'post_id',event:'event_id',idea:'idea_id'};
+      const tableMap={organization:'organization_post_comments',community:'post_comments',event:'event_comments',idea:'idea_comments',project:'project_comments'};
+      const fkMap={organization:'organization_post_id',community:'post_id',event:'event_id',idea:'idea_id',project:'project_id'};
       const table=tableMap[target.scope];
       if(!table)throw new Error('Tipo de conversa não suportado.');
       const payload={[fkMap[target.scope]]:target.postId,author_id:userId,parent_comment_id:target.parentCommentId||null,body,...(['organization','community','event'].includes(target.scope)?{status:'published'}:{})};
@@ -855,6 +856,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       {kind==='project'&&activeSection==='Discussão'?<Section title="Discussão da equipa">
         {!isMember&&!isLeader?<Text style={s.note}>Esta discussão é exclusiva dos membros aprovados. Envia uma candidatura na visão geral para pedir acesso.</Text>:<>
           <Field label="Nova mensagem" value={discussionBody} onChangeText={setDiscussionBody} placeholder="Escreve uma mensagem para a equipa…" multiline/>
+          <Button title="Abrir respostas encadeadas" onPress={()=>openPostResponses('project',entityId,'Discussão do projeto')}/>
           {selectedEntitySticker&&entityStickerContext==='project'?<Text style={s.note}>Sticker selecionado: {selectedEntitySticker.name}</Text>:null}
           <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Pressable onPress={()=>openEntityStickerPicker('project')} style={[s.button,{backgroundColor:'#EAF3FF',marginTop:0}]}><Text style={[s.buttonText,{color:C.blue}]}>☺ Stickers</Text></Pressable><View style={{flex:1}}/><Button title={busy?'A enviar…':'Enviar mensagem'} onPress={addDiscussion} disabled={busy||(!discussionBody.trim()&&!selectedEntitySticker)}/></View>
           {!discussions.length?<Text style={[s.note,{marginTop:12}]}>Ainda não existem mensagens na discussão.</Text>:discussions.map(item=><View key={item.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(item.profile)}</Text><Text style={s.note}>{item.body}</Text>{item.sticker?.image_url?<Image source={{uri:item.sticker.image_url}} style={{width:100,height:100,resizeMode:'contain',marginTop:5}}/>:null}<Text style={s.status}>{dateLabel(item.created_at)}</Text></View>)}
@@ -961,12 +963,12 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           )}
         </Section>
       ) : null}
-      {(['organization','community','event','workshop','idea'].includes(kind)) && activeSection==='Respostas' ? (
-        <Section title={kind==='organization'?'Respostas da organização':kind==='community'?'Respostas da comunidade':kind==='idea'?'Respostas da ideia':'Respostas do evento'}>
+      {(['organization','community','event','workshop','idea','project'].includes(kind)) && activeSection==='Respostas' ? (
+        <Section title={kind==='organization'?'Respostas da organização':kind==='community'?'Respostas da comunidade':kind==='idea'?'Respostas da ideia':kind==='project'?'Respostas do projeto':'Respostas do evento'}>
           <Text style={s.note}>Conversa independente, com respostas encadeadas e navegação vertical. Cada resposta permanece ligada ao seu contexto.</Text>
           {(() => {
-            const scope=kind==='organization'?'organization':kind==='community'?'community':kind==='idea'?'idea':'event';
-            const rows=scope==='organization'?organizationResponses:scope==='community'?communityResponses:scope==='idea'?ideaResponses:eventResponses;
+            const scope=kind==='organization'?'organization':kind==='community'?'community':kind==='idea'?'idea':kind==='project'?'project':'event';
+            const rows=scope==='organization'?organizationResponses:scope==='community'?communityResponses:scope==='idea'?ideaResponses:scope==='project'?discussions:eventResponses;
             const ordered=[];
             const seen=new Set();
             const appendThread=(parent,depth=0)=>{
@@ -983,7 +985,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
                 ) : (
                   <ScrollView style={{height:Math.min(feedViewportHeight,520)}} nestedScrollEnabled showsVerticalScrollIndicator={false}>
                     {ordered.map(row=>{
-                      const postId=scope==='organization'?row.organization_post_id:scope==='community'?row.post_id:scope==='idea'?row.idea_id:row.event_id;
+                      const postId=scope==='organization'?row.organization_post_id:scope==='community'?row.post_id:scope==='idea'?row.idea_id:scope==='project'?row.project_id:row.event_id;
                       const parent=Boolean(row.parent_comment_id);
                       return (
                         <View key={row.id} style={{marginLeft:Math.min(Number(row._depth||0)*14,56),paddingVertical:13,paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:parent?'#F7FAFF':'#FFFFFF'}}>
