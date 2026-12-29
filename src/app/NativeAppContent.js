@@ -1975,7 +1975,7 @@ function AppContent() {
         loadMusicLibrary={loadMusicLibrary}
       />}
       {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} onOpenProfile={openPublicProfile} onOpenVideo={video=>{setSelectedVideo(video);setTab('Vídeos');}} onOpenPost={post=>{const snapshot={...post, image_url:post.media?.find(media=>media.media_type==='image')?.media_url||null, video_url:post.video?.video_url||null};void loadPostComments(post.id,{post:snapshot});}} onOpenEntity={entity=>{setSelectedEntity({...entity,returnTab:'Perfil Público'});setTab('Detalhes');}} />}
-      {tab === 'Detalhes' && selectedEntity &&<NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} onOpenProfile={openPublicProfile} />}
+      {tab === 'Detalhes' && selectedEntity &&<NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} onOpenProfile={openPublicProfile} onOpenEntity={entity=>{setSelectedEntity({...entity,returnTab:'Detalhes'});setTab('Detalhes');}} />}
       {tab === 'Comunidades' && <NativeCommunitiesScreen
         state={appState}
         styles={styles}
