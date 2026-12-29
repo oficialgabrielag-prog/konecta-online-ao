@@ -1,15 +1,15 @@
 import React from 'react';
 import { View, Text, Pressable, Image, ScrollView } from 'react-native';
 
-const BLUE='#0A66F0', INK='#172B4D', MUTED='#718096', LINE='#E6EDF7', SOFT='#F2F6FF';
-const title={fontSize:19,fontWeight:'900',color:INK,marginBottom:5};
-const sub={fontSize:12,color:MUTED,lineHeight:18};
-const row={paddingVertical:13,borderBottomWidth:1,borderBottomColor:LINE};
-const empty={padding:24,alignItems:'center',justifyContent:'center'};
-function Frame({heading,description,children}) { return <View style={{paddingTop:14,paddingBottom:24}}><Text style={title}>{heading}</Text><Text style={[sub,{marginBottom:15}]}>{description}</Text>{children}</View>; }
-function Empty({text='Ainda não há conteúdo nesta secção.'}) { return <View style={empty}><Text style={{fontSize:25,color:'#A9BBD5'}}>◌</Text><Text style={{fontSize:13,color:MUTED,textAlign:'center',marginTop:8}}>{text}</Text></View>; }
-function Entry({item,onPress,detail}) { return <Pressable onPress={onPress} style={row}><Text style={{fontSize:14,fontWeight:'800',color:INK}}>{item.title||item.body||item.name||'Publicação'}</Text>{detail?<Text style={[sub,{marginTop:4}]}>{detail}</Text>:null}</Pressable>; }
-function PostGrid({items,onOpen,mode='all'}) { const data=mode==='photos'?items.filter(x=>x.image_url&&!x.video):mode==='videos'?items.filter(x=>x.video?.video_url):items; return data.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>{data.map((p,i)=><Pressable key={String(p.id||i)} onPress={()=>onOpen?.(p)} style={{width:'31.8%',aspectRatio:0.88,backgroundColor:SOFT,borderRadius:11,overflow:'hidden',padding:7,justifyContent:'flex-end'}}>{p.image_url?<Image source={{uri:p.image_url}} style={{position:'absolute',width:'100%',height:'100%'}}/>:null}<View style={{backgroundColor:p.image_url?'rgba(0,0,0,.48)':SOFT,borderRadius:6,padding:5}}><Text numberOfLines={3} style={{fontSize:10,fontWeight:'700',color:p.image_url?'white':INK}}>{p.body|| (p.video?'Vídeo':'Publicação')}</Text></View></Pressable>)}</View>:<Empty text="Ainda não publicaste conteúdo deste tipo."/>; }
+const BLUE='#0A66F0', INK='#17263D', MUTED='#66758B', LINE='#E6EBF2', SOFT='#F3F7FD';
+const title={fontSize:20,fontWeight:'800',letterSpacing:-0.45,color:INK,marginBottom:5};
+const sub={fontSize:12.5,color:MUTED,lineHeight:19};
+const row={paddingVertical:15,paddingHorizontal:14,marginBottom:8,borderWidth:1,borderColor:LINE,borderRadius:14,backgroundColor:'#FFFFFF'};
+const empty={padding:30,minHeight:150,alignItems:'center',justifyContent:'center',borderRadius:16,backgroundColor:'#F7F9FC',borderWidth:1,borderColor:LINE};
+function Frame({heading,description,children}) { return <View style={{paddingTop:16,paddingBottom:28}}><View style={{marginBottom:16}}><Text style={title}>{heading}</Text><Text style={sub}>{description}</Text></View>{children}</View>; }
+function Empty({text='Ainda não há conteúdo nesta secção.'}) { return <View style={empty}><View style={{width:48,height:48,borderRadius:24,backgroundColor:'#E7F0FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,color:BLUE}}>⌁</Text></View><Text style={{fontSize:13,color:MUTED,textAlign:'center',lineHeight:19,marginTop:12,maxWidth:230}}>{text}</Text></View>; }
+function Entry({item,onPress,detail}) { return <Pressable onPress={onPress} style={row}><Text style={{fontSize:14,fontWeight:'700',letterSpacing:-0.15,color:INK}}>{item.title||item.body||item.name||'Publicação'}</Text>{detail?<Text style={[sub,{marginTop:5}]}>{detail}</Text>:null}</Pressable>; }
+function PostGrid({items,onOpen,mode='all'}) { const data=mode==='photos'?items.filter(x=>x.image_url&&!x.video):mode==='videos'?items.filter(x=>x.video?.video_url):items; return data.length?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:9}}>{data.map((p,i)=><Pressable key={String(p.id||i)} onPress={()=>onOpen?.(p)} style={{width:'32.2%',aspectRatio:0.82,backgroundColor:SOFT,borderRadius:12,overflow:'hidden',padding:7,justifyContent:'flex-end',borderWidth:1,borderColor:'#E8EDF5'}}>{p.image_url?<Image source={{uri:p.image_url}} style={{position:'absolute',width:'100%',height:'100%'}}/>:null}<View style={{backgroundColor:p.image_url?'rgba(9,24,45,.58)':'#EAF2FF',borderRadius:8,padding:7}}><Text numberOfLines={3} style={{fontSize:10.5,lineHeight:14,fontWeight:'700',color:p.image_url?'white':INK}}>{p.body|| (p.video?'Vídeo':'Publicação')}</Text></View></Pressable>)}</View>:<Empty text="Ainda não partilhaste conteúdo deste tipo."/>; }
 
 export function PublicationsScreen(p){return <Frame heading="Publicações" description="Tudo o que partilhaste com a comunidade."><PostGrid items={p.posts} onOpen={p.onOpenPost}/></Frame>}
 export function VideosScreen(p){return <Frame heading="Os teus vídeos" description="Vídeos publicados no teu perfil, organizados por data."><PostGrid items={p.posts} mode="videos" onOpen={p.onOpenPost}/></Frame>}
