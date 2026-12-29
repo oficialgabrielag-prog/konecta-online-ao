@@ -36,3 +36,5 @@ Explore JSX corrigido — 2026-12-29T17:51:31.426Z
 Explore wrapper corrigido 2026-12-29T17:52:34.367Z
 
 community-viva-independent-pages-2026-12-29
+
+community-forms-dynamic-explore-2026-12-29
