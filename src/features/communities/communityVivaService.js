@@ -11,7 +11,7 @@ export async function loadCommunityViva(supabase,communityId){
 export async function createCommunityVivaItem(supabase,kind,communityId,userId,values){
  const table=TABLES[kind];if(!table)throw new Error('Área inválida.');const key=kind==='resources'?'owner_id':kind==='talents'?'user_id':'creator_id';
  const{data,error}=await supabase.from(table).insert({community_id:communityId,[key]:userId,...values}).select('*').single();if(error)throw error;
- if(kind==='assembly'){const{error:optionError}=await supabase.from('community_vote_options').insert([{proposal_id:data.id,label:'A favor',position:0},{proposal_id:data.id,label:'Contra',position:1}]);if(optionError)throw optionError;}
+ if(kind==='assembly'){const{error:optionError}=await supabase.from('community_vote_options').insert([{proposal_id:data.id,label:'A favor',position:0},{proposal_id:data.id,label:'Contra',position:1}]);if(optionError){await supabase.from(table).delete().eq('id',data.id).eq('community_id',communityId);throw optionError;}}
  return data;
 }
 export async function joinCommunityMission(supabase,missionId,userId){const{error}=await supabase.from('community_mission_members').upsert({mission_id:missionId,user_id:userId,role:'participant',status:'active'},{onConflict:'mission_id,user_id'});if(error)throw error;}
