@@ -120,7 +120,6 @@ export default function NativeVideosScreen(props) {
         return;
       }
       try {
-        if (!existing.data) void trackNeuralFeedback(videoId, 'save');
       const [metricsRes, savedRes] = await Promise.all([
           supabase.from('video_engagement_counts').select('saves_count,shares_count').eq('video_id', selectedVideo.id).maybeSingle(),
           supabase.from('video_saves').select('video_id').eq('video_id', selectedVideo.id).eq('user_id', session.user.id).maybeSingle()
@@ -162,6 +161,7 @@ export default function NativeVideosScreen(props) {
         const added = await supabase.from('video_saves').insert({ video_id: videoId, user_id: userId });
         if (added.error) throw added.error;
       }
+      if (!existing.data) void trackNeuralFeedback(videoId, 'save');
       const [metricsRes, savedRes] = await Promise.all([
         supabase.from('video_engagement_counts').select('saves_count,shares_count').eq('video_id', videoId).maybeSingle(),
         supabase.from('video_saves').select('video_id').eq('video_id', videoId).eq('user_id', userId).maybeSingle()
