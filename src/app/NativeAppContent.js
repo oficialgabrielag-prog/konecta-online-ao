@@ -68,6 +68,7 @@ import NativeEventsScreen from '../features/events/NativeEventsScreen';
 import NativeIdeasScreen from '../features/ideas/NativeIdeasScreen';
 import NativeCommunitiesScreen from '../features/communities/NativeCommunitiesScreen';
 import NativeCommunityVivaScreen from '../features/communities/NativeCommunityVivaScreen';
+import NativeCommunityDetailScreen from '../features/communities/NativeCommunityDetailScreen';
 import NativeProjectsScreen from '../features/projects/NativeProjectsScreen';
 import NativeOrganizationsScreen from '../features/organizations/NativeOrganizationsScreen';
 import NativeLibraryScreen from '../features/books/NativeLibraryScreen';
@@ -1977,7 +1978,7 @@ function AppContent() {
       />}
       {tab === 'Perfil Público' && <NativePublicProfileScreen supabase={supabase} userId={session.user.id} profileUserId={publicProfileId} onBack={()=>setTab(publicProfileReturnTab||'Início')} onMessage={()=>openConversationWith(publicProfileId)} onShare={()=>openInternalShare({type:'profile',id:publicProfileId,title:'Perfil KONECTA'})} onOpenProfile={openPublicProfile} onOpenVideo={video=>{setSelectedVideo(video);setTab('Vídeos');}} onOpenPost={post=>{const snapshot={...post, image_url:post.media?.find(media=>media.media_type==='image')?.media_url||null, video_url:post.video?.video_url||null};void loadPostComments(post.id,{post:snapshot});}} onOpenEntity={entity=>{setSelectedEntity({...entity,returnTab:'Perfil Público'});setTab('Detalhes');}} />}
       {tab === 'Comunidade Viva' && selectedEntity?.kind === 'community' && <NativeCommunityVivaScreen supabase={supabase} communityId={selectedEntity.id} userId={session.user.id} onBack={()=>setTab('Detalhes')} />}
-      {tab === 'Detalhes' && selectedEntity &&<NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} onOpenProfile={openPublicProfile} onOpenEntity={entity=>{setSelectedEntity({...entity,returnTab:'Detalhes'});setTab('Detalhes');}} onOpenCommunityViva={()=>setTab('Comunidade Viva')} />}
+      {tab === 'Detalhes' && selectedEntity && (selectedEntity.kind === 'community' ? <NativeCommunityDetailScreen supabase={supabase} communityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Comunidades')} onOpenProfile={openPublicProfile} onOpenCommunityViva={() => setTab('Comunidade Viva')} /> : <NativeEntityDetailScreen supabase={supabase} kind={selectedEntity.kind} entityId={selectedEntity.id} userId={session.user.id} onBack={() => setTab(selectedEntity.returnTab || 'Mais')} onOpenProfile={openPublicProfile} onOpenEntity={entity=>{setSelectedEntity({...entity,returnTab:'Detalhes'});setTab('Detalhes');}} onOpenCommunityViva={()=>setTab('Comunidade Viva')} />)}
       {tab === 'Comunidades' && <NativeCommunitiesScreen
         state={appState}
         styles={styles}
