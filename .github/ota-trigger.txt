@@ -55,3 +55,8 @@ Profile visual reference applied 2026-12-29
 - Fixed V200 shared primary color token to #0866FF.
 - Validated code commit: 10a0ebf952965e591f8d2896814058c1049a0a05
 - Android OTA only; required fingerprint: 54e8131d47dda4d9d05e30b433889dbdee566a1f.
+
+KONECTA profile and Explore navigation update 2026-12-29
+- Taller vertical profile publication tiles and improved caption legibility (a925a069b3314f914dd3da4941c45bd2b2253fd3).
+- Dynamic Explore category-detail header; collapses on downward scroll and returns on upward scroll (eebd676a27f33decd3deeb9c6da1d5a8c514365f).
+- Android OTA only; require exact installed fingerprint 54e8131d47dda4d9d05e30b433889dbdee566a1f. No native build.
