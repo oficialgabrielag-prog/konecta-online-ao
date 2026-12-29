@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 export default function NativeExploreScreen(props) {
   const {
@@ -38,8 +38,10 @@ export default function NativeExploreScreen(props) {
     videos
   } = props;
   const [categoryDetail, setCategoryDetail] = useState(false);
+  const [detailHeaderVisible, setDetailHeaderVisible] = useState(true);
+  const detailLastY = useRef(0);
   const trendDetail = categoryDetail && exploreCategory === 'Tendências';
-  const openCategory = (label) => { setCategoryDetail(true); loadExploreCategory(label); };
+  const openCategory = (label) => { setCategoryDetail(true); setDetailHeaderVisible(true); detailLastY.current=0; loadExploreCategory(label); };
   return (
     <View style={[styles.page,{minHeight:0,backgroundColor:COLORS.white}]}>
             {exploreTabsVisible && !categoryDetail ? (
@@ -86,7 +88,7 @@ export default function NativeExploreScreen(props) {
             ) : null}
               </>
             ) : null}
-            {categoryDetail ? (
+            {categoryDetail && detailHeaderVisible ? (
               <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:COLORS.white}}>
                 <Pressable onPress={()=>setCategoryDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:COLORS.navy}}>‹</Text></Pressable>
                 <View style={{flex:1}}>
@@ -126,10 +128,17 @@ export default function NativeExploreScreen(props) {
                   style={{flex:1,minHeight:0}}
                   onScroll={event=>{
                     const y=Math.max(0,event.nativeEvent.contentOffset.y||0);
-                    if(y<12){setExploreTabsVisible(true);}
-                    else if(y>exploreLastY.current+5){setExploreTabsVisible(false);}
-                    else if(y<exploreLastY.current-5){setExploreTabsVisible(true);}
-                    exploreLastY.current=y;
+                    if(categoryDetail){
+                      if(y<12)setDetailHeaderVisible(true);
+                      else if(y>detailLastY.current+5)setDetailHeaderVisible(false);
+                      else if(y<detailLastY.current-5)setDetailHeaderVisible(true);
+                      detailLastY.current=y;
+                    }else{
+                      if(y<12)setExploreTabsVisible(true);
+                      else if(y>exploreLastY.current+5)setExploreTabsVisible(false);
+                      else if(y<exploreLastY.current-5)setExploreTabsVisible(true);
+                      exploreLastY.current=y;
+                    }
                   }}
                   scrollEventThrottle={16}
                   onEndReached={loadMoreExplorePublications}
