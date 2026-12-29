@@ -16,6 +16,7 @@ import { ThreadedCommentsList } from '../components/ThreadedCommentsList';
 import { supabase } from '../lib/supabaseClient';
 import { PromotePostButton } from '../components/PromotePostButton';
 import { LinkifiedText, DetectedLinkCards } from '../components/LinkifiedText';
+import { CommunityComposerEnhancements } from '../components/CommunityComposerEnhancements';
 import {
   ArrowLeft,
   Home as HomeIcon,
@@ -618,10 +619,10 @@ export const CommunityDetail: React.FC<CommunityDetailProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`community-tab ${activeTab === tab.id ? 'active' : ''}`}
+                title={tab.label} aria-label={tab.label} className={`community-tab ${activeTab === tab.id ? 'active' : ''}`}
               >
                 <TabIcon size={15} />
-                <span>{tab.label}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
                 {tab.badge !== undefined && tab.badge > 0 && (
                   <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
                     activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-white text-[#65676B]'
@@ -640,71 +641,8 @@ export const CommunityDetail: React.FC<CommunityDetailProps> = ({
           {activeTab === 'inicio' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
               <div className="lg:col-span-2 space-y-4">
-                {/* Quick Post Box */}
-                {isMember && (
-                  <div className="community-composer space-y-3">
-                    <div className="flex gap-3">
-                      <div className="w-10 h-10 rounded-full bg-[#F0F2F5] overflow-hidden shrink-0 border border-[#E4E6EB]">
-                        {user?.user_metadata?.avatar_url ? (
-                          <img src={user.user_metadata.avatar_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center font-bold text-[#1877F2] text-xs">
-                            {user?.user_metadata?.full_name?.charAt(0) || 'U'}
-                          </div>
-                        )}
-                      </div>
-                      <textarea
-                        rows={2}
-                        value={postContent}
-                        onChange={e => setPostContent(e.target.value)}
-                        placeholder={`Publicar algo em ${community.name}...`}
-                      />
-                    </div>
-
-                  {postImagePreview && (
-                    <div className="relative inline-block ml-13">
-                      <img src={postImagePreview} alt="" className="w-24 h-24 object-cover rounded-xl border border-gray-200" />
-                      <button
-                        onClick={() => { setPostImageFile(null); setPostImagePreview(null); }}
-                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-                    <button
-                      type="button"
-                      onClick={() => postFileRef.current?.click()}
-                      className="flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-konecta-navy"
-                    >
-                      <ImageIcon size={17} className="text-konecta-gold" />
-                      Foto / Anexo
-                    </button>
-                    <input
-                      type="file"
-                      ref={postFileRef}
-                      className="hidden"
-                      accept="image/*"
-                      onChange={e => {
-                        const f = e.target.files?.[0];
-                        if (f) {
-                          setPostImageFile(f);
-                          setPostImagePreview(URL.createObjectURL(f));
-                        }
-                      }}
-                    />
-                    <button
-                      onClick={handleCreatePost}
-                      disabled={publishingPost || (!postContent.trim() && !postImageFile)}
-                      className="community-primary py-2 px-6 text-xs"
-                    >
-                      {publishingPost ? 'A publicar...' : 'Publicar'}
-                    </button>
-                  </div>
-                </div>
-              )}
+                {/* Community composer: photo, poll, feeling and anonymous mode */}
+                {isMember && <CommunityComposerEnhancements communityId={communityId} user={user} onCreated={loadPosts} />}
 
               {/* Feed preview */}
               <div className="space-y-4">
@@ -727,8 +665,8 @@ export const CommunityDetail: React.FC<CommunityDetailProps> = ({
                           >
                             <StoryRingAvatar
                               userId={post.user_id || (post as any).author_id}
-                              avatarUrl={post.profiles?.avatar_url}
-                              name={post.profiles?.full_name || 'Membro Konecta'}
+                              avatarUrl={(post as any).is_anonymous ? undefined : post.profiles?.avatar_url}
+                              name={(post as any).is_anonymous ? 'Membro anónimo' : (post.profiles?.full_name || 'Membro KONECTA')}
                               sizeClass="w-10 h-10"
                               imageSize={44}
                               fallbackTextClass="text-xs font-bold text-[#173F7D] bg-[#F0F2F5]"
