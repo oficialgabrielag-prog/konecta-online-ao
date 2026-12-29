@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import NativePostHighlightActions from './NativePostHighlightActions';
+import { ProfileSectionScreens } from './ProfileSectionScreens';
 
 export default function NativeProfileScreen(props) {
   const [profileIdeas,setProfileIdeas]=useState([]);
@@ -28,6 +29,7 @@ export default function NativeProfileScreen(props) {
     followers,
     handleMainScroll,
     loadMyProfile,
+    loadProfileOverview,
     loadPeople,
     loadPostComments,
     myProfile,
@@ -50,6 +52,7 @@ export default function NativeProfileScreen(props) {
   } = props;
   useEffect(()=>{
     let active=true;
+    let refreshTimer=null;
     const loadOwnedEntities=async()=>{
       if(!session?.user?.id)return;
       const uid=session.user.id;
@@ -68,8 +71,25 @@ export default function NativeProfileScreen(props) {
       if(!projectsResult.error)setProfileProjects(projectsResult.data||[]);
     };
     void loadOwnedEntities();
-    return ()=>{active=false;};
-  },[supabase,session?.user?.id]);
+    const uid=session?.user?.id;
+    let channel=null;
+    if(uid){
+      const refresh=()=>{if(refreshTimer)clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{if(active){void loadOwnedEntities();void loadProfileOverview?.();}},350);};
+      channel=supabase.channel('konecta-profile-sync-'+uid)
+        .on('postgres_changes',{event:'*',schema:'public',table:'posts',filter:'author_id=eq.'+uid},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'videos',filter:'author_id=eq.'+uid},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'post_media'},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'post_reactions'},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'follows'},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'ideas',filter:'author_id=eq.'+uid},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'projects',filter:'owner_id=eq.'+uid},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'events',filter:'organizer_id=eq.'+uid},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'organizations',filter:'owner_id=eq.'+uid},refresh)
+        .on('postgres_changes',{event:'*',schema:'public',table:'communities',filter:'owner_id=eq.'+uid},refresh)
+        .subscribe();
+    }
+    return ()=>{active=false;if(refreshTimer)clearTimeout(refreshTimer);if(channel)supabase.removeChannel(channel);};
+  },[supabase,session?.user?.id,loadProfileOverview]);
   return (
         <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:32}}>
             <View style={{height:174,backgroundColor:'#0866FF',overflow:'hidden',borderBottomLeftRadius:24,borderBottomRightRadius:24}}>
@@ -98,39 +118,39 @@ export default function NativeProfileScreen(props) {
             </View>
             <View style={{marginTop:9,paddingHorizontal:13,paddingVertical:11,borderRadius:13,backgroundColor:'#EAF2FF',flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:'#23436F'}}>Visitas ao teu perfil</Text><Text style={{fontSize:15,fontWeight:'900',color:'#0866FF'}}>{profileStats.views||0}</Text></View>
             <View style={[styles.profileButtons,{marginTop:13,gap:9}]}>
-              <Pressable style={[styles.profileEditButton,{borderRadius:13}]} onPress={() => setProfileTab(profileTab==='Mais'?'Posts':'Mais')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
+              <Pressable style={[styles.profileEditButton,{borderRadius:13}]} onPress={() => setProfileTab(profileTab==='Editar perfil'?'Visão geral':'Editar perfil')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
               <Pressable style={[styles.profileMessageButton,{borderRadius:13}]} onPress={() => setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
             </View>
-            {profileTab==='Mais' ? <View style={styles.profileEditForm}>
+            {profileTab==='Editar perfil' ? <View style={styles.profileEditForm}>
               <Text style={styles.profileFormTitle}>Editar informações</Text>
               <TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/>
               <TextInput style={styles.input} value={profileUsernameDraft} onChangeText={setProfileUsernameDraft} placeholder="Nome de utilizador" placeholderTextColor={COLORS.muted} autoCapitalize="none"/>
               <Action title={profileSaving?'A guardar…':'Guardar perfil'} disabled={profileSaving} onPress={saveProfile}/>
-              <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Atualizar perfil</Text></Pressable>
+              <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Actualizar perfil</Text></Pressable>
               <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
             </View> : <>
-              <View style={{marginTop:16,marginBottom:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu conteúdo</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>Publicações, vídeos e projetos num só lugar.</Text></View>
+              <View style={{marginTop:16,marginBottom:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu espaço</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>20 experiências próprias ligadas aos teus dados.</Text></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:10}]}>
-                {['Posts','Vídeos','Destaques','Mais destacados','Ideias','Projectos','Eventos','Organizações','Comunidades','Mais'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
+                {['Visão geral','Publicações','Vídeos','Fotografias','Destaques','Mais populares','Ideias','Projectos','Eventos','Organizações','Comunidades','Actividade','Estatísticas','Portefólio','Colecções','Interacções','Seguidores','A seguir','Sobre','Identidade','Editar perfil'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
-              {profileTab==='Posts' || profileTab==='Vídeos' || profileTab==='Destaques' || profileTab==='Mais destacados' || profileTab==='Mais' ?
-                <>
-                <View style={styles.profileGrid}>
-                  {(profileTab==='Destaques'?profilePosts.filter(p=>!p.video).slice(0,3):profileTab==='Mais destacados'?[...profilePosts].sort((a,b)=>(Number(b.likes_count)||0)-(Number(a.likes_count)||0)).slice(0,3):profilePosts.filter(p=>profileTab==='Posts'||profileTab==='Mais'||(profileTab==='Vídeos'&&p.video))).map(p=>
-                    <Pressable key={p.id} style={styles.profileGridTile} onPress={()=>{if(p.video?.video_url){setSelectedVideo?.({...p.video,author_id:session.user.id});setTab('Vídeos');return;}const snapshot={...p,author_id:session.user.id,video_url:null};void loadPostComments(p.id,{post:snapshot});}}>
-                      {p.image_url ? <Image source={{uri:p.image_url}} style={styles.profileGridImage}/> : p.video?.thumbnail_url ? <Image source={{uri:p.video.thumbnail_url}} style={styles.profileGridImage}/> : <View style={styles.profileGridText}><Text style={styles.profileGridTextBody} numberOfLines={5}>{p.body || 'Publicação KONECTA'}</Text>{p.video ? <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Play size={13} color={COLORS.white}/><Text style={styles.profileGridVideo}>Vídeo</Text></View> : null}</View>}
-                    </Pressable>)}
-                  {!profilePosts.length ? <Text style={styles.empty}>Ainda não tens publicações publicadas.</Text> : null}
-                </View>
-                {(profileTab==='Posts' || profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p => p.status === 'published' || !p.status)} /> : null}
-                </> : profileTab==='Projectos' ?
-                <View style={styles.profileList}>{profileProjects.map(p=><Pressable key={p.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'project',id:p.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{p.title}</Text><Text style={styles.date}>{p.description || 'Projeto KONECTA'}</Text></Pressable>)}{!profileProjects.length?<Text style={styles.empty}>Os teus projetos aparecerão aqui.</Text>:null}</View> : profileTab==='Ideias' ?
-                <View style={styles.profileList}>{profileIdeas.map(item=><Pressable key={item.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'idea',id:item.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{item.title}</Text><Text style={styles.date}>{item.category||'Ideia'} · {item.status||'Submetida'}</Text><Text style={styles.date}>{item.summary||'Proposta publicada na KONECTA.'}</Text></Pressable>)}{!profileIdeas.length?<Text style={styles.empty}>Ainda não publicaste ideias.</Text>:null}</View> : profileTab==='Eventos' ?
-                <View style={styles.profileList}>{profileEvents.map(item=><Pressable key={item.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:item.event_type==='workshop'?'workshop':'event',id:item.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{item.title}</Text><Text style={styles.date}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'}</Text><Text style={styles.date}>{item.venue||'Angola'} · {item.status||'Agendado'}</Text></Pressable>)}{!profileEvents.length?<Text style={styles.empty}>Ainda não organizaste eventos ou workshops.</Text>:null}</View> : profileTab==='Organizações' ?
-                <View style={styles.profileList}>{profileOrganizations.map(item=><Pressable key={item.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'organization',id:item.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{item.name}</Text><Text style={styles.date}>{item.category||'Organização'} · {item.verification_status==='verified'?'Verificada':'Por verificar'}</Text></Pressable>)}{!profileOrganizations.length?<Text style={styles.empty}>Ainda não criaste organizações.</Text>:null}</View> : profileTab==='Comunidades' ?
-                <View style={styles.profileList}>{profileCommunities.map(item=><Pressable key={item.id} style={styles.profileListRow} onPress={()=>{setSelectedEntity({kind:'community',id:item.id,returnTab:'Perfil'});setTab('Detalhes');}}><Text style={styles.author}>{item.name}</Text><Text style={styles.date}>{item.description||'Comunidade KONECTA'}</Text></Pressable>)}{!profileCommunities.length?<Text style={styles.empty}>Ainda não criaste comunidades.</Text>:null}</View> :
-                <View style={styles.profileList}><Text style={styles.empty}>Seleciona uma secção para ver o teu conteúdo.</Text></View>}
+              <ProfileSectionScreens
+                section={profileTab}
+                posts={profilePosts}
+                ideas={profileIdeas}
+                projects={profileProjects}
+                events={profileEvents}
+                organizations={profileOrganizations}
+                communities={profileCommunities}
+                stats={profileStats}
+                profile={myProfile}
+                setSection={setProfileTab}
+                setTab={setTab}
+                onOpenPost={post=>{if(post.video?.video_url){setSelectedVideo?.({...post.video,author_id:session.user.id});setTab('Vídeos');return;}void loadPostComments(post.id,{post:{...post,author_id:session.user.id,video_url:null}});}}
+                onOpenEntity={(kind,id)=>{setSelectedEntity({kind,id,returnTab:'Perfil'});setTab('Detalhes');}}
+              />
+              {(profileTab==='Publicações'||profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p=>p.status==='published'||!p.status)}/> : null}
               <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
+            </>}
             </>}
             </View>
           </ScrollView>
