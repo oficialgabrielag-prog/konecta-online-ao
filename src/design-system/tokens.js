@@ -4,12 +4,12 @@
  * Keep product data and business rules out of this module.
  */
 export const KONECTA_COLORS = Object.freeze({
-  primary: '#0866FF',
-  primaryDark: '#0755D8',
+  primary: '#0A66F0',
+  primaryDark: '#0756D6',
   primaryLight: '#2D8BFF',
   primarySoft: '#EAF2FF',
   primaryTint: '#DCEAFF',
-  background: '#F5F8FF',
+  background: '#F6F8FC',
   surface: '#FFFFFF',
   surfaceSoft: '#F7FAFF',
   surfaceBlue: '#EEF4FF',
@@ -17,7 +17,7 @@ export const KONECTA_COLORS = Object.freeze({
   textStrong: '#111827',
   muted: '#66758B',
   textSubtle: '#8491A3',
-  border: '#E5EDFA',
+  border: '#E6EBF2',
   borderSoft: '#E7EDF5',
   divider: '#EEF2F8',
   danger: '#D9435F',
@@ -39,7 +39,7 @@ export const KONECTA_SPACING = Object.freeze({
 });
 
 export const KONECTA_RADII = Object.freeze({
-  xs: 6, sm: 8, md: 12, lg: 16, xl: 22, pill: 999,
+  xs: 6, sm: 9, md: 12, lg: 16, xl: 20, pill: 999,
 });
 
 export const KONECTA_TYPOGRAPHY = Object.freeze({
