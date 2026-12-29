@@ -2144,6 +2144,7 @@ function AppContent() {
         followers: profileStats.followers,
         handleMainScroll,
         loadMyProfile,
+        loadProfileOverview,
         loadPeople,
         loadPostComments,
         myProfile,
