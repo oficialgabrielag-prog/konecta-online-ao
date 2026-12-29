@@ -62,3 +62,4 @@ KONECTA profile and Explore navigation update 2026-12-29
 - Android OTA only; require exact installed fingerprint 54e8131d47dda4d9d05e30b433889dbdee566a1f. No native build.
 Comunidades nativas: compositor, enquete, voto seguro, anonimato, capa e gestão. 2026-12-29T20:00:22.143Z
 Correção erro relações enquete e novo perfil circular comunidades 2026-12-29T20:25:13.679Z
+Correção upload binário R2 em posts e comunidades; acabamento branco no compositor; navegação dinâmica na música; grelha de vídeos mais alta. 2026-12-29T20:38:22.527Z
