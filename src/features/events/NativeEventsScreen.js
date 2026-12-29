@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Text } from '../../components/native/NativeTypography';
 
@@ -11,8 +11,11 @@ export default function NativeEventsScreen({
   loadEvents,
   chooseEntityCover,
   createEvent,
-  respondToEvent
+  respondToEvent,
+  setSelectedEntity,
+  setTab
 }) {
+  const [eventTypeFilter, setEventTypeFilter] = useState('Todos');
   const {
     events,
     eventsLoading,
@@ -51,6 +54,9 @@ export default function NativeEventsScreen({
         placeholderTextColor={COLORS.muted}
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
+        {['Todos','Eventos','Workshops'].map(type=> <Pressable key={type} onPress={()=>setEventTypeFilter(type)} style={[styles.chatFilter,eventTypeFilter===type&&styles.chatFilterActive]}><Text style={[styles.chatFilterText,eventTypeFilter===type&&{color:COLORS.white}]}>{type}</Text></Pressable>)}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingVertical:8}}>
         {['Todos','Futuros','Os meus'].map(scope=>
           <Pressable key={scope} onPress={()=>setEventScope(scope)} style={[styles.chatFilter,eventScope===scope&&styles.chatFilterActive]}>
             <Text style={[styles.chatFilterText,eventScope===scope&&{color:COLORS.white}]}>{scope}</Text>
@@ -79,18 +85,22 @@ export default function NativeEventsScreen({
             const matches=!q||[event.title,event.venue,event.description,event.category].some(value=>String(value||'').toLowerCase().includes(q));
             const future=event.starts_at&&new Date(event.starts_at).getTime()>=Date.now()&&event.status!=='cancelled';
             const mine=event.organizer_id===session?.user?.id;
-            return matches&&(eventScope==='Todos'||(eventScope==='Futuros'&&future)||(eventScope==='Os meus'&&mine));
+            const isWorkshop=event.event_type==='workshop';
+            const typeMatches=eventTypeFilter==='Todos'||(eventTypeFilter==='Workshops'?isWorkshop:!isWorkshop);
+            return matches&&typeMatches&&(eventScope==='Todos'||(eventScope==='Futuros'&&future)||(eventScope==='Os meus'&&mine));
           }).map(event=>
             <View key={event.id} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
               {event.cover_photo_url||event.image_url?<Image source={{uri:event.cover_photo_url||event.image_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:10}}/>:null}
+              <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1,color:COLORS.primary,marginBottom:5}}>{event.event_type==='workshop'?'WORKSHOP':'EVENTO'}</Text>
               <Text style={styles.author}>{event.title}</Text>
               <Text style={styles.date}>{event.starts_at?new Date(event.starts_at).toLocaleString():'Data por definir'} · {event.venue||'Angola'}</Text>
               <Text style={styles.postBody}>{event.description||'Evento da comunidade KONECTA.'}</Text>
               <Text style={styles.date}>{event.participant_count||0}{event.capacity?' / '+event.capacity:''} participantes · {event.organizer?.display_name||'Organizador KONECTA'}</Text>
               <Action title={event.my_response==='going'?'Confirmado':'Participar'} secondary onPress={()=>respondToEvent(event,'going')} disabled={event.my_response==='going'||event.status==='cancelled'}/>
+              <Pressable onPress={()=>{setSelectedEntity({kind:event.event_type==='workshop'?'workshop':'event',id:event.id,returnTab:'Eventos'});setTab('Detalhes');}} style={{paddingVertical:12,marginTop:3}} accessibilityRole="button"><Text style={{color:COLORS.primary,fontSize:13,fontWeight:'900'}}>Abrir página completa ›</Text></Pressable>
             </View>
           )}
-          {!events.length?<Text style={styles.empty}>Ainda não existem eventos publicados.</Text>:null}
+          {!events.filter(event=>eventTypeFilter==='Todos'||(eventTypeFilter==='Workshops'?event.event_type==='workshop':event.event_type!=='workshop')).length?<Text style={styles.empty}>Ainda não existem {eventTypeFilter==='Workshops'?'workshops':'eventos'} para mostrar.</Text>:null}
         </ScrollView>
       }
     </View>
