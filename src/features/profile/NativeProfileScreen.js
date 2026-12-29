@@ -131,7 +131,7 @@ export default function NativeProfileScreen(props) {
             </View> : <>
               <View style={{marginTop:16,marginBottom:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#172B4D'}}>O teu espaço</Text><Text style={{fontSize:11,color:'#74839A',marginTop:3}}>20 experiências próprias ligadas aos teus dados.</Text></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:10}]}>
-                {['Visão geral','Publicações','Vídeos','Fotografias','Destaques','Mais populares','Ideias','Projectos','Eventos','Organizações','Comunidades','Actividade','Estatísticas','Portefólio','Colecções','Interacções','Seguidores','A seguir','Sobre','Identidade','Editar perfil'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
+                {['Posts','Vídeos','Fotografias','Destaques','Mais populares','Ideias','Projectos','Eventos','Organizações','Comunidades','Actividade','Estatísticas','Portefólio','Colecções','Interacções','Seguidores','A seguir','Sobre','Identidade','Editar perfil'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
               <ProfileSectionScreens
                 section={profileTab}
@@ -148,7 +148,7 @@ export default function NativeProfileScreen(props) {
                 onOpenPost={post=>{if(post.video?.video_url){setSelectedVideo?.({...post.video,author_id:session.user.id});setTab('Vídeos');return;}void loadPostComments(post.id,{post:{...post,author_id:session.user.id,video_url:null}});}}
                 onOpenEntity={(kind,id)=>{setSelectedEntity({kind,id,returnTab:'Perfil'});setTab('Detalhes');}}
               />
-              {(profileTab==='Publicações'||profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p=>p.status==='published'||!p.status)}/> : null}
+              {(profileTab==='Posts'||profileTab==='Vídeos') ? <NativePostHighlightActions supabase={supabase} session={session} posts={profilePosts.filter(p=>p.status==='published'||!p.status)}/> : null}
               <Text style={styles.profileFooter}>KONECTA · {profileTab}</Text>
             </>}
             </>}
