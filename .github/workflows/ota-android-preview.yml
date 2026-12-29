@@ -63,6 +63,9 @@ jobs:
             parser.parse(source, { sourceType: 'unambiguous', plugins: ['jsx'] });
             console.log('Syntax validated:', file);
           }
+          const agentSource = fs.readFileSync('supabase/functions/community-viva-agent/index.ts', 'utf8');
+          parser.parse(agentSource, { sourceType: 'unambiguous', plugins: ['typescript'] });
+          console.log('Syntax validated: supabase/functions/community-viva-agent/index.ts');
           const home = fs.readFileSync(files[0], 'utf8');
           if (!home.includes("from '../feed/nativeFeedRecommendations'")) {
             throw new Error('Home feed recommendation adapter import is missing.');
