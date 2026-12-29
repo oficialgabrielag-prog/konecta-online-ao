@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, RefreshControl, TextInput, View } from 'react-native';
 import { Lightbulb, Plus, Search, ThumbsUp, MessageCircle, ChevronRight } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
 
@@ -42,6 +42,7 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
       let request = supabase.from('ideas')
         .select('id,author_id,title,summary,description,cover_url,category,tags,status,voting_enabled,created_at')
         .eq('visibility', 'public')
+        .in('status', ['submitted','under_review','approved','in_progress','implemented'])
         .order('created_at', { ascending: false })
         .limit(PAGE_SIZE);
       if (!reset && cursorRef.current) request = request.lt('created_at', cursorRef.current);
@@ -115,6 +116,7 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
     setSaving(false);
     if (error) {
       console.warn('[KONECTA Ideias] não foi possível criar:', error.message);
+      Alert.alert('Nova ideia',error.message||'Não foi possível publicar a ideia.');
       return;
     }
     setTitle('');
