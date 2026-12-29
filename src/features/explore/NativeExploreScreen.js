@@ -41,7 +41,9 @@ export default function NativeExploreScreen(props) {
   const openCategory = (label) => { setTrendDetail(label === 'Tendências'); loadExploreCategory(label); };
   return (
     <View style={[styles.page,{minHeight:0,backgroundColor:COLORS.white}]}>
-            {exploreTabsVisible && !trendDetail ? (\n              <>\n            <View style={{height:66,paddingHorizontal:16,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white}}>
+            {exploreTabsVisible && !trendDetail ? (
+              <>
+            <View style={{height:66,paddingHorizontal:16,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white}}>
               <View style={{flex:1,height:48,borderRadius:14,backgroundColor:'#F1F4F7',flexDirection:'row',alignItems:'center',paddingLeft:16,paddingRight:5}}>
                 <TextInput
                   style={{flex:1,height:46,fontSize:16,color:COLORS.navy,paddingVertical:0}}
@@ -81,7 +83,12 @@ export default function NativeExploreScreen(props) {
             </ScrollView>
     
             ) : null}
-              </>\n            ) : null}\n            {trendDetail ? (\n              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:COLORS.white}}><Pressable onPress={()=>setTrendDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:COLORS.navy}}>‹</Text></Pressable><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Tendências</Text><Text style={{fontSize:11,color:COLORS.muted}}>Publicações em destaque para descobrir</Text></View></View>\n            ) : null}\n            <View style={[styles.searchRow,{height:0,opacity:0,overflow:'hidden',margin:0,padding:0}]}>
+              </>
+            ) : null}
+            {trendDetail ? (
+              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:COLORS.white}}><Pressable onPress={()=>setTrendDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:COLORS.navy}}>‹</Text></Pressable><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Tendências</Text><Text style={{fontSize:11,color:COLORS.muted}}>Publicações em destaque para descobrir</Text></View></View>
+            ) : null}
+            <View style={[styles.searchRow,{height:0,opacity:0,overflow:'hidden',margin:0,padding:0}]}>
               <TextInput
                 style={[styles.input,styles.searchInput,{height:44,minHeight:44,paddingVertical:0,marginBottom:0}]}
                 value={exploreQuery}
