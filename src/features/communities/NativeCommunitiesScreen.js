@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Bell, ChevronRight, Menu, MessageCircle, Plus, Search, Sparkles, Users } from 'lucide-react-native';
+import { Bell, ChevronRight, Menu, MessageCircle, Plus, Search, Users } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
 
 export default function NativeCommunitiesScreen({
@@ -50,6 +50,7 @@ export default function NativeCommunitiesScreen({
       : 0);
 
   const blue = COLORS?.primary || '#0B6BF0';
+  const communityInitials = (name) => String(name || 'Comunidade').trim().split(/\\s+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
   const ink = COLORS?.text || '#111827';
   const muted = COLORS?.muted || '#64748B';
 
@@ -62,7 +63,7 @@ export default function NativeCommunitiesScreen({
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#080D18', fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -0.8 }}>Comunidades</Text>
-            <Text style={{ color: blue, fontSize: 12, fontWeight: '900', letterSpacing: 4, marginTop: 1 }}>KONECTA</Text>
+            <Text style={{ color: muted, fontSize: 12, fontWeight: '600', marginTop: 2 }}>Pessoas, ideias e iniciativas</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -189,7 +190,7 @@ export default function NativeCommunitiesScreen({
                       <Text numberOfLines={1} style={{ color: '#101828', fontSize: 16, fontWeight: '900', flexShrink: 1 }}>{item.name || 'Comunidade KONECTA'}</Text>
                       {mine ? <View style={{ backgroundColor: '#E7F0FF', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3 }}><Text style={{ color: blue, fontSize: 10, fontWeight: '900' }}>Sua</Text></View> : null}
                     </View>
-                    <Text numberOfLines={1} style={{ color: '#65758B', fontSize: 12, marginTop: 4 }}>{Number(item.member_count) || 0} membros</Text>
+                    <Text numberOfLines={2} style={{ color: '#65758B', fontSize: 12, marginTop: 3 }}>{item.description || 'Comunidade KONECTA'} </Text>\n                    <Text style={{ color: '#65758B', fontSize: 11, marginTop: 3 }}>{Number(item.member_count) || 0} membros</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 5 }}>
                       <Text style={{ color: blue, fontSize: 11, fontWeight: '900' }}>Abrir comunidade</Text>
                       <ChevronRight size={13} color={blue} />
@@ -203,9 +204,9 @@ export default function NativeCommunitiesScreen({
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={'Abrir Comunidade Viva em ' + (item.name || 'KONECTA')}
-                  style={{ width: 94, minHeight: 70, borderRadius: 15, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 3, shadowColor: blue, shadowOpacity: 0.2, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}
+                  style={{ width: 78, minHeight: 58, borderRadius: 10, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 3, shadowOpacity: 0, elevation: 0 }}
                 >
-                  <Sparkles size={17} color="#FFFFFF" />
+                  <Users size={16} color="#FFFFFF" />
                   <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>Viva</Text>
                   <Text style={{ color: '#EAF3FF', fontSize: 9, fontWeight: '800' }}>7 áreas</Text>
                 </Pressable>
