@@ -469,7 +469,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     } finally {setLoading(false);}
   };
 
-  useEffect(()=>{if(entityId)load();},[entityId,kind]);
+  useEffect(()=>{if(entityId){setEntityResponseTarget(null);setEntityResponseDraft('');setOrganizationResponses([]);setCommunityResponses([]);load();}},[entityId,kind]);
 
   const isLeader=entity?.owner_id===userId||members.some(row=>row.user_id===userId&&row.status==='active'&&['owner','admin'].includes(row.member_role));
   const isMember=kind==='organization'
