@@ -874,6 +874,56 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         {!attachments.length?<Text style={s.note}>Ainda não existem anexos.</Text>:attachments.map(item=><Pressable key={item.id} style={s.listRow} onPress={()=>openExternal(item.file_url)}><Text style={s.lineTitle}>Ficheiro do projeto</Text><Text style={s.lineDescription}>{dateLabel(item.created_at)}</Text><Text style={s.backText}>Abrir anexo ›</Text></Pressable>)}
       </Section>:null}
 
+      {(kind==='event'||kind==='workshop')&&activeSection==='Visão geral'?<Section title={kind==='workshop'?'Informações do workshop':'Informações do evento'}>
+        <Text style={s.note}>Data: {entity.starts_at?new Date(entity.starts_at).toLocaleString('pt-AO'):'A definir'}</Text>
+        <Text style={s.note}>Termina: {entity.ends_at?new Date(entity.ends_at).toLocaleString('pt-AO'):'Não indicado'}</Text>
+        <Text style={s.note}>Local: {entity.venue||'A definir'} · {entity.format||'Presencial'}</Text>
+        <Text style={s.note}>Categoria: {entity.category||'Geral'} · Estado: {entity.status||'Agendado'}</Text>
+        <Text style={s.note}>Vagas: {entity.capacity?String(members.length)+' / '+String(entity.capacity):String(members.length)+' participantes'}</Text>
+        {entity.requirements?<Text style={s.note}>Requisitos: {entity.requirements}</Text>:null}
+        {entity.certificate_available?<Text style={s.note}>Certificado de participação disponível.</Text>:null}
+      </Section>:null}
+      {(kind==='event'||kind==='workshop')&&activeSection==='Discussão'?<Section title="Discussão do evento">
+        <Text style={s.note}>Perguntas, respostas e avisos ficam nesta conversa, ligados a este evento.</Text>
+        <Button title="Abrir conversa e responder" onPress={()=>openPostResponses('event',entityId,'Discussão do evento')}/>
+        {!eventResponses.length?<Text style={[s.note,{marginTop:10}]}>Ainda não existem mensagens nesta discussão.</Text>:eventResponses.map(row=><View key={row.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(row.profile)}</Text><Text style={s.note}>{row.body}</Text><Text style={s.status}>{dateLabel(row.created_at)}</Text></View>)}
+      </Section>:null}
+      {(kind==='event'||kind==='workshop')&&activeSection==='Participantes'?<Section title="Participantes confirmados">
+        {!members.length?<Text style={s.note}>Ainda não existem inscrições confirmadas.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,'Participante'))}
+      </Section>:null}
+      {(kind==='event'||kind==='workshop')&&activeSection==='Agenda'?<Section title="Agenda e acesso">
+        <Text style={s.note}>{entity.agenda||'A organização ainda não publicou uma agenda.'}</Text>
+        {entity.online_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.online_url)?entity.online_url:'https://'+entity.online_url)} style={{paddingVertical:12}}><Text style={s.backText}>Abrir sala / ligação online ›</Text></Pressable>:null}
+      </Section>:null}
+
+      {kind==='idea'&&activeSection==='Visão geral'?<Section title="Proposta e estado">
+        <Text style={s.note}>Categoria: {entity.category||'Geral'}</Text>
+        <Text style={s.note}>Estado: {entity.status||'Submetida'}</Text>
+        <Text style={s.note}>Visibilidade: {entity.visibility||'Pública'}</Text>
+        <Text style={s.note}>Votação: {entity.voting_enabled?'Aberta':'Encerrada'}</Text>
+        {entity.tags?.length?<Text style={s.note}>Temas: {entity.tags.join(' · ')}</Text>:null}
+        {entity.summary?<Text style={s.note}>{entity.summary}</Text>:null}
+        {entity.description?<Text style={s.note}>{entity.description}</Text>:null}
+        {entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.author_id)} style={{paddingVertical:7}}><Text style={s.backText}>Proposta de {profileName(entity.ownerProfile)} · Ver perfil</Text></Pressable>:null}
+      </Section>:null}
+      {kind==='idea'&&activeSection==='Discussão'?<Section title="Discussão da ideia">
+        <Text style={s.note}>Conversa própria da proposta, com respostas ligadas ao comentário original.</Text>
+        <Button title="Abrir conversa e responder" onPress={()=>openPostResponses('idea',entityId,'Discussão da ideia')}/>
+        {!discussions.length?<Text style={[s.note,{marginTop:10}]}>Ainda não existem comentários nesta ideia.</Text>:discussions.map(row=><View key={row.id} style={s.listRow}><Text style={s.lineTitle}>{profileName(row.profile)}</Text><Text style={s.note}>{row.body}</Text><Text style={s.status}>{dateLabel(row.created_at)}</Text><Pressable onPress={()=>openReplyToResponse('idea',entityId,row)} style={{alignSelf:'flex-start',paddingVertical:6}}><Text style={s.backText}>Responder</Text></Pressable></View>)}
+      </Section>:null}
+      {kind==='idea'&&activeSection==='Votações'?<Section title="Votação da comunidade">
+        <Text style={s.note}>{ideaVotes.filter(row=>row.vote==='up').length} apoios · {ideaVotes.filter(row=>row.vote==='down').length} votos contra</Text>
+        <Button title={ideaVotes.some(row=>row.user_id===userId&&row.vote==='up')?'Retirar o meu apoio':'Apoiar esta ideia'} onPress={toggleIdeaVote} disabled={!entity.voting_enabled}/>
+        {!entity.voting_enabled?<Text style={s.status}>A votação foi encerrada pelo autor ou pela administração.</Text>:null}
+      </Section>:null}
+      {kind==='idea'&&activeSection==='Colaboradores'?<Section title="Colaboradores">
+        <Text style={s.note}>Participa nesta ideia para aparecer como colaborador.</Text>
+        {!members.length?<Text style={s.note}>Ainda não existem colaboradores registados.</Text>:members.map(row=>renderProfileRow(row.profile,row.user_id,row.collaborator_role||'Contribuidor'))}
+      </Section>:null}
+      {kind==='idea'&&activeSection==='Anexos'?<Section title="Ficheiros da ideia">
+        {!ideaAttachments.length?<Text style={s.note}>Ainda não existem anexos.</Text>:ideaAttachments.map(item=><Pressable key={item.id} style={s.listRow} onPress={()=>openExternal(item.file_url)}><Text style={s.lineTitle}>{item.file_name||'Anexo da ideia'}</Text><Text style={s.lineDescription}>{item.mime_type||'Ficheiro'} · {dateLabel(item.created_at)}</Text><Text style={s.backText}>Abrir anexo ›</Text></Pressable>)}
+      </Section>:null}
+
       {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
       {kind==='community' && activeSection==='Feed' ? (
         <Section title="Publicações da comunidade">
@@ -911,12 +961,12 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           )}
         </Section>
       ) : null}
-      {(kind==='organization'||kind==='community') && activeSection==='Respostas' ? (
-        <Section title={kind==='organization'?'Respostas da organização':'Respostas da comunidade'}>
-          <Text style={s.note}>Feed independente de conversas. Desliza verticalmente para percorrer comentários e respostas.</Text>
+      {(['organization','community','event','workshop','idea'].includes(kind)) && activeSection==='Respostas' ? (
+        <Section title={kind==='organization'?'Respostas da organização':kind==='community'?'Respostas da comunidade':kind==='idea'?'Respostas da ideia':'Respostas do evento'}>
+          <Text style={s.note}>Conversa independente, com respostas encadeadas e navegação vertical. Cada resposta permanece ligada ao seu contexto.</Text>
           {(() => {
-            const scope=kind==='organization'?'organization':'community';
-            const rows=scope==='organization'?organizationResponses:communityResponses;
+            const scope=kind==='organization'?'organization':kind==='community'?'community':kind==='idea'?'idea':'event';
+            const rows=scope==='organization'?organizationResponses:scope==='community'?communityResponses:scope==='idea'?ideaResponses:eventResponses;
             const ordered=[];
             const seen=new Set();
             const appendThread=(parent,depth=0)=>{
@@ -933,7 +983,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
                 ) : (
                   <ScrollView style={{height:Math.min(feedViewportHeight,520)}} nestedScrollEnabled showsVerticalScrollIndicator={false}>
                     {ordered.map(row=>{
-                      const postId=scope==='organization'?row.organization_post_id:row.post_id;
+                      const postId=scope==='organization'?row.organization_post_id:scope==='community'?row.post_id:scope==='idea'?row.idea_id:row.event_id;
                       const parent=Boolean(row.parent_comment_id);
                       return (
                         <View key={row.id} style={{marginLeft:Math.min(Number(row._depth||0)*14,56),paddingVertical:13,paddingHorizontal:12,borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:parent?'#F7FAFF':'#FFFFFF'}}>
