@@ -115,19 +115,24 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
   const uploadImage = async (asset, target) => {
     const mimeType = asset.mimeType || 'image/jpeg';
     const filename = asset.fileName || (target === 'covers' ? 'community-cover.jpg' : 'community-post.jpg');
+    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
+    if (!localPath) throw new Error('A imagem selecionada não tem um caminho local válido.');
+    const fileInfo = await ReactNativeBlobUtil.fs.stat(localPath);
+    const fileSize = Number(asset.fileSize || fileInfo.size || 0);
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) throw new Error('A sessão expirou. Inicia sessão novamente.');
     const kind = target === 'covers' ? 'cover' : 'post';
     const worker = 'https://konecta-r2-media.oficialgabrielag.workers.dev';
     const authResponse = await fetch(worker + '/upload/authorize', {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + (await supabase.auth.getSession()).data.session?.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: Number(asset.fileSize || 0), filename })
+      headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: fileSize, filename })
     });
     const authorization = await authResponse.json();
     if (!authResponse.ok || !authorization.uploadUrl || !authorization.publicUrl) {
       throw new Error(authorization?.error || 'Não foi possível autorizar o envio da imagem.');
     }
-    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
-    if (!localPath) throw new Error('A imagem selecionada não tem um caminho local válido.');
     const uploaded = await ReactNativeBlobUtil.fetch(
       'PUT',
       authorization.uploadUrl,
