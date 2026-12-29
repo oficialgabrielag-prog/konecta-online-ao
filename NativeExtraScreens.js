@@ -516,11 +516,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const dateLabel=value=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-PT');};
   const profileName=profile=>profile?.display_name||profile?.username||'Membro KONECTA';
   const tabs=(kind==='event'||kind==='workshop')
-    ? ['Visão geral','Discussão','Respostas','Participantes','Agenda']
+    ? ['Visão geral','Discussão','Respostas','Participantes','Agenda','Definições']
     : kind==='idea'
-      ? ['Visão geral','Discussão','Respostas','Votações','Colaboradores','Anexos']
+      ? ['Visão geral','Discussão','Respostas','Votações','Colaboradores','Anexos','Definições']
       : kind==='organization'
-        ? ['Visão geral','Feed','Respostas','Documentos','Equipa']
+        ? ['Visão geral','Feed','Respostas','Documentos','Equipa','Definições']
         : kind==='project'
           ? ['Visão geral','Feed','Tarefas','Marcos','Discussão','Respostas','Equipa','Candidaturas','Anexos','Definições']
           : ['Visão geral','Feed','Respostas','Membros','Definições'];
@@ -1045,7 +1045,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
             {entityVisibilityOptions.map(option=>{
               const selected=(entity.visibility||'public')===option.value;
               const unavailable=option.value==='community'&&!entity?.community_id;
-              return <Pressable key={option.value} disabled={visibilityBusy||unavailable} onPress={()=>updateEntityVisibility(option.value)} style={{paddingHorizontal:13,paddingVertical:10,borderRadius:20,backgroundColor:selected?C.blue:C.soft,borderWidth:1,borderColor:selected?C.blue:C.line,opacity:unavailable?.45:1}}>
+              return <Pressable key={option.value} disabled={visibilityBusy||unavailable} onPress={()=>updateEntityVisibility(option.value)} style={{paddingHorizontal:13,paddingVertical:10,borderRadius:20,backgroundColor:selected?C.blue:C.soft,borderWidth:1,borderColor:selected?C.blue:C.line,opacity:unavailable ? 0.45 : 1}}>
                 <Text style={{fontSize:12,fontWeight:'900',color:selected?C.white:C.ink}}>{option.label}</Text>
               </Pressable>;
             })}
