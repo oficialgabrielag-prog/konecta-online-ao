@@ -29,6 +29,7 @@ export const MENU = [
     { id: 'organizations', label: 'Organizações', nativeTarget: 'Organizações' },
   ]},
   { title: 'Conta & Serviços', items: [
+    { id: 'coins', label: 'Konecta Coins', requiresAuth: true, nativeTarget: 'Moedas' },
     { id: 'plans', label: 'Planos KONECTA', nativeTarget: 'Planos' },
     { id: 'verification', label: 'Selo de Verificação', requiresAuth: true, nativeTarget: 'Verificação' },
     { id: 'settings', label: 'Configurações', requiresAuth: true, nativeTarget: 'Definições' },
