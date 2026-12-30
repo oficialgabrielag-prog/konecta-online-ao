@@ -106,7 +106,7 @@ function VolumeControl({ label, value, onChange, icon: Icon = Volume2 }) {
 }
 
 export default function NativeCreatorStudioScreen({
-  supabase, userId, setTab, musicPlayer,
+  supabase, userId, setTab, musicPlayer, initialAsset,
   pickedMusicTrack, setPickedMusicTrack,
   musicTrimStartMs, setMusicTrimStartMs,
   musicTrimEndMs, setMusicTrimEndMs,
@@ -130,6 +130,17 @@ export default function NativeCreatorStudioScreen({
   const [tracksLoading, setTracksLoading] = useState(false);
   const [musicSearch, setMusicSearch] = useState('');
   const [trackError, setTrackError] = useState('');
+
+  useEffect(() => {
+    if (!initialAsset?.uri) return;
+    const selected = { ...initialAsset, kind: initialAsset.kind === 'video' ? 'video' : 'image' };
+    setAsset(selected);
+    setCoverAsset(null);
+    setCaption('');
+    setTrimStart(0);
+    setTrimEnd(selected.kind === 'video' ? Math.max(0, Math.round(Number(selected.duration || 0) / 1000)) : 0);
+    setSection('edit');
+  }, [initialAsset?.uri, initialAsset?.kind]);
 
   const load = useCallback(async (quiet = false) => {
     if (!userId) { setItems([]); setLoading(false); return; }
@@ -205,7 +216,7 @@ export default function NativeCreatorStudioScreen({
         return;
       }
       const durationSeconds = Math.max(0, Math.round(Number(selected.duration || 0) / 1000));
-      setAsset(selected);
+      setAsset({ ...selected, kind: 'video' });
       setCoverAsset(null);
       setTrimStart(0);
       setTrimEnd(durationSeconds);
@@ -493,11 +504,17 @@ export default function NativeCreatorStudioScreen({
       {section === 'edit' ? <>
         <View style={styles.subHeader}>
           <Pressable onPress={discardAndExit} style={styles.back}><ArrowLeft size={19} color={INK} /></Pressable>
-          <View style={{ flex: 1 }}><Text style={styles.subTitle}>Editar vídeo</Text><Text style={styles.subCopy}>Prepara o conteúdo antes de o enviares.</Text></View>
+          <View style={{ flex: 1 }}><Text style={styles.subTitle}>{asset?.kind === 'image' ? 'Editar fotografia' : 'Editar vídeo'}</Text><Text style={styles.subCopy}>{asset?.kind === 'image' ? 'Confirma a imagem e continua a publicação.' : 'Prepara o conteúdo antes de o enviares.'}</Text></View>
           <Pressable onPress={discardAndExit} style={styles.close}><X size={19} color={MUTED} /></Pressable>
         </View>
-        {asset?.uri ? <View style={styles.previewWrap}><Preview uri={asset.uri} volume={originalVolume} startSeconds={trimStart} endSeconds={trimEnd} /></View> : null}
-        <View style={styles.editorHeader}><Text style={styles.editorTitle}>Corte do vídeo</Text><Text style={styles.editorHint}>Define o intervalo que acompanhará a publicação.</Text></View>
+        {asset?.uri && asset.kind === 'image' ? <View style={[styles.previewWrap, { backgroundColor: '#F2F5FA', minHeight: 300, alignItems: 'center', justifyContent: 'center' }]}><NativeImage source={{ uri: asset.uri }} resizeMode="contain" style={{ width: '100%', height: 360 }} /></View> : null}
+        {asset?.uri && asset.kind === 'image' ? <>
+          <View style={styles.editorHeader}><Text style={styles.editorTitle}>Fotografia selecionada</Text><Text style={styles.editorHint}>A imagem continuará anexada à publicação quando voltares ao campo de criar post.</Text></View>
+          <Pressable onPress={() => setTab?.('Criar')} style={styles.publishButton}><ChevronRight size={18} color="#fff" /><Text style={styles.publishText}>Continuar para a publicação</Text></Pressable>
+          <Text style={styles.reviewNote}>A legenda e o envio da fotografia continuam no formulário de publicação. Nenhum rascunho é criado.</Text>
+        </> : null}
+        {asset?.uri && asset.kind === 'video' ? <View style={styles.previewWrap}><Preview uri={asset.uri} volume={originalVolume} startSeconds={trimStart} endSeconds={trimEnd} /></View> : null}
+        {asset?.kind === 'video' ? <><View style={styles.editorHeader}><Text style={styles.editorTitle}>Corte do vídeo</Text><Text style={styles.editorHint}>Define o intervalo que acompanhará a publicação.</Text></View>
         <View style={styles.editPanel}>
           <Stepper label="Início" value={trimStart} onMinus={() => adjustTrim('start', -1)} onPlus={() => adjustTrim('start', 1)} />
           <Stepper label="Fim" value={trimEnd} onMinus={() => adjustTrim('end', -1)} onPlus={() => adjustTrim('end', 1)} />
@@ -522,7 +539,7 @@ export default function NativeCreatorStudioScreen({
         <Pressable disabled={uploading} onPress={uploadVideo} style={[styles.publishButton, uploading && styles.disabled]}>
           {uploading ? <ActivityIndicator color="#fff" /> : <><Upload size={18} color="#fff" /><Text style={styles.publishText}>Publicar vídeo</Text></>}
         </Pressable>
-        <Text style={styles.reviewNote}>O vídeo será enviado para análise antes de aparecer no feed. Nada é guardado como rascunho.</Text>
+        <Text style={styles.reviewNote}>O vídeo será enviado para análise antes de aparecer no feed. Nada é guardado como rascunho.</Text></> : null}
       </> : null}
 
       {section === 'music' ? <>
