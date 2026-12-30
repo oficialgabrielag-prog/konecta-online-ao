@@ -56,6 +56,7 @@ import CriarPostPreview from '../../CriarPostPreview';
 import VideoFeedPlayer from '../../VideoFeedPlayer';
 import VideoFeedList from '../features/videos/VideoFeedList';
 import NativeVideosScreen from '../features/videos/NativeVideosScreen';
+import NativeCreatorStudioScreen from '../features/studio/NativeCreatorStudioScreen';
 import { fetchNativeCallHistory } from '../features/calls/nativeCallHistoryService';
 import { fetchNativeVideosPage } from '../features/videos/nativeVideosService';
 import { fetchNativeFeedPage } from '../features/feed/nativeFeedService';
@@ -2000,6 +2001,7 @@ function AppContent() {
         pickAIImage={pickAIImage}
         sendAIMessage={sendAIMessage}
       />}
+      {tab === 'Studio' && <NativeCreatorStudioScreen supabase={supabase} userId={session?.user?.id} setTab={setTab} />}
       {tab === 'Vídeos' && <NativeVideosScreen {...{
         COLORS,
         VIDEO_BOTTOM_GRADIENT,
