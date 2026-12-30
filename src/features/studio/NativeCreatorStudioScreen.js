@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image as NativeImage, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { ArrowLeft, BarChart3, Camera, Check, ChevronRight, Clapperboard, Clock3, FileText, FlipHorizontal, Image as ImageIcon, ListVideo, Play, RefreshCw, RotateCcw, Upload, Video, X } from 'lucide-react-native';
+import {
+  ArrowLeft, BarChart3, Camera, Check, ChevronRight, Clapperboard, FlipHorizontal,
+  Image as ImageIcon, ListVideo, Music2, Play, RefreshCw, Search, Upload, Video, X,
+  Volume1, Volume2, VolumeX
+} from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
 
 const BLUE = '#0866FF';
@@ -11,183 +15,669 @@ const MUTED = '#77869A';
 const LINE = '#E8EDF4';
 const VIDEO_CLOUD = process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_CLOUD_NAME || 'r1m5euoh';
 const VIDEO_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_UPLOAD_PRESET || 'konecta_videos';
+const IMAGE_CLOUD = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj';
+const IMAGE_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_IMAGE_UPLOAD_PRESET || 'konecta_imagens';
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const MAX_COVER_BYTES = 10 * 1024 * 1024;
 
-function Preview({ uri }) {
-  const player = useVideoPlayer(uri, p => { p.loop = true; p.play(); });
+function Preview({ uri, volume }) {
+  const player = useVideoPlayer(uri, p => {
+    p.loop = true;
+    p.volume = volume;
+    p.play();
+  });
+  useEffect(() => {
+    try { player.volume = volume; } catch {}
+  }, [player, volume]);
   return <VideoView player={player} style={styles.previewVideo} contentFit="contain" nativeControls />;
 }
 
-function ToolButton({ icon: Icon, title, onPress, disabled }) {
-  return <Pressable disabled={disabled} onPress={onPress} style={({pressed})=>[styles.toolButton,pressed&&{opacity:.75},disabled&&{opacity:.45}]}>
-    <View style={styles.toolIcon}><Icon size={21} color={BLUE}/></View><Text style={styles.toolTitle}>{title}</Text>
-  </Pressable>;
+function Tab({ active, icon: Icon, label, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
+      <Icon size={15} color={active ? '#fff' : MUTED} />
+      <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
+    </Pressable>
+  );
 }
 
-function SectionTab({active,icon:Icon,label,onPress}) {
-  return <Pressable onPress={onPress} style={[styles.tab,active&&styles.tabActive]}><Icon size={15} color={active?'#fff':MUTED}/><Text style={[styles.tabText,active&&styles.tabTextActive]}>{label}</Text></Pressable>;
+function Tool({ icon: Icon, title, detail, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.toolRow, pressed && styles.pressed]}>
+      <View style={styles.toolIcon}><Icon size={20} color={BLUE} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.toolTitle}>{title}</Text>
+        <Text style={styles.toolDetail}>{detail}</Text>
+      </View>
+      <ChevronRight size={18} color="#9AA7B7" />
+    </Pressable>
+  );
 }
 
-export default function NativeCreatorStudioScreen({ supabase, userId, setTab }) {
-  const [section,setSection]=useState('studio');
-  const [items,setItems]=useState([]);
-  const [loading,setLoading]=useState(true);
-  const [refreshing,setRefreshing]=useState(false);
-  const [error,setError]=useState('');
-  const [asset,setAsset]=useState(null);
-  const [caption,setCaption]=useState('');
-  const [trimStart,setTrimStart]=useState(0);
-  const [trimEnd,setTrimEnd]=useState(0);
-  const [uploading,setUploading]=useState(false);
-  const [progress,setProgress]=useState(0);
-  const [facing,setFacing]=useState('back');
-
-  const load=useCallback(async(quiet=false)=>{
-    if(!userId){setItems([]);setLoading(false);return;}
-    if(!quiet)setLoading(true);
-    setError('');
-    try{
-      const {data,error:queryError}=await supabase.from('posts').select('id,status,created_at').eq('author_id',userId).order('created_at',{ascending:false}).limit(100);
-      if(queryError)throw queryError;
-      setItems(Array.isArray(data)?data:[]);
-    }catch(e){setError(e?.message||'Não foi possível carregar os conteúdos.');}
-    finally{setLoading(false);setRefreshing(false);}
-  },[supabase,userId]);
-  useEffect(()=>{void load();},[load]);
-
-  const stats=useMemo(()=>{
-    const published=items.filter(x=>String(x.status||'').toLowerCase()==='published').length;
-    const pending=items.filter(x=>['review','pending'].includes(String(x.status||'').toLowerCase())).length;
-    return {total:items.length,published,pending};
-  },[items]);
-
-  const chooseVideo=async(fromCamera)=>{
-    try{
-      const permission=fromCamera?await ImagePicker.requestCameraPermissionsAsync():await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if(!permission.granted){Alert.alert('Permissão necessária',fromCamera?'Autoriza a câmara para gravares um vídeo.':'Autoriza a galeria para escolheres um vídeo.');return;}
-      const options={mediaTypes:['videos'],allowsEditing:false,quality:0.65,videoMaxDuration:600};
-      const result=fromCamera?await ImagePicker.launchCameraAsync({...options,cameraType:facing==='front'?'front':'back'}):await ImagePicker.launchImageLibraryAsync(options);
-      if(result.canceled||!result.assets?.[0])return;
-      const selected=result.assets[0];
-      if(selected.fileSize&&selected.fileSize>MAX_VIDEO_BYTES){Alert.alert('Vídeo demasiado grande','O limite de envio é 20 MB. Escolhe um ficheiro mais leve.');return;}
-      setAsset(selected);setTrimStart(0);setTrimEnd(Math.max(0,Math.round((selected.duration||0)/1000)));setCaption('');setSection('edit');
-    }catch(e){Alert.alert('Câmara',e?.message||'Não foi possível abrir a câmara ou galeria.');}
-  };
-
-  const uploadVideo=async()=>{
-    if(!asset?.uri||!userId||uploading)return;
-    if(asset.fileSize&&asset.fileSize>MAX_VIDEO_BYTES){Alert.alert('Vídeo demasiado grande','O limite é 20 MB.');return;}
-    if(!caption.trim()){Alert.alert('Descrição do vídeo','Escreve uma legenda antes de publicar.');return;}
-    setUploading(true);setProgress(5);
-    let postId=null;
-    try{
-      const ext=String(asset.fileName||asset.uri).toLowerCase().match(/\.([a-z0-9]{2,5})(?:[?#].*)?$/)?.[1]||'mp4';
-      const mime=String(asset.mimeType||'video/mp4');
-      const form=new FormData();
-      form.append('file',{uri:asset.uri,name:'konecta-video.'+ext,type:mime});
-      form.append('upload_preset',VIDEO_PRESET);
-      form.append('folder','konecta/videos');
-      form.append('tags','konecta,video,user_'+userId);
-      const payload=await new Promise((resolve,reject)=>{
-        const xhr=new XMLHttpRequest();
-        xhr.open('POST','https://api.cloudinary.com/v1_1/'+VIDEO_CLOUD+'/video/upload');
-        xhr.timeout=180000;
-        xhr.upload.onprogress=e=>{if(e.lengthComputable)setProgress(Math.min(92,8+Math.round(e.loaded/e.total*84)));};
-        xhr.onload=()=>{let body={};try{body=JSON.parse(xhr.responseText||'{}');}catch{} if(xhr.status>=200&&xhr.status<300&&body.secure_url&&body.public_id)resolve(body);else reject(new Error(body?.error?.message||'O Cloudinary não aceitou o vídeo (HTTP '+xhr.status+').'));};
-        xhr.onerror=()=>reject(new Error('Falha de rede durante o envio.'));
-        xhr.ontimeout=()=>reject(new Error('O envio demorou demasiado. Tenta novamente.'));
-        xhr.send(form);
-      });
-      setProgress(94);
-      postId='xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
-      const now=new Date().toISOString();
-      const {error:postError}=await supabase.from('posts').insert({id:postId,body:caption.trim(),author_id:userId,status:'review',visibility:'public',created_at:now,updated_at:now});
-      if(postError)throw postError;
-      const {error:videoError}=await supabase.from('videos').insert({
-        post_id:postId,author_id:userId,video_url:payload.secure_url,
-        thumbnail_url:payload.secure_url.replace('/video/upload/','/video/upload/so_0/').replace(/\.(mp4|mov|webm|m4v|mkv)(\?.*)?$/i,'.jpg'),
-        original_file_name:asset.fileName||null,mime_type:mime,file_size_bytes:asset.fileSize||null,
-        duration_ms:asset.duration?Math.round(asset.duration):null,width:asset.width||null,height:asset.height||null,
-        status:'review',storage_provider:'cloudinary',storage_key:payload.public_id,
-        video_start_ms:trimStart*1000,video_end_ms:trimEnd?trimEnd*1000:null,original_audio_volume:1,video_volume:1
-      });
-      if(videoError)throw videoError;
-      setProgress(100);setAsset(null);setCaption('');setSection('studio');await load(true);
-      Alert.alert('Vídeo enviado','O teu vídeo foi enviado para análise. Será publicado depois da aprovação.');
-    }catch(e){
-      Alert.alert('Não foi possível publicar',e?.message||'Tenta novamente.');
-    }finally{setUploading(false);setProgress(0);}
-  };
-
-  const clearAsset=()=>{if(uploading)return;setAsset(null);setCaption('');setSection('studio');};
-
-  return <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
-    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load(true);}} tintColor={BLUE}/>}>
-    <View style={styles.header}>
-      <View style={styles.brand}><Text style={styles.brandK}>K</Text></View>
-      <View style={{flex:1}}><Text style={styles.headerTitle}>Studio</Text><Text style={styles.headerSub}>Grava. Edita. Publica.</Text></View>
-      <Pressable onPress={()=>load(true)} style={styles.refresh}><RefreshCw size={18} color={BLUE}/></Pressable>
+function Stepper({ label, value, suffix = 's', onMinus, onPlus, disabled }) {
+  return (
+    <View style={styles.stepperRow}>
+      <Text style={styles.stepperLabel}>{label}</Text>
+      <View style={styles.stepperControls}>
+        <Pressable disabled={disabled} onPress={onMinus} style={[styles.stepButton, disabled && styles.disabled]}><Text style={styles.stepButtonText}>−</Text></Pressable>
+        <Text style={styles.stepValue}>{value}{suffix}</Text>
+        <Pressable disabled={disabled} onPress={onPlus} style={[styles.stepButton, disabled && styles.disabled]}><Text style={styles.stepButtonText}>+</Text></Pressable>
+      </View>
     </View>
-
-    {section==='studio'?<>
-      <View style={styles.tabs}>
-        <SectionTab active icon={Clapperboard} label="Criar vídeo" onPress={()=>setSection('studio')}/>
-        <SectionTab active={false} icon={ListVideo} label="Conteúdos" onPress={()=>setSection('content')}/>
-        <SectionTab active={false} icon={BarChart3} label="Resumo" onPress={()=>setSection('analytics')}/>
-      </View>
-      <View style={styles.cameraStage}>
-        <View style={styles.stageTop}><View style={styles.liveDot}/><Text style={styles.stageLabel}>PRONTO PARA GRAVAR</Text><View style={{flex:1}}/><Pressable onPress={()=>setFacing(v=>v==='back'?'front':'back')} style={styles.flip}><FlipHorizontal size={18} color="#fff"/></Pressable></View>
-        <View style={styles.stageCenter}><View style={styles.cameraGlyph}><Camera size={39} color="#fff" strokeWidth={1.5}/></View><Text style={styles.stageTitle}>A tua próxima história começa aqui.</Text><Text style={styles.stageCopy}>Grava um vídeo ou escolhe um da galeria para começares a editar.</Text></View>
-        <View style={styles.captureRow}><Pressable onPress={()=>chooseVideo(true)} style={styles.recordButton}><View style={styles.recordInner}/></Pressable><Pressable onPress={()=>chooseVideo(false)} style={styles.galleryButton}><ImageIcon size={20} color="#fff"/><Text style={styles.galleryText}>Galeria</Text></Pressable></View>
-      </View>
-      <View style={styles.quickTools}><ToolButton icon={Camera} title="Gravar vídeo" onPress={()=>chooseVideo(true)}/><ToolButton icon={ImageIcon} title="Importar" onPress={()=>chooseVideo(false)}/><ToolButton icon={FlipHorizontal} title="Câmara frontal" onPress={()=>setFacing(v=>v==='back'?'front':'back')}/></View>
-      <View style={styles.sectionHeading}><Text style={styles.sectionTitle}>O teu espaço</Text><Text style={styles.sectionHint}>Sem rascunhos. Só o que decides publicar.</Text></View>
-      <View style={styles.metrics}><Metric value={loading?'—':stats.total} label="Conteúdos"/><Metric value={loading?'—':stats.published} label="Publicados"/><Metric value={loading?'—':stats.pending} label="Em análise"/></View>
-      <Pressable onPress={()=>setTab?.('Vídeos')} style={styles.feedLink}><Play size={17} color={BLUE}/><Text style={styles.feedLinkText}>Ver vídeos na KONECTA</Text><ChevronRight size={18} color={MUTED}/></Pressable>
-      {error?<Text style={styles.error}>{error}</Text>:null}
-    </>:null}
-
-    {section==='edit'?<>
-      <View style={styles.subHeader}><Pressable onPress={clearAsset} style={styles.back}><ArrowLeft size={19} color={INK}/></Pressable><View style={{flex:1}}><Text style={styles.subTitle}>Editar vídeo</Text><Text style={styles.subCopy}>Revê e prepara antes de publicar.</Text></View><Pressable onPress={clearAsset} style={styles.close}><X size={18} color={MUTED}/></Pressable></View>
-      {asset?.uri?<View style={styles.previewWrap}><Preview uri={asset.uri}/></View>:null}
-      <View style={styles.editorMeta}><Text style={styles.editorTitle}>Corte do vídeo</Text><Text style={styles.editorHint}>Ajusta o início e o fim do trecho.</Text></View>
-      <View style={styles.trimPanel}>
-        <View style={styles.trimLine}><Text style={styles.trimLabel}>Início</Text><View style={styles.trimControls}><Pressable onPress={()=>setTrimStart(v=>Math.max(0,v-1))} style={styles.trimButton}><Text style={styles.trimButtonText}>−</Text></Pressable><Text style={styles.trimValue}>{trimStart}s</Text><Pressable onPress={()=>setTrimStart(v=>Math.min(Math.max(0,trimEnd-1),v+1))} style={styles.trimButton}><Text style={styles.trimButtonText}>+</Text></Pressable></View></View>
-        <View style={styles.trimLine}><Text style={styles.trimLabel}>Fim</Text><View style={styles.trimControls}><Pressable onPress={()=>setTrimEnd(v=>Math.max(trimStart+1,v-1))} style={styles.trimButton}><Text style={styles.trimButtonText}>−</Text></Pressable><Text style={styles.trimValue}>{trimEnd||'—'}s</Text><Pressable onPress={()=>setTrimEnd(v=>Math.min(Math.max(trimEnd,Math.round((asset?.duration||0)/1000)),v+1))} style={styles.trimButton}><Text style={styles.trimButtonText}>+</Text></Pressable></View></View>
-        <Text style={styles.trimNote}>O corte é guardado como intervalo de reprodução na publicação. O ficheiro original permanece no Cloudinary.</Text>
-      </View>
-      <Text style={styles.inputLabel}>Legenda</Text><TextInput value={caption} onChangeText={setCaption} placeholder="Conta à comunidade o que está a acontecer…" placeholderTextColor="#98A4B3" multiline maxLength={2200} style={styles.captionInput}/>
-      <Text style={styles.charCount}>{caption.length}/2200</Text>
-      {uploading?<View style={styles.progressTrack}><View style={[styles.progressFill,{width:progress+'%'}]}/><Text style={styles.progressText}>A enviar · {progress}%</Text></View>:null}
-      <Pressable disabled={uploading} onPress={uploadVideo} style={[styles.publishButton,uploading&&{opacity:.6}]}>{uploading?<ActivityIndicator color="#fff"/>:<><Upload size={18} color="#fff"/><Text style={styles.publishText}>Publicar vídeo</Text></>}</Pressable>
-      <Text style={styles.reviewNote}>O vídeo será enviado para análise antes de aparecer no feed.</Text>
-    </>:null}
-
-    {section==='content'?<>
-      <View style={styles.tabs}><SectionTab active={false} icon={Clapperboard} label="Criar vídeo" onPress={()=>setSection('studio')}/><SectionTab active icon={ListVideo} label="Conteúdos" onPress={()=>setSection('content')}/><SectionTab active={false} icon={BarChart3} label="Resumo" onPress={()=>setSection('analytics')}/></View>
-      <Text style={styles.sectionTitle}>As tuas publicações</Text><Text style={styles.sectionHint}>Estado real dos conteúdos enviados.</Text>
-      {loading?<ActivityIndicator color={BLUE} style={{marginTop:28}}/>:items.length?items.map((item,index)=><View key={String(item.id)} style={styles.contentRow}><View style={styles.contentIcon}><Video size={18} color={BLUE}/></View><View style={{flex:1}}><Text style={styles.contentName}>Publicação</Text><Text style={styles.contentDate}>{item.created_at?new Date(item.created_at).toLocaleDateString('pt-AO'):'Data indisponível'}</Text></View><Text style={[styles.contentStatus,{color:String(item.status).toLowerCase()==='published'?'#16834A':BLUE}]}>{String(item.status).toLowerCase()==='published'?'Publicada':String(item.status).toLowerCase()==='rejected'?'Não aprovada':'Em análise'}</Text></View>):<Text style={styles.empty}>Ainda não tens publicações.</Text>}
-      {error?<Text style={styles.error}>{error}</Text>:null}
-    </>:null}
-
-    {section==='analytics'?<>
-      <View style={styles.tabs}><SectionTab active={false} icon={Clapperboard} label="Criar vídeo" onPress={()=>setSection('studio')}/><SectionTab active={false} icon={ListVideo} label="Conteúdos" onPress={()=>setSection('content')}/><SectionTab active icon={BarChart3} label="Resumo" onPress={()=>setSection('analytics')}/></View>
-      <Text style={styles.sectionTitle}>O teu percurso</Text><Text style={styles.sectionHint}>Números obtidos das tuas publicações.</Text>
-      <View style={styles.metrics}><Metric value={loading?'—':stats.total} label="Conteúdos"/><Metric value={loading?'—':stats.published} label="Publicados"/><Metric value={loading?'—':stats.pending} label="Em análise"/></View>
-      <Text style={styles.disclaimer}>Visualizações, alcance e retenção não são apresentados enquanto esses dados não estiverem ligados a esta área.</Text>
-    </>:null}
-  </ScrollView>;
+  );
 }
 
-function Metric({value,label}){return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricLabel}>{label}</Text></View>;}
+function VolumeControl({ label, value, onChange, icon: Icon = Volume2 }) {
+  const percentage = Math.round(Math.max(0, Math.min(1, Number(value) || 0)) * 100);
+  return (
+    <View style={styles.volumeBlock}>
+      <View style={styles.volumeHead}>
+        <View style={styles.volumeLabel}><Icon size={16} color={BLUE} /><Text style={styles.volumeTitle}>{label}</Text></View>
+        <Text style={styles.volumePercent}>{percentage}%</Text>
+      </View>
+      <View style={styles.volumeControls}>
+        <Pressable onPress={() => onChange(-0.1)} style={styles.volumeButton}><Text style={styles.volumeButtonText}>−</Text></Pressable>
+        <View style={styles.volumeTrack}><View style={[styles.volumeFill, { width: percentage + '%' }]} /></View>
+        <Pressable onPress={() => onChange(0.1)} style={styles.volumeButton}><Text style={styles.volumeButtonText}>+</Text></Pressable>
+      </View>
+    </View>
+  );
+}
 
-const styles=StyleSheet.create({
- page:{flex:1,backgroundColor:'#fff'},content:{paddingHorizontal:17,paddingTop:12,paddingBottom:42},
- header:{height:58,flexDirection:'row',alignItems:'center',gap:11,marginBottom:14},brand:{width:39,height:39,borderRadius:13,backgroundColor:BLUE,alignItems:'center',justifyContent:'center'},brandK:{fontSize:25,fontWeight:'900',color:'#fff',lineHeight:29},headerTitle:{fontSize:18,fontWeight:'900',letterSpacing:-.4,color:INK},headerSub:{fontSize:10,color:MUTED,marginTop:2},refresh:{width:38,height:38,borderRadius:13,backgroundColor:'#F2F6FC',alignItems:'center',justifyContent:'center'},
- tabs:{flexDirection:'row',gap:7,marginBottom:17},tab:{flex:1,minHeight:38,borderRadius:12,backgroundColor:'#F3F6FA',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},tabActive:{backgroundColor:BLUE},tabText:{fontSize:9,fontWeight:'800',color:MUTED},tabTextActive:{color:'#fff'},
- cameraStage:{height:390,backgroundColor:'#101D30',borderRadius:25,padding:16,overflow:'hidden',justifyContent:'space-between'},stageTop:{flexDirection:'row',alignItems:'center',gap:8},liveDot:{width:7,height:7,borderRadius:4,backgroundColor:'#4DE0A2'},stageLabel:{fontSize:9,fontWeight:'900',letterSpacing:1.1,color:'#EAF2FF'},flip:{width:36,height:36,borderRadius:12,backgroundColor:'rgba(255,255,255,.13)',alignItems:'center',justifyContent:'center'},stageCenter:{alignItems:'center',paddingHorizontal:12},cameraGlyph:{width:76,height:76,borderRadius:25,backgroundColor:'rgba(255,255,255,.11)',alignItems:'center',justifyContent:'center',marginBottom:18},stageTitle:{fontSize:19,fontWeight:'900',color:'#fff',textAlign:'center',letterSpacing:-.5},stageCopy:{fontSize:11,lineHeight:18,color:'#C3CDDA',textAlign:'center',marginTop:8,maxWidth:260},captureRow:{height:64,flexDirection:'row',alignItems:'center',justifyContent:'center'},recordButton:{width:62,height:62,borderRadius:31,borderWidth:4,borderColor:'#fff',alignItems:'center',justifyContent:'center'},recordInner:{width:43,height:43,borderRadius:22,backgroundColor:'#FF4D64'},galleryButton:{position:'absolute',right:8,flexDirection:'row',alignItems:'center',gap:7,padding:10},galleryText:{fontSize:10,fontWeight:'800',color:'#fff'},
- quickTools:{flexDirection:'row',justifyContent:'space-around',paddingVertical:18,borderBottomWidth:1,borderBottomColor:LINE},toolButton:{alignItems:'center',gap:7,minWidth:80},toolIcon:{width:43,height:43,borderRadius:15,backgroundColor:'#EEF4FF',alignItems:'center',justifyContent:'center'},toolTitle:{fontSize:9,fontWeight:'800',color:INK},
- sectionHeading:{marginTop:22,marginBottom:12},sectionTitle:{fontSize:16,fontWeight:'900',color:INK,letterSpacing:-.3},sectionHint:{fontSize:10,color:MUTED,marginTop:4},metrics:{flexDirection:'row',borderWidth:1,borderColor:LINE,borderRadius:17,paddingVertical:15,marginBottom:17},metric:{flex:1,alignItems:'center',borderRightWidth:1,borderRightColor:LINE},metricValue:{fontSize:22,fontWeight:'900',color:INK},metricLabel:{fontSize:9,color:MUTED,marginTop:4},feedLink:{height:53,flexDirection:'row',alignItems:'center',gap:10,borderTopWidth:1,borderBottomWidth:1,borderColor:LINE},feedLinkText:{flex:1,fontSize:12,fontWeight:'800',color:INK},error:{fontSize:11,color:'#B4233A',marginTop:12},
- subHeader:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:14},back:{width:38,height:38,borderRadius:13,backgroundColor:'#F1F4F8',alignItems:'center',justifyContent:'center'},subTitle:{fontSize:17,fontWeight:'900',color:INK},subCopy:{fontSize:10,color:MUTED,marginTop:2},close:{width:34,height:34,alignItems:'center',justifyContent:'center'},previewWrap:{height:370,backgroundColor:'#0D1522',borderRadius:20,overflow:'hidden'},previewVideo:{width:'100%',height:'100%'},editorMeta:{marginTop:19,marginBottom:10},editorTitle:{fontSize:14,fontWeight:'900',color:INK},editorHint:{fontSize:10,color:MUTED,marginTop:4},trimPanel:{padding:14,borderWidth:1,borderColor:LINE,borderRadius:16,marginBottom:17},trimLine:{height:42,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},trimLabel:{fontSize:11,fontWeight:'800',color:INK},trimControls:{flexDirection:'row',alignItems:'center',gap:12},trimButton:{width:28,height:28,borderRadius:9,backgroundColor:'#EEF4FF',alignItems:'center',justifyContent:'center'},trimButtonText:{fontSize:18,fontWeight:'700',color:BLUE},trimValue:{minWidth:34,textAlign:'center',fontSize:11,fontWeight:'900',color:INK},trimNote:{fontSize:9,lineHeight:15,color:MUTED,marginTop:7},inputLabel:{fontSize:12,fontWeight:'900',color:INK,marginBottom:7},captionInput:{minHeight:100,maxHeight:150,borderWidth:1,borderColor:LINE,borderRadius:15,padding:13,fontSize:12,color:INK,textAlignVertical:'top'},charCount:{fontSize:9,color:MUTED,textAlign:'right',marginTop:5},progressTrack:{height:31,backgroundColor:'#EDF3FC',borderRadius:9,marginTop:14,overflow:'hidden',justifyContent:'center'},progressFill:{position:'absolute',left:0,top:0,bottom:0,backgroundColor:'#D8E7FF'},progressText:{fontSize:10,fontWeight:'800',color:BLUE,textAlign:'center'},publishButton:{height:52,backgroundColor:BLUE,borderRadius:15,marginTop:15,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:9},publishText:{fontSize:13,fontWeight:'900',color:'#fff'},reviewNote:{fontSize:9,color:MUTED,textAlign:'center',marginTop:10},
- contentRow:{minHeight:67,flexDirection:'row',alignItems:'center',gap:11,borderBottomWidth:1,borderBottomColor:LINE},contentIcon:{width:38,height:38,borderRadius:12,backgroundColor:'#EEF4FF',alignItems:'center',justifyContent:'center'},contentName:{fontSize:11,fontWeight:'800',color:INK},contentDate:{fontSize:9,color:MUTED,marginTop:3},contentStatus:{fontSize:9,fontWeight:'800'},empty:{fontSize:11,color:MUTED,marginTop:20,textAlign:'center'},disclaimer:{fontSize:10,lineHeight:17,color:MUTED,marginTop:15}
+export default function NativeCreatorStudioScreen({
+  supabase, userId, setTab, musicPlayer,
+  pickedMusicTrack, setPickedMusicTrack,
+  musicTrimStartMs, setMusicTrimStartMs,
+  musicTrimEndMs, setMusicTrimEndMs,
+  musicVolume, setMusicVolume
+}) {
+  const [section, setSection] = useState('camera');
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [asset, setAsset] = useState(null);
+  const [coverAsset, setCoverAsset] = useState(null);
+  const [caption, setCaption] = useState('');
+  const [trimStart, setTrimStart] = useState(0);
+  const [trimEnd, setTrimEnd] = useState(0);
+  const [originalVolume, setOriginalVolume] = useState(0.8);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [facing, setFacing] = useState('back');
+  const [tracks, setTracks] = useState([]);
+  const [tracksLoading, setTracksLoading] = useState(false);
+  const [musicSearch, setMusicSearch] = useState('');
+  const [trackError, setTrackError] = useState('');
+
+  const load = useCallback(async (quiet = false) => {
+    if (!userId) { setItems([]); setLoading(false); return; }
+    if (!quiet) setLoading(true);
+    setError('');
+    try {
+      const { data, error: queryError } = await supabase.from('videos')
+        .select('id,post_id,author_id,video_url,thumbnail_url,created_at,status')
+        .eq('author_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (queryError) throw queryError;
+      const videos = Array.isArray(data) ? data : [];
+      const postIds = [...new Set(videos.map(video => video.post_id).filter(Boolean))];
+      let postBodies = {};
+      if (postIds.length) {
+        const postResult = await supabase.from('posts').select('id,body').in('id', postIds);
+        if (postResult.error) throw postResult.error;
+        postBodies = Object.fromEntries((postResult.data || []).map(post => [String(post.id), post.body || '']));
+      }
+      setItems(videos.map(video => ({ ...video, caption: postBodies[String(video.post_id)] || '' })));
+    } catch (e) {
+      setError(e?.message || 'Não foi possível carregar os teus vídeos.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [supabase, userId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const loadMusic = useCallback(async () => {
+    setTracksLoading(true);
+    setTrackError('');
+    try {
+      const { data, error: queryError } = await supabase.from('music_tracks')
+        .select('id,title,artist,album,audio_url,cover_url,duration_ms,duration,status,rights_confirmed')
+        .eq('status', 'published')
+        .eq('rights_confirmed', true)
+        .order('title', { ascending: true })
+        .limit(40);
+      if (queryError) throw queryError;
+      setTracks(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setTracks([]);
+      setTrackError(e?.message || 'Não foi possível carregar a biblioteca musical.');
+    } finally { setTracksLoading(false); }
+  }, [supabase]);
+
+  const stats = useMemo(() => ({
+    total: items.length,
+    published: items.filter(item => ['published', 'approved'].includes(String(item.status || '').toLowerCase())).length,
+    pending: items.filter(item => ['review', 'pending'].includes(String(item.status || '').toLowerCase())).length
+  }), [items]);
+
+  const chooseVideo = async (fromCamera) => {
+    try {
+      const permission = fromCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permissão necessária', fromCamera ? 'Autoriza a câmara para gravares um vídeo.' : 'Autoriza a galeria para escolheres um vídeo.');
+        return;
+      }
+      const options = { mediaTypes: ['videos'], allowsEditing: false, quality: 0.65, videoMaxDuration: 600 };
+      const result = fromCamera
+        ? await ImagePicker.launchCameraAsync({ ...options, cameraType: facing === 'front' ? 'front' : 'back' })
+        : await ImagePicker.launchImageLibraryAsync(options);
+      if (result.canceled || !result.assets?.[0]) return;
+      const selected = result.assets[0];
+      if (selected.fileSize && selected.fileSize > MAX_VIDEO_BYTES) {
+        Alert.alert('Vídeo demasiado grande', 'O limite de envio é 20 MB. Escolhe um vídeo mais leve.');
+        return;
+      }
+      const durationSeconds = Math.max(0, Math.round(Number(selected.duration || 0) / 1000));
+      setAsset(selected);
+      setCoverAsset(null);
+      setTrimStart(0);
+      setTrimEnd(durationSeconds);
+      setCaption('');
+      setSection('edit');
+    } catch (e) {
+      Alert.alert('Câmara', e?.message || 'Não foi possível abrir a câmara ou galeria.');
+    }
+  };
+
+  const chooseCover = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria para escolheres uma capa.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [9, 16], quality: 0.85 });
+      if (result.canceled || !result.assets?.[0]) return;
+      const selected = result.assets[0];
+      if (selected.fileSize && selected.fileSize > MAX_COVER_BYTES) {
+        Alert.alert('Imagem demasiado grande', 'A capa deve ter no máximo 10 MB.');
+        return;
+      }
+      setCoverAsset(selected);
+    } catch (e) {
+      Alert.alert('Capa', e?.message || 'Não foi possível escolher a capa.');
+    }
+  };
+
+  const uploadToCloudinary = (file, kind) => new Promise((resolve, reject) => {
+    const isVideo = kind === 'video';
+    const cloud = isVideo ? VIDEO_CLOUD : IMAGE_CLOUD;
+    const preset = isVideo ? VIDEO_PRESET : IMAGE_PRESET;
+    const resource = isVideo ? 'video' : 'image';
+    const endpoint = 'https://api.cloudinary.com/v1_1/' + cloud + '/' + resource + '/upload';
+    const uri = String(file?.uri || '');
+    if (!uri) { reject(new Error('O ficheiro selecionado não tem um caminho válido.')); return; }
+    const form = new FormData();
+    const fallbackName = isVideo ? 'konecta-video.mp4' : 'konecta-capa.jpg';
+    const filename = file.fileName || fallbackName;
+    const mimeType = file.mimeType || (isVideo ? 'video/mp4' : 'image/jpeg');
+    form.append('file', { uri, name: filename, type: mimeType });
+    form.append('upload_preset', preset);
+    form.append('folder', isVideo ? 'konecta/videos' : 'konecta/video-covers');
+    form.append('tags', 'konecta,' + (isVideo ? 'video' : 'video-cover') + ',user_' + userId);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint);
+    xhr.timeout = isVideo ? 180000 : 120000;
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) {
+        const base = isVideo ? 4 : 88;
+        const span = isVideo ? 82 : 8;
+        setProgress(Math.min(isVideo ? 88 : 97, base + Math.round((event.loaded / event.total) * span)));
+      }
+    };
+    xhr.onload = () => {
+      let payload = {};
+      try { payload = JSON.parse(xhr.responseText || '{}'); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && payload.secure_url && payload.public_id) {
+        resolve({ url: payload.secure_url, publicId: payload.public_id });
+      } else reject(new Error(payload?.error?.message || 'O Cloudinary recusou o ficheiro (HTTP ' + xhr.status + ').'));
+    };
+    xhr.onerror = () => reject(new Error('Falha de rede durante o envio.'));
+    xhr.ontimeout = () => reject(new Error('O envio demorou demasiado. Tenta novamente.'));
+    xhr.onabort = () => reject(new Error('O envio foi cancelado.'));
+    xhr.send(form);
+  });
+
+  const selectMusic = async (track) => {
+    if (!track?.id || !track?.audio_url) {
+      Alert.alert('Música', 'Esta faixa não está disponível para reprodução.');
+      return;
+    }
+    const duration = Math.max(1000, Number(track.duration_ms || (track.duration ? track.duration * 1000 : 180000)));
+    setPickedMusicTrack?.(track);
+    setMusicTrimStartMs?.(0);
+    setMusicTrimEndMs?.(duration);
+    setMusicVolume?.(0.8);
+    try {
+      musicPlayer?.pause?.();
+      musicPlayer?.replace?.({ uri: track.audio_url, name: [track.title, track.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
+      musicPlayer.volume = 0.8;
+      musicPlayer.play?.();
+    } catch {}
+    setSection('edit');
+  };
+
+  const previewMusic = async () => {
+    if (!pickedMusicTrack?.audio_url || !musicPlayer) return;
+    try {
+      musicPlayer.pause?.();
+      musicPlayer.replace({ uri: pickedMusicTrack.audio_url, name: pickedMusicTrack.title || 'KONECTA Music' });
+      musicPlayer.volume = Number(musicVolume ?? 0.8);
+      const start = Math.max(0, Number(musicTrimStartMs || 0));
+      if (start > 0) await musicPlayer.seekTo(start / 1000);
+      musicPlayer.play();
+    } catch (e) { Alert.alert('Pré-visualização', e?.message || 'Não foi possível reproduzir a música.'); }
+  };
+
+  const adjustMusicVolume = (delta) => {
+    setMusicVolume?.(current => {
+      const next = Math.max(0, Math.min(1, Number(((Number(current) || 0) + delta).toFixed(2))));
+      try { if (musicPlayer) musicPlayer.volume = next; } catch {}
+      return next;
+    });
+  };
+
+  const adjustOriginalVolume = (delta) => setOriginalVolume(current => Math.max(0, Math.min(1, Number((current + delta).toFixed(2)))));
+  const adjustTrim = (edge, delta) => {
+    const duration = Math.max(0, Math.round(Number(asset?.duration || 0) / 1000));
+    if (edge === 'start') setTrimStart(current => Math.max(0, Math.min(Math.max(0, trimEnd - 1), current + delta)));
+    else setTrimEnd(current => Math.max(trimStart + 1, Math.min(duration || current + delta, current + delta)));
+  };
+
+  const uploadVideo = async () => {
+    if (!asset?.uri || !userId || uploading) return;
+    if (asset.fileSize && asset.fileSize > MAX_VIDEO_BYTES) {
+      Alert.alert('Vídeo demasiado grande', 'O limite é 20 MB.');
+      return;
+    }
+    if (!caption.trim()) {
+      Alert.alert('Descrição do vídeo', 'Escreve uma legenda antes de publicar.');
+      return;
+    }
+    setUploading(true);
+    setProgress(2);
+    let postId = null;
+    let createdPost = false;
+    try {
+      const videoUpload = await uploadToCloudinary(asset, 'video');
+      setProgress(90);
+      let coverUrl = null;
+      if (coverAsset?.uri) {
+        try {
+          const coverUpload = await uploadToCloudinary(coverAsset, 'image');
+          coverUrl = coverUpload.url;
+        } catch (coverError) {
+          console.warn('KONECTA Studio cover upload:', coverError?.message || coverError);
+          Alert.alert('Capa', 'O vídeo será publicado com a miniatura automática. A capa escolhida não foi enviada.');
+        }
+      }
+      postId = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+      });
+      const now = new Date().toISOString();
+      const musicStart = Math.max(0, Number(musicTrimStartMs || 0));
+      const musicEnd = pickedMusicTrack ? Math.max(musicStart + 1000, Number(musicTrimEndMs || 0)) : null;
+      const selectedMusicVolume = Math.max(0, Math.min(1, Number(musicVolume ?? 0.8)));
+      const postPayload = {
+        id: postId,
+        body: caption.trim(),
+        author_id: userId,
+        status: 'review',
+        visibility: 'public',
+        created_at: now,
+        updated_at: now,
+        music_track_id: pickedMusicTrack?.id || null,
+        music_start_ms: pickedMusicTrack ? musicStart : null,
+        music_end_ms: pickedMusicTrack ? musicEnd : null,
+        music_volume: pickedMusicTrack ? selectedMusicVolume : null
+      };
+      const { error: postError } = await supabase.from('posts').insert(postPayload);
+      if (postError) throw postError;
+      createdPost = true;
+      const { error: videoError } = await supabase.from('videos').insert({
+        post_id: postId,
+        author_id: userId,
+        video_url: videoUpload.url,
+        thumbnail_url: coverUrl || videoUpload.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.(mp4|mov|webm|m4v|mkv)(\?.*)?$/i, '.jpg'),
+        original_file_name: asset.fileName || null,
+        mime_type: asset.mimeType || 'video/mp4',
+        file_size_bytes: asset.fileSize || null,
+        duration_ms: asset.duration ? Math.round(asset.duration) : null,
+        width: asset.width || null,
+        height: asset.height || null,
+        status: 'review',
+        storage_provider: 'cloudinary',
+        storage_key: videoUpload.publicId,
+        video_start_ms: trimStart * 1000,
+        video_end_ms: trimEnd ? trimEnd * 1000 : null,
+        original_audio_volume: originalVolume,
+        video_volume: originalVolume,
+        music_track_id: pickedMusicTrack?.id || null,
+        music_url: pickedMusicTrack?.audio_url || null,
+        music_title: pickedMusicTrack?.title || null,
+        music_start_ms: pickedMusicTrack ? musicStart : null,
+        music_end_ms: pickedMusicTrack ? musicEnd : null,
+        music_volume: pickedMusicTrack ? selectedMusicVolume : null
+      });
+      if (videoError) throw videoError;
+      setProgress(100);
+      try { musicPlayer?.pause?.(); } catch {}
+      setPickedMusicTrack?.(null);
+      setAsset(null);
+      setCoverAsset(null);
+      setCaption('');
+      setTrimStart(0);
+      setTrimEnd(0);
+      setSection('camera');
+      await load(true);
+      Alert.alert('Vídeo enviado', 'O teu vídeo foi enviado para análise. Será publicado depois da aprovação.');
+    } catch (e) {
+      if (createdPost && postId) {
+        try { await supabase.from('posts').delete().eq('id', postId); } catch {}
+      }
+      Alert.alert('Não foi possível publicar', e?.message || 'Tenta novamente.');
+    } finally {
+      setUploading(false);
+      setProgress(0);
+    }
+  };
+
+  const discardAndExit = () => {
+    if (uploading) return;
+    Alert.alert('Sair do editor?', 'O vídeo selecionado não será guardado. Não será criado nenhum rascunho.', [
+      { text: 'Continuar a editar', style: 'cancel' },
+      { text: 'Sair sem guardar', style: 'destructive', onPress: () => {
+        setAsset(null);
+        setCoverAsset(null);
+        setCaption('');
+        setPickedMusicTrack?.(null);
+        try { musicPlayer?.pause?.(); } catch {}
+        setSection('camera');
+      }}
+    ]);
+  };
+
+  const filteredTracks = useMemo(() => {
+    const q = musicSearch.trim().toLowerCase();
+    return tracks.filter(track => !q || [track.title, track.artist, track.album].some(value => String(value || '').toLowerCase().includes(q)));
+  }, [tracks, musicSearch]);
+
+  const openMusic = () => {
+    setSection('music');
+    if (!tracks.length && !tracksLoading) void loadMusic();
+  };
+
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={BLUE} />}>
+      <View style={styles.header}>
+        <View style={styles.brand}><Text style={styles.brandK}>K</Text></View>
+        <View style={{ flex: 1 }}><Text style={styles.headerTitle}>Studio</Text><Text style={styles.headerSub}>O teu espaço de vídeo</Text></View>
+        <Pressable onPress={() => load(true)} style={styles.refresh} accessibilityLabel="Atualizar vídeos"><RefreshCw size={18} color={BLUE} /></Pressable>
+      </View>
+
+      {section === 'camera' ? <>
+        <View style={styles.tabs}>
+          <Tab active icon={Camera} label="Criar vídeo" onPress={() => setSection('camera')} />
+          <Tab icon={ListVideo} label="Conteúdos" onPress={() => setSection('content')} />
+          <Tab icon={BarChart3} label="Resumo" onPress={() => setSection('analytics')} />
+        </View>
+        <View style={styles.captureIntro}>
+          <Text style={styles.eyebrow}>KONECTA STUDIO</Text>
+          <Text style={styles.captureTitle}>Dá vida à tua ideia.</Text>
+          <Text style={styles.captureCopy}>Grava um vídeo agora ou escolhe um ficheiro da galeria. Depois, prepara o corte, o som e a capa antes de publicar.</Text>
+          <View style={styles.captureActions}>
+            <Pressable onPress={() => chooseVideo(true)} style={({ pressed }) => [styles.recordAction, pressed && styles.pressed]}>
+              <View style={styles.recordIcon}><Camera size={21} color="#fff" /></View>
+              <View style={{ flex: 1 }}><Text style={styles.recordTitle}>Gravar vídeo</Text><Text style={styles.recordDetail}>Abrir câmara do telemóvel</Text></View>
+              <ChevronRight size={19} color="#fff" />
+            </Pressable>
+            <Pressable onPress={() => chooseVideo(false)} style={({ pressed }) => [styles.galleryAction, pressed && styles.pressed]}>
+              <ImageIcon size={19} color={BLUE} /><Text style={styles.galleryActionText}>Escolher da galeria</Text><ChevronRight size={18} color={BLUE} />
+            </Pressable>
+          </View>
+          <View style={styles.captureFoot}><View style={styles.statusDot} /><Text style={styles.captureFootText}>Vídeos até 20 MB · Envio seguro para Cloudinary</Text></View>
+        </View>
+        <View style={styles.toolsList}>
+          <Tool icon={Music2} title="Biblioteca musical" detail={pickedMusicTrack?.title || 'Escolhe uma faixa autorizada para o teu vídeo'} onPress={openMusic} />
+          <Tool icon={FlipHorizontal} title="Câmara" detail={facing === 'back' ? 'Câmara traseira selecionada' : 'Câmara frontal selecionada'} onPress={() => setFacing(value => value === 'back' ? 'front' : 'back')} />
+        </View>
+        <View style={styles.summaryHead}><Text style={styles.summaryTitle}>A tua atividade</Text><Text style={styles.summaryHint}>Dados reais dos teus vídeos</Text></View>
+        <View style={styles.metrics}>
+          <Metric value={loading ? '—' : stats.total} label="Vídeos" />
+          <Metric value={loading ? '—' : stats.published} label="Publicados" />
+          <Metric value={loading ? '—' : stats.pending} label="Em análise" />
+        </View>
+        <Pressable onPress={() => setTab?.('Vídeos')} style={styles.feedLink}><Play size={17} color={BLUE} /><Text style={styles.feedLinkText}>Ver vídeos na KONECTA</Text><ChevronRight size={18} color={MUTED} /></Pressable>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </> : null}
+
+      {section === 'edit' ? <>
+        <View style={styles.subHeader}>
+          <Pressable onPress={discardAndExit} style={styles.back}><ArrowLeft size={19} color={INK} /></Pressable>
+          <View style={{ flex: 1 }}><Text style={styles.subTitle}>Editar vídeo</Text><Text style={styles.subCopy}>Prepara o conteúdo antes de o enviares.</Text></View>
+          <Pressable onPress={discardAndExit} style={styles.close}><X size={19} color={MUTED} /></Pressable>
+        </View>
+        {asset?.uri ? <View style={styles.previewWrap}><Preview uri={asset.uri} volume={originalVolume} /></View> : null}
+        <View style={styles.editorHeader}><Text style={styles.editorTitle}>Corte do vídeo</Text><Text style={styles.editorHint}>Define o intervalo que acompanhará a publicação.</Text></View>
+        <View style={styles.editPanel}>
+          <Stepper label="Início" value={trimStart} onMinus={() => adjustTrim('start', -1)} onPlus={() => adjustTrim('start', 1)} />
+          <Stepper label="Fim" value={trimEnd} onMinus={() => adjustTrim('end', -1)} onPlus={() => adjustTrim('end', 1)} />
+          <Text style={styles.panelHint}>Duração original: {Math.round(Number(asset?.duration || 0) / 1000)} segundos. O intervalo é guardado nos metadados do vídeo para a reprodução.</Text>
+        </View>
+        <View style={styles.editorHeader}><Text style={styles.editorTitle}>Som</Text><Text style={styles.editorHint}>Equilibra o áudio original e a música escolhida.</Text></View>
+        <View style={styles.editPanel}>
+          <VolumeControl label="Som original" value={originalVolume} onChange={adjustOriginalVolume} icon={originalVolume === 0 ? VolumeX : Volume1} />
+          {pickedMusicTrack ? <VolumeControl label="Música" value={Number(musicVolume ?? 0.8)} onChange={adjustMusicVolume} icon={Volume2} /> : null}
+          {pickedMusicTrack ? <View style={styles.selectedMusic}><View style={styles.musicDisc}><Music2 size={17} color={BLUE} /></View><View style={{ flex: 1 }}><Text style={styles.selectedMusicTitle}>{pickedMusicTrack.title}</Text><Text style={styles.selectedMusicArtist}>{pickedMusicTrack.artist || 'Artista KONECTA'}</Text></View><Pressable onPress={previewMusic} style={styles.previewMusicButton}><Play size={15} color="#fff" /></Pressable><Pressable onPress={() => { setPickedMusicTrack?.(null); try { musicPlayer?.pause?.(); } catch {} }} style={styles.removeMusic}><X size={16} color={MUTED} /></Pressable></View> : null}
+          <Pressable onPress={openMusic} style={styles.addMusicButton}><Music2 size={16} color={BLUE} /><Text style={styles.addMusicText}>{pickedMusicTrack ? 'Trocar música' : 'Adicionar música da biblioteca'}</Text><ChevronRight size={16} color={BLUE} /></Pressable>
+        </View>
+        <View style={styles.editorHeader}><Text style={styles.editorTitle}>Capa do vídeo</Text><Text style={styles.editorHint}>Escolhe uma imagem da galeria ou utiliza a miniatura automática.</Text></View>
+        <Pressable onPress={chooseCover} style={styles.coverPicker}>
+          {coverAsset?.uri ? <NativeImage source={{ uri: coverAsset.uri }} style={styles.coverPreview} /> : <View style={styles.coverPlaceholder}><ImageIcon size={23} color={BLUE} /></View>}
+          <View style={{ flex: 1 }}><Text style={styles.coverTitle}>{coverAsset ? (coverAsset.fileName || 'Capa selecionada') : 'Escolher capa'}</Text><Text style={styles.coverDetail}>{coverAsset ? 'A imagem será enviada juntamente com o vídeo.' : 'Formato vertical recomendado · até 10 MB'}</Text></View>
+          <ChevronRight size={18} color={MUTED} />
+        </Pressable>
+        <View style={styles.captionHead}><Text style={styles.editorTitle}>Legenda</Text><Text style={styles.charCount}>{caption.length}/2200</Text></View>
+        <TextInput value={caption} onChangeText={setCaption} placeholder="Escreve uma legenda para o teu vídeo…" placeholderTextColor="#98A4B3" multiline maxLength={2200} style={styles.captionInput} />
+        {uploading ? <View style={styles.progressTrack}><View style={[styles.progressFill, { width: progress + '%' }]} /><Text style={styles.progressText}>A enviar · {progress}%</Text></View> : null}
+        <Pressable disabled={uploading} onPress={uploadVideo} style={[styles.publishButton, uploading && styles.disabled]}>
+          {uploading ? <ActivityIndicator color="#fff" /> : <><Upload size={18} color="#fff" /><Text style={styles.publishText}>Publicar vídeo</Text></>}
+        </Pressable>
+        <Text style={styles.reviewNote}>O vídeo será enviado para análise antes de aparecer no feed. Nada é guardado como rascunho.</Text>
+      </> : null}
+
+      {section === 'music' ? <>
+        <View style={styles.subHeader}>
+          <Pressable onPress={() => setSection('edit')} style={styles.back}><ArrowLeft size={19} color={INK} /></Pressable>
+          <View style={{ flex: 1 }}><Text style={styles.subTitle}>Biblioteca musical</Text><Text style={styles.subCopy}>Faixas publicadas e autorizadas para utilização.</Text></View>
+          <Pressable onPress={loadMusic} style={styles.refresh}><RefreshCw size={17} color={BLUE} /></Pressable>
+        </View>
+        <View style={styles.searchBox}><Search size={17} color={MUTED} /><TextInput value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar faixa ou artista" placeholderTextColor="#98A4B3" style={styles.searchInput} /></View>
+        {tracksLoading ? <ActivityIndicator color={BLUE} style={{ marginTop: 30 }} /> : trackError ? <Text style={styles.error}>{trackError}</Text> : filteredTracks.length ? filteredTracks.map(track => (
+          <View key={String(track.id)} style={styles.trackRow}>
+            {track.cover_url ? <NativeImage source={{ uri: track.cover_url }} style={styles.trackCover} /> : <View style={styles.trackCoverPlaceholder}><Music2 size={20} color={BLUE} /></View>}
+            <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={styles.trackTitle}>{track.title}</Text><Text numberOfLines={1} style={styles.trackArtist}>{track.artist || 'Artista KONECTA'}</Text></View>
+            <Pressable onPress={() => {
+              try {
+                musicPlayer?.pause?.();
+                musicPlayer?.replace?.({ uri: track.audio_url, name: track.title || 'KONECTA Music' });
+                musicPlayer.volume = 1;
+                musicPlayer.play?.();
+              } catch {}
+            }} style={styles.trackPlay}><Play size={15} color={BLUE} /></Pressable>
+            <Pressable onPress={() => selectMusic(track)} style={styles.trackUse}><Text style={styles.trackUseText}>Usar</Text></Pressable>
+          </View>
+        )) : <Text style={styles.empty}>Não encontrámos faixas disponíveis.</Text>}
+      </> : null}
+
+      {section === 'content' ? <>
+        <View style={styles.tabs}>
+          <Tab icon={Camera} label="Criar vídeo" onPress={() => setSection('camera')} />
+          <Tab active icon={ListVideo} label="Conteúdos" onPress={() => setSection('content')} />
+          <Tab icon={BarChart3} label="Resumo" onPress={() => setSection('analytics')} />
+        </View>
+        <Text style={styles.summaryTitle}>Os teus vídeos</Text><Text style={styles.summaryHint}>Estado real das publicações associadas à tua conta.</Text>
+        {loading ? <ActivityIndicator color={BLUE} style={{ marginTop: 28 }} /> : items.length ? items.map(item => (
+          <View key={String(item.id)} style={styles.contentRow}>
+            <View style={styles.contentThumb}>{item.thumbnail_url ? <NativeImage source={{ uri: item.thumbnail_url }} style={styles.contentImage} /> : <Video size={19} color={BLUE} />}</View>
+            <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={2} style={styles.contentName}>{item.caption || 'Vídeo sem legenda'}</Text><Text style={styles.contentDate}>{item.created_at ? new Date(item.created_at).toLocaleDateString('pt-AO') : 'Data indisponível'}</Text></View>
+            <Text style={[styles.contentStatus, { color: ['published', 'approved'].includes(String(item.status || '').toLowerCase()) ? '#16834A' : String(item.status).toLowerCase() === 'rejected' ? '#C83E4D' : BLUE }]}>{['published', 'approved'].includes(String(item.status || '').toLowerCase()) ? 'Publicado' : String(item.status).toLowerCase() === 'rejected' ? 'Não aprovado' : 'Em análise'}</Text>
+          </View>
+        )) : <Text style={styles.empty}>Ainda não publicaste vídeos.</Text>}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </> : null}
+
+      {section === 'analytics' ? <>
+        <View style={styles.tabs}>
+          <Tab icon={Camera} label="Criar vídeo" onPress={() => setSection('camera')} />
+          <Tab icon={ListVideo} label="Conteúdos" onPress={() => setSection('content')} />
+          <Tab active icon={BarChart3} label="Resumo" onPress={() => setSection('analytics')} />
+        </View>
+        <Text style={styles.summaryTitle}>O teu percurso</Text><Text style={styles.summaryHint}>Indicadores calculados a partir dos teus vídeos.</Text>
+        <View style={styles.metrics}>
+          <Metric value={loading ? '—' : stats.total} label="Vídeos" />
+          <Metric value={loading ? '—' : stats.published} label="Publicados" />
+          <Metric value={loading ? '—' : stats.pending} label="Em análise" />
+        </View>
+        <Text style={styles.disclaimer}>Visualizações, alcance e retenção não são apresentados porque estes indicadores ainda não estão ligados ao Studio.</Text>
+      </> : null}
+    </ScrollView>
+  );
+}
+
+function Metric({ value, label }) {
+  return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricLabel}>{label}</Text></View>;
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#FFFFFF' },
+  content: { paddingHorizontal: 17, paddingTop: 10, paddingBottom: 44 },
+  pressed: { opacity: 0.76 },
+  disabled: { opacity: 0.45 },
+  header: { height: 58, flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 15 },
+  brand: { width: 39, height: 39, borderRadius: 13, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  brandK: { fontSize: 25, fontWeight: '900', color: '#FFFFFF', lineHeight: 29 },
+  headerTitle: { fontSize: 18, fontWeight: '900', color: INK, letterSpacing: -0.4 },
+  headerSub: { fontSize: 10, color: MUTED, marginTop: 2 },
+  refresh: { width: 37, height: 37, borderRadius: 12, backgroundColor: '#F1F5FB', alignItems: 'center', justifyContent: 'center' },
+  tabs: { flexDirection: 'row', gap: 7, marginBottom: 17 },
+  tab: { flex: 1, height: 39, borderRadius: 12, backgroundColor: '#F3F6FA', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  tabActive: { backgroundColor: BLUE },
+  tabText: { fontSize: 9, fontWeight: '800', color: MUTED },
+  tabTextActive: { color: '#FFFFFF' },
+  captureIntro: { borderRadius: 23, padding: 20, backgroundColor: '#F4F8FF', borderWidth: 1, borderColor: '#E1EBFA' },
+  eyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.4, color: BLUE, marginBottom: 10 },
+  captureTitle: { fontSize: 27, lineHeight: 32, fontWeight: '900', color: INK, letterSpacing: -0.9 },
+  captureCopy: { fontSize: 11, lineHeight: 18, color: '#596A80', marginTop: 8 },
+  captureActions: { gap: 9, marginTop: 21 },
+  recordAction: { height: 68, borderRadius: 17, backgroundColor: BLUE, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 11 },
+  recordIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.17)', alignItems: 'center', justifyContent: 'center' },
+  recordTitle: { fontSize: 13, fontWeight: '900', color: '#FFFFFF' },
+  recordDetail: { fontSize: 9, color: '#E1ECFF', marginTop: 3 },
+  galleryAction: { height: 49, borderRadius: 15, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE7F7', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 9 },
+  galleryActionText: { flex: 1, fontSize: 11, fontWeight: '900', color: BLUE },
+  captureFoot: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 17 },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#20B879' },
+  captureFootText: { fontSize: 9, color: MUTED },
+  toolsList: { marginTop: 15, borderTopWidth: 1, borderBottomWidth: 1, borderColor: LINE },
+  toolRow: { minHeight: 67, flexDirection: 'row', alignItems: 'center', gap: 11, borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
+  toolIcon: { width: 41, height: 41, borderRadius: 14, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  toolTitle: { fontSize: 11, fontWeight: '900', color: INK },
+  toolDetail: { fontSize: 9, color: MUTED, marginTop: 3 },
+  summaryHead: { marginTop: 23, marginBottom: 11 },
+  summaryTitle: { fontSize: 16, fontWeight: '900', color: INK, letterSpacing: -0.3 },
+  summaryHint: { fontSize: 10, color: MUTED, marginTop: 4, marginBottom: 10 },
+  metrics: { flexDirection: 'row', borderWidth: 1, borderColor: LINE, borderRadius: 16, paddingVertical: 14, marginBottom: 17 },
+  metric: { flex: 1, alignItems: 'center', borderRightWidth: 1, borderRightColor: LINE },
+  metricValue: { fontSize: 22, fontWeight: '900', color: INK },
+  metricLabel: { fontSize: 9, color: MUTED, marginTop: 4 },
+  feedLink: { height: 51, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: LINE },
+  feedLinkText: { flex: 1, fontSize: 12, fontWeight: '800', color: INK },
+  error: { fontSize: 10, color: '#B4233A', marginTop: 12 },
+  subHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  back: { width: 37, height: 37, borderRadius: 12, backgroundColor: '#F1F4F8', alignItems: 'center', justifyContent: 'center' },
+  subTitle: { fontSize: 17, fontWeight: '900', color: INK },
+  subCopy: { fontSize: 10, color: MUTED, marginTop: 2 },
+  close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  previewWrap: { height: 355, backgroundColor: '#0D1522', borderRadius: 19, overflow: 'hidden' },
+  previewVideo: { width: '100%', height: '100%' },
+  editorHeader: { marginTop: 18, marginBottom: 9 },
+  editorTitle: { fontSize: 13, fontWeight: '900', color: INK },
+  editorHint: { fontSize: 10, color: MUTED, marginTop: 4 },
+  editPanel: { borderWidth: 1, borderColor: LINE, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, marginBottom: 4 },
+  stepperRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
+  stepperLabel: { fontSize: 11, fontWeight: '800', color: INK },
+  stepperControls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepButton: { width: 28, height: 28, borderRadius: 9, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  stepButtonText: { fontSize: 18, fontWeight: '700', color: BLUE },
+  stepValue: { minWidth: 34, textAlign: 'center', fontSize: 11, fontWeight: '900', color: INK },
+  panelHint: { fontSize: 9, lineHeight: 15, color: MUTED, paddingTop: 9, paddingBottom: 6 },
+  volumeBlock: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
+  volumeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  volumeLabel: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  volumeTitle: { fontSize: 10, fontWeight: '800', color: INK },
+  volumePercent: { fontSize: 10, fontWeight: '900', color: BLUE },
+  volumeControls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  volumeButton: { width: 27, height: 27, borderRadius: 9, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  volumeButtonText: { fontSize: 16, fontWeight: '700', color: BLUE },
+  volumeTrack: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#EAF0F7', overflow: 'hidden' },
+  volumeFill: { height: 5, borderRadius: 3, backgroundColor: BLUE },
+  selectedMusic: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
+  musicDisc: { width: 35, height: 35, borderRadius: 12, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  selectedMusicTitle: { fontSize: 10, fontWeight: '900', color: INK },
+  selectedMusicArtist: { fontSize: 9, color: MUTED, marginTop: 3 },
+  previewMusicButton: { width: 30, height: 30, borderRadius: 10, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  removeMusic: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  addMusicButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  addMusicText: { flex: 1, fontSize: 10, fontWeight: '800', color: BLUE },
+  coverPicker: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: LINE, borderRadius: 15, padding: 10 },
+  coverPreview: { width: 43, height: 56, borderRadius: 8 },
+  coverPlaceholder: { width: 43, height: 56, borderRadius: 8, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  coverTitle: { fontSize: 11, fontWeight: '900', color: INK },
+  coverDetail: { fontSize: 9, color: MUTED, marginTop: 4 },
+  captionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 },
+  captionInput: { minHeight: 96, maxHeight: 150, borderWidth: 1, borderColor: LINE, borderRadius: 15, padding: 13, fontSize: 12, color: INK, textAlignVertical: 'top' },
+  charCount: { fontSize: 9, color: MUTED },
+  progressTrack: { height: 32, backgroundColor: '#EDF3FC', borderRadius: 10, marginTop: 14, overflow: 'hidden', justifyContent: 'center' },
+  progressFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#D6E5FF' },
+  progressText: { fontSize: 10, fontWeight: '800', color: BLUE, textAlign: 'center' },
+  publishButton: { height: 52, backgroundColor: BLUE, borderRadius: 15, marginTop: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  publishText: { fontSize: 13, fontWeight: '900', color: '#FFFFFF' },
+  reviewNote: { fontSize: 9, color: MUTED, textAlign: 'center', lineHeight: 15, marginTop: 9 },
+  searchBox: { height: 43, borderRadius: 13, backgroundColor: '#F3F6FA', flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, marginBottom: 8 },
+  searchInput: { flex: 1, fontSize: 11, color: INK },
+  trackRow: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: LINE },
+  trackCover: { width: 42, height: 42, borderRadius: 10 },
+  trackCoverPlaceholder: { width: 42, height: 42, borderRadius: 10, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  trackTitle: { fontSize: 10, fontWeight: '900', color: INK },
+  trackArtist: { fontSize: 9, color: MUTED, marginTop: 3 },
+  trackPlay: { width: 31, height: 31, borderRadius: 11, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  trackUse: { height: 31, paddingHorizontal: 11, borderRadius: 10, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  trackUseText: { fontSize: 9, fontWeight: '900', color: '#FFFFFF' },
+  empty: { fontSize: 11, color: MUTED, textAlign: 'center', marginTop: 25 },
+  contentRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: LINE },
+  contentThumb: { width: 43, height: 56, borderRadius: 9, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  contentImage: { width: '100%', height: '100%' },
+  contentName: { fontSize: 10, fontWeight: '800', color: INK },
+  contentDate: { fontSize: 9, color: MUTED, marginTop: 4 },
+  contentStatus: { fontSize: 9, fontWeight: '900', marginLeft: 4 },
+  disclaimer: { fontSize: 10, lineHeight: 17, color: MUTED, marginTop: 12 }
 });
