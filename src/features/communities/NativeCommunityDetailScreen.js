@@ -120,37 +120,38 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
   };
 
   const uploadImage = async (asset, target) => {
-    const mimeType = resolveImageMime(asset);
-    const filename = asset.fileName || (target === 'covers' ? 'community-cover.jpg' : 'community-post.jpg');
-    const sourceUri = String(asset.uri || '');
+    const rawMime = String(asset?.mimeType || '').split(';')[0].trim().toLowerCase();
+    const filename = String(asset?.fileName || asset?.uri?.split('/').pop() || (target === 'covers' ? 'community-cover.jpg' : 'community-post.jpg'));
+    const extension = filename.toLowerCase().match(/\\.([a-z0-9]{2,8})(?:[?#].*)?$/)?.[1] || '';
+    const mimeByExtension = { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif', heic:'image/heic', heif:'image/heif', avif:'image/avif' };
+    const mimeType = rawMime.startsWith('image/') ? rawMime : (mimeByExtension[extension] || 'image/jpeg');
+    const sourceUri = String(asset?.uri || '');
     if (!sourceUri) throw new Error('A imagem selecionada não tem um caminho local válido.');
-    const fileResponse = await fetch(sourceUri);
-    if (!fileResponse.ok) throw new Error('Não foi possível ler a imagem selecionada.');
-    const fileBlob = await fileResponse.blob();
-    const fileSize = Number(asset.fileSize || fileBlob.size || 0);
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData?.session?.access_token;
-    if (!accessToken) throw new Error('A sessão expirou. Inicia sessão novamente.');
-    const kind = target === 'covers' ? 'cover' : 'post';
-    const worker = 'https://konecta-r2-media.oficialgabrielag.workers.dev';
-    const authResponse = await fetch(worker + '/upload/authorize', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: fileSize, filename })
+    const fileSize = Number(asset?.fileSize || 0);
+    if (fileSize > 10 * 1024 * 1024) throw new Error('A imagem ultrapassa o limite de 10 MB.');
+    const cloudName = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj';
+    const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_IMAGE_UPLOAD_PRESET || 'konecta_imagens';
+    const endpoint = 'https://api.cloudinary.com/v1_1/' + cloudName + '/image/upload';
+    const form = new FormData();
+    form.append('file', { uri: sourceUri, name: filename, type: mimeType });
+    form.append('upload_preset', uploadPreset);
+    form.append('folder', target === 'covers' ? 'konecta/covers' : 'konecta/posts');
+    form.append('tags', ['konecta', target === 'covers' ? 'community_cover' : 'community_post', 'user_' + userId].join(','));
+    const payload = await new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('POST', endpoint);
+      request.timeout = 120000;
+      request.onload = () => {
+        let data = {};
+        try { data = JSON.parse(request.responseText || '{}'); } catch {}
+        if (request.status >= 200 && request.status < 300 && data.secure_url && data.public_id) resolve(data);
+        else reject(new Error(data?.error?.message || 'O Cloudinary recusou a imagem (HTTP ' + request.status + ').'));
+      };
+      request.onerror = () => reject(new Error('Falha de rede ao enviar a imagem. Verifica a ligação e tenta novamente.'));
+      request.ontimeout = () => reject(new Error('O envio da imagem demorou demasiado tempo. Tenta novamente.'));
+      request.send(form);
     });
-    const authorization = await authResponse.json();
-    if (!authResponse.ok || !authorization.uploadUrl || !authorization.publicUrl) {
-      throw new Error(authorization?.error || 'Não foi possível autorizar o envio da imagem.');
-    }
-    const uploaded = await fetch(authorization.uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': mimeType },
-      body: fileBlob
-    });
-    let payload = {};
-    try { payload = await uploaded.json(); } catch {}
-    if (!uploaded.ok) throw new Error(payload?.error || 'Falha ao guardar a imagem (' + uploaded.status + ').');
-    return authorization.publicUrl;
+    return { url: payload.secure_url, publicId: payload.public_id };
   };
 
   const chooseImage = async (target) => {
@@ -167,7 +168,8 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
       if (target === 'covers') {
         if (!isOwner) return;
         setBusy(true);
-        const url = await uploadImage(asset, 'covers');
+        const uploaded = await uploadImage(asset, 'covers');
+        const url = uploaded.url;
         const { error } = await supabase.from('communities').update({ cover_url: url, updated_at: new Date().toISOString() }).eq('id', communityId).eq('owner_id', userId);
         if (error) throw error;
         setCommunity(current => ({ ...current, cover_url: url }));
@@ -216,7 +218,7 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
       if (postError) throw postError;
       postId = post.id;
       if (uploadedUrl) {
-        const { error } = await supabase.from('post_media').insert({ post_id: postId, media_url: uploadedUrl, media_type: 'image', position: 0 });
+        const { error } = await supabase.from('post_media').insert({ post_id: postId, media_url: uploadedUrl.url, media_type: 'image', position: 0, storage_provider: 'cloudinary', storage_key: uploadedUrl.publicId });
         if (error) throw error;
       }
       if (pollEnabled) {
