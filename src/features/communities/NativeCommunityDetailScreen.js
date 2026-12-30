@@ -111,8 +111,16 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
     return () => { supabase.removeChannel(channel); };
   }, [supabase, communityId, load]);
 
+  const resolveImageMime = asset => {
+    const raw = String(asset?.mimeType || '').split(';')[0].trim().toLowerCase();
+    const name = String(asset?.fileName || asset?.uri || '').toLowerCase();
+    const ext = name.match(/\.([a-z0-9]{2,8})(?:[?#].*)?$/)?.[1] || '';
+    const byExt = { jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heif',avif:'image/avif' };
+    return raw.startsWith('image/') ? raw : (byExt[ext] || 'image/jpeg');
+  };
+
   const uploadImage = async (asset, target) => {
-    const mimeType = asset.mimeType || 'image/jpeg';
+    const mimeType = resolveImageMime(asset);
     const filename = asset.fileName || (target === 'covers' ? 'community-cover.jpg' : 'community-post.jpg');
     const sourceUri = String(asset.uri || '');
     if (!sourceUri) throw new Error('A imagem selecionada não tem um caminho local válido.');
