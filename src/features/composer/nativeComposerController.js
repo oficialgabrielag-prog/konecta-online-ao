@@ -30,8 +30,8 @@ const chooseMedia = async (kind) => {
       });
       if (!result.canceled && result.assets?.[0]) {
         const asset = result.assets[0];
-        const limit = kind === 'video' ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
-        if (asset.fileSize && asset.fileSize > limit) return Alert.alert('Ficheiro demasiado grande', 'O limite é ' + (kind === 'video' ? '100 MB' : '10 MB') + '.');
+        const limit = kind === 'video' ? 20 * 1024 * 1024 : 10 * 1024 * 1024;
+        if (asset.fileSize && asset.fileSize > limit) return Alert.alert('Ficheiro demasiado grande', 'O limite é ' + (kind === 'video' ? '20 MB' : '10 MB') + '.');
         setPickedMedia({ ...asset, kind });
         setVideoPreviewVisible(kind === 'video');
         setVideoTrimStartMs(0);
@@ -52,7 +52,7 @@ const chooseMedia = async (kind) => {
     const fileSize = Number(asset.fileSize || 0);
     const kind = isAudio ? 'music' : isVideo ? 'reel' : (target === 'covers' ? 'cover' : target === 'avatars' ? 'avatar' : target);
     if (isAudio && fileSize > 100 * 1024 * 1024) throw new Error('O áudio ultrapassa o limite de 100 MB.');
-    if (isVideo && fileSize > 100 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 100 MB.');
+    if (isVideo && fileSize > 20 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 20 MB.');
     if (!isVideo && !isAudio && fileSize > 10 * 1024 * 1024) throw new Error('A imagem ultrapassa o limite de 10 MB.');
 
     // A conta de música é separada da conta principal de imagens e vídeos.
