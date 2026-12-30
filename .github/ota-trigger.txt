@@ -10,3 +10,4 @@ KONECTA Studio: dedicated creation workspace with post, video, community, highli
 Studio recording, editing and direct video publishing experience.
 Studio advanced controls: approved music library, custom cover, original audio mix and creator video management.
 Studio preview follows the selected clip interval.
+Composer photo and video selections now enter Creator Studio.
