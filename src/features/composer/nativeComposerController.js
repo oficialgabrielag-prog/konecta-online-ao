@@ -58,7 +58,9 @@ const chooseMedia = async (kind) => {
     // A conta de música é separada da conta principal de imagens e vídeos.
     const cloudName = isAudio
       ? (process.env.EXPO_PUBLIC_CLOUDINARY_MUSIC_CLOUD_NAME || 'dapyoztk')
-      : (process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj');
+      : (isVideo
+        ? (process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_CLOUD_NAME || 'r1m5euoh')
+        : (process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj'));
     const uploadPreset = isAudio
       ? (process.env.EXPO_PUBLIC_CLOUDINARY_MUSIC_UPLOAD_PRESET || 'konecta_musicas')
       : isVideo
