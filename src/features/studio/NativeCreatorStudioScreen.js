@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Image as NativeImage, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Image as NativeImage, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
+import { buildCloudinaryVideoDeliveryUrl } from '../../domains/videoStudio/videoExporter';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import {
   ArrowLeft, BarChart3, Camera, Check, ChevronRight, Clapperboard, FlipHorizontal,
@@ -113,6 +115,15 @@ export default function NativeCreatorStudioScreen({
   musicVolume, setMusicVolume
 }) {
   const [section, setSection] = useState('camera');
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [microphonePermission, requestMicrophonePermission] = useMicrophonePermissions();
+  const cameraRef = useRef(null);
+  const recordingStartedAtRef = useRef(0);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [torchEnabled, setTorchEnabled] = useState(false);
+  const [cameraZoom, setCameraZoom] = useState(0);
+  const [videoFilter, setVideoFilter] = useState('original');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -196,19 +207,76 @@ export default function NativeCreatorStudioScreen({
     pending: items.filter(item => ['review', 'pending'].includes(String(item.status || '').toLowerCase())).length
   }), [items]);
 
-  const chooseVideo = async (fromCamera) => {
+  const openEmbeddedCamera = async () => {
     try {
-      const permission = fromCamera
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const cameraResult = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (!cameraResult?.granted) {
+        Alert.alert('Permissão necessária', 'Autoriza a câmara para gravares diretamente no KONECTA Studio.');
+        return;
+      }
+      const microphoneResult = microphonePermission?.granted ? microphonePermission : await requestMicrophonePermission();
+      if (!microphoneResult?.granted) {
+        Alert.alert('Permissão necessária', 'Autoriza o microfone para o vídeo guardar o som.');
+        return;
+      }
+      setCameraReady(false);
+      setTorchEnabled(false);
+      setCameraZoom(0);
+      setSection('camera-live');
+    } catch (e) {
+      Alert.alert('Câmara', e?.message || 'Não foi possível abrir a câmara dentro do Studio.');
+    }
+  };
+
+  const startEmbeddedRecording = () => {
+    if (!cameraRef.current || !cameraReady || isRecording) return;
+    recordingStartedAtRef.current = Date.now();
+    setIsRecording(true);
+    try {
+      cameraRef.current.recordAsync({ maxDuration: 600, maxFileSize: MAX_VIDEO_BYTES })
+        .then(result => {
+          if (!result?.uri) return;
+          const duration = Math.max(1000, Date.now() - recordingStartedAtRef.current);
+          const selected = {
+            uri: result.uri,
+            kind: 'video',
+            fileName: 'konecta-studio-video.mp4',
+            mimeType: 'video/mp4',
+            duration,
+            fileSize: null
+          };
+          setAsset(selected);
+          setCoverAsset(null);
+          setTrimStart(0);
+          setTrimEnd(Math.max(1, Math.round(duration / 1000)));
+          setCaption('');
+          setVideoFilter('original');
+          setSection('edit');
+        })
+        .catch(e => Alert.alert('Gravação', e?.message || 'Não foi possível concluir a gravação.'))
+        .finally(() => setIsRecording(false));
+    } catch (e) {
+      setIsRecording(false);
+      Alert.alert('Gravação', e?.message || 'Não foi possível iniciar a gravação.');
+    }
+  };
+
+  const stopEmbeddedRecording = () => {
+    if (!isRecording) return;
+    try { cameraRef.current?.stopRecording(); }
+    catch (e) { Alert.alert('Gravação', e?.message || 'Não foi possível parar a gravação.'); }
+  };
+
+  const chooseVideo = async (fromCamera) => {
+    if (fromCamera) { await openEmbeddedCamera(); return; }
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         Alert.alert('Permissão necessária', fromCamera ? 'Autoriza a câmara para gravares um vídeo.' : 'Autoriza a galeria para escolheres um vídeo.');
         return;
       }
       const options = { mediaTypes: ['videos'], allowsEditing: false, quality: 0.65, videoMaxDuration: 600 };
-      const result = fromCamera
-        ? await ImagePicker.launchCameraAsync({ ...options, cameraType: facing === 'front' ? 'front' : 'back' })
-        : await ImagePicker.launchImageLibraryAsync(options);
+      const result = await ImagePicker.launchImageLibraryAsync(options);
       if (result.canceled || !result.assets?.[0]) return;
       const selected = result.assets[0];
       if (selected.fileSize && selected.fileSize > MAX_VIDEO_BYTES) {
@@ -221,9 +289,10 @@ export default function NativeCreatorStudioScreen({
       setTrimStart(0);
       setTrimEnd(durationSeconds);
       setCaption('');
+      setVideoFilter('original');
       setSection('edit');
     } catch (e) {
-      Alert.alert('Câmara', e?.message || 'Não foi possível abrir a câmara ou galeria.');
+      Alert.alert('Galeria', e?.message || 'Não foi possível abrir a galeria.');
     }
   };
 
@@ -348,6 +417,12 @@ export default function NativeCreatorStudioScreen({
     let createdPost = false;
     try {
       const videoUpload = await uploadToCloudinary(asset, 'video');
+      const deliveredVideoUrl = buildCloudinaryVideoDeliveryUrl(videoUpload.url, {
+        startMs: trimStart * 1000,
+        endMs: trimEnd > 0 ? trimEnd * 1000 : 0,
+        filter: videoFilter
+      });
+      const trimmedDuration = trimEnd > trimStart ? (trimEnd - trimStart) * 1000 : Number(asset.duration || 0);
       setProgress(90);
       let coverUrl = null;
       if (coverAsset?.uri) {
@@ -386,19 +461,19 @@ export default function NativeCreatorStudioScreen({
       const { error: videoError } = await supabase.from('videos').insert({
         post_id: postId,
         author_id: userId,
-        video_url: videoUpload.url,
+        video_url: deliveredVideoUrl,
         thumbnail_url: coverUrl || videoUpload.url.replace('/video/upload/', '/video/upload/so_0/').replace(/\.(mp4|mov|webm|m4v|mkv)(\?.*)?$/i, '.jpg'),
         original_file_name: asset.fileName || null,
         mime_type: asset.mimeType || 'video/mp4',
         file_size_bytes: asset.fileSize || null,
-        duration_ms: asset.duration ? Math.round(asset.duration) : null,
+        duration_ms: trimmedDuration ? Math.round(trimmedDuration) : null,
         width: asset.width || null,
         height: asset.height || null,
         status: 'review',
         storage_provider: 'cloudinary',
         storage_key: videoUpload.publicId,
-        video_start_ms: trimStart * 1000,
-        video_end_ms: trimEnd ? trimEnd * 1000 : null,
+        video_start_ms: 0,
+        video_end_ms: null,
         original_audio_volume: originalVolume,
         video_volume: originalVolume,
         music_track_id: pickedMusicTrack?.id || null,
@@ -456,6 +531,63 @@ export default function NativeCreatorStudioScreen({
     if (!tracks.length && !tracksLoading) void loadMusic();
   };
 
+  if (section === 'camera-live') {
+    return (
+      <View style={styles.cameraScreen}>
+        <StatusBar barStyle="light-content" backgroundColor="#05070D" />
+        <CameraView
+          ref={cameraRef}
+          style={StyleSheet.absoluteFillObject}
+          facing={facing}
+          mode="video"
+          enableTorch={torchEnabled}
+          zoom={cameraZoom}
+          onCameraReady={() => setCameraReady(true)}
+          onMountError={event => {
+            setSection('camera');
+            Alert.alert('Câmara', event?.message || 'A câmara não ficou disponível.');
+          }}
+        />
+        <View style={styles.cameraOverlay}>
+          <View style={styles.cameraTop}>
+            <Pressable disabled={isRecording} onPress={() => setSection('camera')} style={styles.cameraIconButton}>
+              <X size={21} color="#FFFFFF" />
+            </Pressable>
+            <View style={styles.cameraTitleBlock}>
+              <Text style={styles.cameraTitle}>KONECTA Studio</Text>
+              <Text style={styles.cameraSubtitle}>Vídeo vertical · até 20 MB</Text>
+            </View>
+            <Pressable onPress={() => setFacing(value => value === 'back' ? 'front' : 'back')} style={styles.cameraIconButton}>
+              <FlipHorizontal size={20} color="#FFFFFF" />
+            </Pressable>
+            <Pressable onPress={() => setTorchEnabled(value => !value)} style={[styles.cameraIconButton, torchEnabled && styles.cameraIconButtonActive]}>
+              <Text style={styles.cameraIconText}>⚡</Text>
+            </Pressable>
+          </View>
+          <View style={styles.cameraBottom}>
+            <View style={styles.zoomControls}>
+              <Text style={styles.cameraModeText}>ZOOM</Text>
+              <Pressable onPress={() => setCameraZoom(value => Math.max(0, Number((value - 0.1).toFixed(2))))} style={styles.zoomButton}><Text style={styles.zoomButtonText}>−</Text></Pressable>
+              <Text style={styles.zoomValue}>{(1 + cameraZoom * 4).toFixed(1)}×</Text>
+              <Pressable onPress={() => setCameraZoom(value => Math.min(1, Number((value + 0.1).toFixed(2))))} style={styles.zoomButton}><Text style={styles.zoomButtonText}>+</Text></Pressable>
+            </View>
+            <Text style={styles.recordTimer}>{isRecording ? '● A GRAVAR' : cameraReady ? 'PRONTO PARA GRAVAR' : 'A INICIAR CÂMARA…'}</Text>
+            <Pressable
+              onPress={isRecording ? stopEmbeddedRecording : startEmbeddedRecording}
+              disabled={!cameraReady}
+              style={[styles.recordButton, isRecording && styles.recordButtonActive, !cameraReady && styles.disabled]}
+              accessibilityRole="button"
+              accessibilityLabel={isRecording ? 'Parar gravação' : 'Iniciar gravação'}
+            >
+              <View style={[styles.recordButtonInner, isRecording && styles.recordButtonInnerActive]} />
+            </Pressable>
+            <Text style={styles.recordHint}>{isRecording ? 'Toca no botão para terminar' : 'Toca para começar · a gravação fica nesta aplicação'}</Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={BLUE} />}>
@@ -474,11 +606,11 @@ export default function NativeCreatorStudioScreen({
         <View style={styles.captureIntro}>
           <Text style={styles.eyebrow}>KONECTA STUDIO</Text>
           <Text style={styles.captureTitle}>Dá vida à tua ideia.</Text>
-          <Text style={styles.captureCopy}>Grava um vídeo agora ou escolhe um ficheiro da galeria. Depois, prepara o corte, o som e a capa antes de publicar.</Text>
+          <Text style={styles.captureCopy}>Grava diretamente nesta câmara ou escolhe um vídeo da galeria. Depois, prepara o corte, o visual, o som e a capa.</Text>
           <View style={styles.captureActions}>
-            <Pressable onPress={() => chooseVideo(true)} style={({ pressed }) => [styles.recordAction, pressed && styles.pressed]}>
+            <Pressable onPress={openEmbeddedCamera} style={({ pressed }) => [styles.recordAction, pressed && styles.pressed]}>
               <View style={styles.recordIcon}><Camera size={21} color="#fff" /></View>
-              <View style={{ flex: 1 }}><Text style={styles.recordTitle}>Gravar vídeo</Text><Text style={styles.recordDetail}>Abrir câmara do telemóvel</Text></View>
+              <View style={{ flex: 1 }}><Text style={styles.recordTitle}>Gravar vídeo</Text><Text style={styles.recordDetail}>Câmara integrada no Studio</Text></View>
               <ChevronRight size={19} color="#fff" />
             </Pressable>
             <Pressable onPress={() => chooseVideo(false)} style={({ pressed }) => [styles.galleryAction, pressed && styles.pressed]}>
@@ -489,7 +621,7 @@ export default function NativeCreatorStudioScreen({
         </View>
         <View style={styles.toolsList}>
           <Tool icon={Music2} title="Biblioteca musical" detail={pickedMusicTrack?.title || 'Escolhe uma faixa autorizada para o teu vídeo'} onPress={openMusic} />
-          <Tool icon={FlipHorizontal} title="Câmara" detail={facing === 'back' ? 'Câmara traseira selecionada' : 'Câmara frontal selecionada'} onPress={() => setFacing(value => value === 'back' ? 'front' : 'back')} />
+          <Tool icon={FlipHorizontal} title="Câmara" detail="Frontal e traseira durante a gravação" onPress={openEmbeddedCamera} />
         </View>
         <View style={styles.summaryHead}><Text style={styles.summaryTitle}>A tua atividade</Text><Text style={styles.summaryHint}>Dados reais dos teus vídeos</Text></View>
         <View style={styles.metrics}>
@@ -519,6 +651,14 @@ export default function NativeCreatorStudioScreen({
           <Stepper label="Início" value={trimStart} onMinus={() => adjustTrim('start', -1)} onPlus={() => adjustTrim('start', 1)} />
           <Stepper label="Fim" value={trimEnd} onMinus={() => adjustTrim('end', -1)} onPlus={() => adjustTrim('end', 1)} />
           <Text style={styles.panelHint}>Duração original: {Math.round(Number(asset?.duration || 0) / 1000)} s · Trecho selecionado: {Math.max(0, trimEnd - trimStart)} s. O feed respeita este intervalo ao reproduzir o vídeo.</Text>
+        </View>
+        <View style={styles.editorHeader}><Text style={styles.editorTitle}>Visual do vídeo</Text><Text style={styles.editorHint}>O estilo é aplicado na entrega do vídeo pelo Cloudinary.</Text></View>
+        <View style={styles.filterRow}>
+          {[{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vibrante' }, { id: 'mono', label: 'Preto e branco' }].map(option => (
+            <Pressable key={option.id} onPress={() => setVideoFilter(option.id)} style={[styles.filterOption, videoFilter === option.id && styles.filterOptionActive]}>
+              <Text style={[styles.filterOptionText, videoFilter === option.id && styles.filterOptionTextActive]}>{option.label}</Text>
+            </Pressable>
+          ))}
         </View>
         <View style={styles.editorHeader}><Text style={styles.editorTitle}>Som</Text><Text style={styles.editorHint}>Equilibra o áudio original e a música escolhida.</Text></View>
         <View style={styles.editPanel}>
@@ -655,6 +795,32 @@ const styles = StyleSheet.create({
   subTitle: { fontSize: 17, fontWeight: '900', color: INK },
   subCopy: { fontSize: 10, color: MUTED, marginTop: 2 },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  cameraScreen: { flex: 1, backgroundColor: '#05070D' },
+  cameraOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingTop: 45, paddingBottom: 32, paddingHorizontal: 18 },
+  cameraTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  cameraIconButton: { width: 42, height: 42, borderRadius: 15, backgroundColor: 'rgba(5,7,13,0.48)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  cameraIconButtonActive: { backgroundColor: BLUE, borderColor: BLUE },
+  cameraIconText: { color: '#FFFFFF', fontSize: 18 },
+  cameraTitleBlock: { flex: 1 },
+  cameraTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  cameraSubtitle: { color: '#D7E4F8', fontSize: 9, marginTop: 3 },
+  cameraBottom: { alignItems: 'center', gap: 12 },
+  zoomControls: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(5,7,13,0.55)' },
+  cameraModeText: { color: '#D7E4F8', fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+  zoomButton: { width: 29, height: 29, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.17)', alignItems: 'center', justifyContent: 'center' },
+  zoomButtonText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  zoomValue: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', minWidth: 35, textAlign: 'center' },
+  recordTimer: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 1.1 },
+  recordButton: { width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  recordButtonActive: { borderColor: '#FFB7BE' },
+  recordButtonInner: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#F04452' },
+  recordButtonInnerActive: { width: 27, height: 27, borderRadius: 7, backgroundColor: '#F04452' },
+  recordHint: { color: '#E6EDF7', fontSize: 9, textAlign: 'center' },
+  filterRow: { flexDirection: 'row', gap: 8, marginTop: 3, marginBottom: 8 },
+  filterOption: { flex: 1, minHeight: 42, borderRadius: 12, backgroundColor: '#F4F7FB', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, borderWidth: 1, borderColor: '#E9EEF5' },
+  filterOptionActive: { backgroundColor: '#EAF2FF', borderColor: BLUE },
+  filterOptionText: { color: MUTED, fontSize: 9, fontWeight: '800' },
+  filterOptionTextActive: { color: BLUE },
   previewWrap: { height: 355, backgroundColor: '#0D1522', borderRadius: 19, overflow: 'hidden' },
   previewVideo: { width: '100%', height: '100%' },
   editorHeader: { marginTop: 18, marginBottom: 9 },
