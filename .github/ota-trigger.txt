@@ -65,3 +65,4 @@ Correção erro relações enquete e novo perfil circular comunidades 2026-12-29
 Correção upload binário R2 em posts e comunidades; acabamento branco no compositor; navegação dinâmica na música; grelha de vídeos mais alta. 2026-12-29T20:38:22.527Z
 Upload nativo corrigido: leitura Blob e PUT binário sem FormDataPart nos posts, vídeos e comunidades. 2026-12-30T05:02:47.564Z
 KONECTA Studio: painel de criador, métricas de publicações, atividade recente e atalhos para criação, vídeos, música, seguidores, identidade e destaques. 2026-12-30T05:15:41.267Z
+Normalização MIME baseada no tipo real e extensão de fotos e vídeos; fallback para tipos nativos sem MIME explícito. 2026-12-30T05:27:06.523Z
