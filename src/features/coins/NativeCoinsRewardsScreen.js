@@ -28,6 +28,7 @@ function getLuandaDayStart() {
 export default function NativeCoinsRewardsScreen({ supabase, userId }) {
   const [wallet, setWallet] = useState({ balance: 0, total_earned: 0 });
   const [events, setEvents] = useState([]);
+  const [lastRewardAt, setLastRewardAt] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [showing, setShowing] = useState(false);
   const [waitingServer, setWaitingServer] = useState(false);
@@ -43,7 +44,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
 
   const refreshWallet = useCallback(async () => {
     if (!userId) return;
-    const [walletResult, eventResult] = await Promise.all([
+    const [walletResult, eventResult, lastRewardResult] = await Promise.all([
       supabase.from('konecta_coin_wallets')
         .select('balance,total_earned')
         .eq('user_id', userId)
@@ -51,17 +52,28 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
       supabase.from('konecta_rewarded_ad_events')
         .select('id,ad_unit_id,reward_amount,reward_item,received_at,credited,rejection_reason')
         .eq('user_id', userId)
+        .eq('credited', true)
         .gte('received_at', getLuandaDayStart())
         .order('received_at', { ascending: false })
-        .limit(30)
+        .limit(10),
+      supabase.from('konecta_rewarded_ad_events')
+        .select('received_at')
+        .eq('user_id', userId)
+        .eq('credited', true)
+        .order('received_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
     ]);
     if (walletResult.error) throw walletResult.error;
     if (eventResult.error) throw eventResult.error;
+    if (lastRewardResult.error) throw lastRewardResult.error;
     if (!mountedRef.current) return;
     setWallet(walletResult.data || { balance: 0, total_earned: 0 });
     const nextEvents = eventResult.data || [];
     setEvents(nextEvents);
-    return { wallet: walletResult.data || { balance: 0, total_earned: 0 }, events: nextEvents };
+    const latestRewardAt = lastRewardResult.data?.received_at || null;
+    setLastRewardAt(latestRewardAt);
+    return { wallet: walletResult.data || { balance: 0, total_earned: 0 }, events: nextEvents, lastRewardAt: latestRewardAt };
   }, [supabase, userId]);
 
   useEffect(() => {
@@ -165,7 +177,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
 
   const todayCount = events.filter(event => event.credited).length;
   const remaining = Math.max(0, DAILY_LIMIT - todayCount);
-  const lastReward = events.find(event => event.credited)?.received_at;
+  const lastReward = lastRewardAt;
   const cooldownRemaining = lastReward
     ? Math.max(0, Math.ceil((new Date(lastReward).getTime() + COOLDOWN_MS - clock) / 1000))
     : 0;
