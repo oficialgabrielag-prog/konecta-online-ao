@@ -124,6 +124,15 @@
     },
     "plugins": [
       [
+        "expo-camera",
+        {
+          "cameraPermission": "A KONECTA usa a câmara para gravares vídeos dentro do Studio.",
+          "microphonePermission": "A KONECTA usa o microfone para captar o som dos teus vídeos.",
+          "recordAudioAndroid": true,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "A KONECTA precisa de acesso às tuas fotografias para publicares imagens e vídeos.",
