@@ -57,6 +57,7 @@ import VideoFeedPlayer from '../../VideoFeedPlayer';
 import VideoFeedList from '../features/videos/VideoFeedList';
 import NativeVideosScreen from '../features/videos/NativeVideosScreen';
 import NativeCreatorStudioScreen from '../features/studio/NativeCreatorStudioScreen';
+import NativeCoinsRewardsScreen from '../features/coins/NativeCoinsRewardsScreen';
 import { fetchNativeCallHistory } from '../features/calls/nativeCallHistoryService';
 import { fetchNativeVideosPage } from '../features/videos/nativeVideosService';
 import { fetchNativeFeedPage } from '../features/feed/nativeFeedService';
@@ -2002,6 +2003,7 @@ function AppContent() {
         sendAIMessage={sendAIMessage}
       />}
       {tab === 'Studio' && <NativeCreatorStudioScreen supabase={supabase} userId={session?.user?.id} setTab={setTab} initialAsset={pickedMedia} musicPlayer={musicPlayer} pickedMusicTrack={pickedMusicTrack} setPickedMusicTrack={setPickedMusicTrack} musicTrimStartMs={musicTrimStartMs} setMusicTrimStartMs={setMusicTrimStartMs} musicTrimEndMs={musicTrimEndMs} setMusicTrimEndMs={setMusicTrimEndMs} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />}
+      {tab === 'Moedas' && <NativeCoinsRewardsScreen supabase={supabase} userId={session?.user?.id} />}
       {tab === 'Vídeos' && <NativeVideosScreen {...{
         COLORS,
         VIDEO_BOTTOM_GRADIENT,
