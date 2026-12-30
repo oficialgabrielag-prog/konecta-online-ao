@@ -123,7 +123,7 @@ jobs:
             console.error(JSON.stringify(data, null, 2));
             process.exit(1);
           }
-          const expected = '54e8131d47dda4d9d05e30b433889dbdee566a1f';
+          const expected = '3cf90009a54f0a25844e967d88311bfbaa6ed49a';
           console.log('Android preview fingerprint:', actual);
           if (actual !== expected) { console.error('FINGERPRINT MISMATCH. OTA publication blocked.'); process.exit(2); }
           console.log('Fingerprint matches installed Android runtime. OTA may proceed.');
