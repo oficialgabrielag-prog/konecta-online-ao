@@ -76,13 +76,36 @@ const chooseMedia = async (kind) => {
     form.append('folder', isAudio ? 'konecta/music' : isVideo ? 'konecta/reels' : (target === 'covers' ? 'konecta/covers' : target === 'avatars' ? 'konecta/avatars' : 'konecta/posts'));
     form.append('tags', ['konecta', kind, session?.user?.id ? 'user_' + session.user.id : ''].filter(Boolean).join(','));
 
-    const uploadResponse = await fetch(endpoint, { method: 'POST', body: form });
-    let uploadPayload = {};
-    try { uploadPayload = await uploadResponse.json(); } catch {}
-    if (!uploadResponse.ok || !uploadPayload.secure_url || !uploadPayload.public_id) {
-      const detail = uploadPayload?.error?.message || 'O Cloudinary não aceitou o ficheiro.';
-      throw new Error(detail);
-    }
+    // O fetch do Expo atual usa um serializador FormData Web/WinterCG e rejeita
+    // partes nativas { uri, name, type } com "Unsupported FormDataPart implementation".
+    // XMLHttpRequest mantém o transporte multipart nativo do React Native.
+    const uploadPayload = await new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('POST', endpoint);
+      request.timeout = isVideo || isAudio ? 180000 : 120000;
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          setUploadProgress(Math.min(98, 8 + Math.round((event.loaded / event.total) * 90)));
+        }
+      };
+      request.onload = () => {
+        let payload = {};
+        try { payload = JSON.parse(request.responseText || '{}'); } catch {}
+        if (request.status >= 200 && request.status < 300 && payload.secure_url && payload.public_id) {
+          resolve(payload);
+          return;
+        }
+        reject(new Error(
+          payload?.error?.message ||
+          (request.status ? 'O Cloudinary recusou o ficheiro (HTTP ' + request.status + ').' : 'Não foi possível concluir o envio.')
+        ));
+      };
+      request.onerror = () => reject(new Error('Falha de rede ao enviar o ficheiro. Verifica a ligação e tenta novamente.'));
+      request.ontimeout = () => reject(new Error('O envio demorou demasiado tempo. Tenta novamente com uma ligação mais estável.'));
+      request.onabort = () => reject(new Error('O envio do ficheiro foi cancelado.'));
+      // Não definir Content-Type manualmente: o React Native acrescenta o boundary multipart.
+      request.send(form);
+    });
     setUploadProgress(100);
     return {
       url: uploadPayload.secure_url,
