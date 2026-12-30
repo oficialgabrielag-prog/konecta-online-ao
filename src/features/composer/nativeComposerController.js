@@ -9,7 +9,7 @@ const resolveUploadMime = (asset, kind) => {
     const ext = name.match(/\.([a-z0-9]{2,8})(?:[?#].*)?$/)?.[1] || '';
     const byExt = {
       jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heif',avif:'image/avif',
-      mp4:'video/mp4',m4v:'video/x-m4v',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska',3gp:'video/3gpp',
+      mp4:'video/mp4',m4v:'video/x-m4v',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska','3gp':'video/3gpp',
       mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg'
     };
     const inferred = byExt[ext] || '';
