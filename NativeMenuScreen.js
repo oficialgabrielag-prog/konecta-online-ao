@@ -11,7 +11,7 @@ const ICONS = {
   library: 'book', projects: 'project', challenges: 'highlight', create: 'idea',
   messages: 'messages', stories: 'camera', ai: 'idea', search: 'explore',
   profiles: 'profile', ideas: 'idea', dashboard: 'feed', plans: 'book',
-  verification: 'verified', settings: 'settings', help: 'help',
+  verification: 'verified', settings: 'settings', help: 'help', coins: 'idea',
   'policy-center': 'shield', admin: 'shield', 'verification-admin': 'verified', 'sticker-studio': 'sticker', studio: 'idea',
 };
 
