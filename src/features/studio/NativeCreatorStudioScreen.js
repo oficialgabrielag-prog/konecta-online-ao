@@ -68,6 +68,21 @@ export default function NativeCreatorStudioScreen({ supabase, userId, setTab }) 
     return true;
   }), [items, filter]);
 
+  const weeklyActivity = useMemo(() => {
+    const now = new Date();
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(now);
+      date.setHours(0, 0, 0, 0);
+      date.setDate(now.getDate() - (6 - index));
+      const count = items.filter(item => {
+        const created = new Date(item.created_at);
+        return !Number.isNaN(created.getTime()) && created.toDateString() === date.toDateString();
+      }).length;
+      return { label: date.toLocaleDateString('pt-AO', { weekday: 'short' }).replace('.', ''), count };
+    });
+    return { days, max: Math.max(1, ...days.map(day => day.count)), total: days.reduce((sum, day) => sum + day.count, 0) };
+  }, [items]);
+
   const go = target => setTab?.(target);
   const statusLabel = status => {
     const value = String(status || '').toLowerCase();
@@ -99,11 +114,11 @@ export default function NativeCreatorStudioScreen({ supabase, userId, setTab }) 
         <View style={styles.heroTop}>
           <View style={styles.heroMark}><Clapperboard size={22} color="#FFFFFF"/></View>
           <View style={{flex:1}}>
-            <Text style={styles.heroEyebrow}>KONECTA CREATOR</Text>
-            <Text style={styles.heroTitle}>A tua próxima ideia começa aqui.</Text>
+            <Text style={styles.heroEyebrow}>KONECTA · CREATOR STUDIO</Text>
+            <Text style={styles.heroTitle}>Transforma ideias em conteúdo.</Text>
           </View>
         </View>
-        <Text style={styles.heroCopy}>Um espaço para criar, organizar e acompanhar a tua presença na KONECTA.</Text>
+        <Text style={styles.heroCopy}>Tudo o que precisas para gerir os teus conteúdos e acompanhar a tua evolução.</Text>
         <Pressable onPress={() => go('Criar')} style={({pressed})=>[styles.primaryButton,pressed&&styles.pressed]}>
           <Plus size={19} color={BLUE}/><Text style={styles.primaryButtonText}>Criar publicação</Text>
         </Pressable>
@@ -116,6 +131,24 @@ export default function NativeCreatorStudioScreen({ supabase, userId, setTab }) 
         <Stat icon={Clock3} value={loading?'—':stats.review} label="Em análise" amber/>
         <Stat icon={BarChart3} value={loading?'—':stats.month} label="Este mês" purple/>
       </View>
+      <View style={styles.activityPanel}>
+        <View style={styles.activityHead}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.activityEyebrow}>MOVIMENTO RECENTE</Text>
+            <Text style={styles.activityTitle}>Ritmo de criação</Text>
+            <Text style={styles.activitySubtitle}>Publicações criadas nos últimos 7 dias</Text>
+          </View>
+          <View style={styles.activityTotal}><Text style={styles.activityTotalValue}>{loading ? '—' : weeklyActivity.total}</Text><Text style={styles.activityTotalLabel}>esta semana</Text></View>
+        </View>
+        <View style={styles.chartBars}>
+          {weeklyActivity.days.map((day, index) => <View key={day.label + index} style={styles.chartColumn}>
+            <Text style={styles.chartCount}>{loading ? '' : day.count || ''}</Text>
+            <View style={styles.chartTrack}><View style={[styles.chartFill, { height: loading ? '8%' : day.count ? Math.max(12, (day.count / weeklyActivity.max) * 100) + '%' : '4%' }]} /></View>
+            <Text style={styles.chartDay}>{day.label}</Text>
+          </View>)}
+        </View>
+      </View>
+
       {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
 
       <View style={styles.sectionHead}><Text style={styles.sectionTitle}>Ferramentas</Text></View>
@@ -191,17 +224,20 @@ function EmptyState({onCreate}) {
 }
 
 const styles = StyleSheet.create({
-  page:{flex:1,backgroundColor:'#F6F8FC'},content:{paddingHorizontal:17,paddingTop:20,paddingBottom:40},
+  page:{flex:1,backgroundColor:'#F4F7FC'},content:{paddingHorizontal:17,paddingTop:18,paddingBottom:42},
   pressed:{opacity:0.78,transform:[{scale:0.985}]},
   topLine:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:17},eyebrow:{fontSize:9,fontWeight:'900',letterSpacing:1.45,color:BLUE,marginBottom:5},heading:{fontSize:31,fontWeight:'900',letterSpacing:-1.1,color:INK},subheading:{fontSize:12,color:MUTED,marginTop:3},topAction:{width:42,height:42,borderRadius:15,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},
   tabs:{flexDirection:'row',gap:7,marginBottom:18},sectionTab:{flex:1,minHeight:39,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:LINE,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},sectionTabActive:{backgroundColor:BLUE,borderColor:BLUE},sectionTabText:{fontSize:10,fontWeight:'800',color:MUTED},sectionTabTextActive:{color:'#FFFFFF'},
-  hero:{overflow:'hidden',borderRadius:22,backgroundColor:'#0866FF',padding:18,marginBottom:22},heroTop:{flexDirection:'row',alignItems:'center',gap:12},heroMark:{width:46,height:46,borderRadius:15,backgroundColor:'rgba(255,255,255,0.18)',alignItems:'center',justifyContent:'center'},heroEyebrow:{fontSize:9,fontWeight:'900',letterSpacing:1.2,color:'#DCE9FF',marginBottom:4},heroTitle:{fontSize:18,fontWeight:'900',lineHeight:23,color:'#FFFFFF',letterSpacing:-0.35},heroCopy:{fontSize:12,lineHeight:19,color:'#EAF2FF',marginTop:13,marginBottom:15},primaryButton:{height:44,borderRadius:14,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},primaryButtonText:{fontSize:13,fontWeight:'900',color:BLUE},
+  hero:{overflow:'hidden',borderRadius:25,backgroundColor:'#075CE5',padding:20,marginBottom:23,borderWidth:1,borderColor:'#075CE5'},heroTop:{flexDirection:'row',alignItems:'center',gap:12},heroMark:{width:46,height:46,borderRadius:15,backgroundColor:'rgba(255,255,255,0.18)',alignItems:'center',justifyContent:'center'},heroEyebrow:{fontSize:9,fontWeight:'900',letterSpacing:1.2,color:'#DCE9FF',marginBottom:4},heroTitle:{fontSize:20,fontWeight:'900',lineHeight:25,color:'#FFFFFF',letterSpacing:-0.55},heroCopy:{fontSize:12,lineHeight:19,color:'#EAF2FF',marginTop:13,marginBottom:15},primaryButton:{height:44,borderRadius:14,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},primaryButtonText:{fontSize:13,fontWeight:'900',color:BLUE},
   sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:11},sectionTitle:{fontSize:16,fontWeight:'900',color:INK,letterSpacing:-0.25},link:{fontSize:11,fontWeight:'800',color:BLUE},
-  statsGrid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:22},stat:{width:'48%',minHeight:102,backgroundColor:'#FFFFFF',borderRadius:16,padding:12,borderWidth:1,borderColor:LINE},statIcon:{width:30,height:30,borderRadius:10,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center',marginBottom:7},statValue:{fontSize:22,fontWeight:'900',color:INK},statLabel:{fontSize:10,fontWeight:'700',color:MUTED,marginTop:2},
+  statsGrid:{flexDirection:'row',flexWrap:'wrap',gap:10,marginBottom:16},stat:{width:'48%',minHeight:102,backgroundColor:'#FFFFFF',borderRadius:16,padding:12,borderWidth:1,borderColor:LINE},statIcon:{width:30,height:30,borderRadius:10,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center',marginBottom:7},statValue:{fontSize:22,fontWeight:'900',color:INK},statLabel:{fontSize:10,fontWeight:'700',color:MUTED,marginTop:2},
   actionGroup:{backgroundColor:'#FFFFFF',borderRadius:18,borderWidth:1,borderColor:LINE,paddingHorizontal:13,marginBottom:22},actionTile:{minHeight:67,flexDirection:'row',alignItems:'center',gap:11,borderBottomWidth:1,borderBottomColor:'#F0F3F7'},actionIcon:{width:41,height:41,borderRadius:13,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},actionTitle:{fontSize:12,fontWeight:'900',color:INK},actionSubtitle:{fontSize:10,color:MUTED,marginTop:3},
   recentBox:{backgroundColor:'#FFFFFF',borderRadius:18,borderWidth:1,borderColor:LINE,paddingHorizontal:14},recentRow:{minHeight:61,flexDirection:'row',alignItems:'center',gap:10,borderBottomWidth:1,borderBottomColor:'#F0F3F7'},recentDot:{width:9,height:9,borderRadius:5,backgroundColor:BLUE},recentTitle:{fontSize:12,fontWeight:'800',color:INK},recentDate:{fontSize:10,color:MUTED,marginTop:3},statusPill:{paddingHorizontal:9,paddingVertical:5,borderRadius:10},statusPublished:{backgroundColor:'#EAF8F0'},statusReview:{backgroundColor:'#FFF5E5'},statusText:{fontSize:9,fontWeight:'900'},empty:{alignItems:'center',padding:22},emptyIcon:{width:54,height:54,borderRadius:18,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center',marginBottom:10},emptyTitle:{fontSize:14,fontWeight:'900',color:INK},emptyCopy:{fontSize:11,lineHeight:17,color:MUTED,textAlign:'center',marginTop:6},emptyLink:{fontSize:12,fontWeight:'900',color:BLUE,marginTop:12},
   pageHeading:{flexDirection:'row',alignItems:'center',gap:11,marginBottom:18},backButton:{width:39,height:39,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:LINE,alignItems:'center',justifyContent:'center'},pageTitle:{fontSize:20,fontWeight:'900',color:INK},pageSubtitle:{fontSize:11,color:MUTED,marginTop:3},filterRow:{flexDirection:'row',flexWrap:'wrap',gap:7,marginBottom:14},filterChip:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:LINE},filterChipActive:{backgroundColor:BLUE,borderColor:BLUE},filterText:{fontSize:10,fontWeight:'800',color:MUTED},filterTextActive:{color:'#FFFFFF'},
   createOutline:{height:47,borderRadius:14,borderWidth:1,borderColor:'#CFE0FF',backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,marginTop:15},createOutlineText:{fontSize:12,fontWeight:'900',color:BLUE},
   insight:{flexDirection:'row',gap:12,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:LINE,borderRadius:17,padding:15,marginTop:1},insightIcon:{width:37,height:37,borderRadius:12,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},insightTitle:{fontSize:12,fontWeight:'900',color:INK},insightCopy:{fontSize:11,lineHeight:17,color:MUTED,marginTop:4},disclaimer:{fontSize:10,lineHeight:16,color:MUTED,marginTop:12,marginBottom:5,paddingHorizontal:2},
+  activityPanel:{backgroundColor:'#FFFFFF',borderRadius:20,borderWidth:1,borderColor:'#E5ECF5',padding:16,marginBottom:22,shadowColor:'#15345B',shadowOpacity:0.045,shadowRadius:12,shadowOffset:{width:0,height:5},elevation:2},
+  activityHead:{flexDirection:'row',alignItems:'center',gap:10},activityEyebrow:{fontSize:8,fontWeight:'900',letterSpacing:1.25,color:BLUE,marginBottom:5},activityTitle:{fontSize:16,fontWeight:'900',color:INK,letterSpacing:-0.3},activitySubtitle:{fontSize:10,color:MUTED,marginTop:4},activityTotal:{minWidth:74,alignItems:'flex-end'},activityTotalValue:{fontSize:25,fontWeight:'900',color:BLUE},activityTotalLabel:{fontSize:9,fontWeight:'700',color:MUTED,marginTop:1},
+  chartBars:{height:104,flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between',gap:8,marginTop:17},chartColumn:{flex:1,height:'100%',alignItems:'center',justifyContent:'flex-end'},chartCount:{height:14,fontSize:9,fontWeight:'800',color:BLUE},chartTrack:{width:'100%',height:68,backgroundColor:'#F0F4FA',borderRadius:8,overflow:'hidden',justifyContent:'flex-end'},chartFill:{width:'100%',backgroundColor:BLUE,borderRadius:8,minHeight:3},chartDay:{fontSize:9,fontWeight:'700',color:'#8A98AA',marginTop:7},
   errorBox:{padding:12,borderRadius:12,backgroundColor:'#FFF1F2',marginBottom:15},errorText:{fontSize:11,color:'#B4233A'},footer:{fontSize:10,color:'#97A3B3',textAlign:'center',marginTop:17}
 });
