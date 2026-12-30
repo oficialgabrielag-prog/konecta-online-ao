@@ -37,6 +37,8 @@ const chooseMedia = async (kind) => {
         setVideoTrimStartMs(0);
         setVideoTrimEndMs(kind === 'video' ? Math.round(Number(asset.duration || 0) * 1000) : 0);
         setOriginalAudioVolume(0.8);
+        // A seleção de foto ou vídeo entra no mesmo fluxo visual do Studio.
+        setTab('Studio');
       }
     } catch (error) { Alert.alert('Galeria', error?.message || 'Não foi possível abrir a galeria.'); }
   };
