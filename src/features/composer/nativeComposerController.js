@@ -3,6 +3,21 @@ export function createComposerController({ supabase, Alert, ImagePicker, fetchIm
   const { setPickedMedia, setVideoPreviewVisible, setVideoTrimStartMs, setVideoTrimEndMs, setOriginalAudioVolume, videos, session, posts, setUploadProgress, events, setEventCoverUrl, projects, setProjectCoverUrl, setOrganizationMediaBusy, organizations, setOrganizationLogoUrl, setOrganizationCoverUrl, organizationMediaBusy, setTab, draft, setDraft, pickedMedia, shareToMedlink, setShareToMedlink, isProductPost, setIsProductPost, productPrice, setProductPrice, productPhone, setProductPhone, productUrl, setProductUrl, videoTrimStartMs, videoTrimEndMs, originalAudioVolume, pickedMusicTrack, setPickedMusicTrack, musicTrimStartMs, musicTrimEndMs, musicVolume, setPublishing } = state;
   const fetch = fetchImpl;
   const FormData = FormDataImpl;
+const resolveUploadMime = (asset, kind) => {
+    const raw = String(asset?.mimeType || '').split(';')[0].trim().toLowerCase();
+    const name = String(asset?.fileName || asset?.uri || '').toLowerCase();
+    const ext = name.match(/\.([a-z0-9]{2,8})(?:[?#].*)?$/)?.[1] || '';
+    const byExt = {
+      jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heif',avif:'image/avif',
+      mp4:'video/mp4',m4v:'video/x-m4v',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska',3gp:'video/3gpp',
+      mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg'
+    };
+    const inferred = byExt[ext] || '';
+    if (kind === 'video') return raw.startsWith('video/') ? raw : (inferred.startsWith('video/') ? inferred : 'video/mp4');
+    if (kind === 'audio') return raw.startsWith('audio/') ? raw : (inferred.startsWith('audio/') ? inferred : 'audio/mp4');
+    return raw.startsWith('image/') ? raw : (inferred.startsWith('image/') ? inferred : 'image/jpeg');
+  };
+
 const chooseMedia = async (kind) => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -30,7 +45,7 @@ const chooseMedia = async (kind) => {
   const uploadToStorage = async (asset, target = 'posts') => {
     const isVideo = asset.kind === 'video';
     const isAudio = asset.kind === 'audio';
-    const mimeType = asset.mimeType || (isAudio ? 'audio/mp4' : isVideo ? 'video/mp4' : 'image/jpeg');
+    const mimeType = resolveUploadMime(asset, isAudio ? 'audio' : isVideo ? 'video' : 'image');
     const filename = asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg');
     const sourceUri = String(asset.uri || '');
     if (!sourceUri) throw new Error('O ficheiro selecionado não tem um caminho local válido.');
