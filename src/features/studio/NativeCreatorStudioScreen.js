@@ -108,7 +108,7 @@ function VolumeControl({ label, value, onChange, icon: Icon = Volume2 }) {
 }
 
 export default function NativeCreatorStudioScreen({
-  supabase, userId, setTab, musicPlayer, initialAsset,
+  supabase, userId, setTab, setPickedMedia, musicPlayer, initialAsset,
   pickedMusicTrack, setPickedMusicTrack,
   musicTrimStartMs, setMusicTrimStartMs,
   musicTrimEndMs, setMusicTrimEndMs,
@@ -290,6 +290,29 @@ export default function NativeCreatorStudioScreen({
       setTrimEnd(durationSeconds);
       setCaption('');
       setVideoFilter('original');
+      setSection('edit');
+    } catch (e) {
+      Alert.alert('Galeria', e?.message || 'Não foi possível abrir a galeria.');
+    }
+  };
+
+  const chooseImage = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria para escolheres uma imagem.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.85 });
+      if (result.canceled || !result.assets?.[0]) return;
+      const selected = result.assets[0];
+      if (selected.fileSize && selected.fileSize > MAX_COVER_BYTES) {
+        Alert.alert('Imagem demasiado grande', 'O limite de envio é 10 MB.');
+        return;
+      }
+      setAsset({ ...selected, kind: 'image' });
+      setCoverAsset(null);
+      setCaption('');
       setSection('edit');
     } catch (e) {
       Alert.alert('Galeria', e?.message || 'Não foi possível abrir a galeria.');
@@ -639,6 +662,7 @@ export default function NativeCreatorStudioScreen({
               <View style={{ flex: 1 }}><Text style={styles.recordTitle}>Gravar vídeo</Text><Text style={styles.recordDetail}>Câmara integrada no Studio</Text></View>
               <ChevronRight size={19} color="#fff" />
             </Pressable>
+            <Pressable onPress={chooseImage} style={({ pressed }) => [styles.galleryAction, pressed && styles.pressed]}><ImageIcon size={19} color={BLUE} /><Text style={styles.galleryActionText}>Escolher imagem</Text><ChevronRight size={18} color={BLUE} /></Pressable>
             <Pressable onPress={() => chooseVideo(false)} style={({ pressed }) => [styles.galleryAction, pressed && styles.pressed]}>
               <ImageIcon size={19} color={BLUE} /><Text style={styles.galleryActionText}>Escolher da galeria</Text><ChevronRight size={18} color={BLUE} />
             </Pressable>
@@ -668,7 +692,7 @@ export default function NativeCreatorStudioScreen({
         {asset?.uri && asset.kind === 'image' ? <View style={[styles.previewWrap, { backgroundColor: '#F2F5FA', minHeight: 300, alignItems: 'center', justifyContent: 'center' }]}><NativeImage source={{ uri: asset.uri }} resizeMode="contain" style={{ width: '100%', height: 360 }} /></View> : null}
         {asset?.uri && asset.kind === 'image' ? <>
           <View style={styles.editorHeader}><Text style={styles.editorTitle}>Fotografia selecionada</Text><Text style={styles.editorHint}>A imagem continuará anexada à publicação quando voltares ao campo de criar post.</Text></View>
-          <Pressable onPress={() => setTab?.('Criar')} style={styles.publishButton}><ChevronRight size={18} color="#fff" /><Text style={styles.publishText}>Continuar para a publicação</Text></Pressable>
+          <Pressable onPress={() => { setPickedMedia?.({ ...asset, kind: 'image' }); setTab?.('Criar'); }} style={styles.publishButton}><ChevronRight size={18} color="#fff" /><Text style={styles.publishText}>Continuar para a publicação</Text></Pressable>
           <Text style={styles.reviewNote}>A legenda e o envio da fotografia continuam no formulário de publicação. Nenhum rascunho é criado.</Text>
         </> : null}
         {asset?.uri && asset.kind === 'video' ? <View style={styles.previewWrap}><Preview uri={asset.uri} volume={originalVolume} startSeconds={trimStart} endSeconds={trimEnd} /></View> : null}
