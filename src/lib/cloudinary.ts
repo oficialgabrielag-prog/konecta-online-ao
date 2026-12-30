@@ -11,6 +11,7 @@
 
 const ENV = (typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined) || {};
 const CLOUD_NAME = ENV.VITE_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj';
+const VIDEO_CLOUD_NAME = ENV.VITE_CLOUDINARY_VIDEO_CLOUD_NAME || 'r1m5euoh';
 const PRESET_IMAGE = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_IMAGE || 'konecta_imagens';
 const PRESET_VIDEO = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_VIDEO || 'konecta_videos';
 const PRESET_AUDIO = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_AUDIO || 'konecta_musicas';
@@ -253,7 +254,8 @@ export async function uploadMedia(
     return form;
   };
 
-  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${cloudinaryResourceType}/upload`;
+  const uploadCloudName = type === 'video' ? VIDEO_CLOUD_NAME : CLOUD_NAME;
+  const endpoint = `https://api.cloudinary.com/v1_1/${uploadCloudName}/${cloudinaryResourceType}/upload`;
 
   let lastError: any;
   for (let attempt = 0; attempt < 3; attempt++) {
