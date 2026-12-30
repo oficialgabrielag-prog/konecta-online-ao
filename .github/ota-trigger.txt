@@ -9,3 +9,4 @@ Community images now upload directly to Cloudinary; preserve full original image
 KONECTA Studio: dedicated creation workspace with post, video, community, highlights and music entry points - 2026-12-30
 Studio recording, editing and direct video publishing experience.
 Studio advanced controls: approved music library, custom cover, original audio mix and creator video management.
+Studio preview follows the selected clip interval.
