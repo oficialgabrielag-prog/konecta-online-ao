@@ -557,10 +557,10 @@ export default function NativeCreatorStudioScreen({
               <Text style={styles.cameraTitle}>KONECTA Studio</Text>
               <Text style={styles.cameraSubtitle}>Vídeo vertical · até 20 MB</Text>
             </View>
-            <Pressable onPress={() => setFacing(value => value === 'back' ? 'front' : 'back')} style={styles.cameraIconButton}>
+            <Pressable onPress={() => { setFacing(value => value === 'back' ? 'front' : 'back'); setTorchEnabled(false); }} style={styles.cameraIconButton}>
               <FlipHorizontal size={20} color="#FFFFFF" />
             </Pressable>
-            <Pressable onPress={() => setTorchEnabled(value => !value)} style={[styles.cameraIconButton, torchEnabled && styles.cameraIconButtonActive]}>
+            <Pressable disabled={facing === 'front'} onPress={() => setTorchEnabled(value => !value)} style={[styles.cameraIconButton, torchEnabled && styles.cameraIconButtonActive, facing === 'front' && styles.disabled]}>
               <Text style={styles.cameraIconText}>⚡</Text>
             </Pressable>
           </View>
@@ -568,7 +568,7 @@ export default function NativeCreatorStudioScreen({
             <View style={styles.zoomControls}>
               <Text style={styles.cameraModeText}>ZOOM</Text>
               <Pressable onPress={() => setCameraZoom(value => Math.max(0, Number((value - 0.1).toFixed(2))))} style={styles.zoomButton}><Text style={styles.zoomButtonText}>−</Text></Pressable>
-              <Text style={styles.zoomValue}>{(1 + cameraZoom * 4).toFixed(1)}×</Text>
+              <Text style={styles.zoomValue}>{Math.round(cameraZoom * 100)}%</Text>
               <Pressable onPress={() => setCameraZoom(value => Math.min(1, Number((value + 0.1).toFixed(2))))} style={styles.zoomButton}><Text style={styles.zoomButtonText}>+</Text></Pressable>
             </View>
             <Text style={styles.recordTimer}>{isRecording ? '● A GRAVAR' : cameraReady ? 'PRONTO PARA GRAVAR' : 'A INICIAR CÂMARA…'}</Text>
