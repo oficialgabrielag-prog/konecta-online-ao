@@ -1747,8 +1747,8 @@ function AppContent() {
           </View> : null}
           {pickedMusicTrack ? <View style={styles.createSelected}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Music2 size={16} color={COLORS.muted}/><Text style={styles.author}>{pickedMusicTrack.title}</Text></View><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
           <View style={styles.createChips}>
-            <Pressable style={styles.createChip} onPress={() => chooseMedia('image')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><ImageIcon size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Imagem</Text></View></Pressable>
-            <Pressable style={styles.createChip} onPress={() => chooseMedia('video')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Video size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Vídeo</Text></View></Pressable>
+            <Pressable style={styles.createChip} onPress={() => setTab('Studio')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><ImageIcon size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Imagem</Text></View></Pressable>
+            <Pressable style={styles.createChip} onPress={() => setTab('Studio')} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Video size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Vídeo</Text></View></Pressable>
             <Pressable style={styles.createChip} onPress={() => { setMusicSearch(''); setTab('Música'); }} disabled={publishing}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Music2 size={16} color={COLORS.primary}/><Text style={styles.createChipText}>Música</Text></View></Pressable>
           </View>
           <Pressable
@@ -2006,7 +2006,7 @@ function AppContent() {
         pickAIImage={pickAIImage}
         sendAIMessage={sendAIMessage}
       />}
-      {tab === 'Studio' && <NativeCreatorStudioScreen supabase={supabase} userId={session?.user?.id} setTab={setTab} initialAsset={pickedMedia} musicPlayer={musicPlayer} pickedMusicTrack={pickedMusicTrack} setPickedMusicTrack={setPickedMusicTrack} musicTrimStartMs={musicTrimStartMs} setMusicTrimStartMs={setMusicTrimStartMs} musicTrimEndMs={musicTrimEndMs} setMusicTrimEndMs={setMusicTrimEndMs} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />}
+      {tab === 'Studio' && <NativeCreatorStudioScreen supabase={supabase} userId={session?.user?.id} setTab={setTab} setPickedMedia={setPickedMedia} initialAsset={pickedMedia} musicPlayer={musicPlayer} pickedMusicTrack={pickedMusicTrack} setPickedMusicTrack={setPickedMusicTrack} musicTrimStartMs={musicTrimStartMs} setMusicTrimStartMs={setMusicTrimStartMs} musicTrimEndMs={musicTrimEndMs} setMusicTrimEndMs={setMusicTrimEndMs} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />}
       {tab === 'Moedas' && <NativeCoinsRewardsScreen supabase={supabase} userId={session?.user?.id} />}
       {tab === 'Vídeos' && <NativeVideosScreen {...{
         COLORS,
