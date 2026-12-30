@@ -7,6 +7,9 @@ export const MENU = [
   { title: 'Inteligência', items: [
     { id: 'ai', label: 'KONECTA AI', nativeTarget: 'KONECTA AI' },
   ]},
+  { title: 'Criação', items: [
+    { id: 'studio', label: 'KONECTA Studio', requiresAuth: true, nativeTarget: 'Studio' },
+  ]},
   { title: 'Descoberta', items: [
     { id: 'highlights', label: 'Destaques', nativeTarget: 'Destaques' },
     { id: 'search', label: 'Pesquisas', nativeTarget: 'Explorar' },
