@@ -3,3 +3,5 @@ Video upload limit: 20 MB
 Native multipart upload fix: XMLHttpRequest for Cloudinary FormData parts - 2026-12-30
 KONECTA Studio dashboard visual upgrade and real 7-day creation activity - 2026-12-30
 Studio OTA dispatch marker 2026-12-30T07:47Z
+
+Community images now upload directly to Cloudinary; preserve full original image framing in native gallery selection - 2026-12-30
