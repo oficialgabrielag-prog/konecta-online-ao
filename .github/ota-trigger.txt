@@ -1,3 +1,4 @@
 Dedicated Cloudinary videos/Reels account routing - 2026-12-30
 Video upload limit: 20 MB
 Native multipart upload fix: XMLHttpRequest for Cloudinary FormData parts - 2026-12-30
+KONECTA Studio dashboard visual upgrade and real 7-day creation activity - 2026-12-30
