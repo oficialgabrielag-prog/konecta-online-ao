@@ -550,38 +550,64 @@ export default function NativeCreatorStudioScreen({
         />
         <View style={styles.cameraOverlay}>
           <View style={styles.cameraTop}>
-            <Pressable disabled={isRecording} onPress={() => setSection('camera')} style={styles.cameraIconButton}>
+            <Pressable disabled={isRecording} onPress={() => setSection('camera')} style={styles.cameraIconButton} accessibilityLabel="Fechar câmara">
               <X size={21} color="#FFFFFF" />
             </Pressable>
             <View style={styles.cameraTitleBlock}>
               <Text style={styles.cameraTitle}>KONECTA Studio</Text>
-              <Text style={styles.cameraSubtitle}>Vídeo vertical · até 20 MB</Text>
+              <Text style={styles.cameraSubtitle}>Câmara · vídeo vertical</Text>
             </View>
-            <Pressable onPress={() => { setFacing(value => value === 'back' ? 'front' : 'back'); setTorchEnabled(false); }} style={styles.cameraIconButton}>
+            <Pressable onPress={() => { setFacing(value => value === 'back' ? 'front' : 'back'); setTorchEnabled(false); }} style={styles.cameraIconButton} accessibilityLabel="Trocar câmara">
               <FlipHorizontal size={20} color="#FFFFFF" />
             </Pressable>
-            <Pressable disabled={facing === 'front'} onPress={() => setTorchEnabled(value => !value)} style={[styles.cameraIconButton, torchEnabled && styles.cameraIconButtonActive, facing === 'front' && styles.disabled]}>
+            <Pressable disabled={facing === 'front'} onPress={() => setTorchEnabled(value => !value)} style={[styles.cameraIconButton, torchEnabled && styles.cameraIconButtonActive, facing === 'front' && styles.disabled]} accessibilityLabel="Alternar flash">
               <Text style={styles.cameraIconText}>⚡</Text>
             </Pressable>
           </View>
-          <View style={styles.cameraBottom}>
-            <View style={styles.zoomControls}>
-              <Text style={styles.cameraModeText}>ZOOM</Text>
-              <Pressable onPress={() => setCameraZoom(value => Math.max(0, Number((value - 0.1).toFixed(2))))} style={styles.zoomButton}><Text style={styles.zoomButtonText}>−</Text></Pressable>
-              <Text style={styles.zoomValue}>{Math.round(cameraZoom * 100)}%</Text>
-              <Pressable onPress={() => setCameraZoom(value => Math.min(1, Number((value + 0.1).toFixed(2))))} style={styles.zoomButton}><Text style={styles.zoomButtonText}>+</Text></Pressable>
+
+          <View style={styles.cameraCenterRail} pointerEvents="box-none">
+            <View style={styles.cameraReadyPill}>
+              <View style={[styles.cameraReadyDot, isRecording && styles.cameraReadyDotLive]} />
+              <Text style={styles.cameraReadyText}>{isRecording ? 'A GRAVAR' : cameraReady ? 'CÂMARA PRONTA' : 'A ABRIR CÂMARA'}</Text>
             </View>
-            <Text style={styles.recordTimer}>{isRecording ? '● A GRAVAR' : cameraReady ? 'PRONTO PARA GRAVAR' : 'A INICIAR CÂMARA…'}</Text>
-            <Pressable
-              onPress={isRecording ? stopEmbeddedRecording : startEmbeddedRecording}
-              disabled={!cameraReady}
-              style={[styles.recordButton, isRecording && styles.recordButtonActive, !cameraReady && styles.disabled]}
-              accessibilityRole="button"
-              accessibilityLabel={isRecording ? 'Parar gravação' : 'Iniciar gravação'}
-            >
-              <View style={[styles.recordButtonInner, isRecording && styles.recordButtonInnerActive]} />
-            </Pressable>
-            <Text style={styles.recordHint}>{isRecording ? 'Toca no botão para terminar' : 'Toca para começar · a gravação fica nesta aplicação'}</Text>
+            <View style={styles.cameraSideTools}>
+              <Pressable onPress={() => setCameraZoom(value => Math.max(0, Number((value - 0.1).toFixed(2))))} style={styles.cameraSideButton} accessibilityLabel="Diminuir zoom"><Text style={styles.cameraSideGlyph}>−</Text></Pressable>
+              <Text style={styles.cameraSideValue}>{Math.round(cameraZoom * 100)}%</Text>
+              <Pressable onPress={() => setCameraZoom(value => Math.min(1, Number((value + 0.1).toFixed(2))))} style={styles.cameraSideButton} accessibilityLabel="Aumentar zoom"><Text style={styles.cameraSideGlyph}>+</Text></Pressable>
+            </View>
+          </View>
+
+          <View style={styles.cameraBottomPanel}>
+            <View style={styles.cameraBottomActions}>
+              <Pressable disabled={isRecording} onPress={() => chooseVideo(false)} style={styles.cameraQuickAction} accessibilityLabel="Escolher vídeo da galeria">
+                <ImageIcon size={20} color="#FFFFFF" />
+                <Text style={styles.cameraQuickLabel}>Galeria</Text>
+              </Pressable>
+              <View style={styles.cameraRecordColumn}>
+                <Text style={styles.recordTimer}>{isRecording ? '● A GRAVAR' : cameraReady ? 'PRONTO PARA GRAVAR' : 'A INICIAR…'}</Text>
+                <Pressable
+                  onPress={isRecording ? stopEmbeddedRecording : startEmbeddedRecording}
+                  disabled={!cameraReady}
+                  style={[styles.recordButton, isRecording && styles.recordButtonActive, !cameraReady && styles.disabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel={isRecording ? 'Parar gravação' : 'Iniciar gravação'}
+                >
+                  <View style={[styles.recordButtonInner, isRecording && styles.recordButtonInnerActive]} />
+                </Pressable>
+                <Text style={styles.recordHint}>{isRecording ? 'Toca para terminar' : 'Toca para gravar'}</Text>
+              </View>
+              <Pressable disabled={isRecording} onPress={openMusic} style={styles.cameraQuickAction} accessibilityLabel="Abrir biblioteca de música">
+                <Music2 size={20} color="#FFFFFF" />
+                <Text style={styles.cameraQuickLabel}>Música</Text>
+              </Pressable>
+            </View>
+            <View style={styles.cameraBottomMeta}>
+              <Text style={styles.cameraMetaText}>VERTICAL 9:16</Text>
+              <View style={styles.cameraMetaDivider} />
+              <Text style={styles.cameraMetaText}>ATÉ 20 MB</Text>
+              <View style={styles.cameraMetaDivider} />
+              <Text style={styles.cameraMetaText}>GRAVAÇÃO NO KONECTA</Text>
+            </View>
           </View>
         </View>
       </View>
@@ -795,27 +821,38 @@ const styles = StyleSheet.create({
   subTitle: { fontSize: 17, fontWeight: '900', color: INK },
   subCopy: { fontSize: 10, color: MUTED, marginTop: 2 },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  cameraScreen: { flex: 1, backgroundColor: '#05070D' },
-  cameraOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingTop: 45, paddingBottom: 32, paddingHorizontal: 18 },
-  cameraTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cameraIconButton: { width: 42, height: 42, borderRadius: 15, backgroundColor: 'rgba(5,7,13,0.48)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  cameraScreen: { flex: 1, minHeight: 0, backgroundColor: '#080B12', overflow: 'hidden' },
+  cameraOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingTop: 18, paddingBottom: 18, paddingHorizontal: 16 },
+  cameraTop: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  cameraIconButton: { width: 44, height: 44, borderRadius: 15, backgroundColor: 'rgba(8,11,18,0.66)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   cameraIconButtonActive: { backgroundColor: BLUE, borderColor: BLUE },
-  cameraIconText: { color: '#FFFFFF', fontSize: 18 },
-  cameraTitleBlock: { flex: 1 },
-  cameraTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
-  cameraSubtitle: { color: '#D7E4F8', fontSize: 9, marginTop: 3 },
-  cameraBottom: { alignItems: 'center', gap: 12 },
-  zoomControls: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(5,7,13,0.55)' },
-  cameraModeText: { color: '#D7E4F8', fontSize: 8, fontWeight: '900', letterSpacing: 1 },
-  zoomButton: { width: 29, height: 29, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.17)', alignItems: 'center', justifyContent: 'center' },
-  zoomButtonText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  zoomValue: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', minWidth: 35, textAlign: 'center' },
-  recordTimer: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 1.1 },
-  recordButton: { width: 76, height: 76, borderRadius: 38, borderWidth: 5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  cameraIconText: { color: '#FFFFFF', fontSize: 19 },
+  cameraTitleBlock: { flex: 1, paddingLeft: 3 },
+  cameraTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '900', letterSpacing: -0.25 },
+  cameraSubtitle: { color: '#E0E8F5', fontSize: 10, marginTop: 3 },
+  cameraCenterRail: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingTop: 18 },
+  cameraReadyPill: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 18, backgroundColor: 'rgba(8,11,18,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  cameraReadyDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#2ED18A' },
+  cameraReadyDotLive: { backgroundColor: '#F04452' },
+  cameraReadyText: { color: '#FFFFFF', fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
+  cameraSideTools: { alignItems: 'center', gap: 7, padding: 7, borderRadius: 20, backgroundColor: 'rgba(8,11,18,0.55)' },
+  cameraSideButton: { width: 34, height: 34, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.17)', alignItems: 'center', justifyContent: 'center' },
+  cameraSideGlyph: { color: '#FFFFFF', fontSize: 21, fontWeight: '700', lineHeight: 24 },
+  cameraSideValue: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', minWidth: 32, textAlign: 'center' },
+  cameraBottomPanel: { paddingHorizontal: 12, paddingTop: 13, paddingBottom: 10, borderRadius: 24, backgroundColor: 'rgba(8,11,18,0.76)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)' },
+  cameraBottomActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cameraQuickAction: { width: 62, alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 9 },
+  cameraQuickLabel: { color: '#E7EDF7', fontSize: 9, fontWeight: '800' },
+  cameraRecordColumn: { alignItems: 'center', gap: 7 },
+  recordTimer: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  recordButton: { width: 78, height: 78, borderRadius: 39, borderWidth: 5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   recordButtonActive: { borderColor: '#FFB7BE' },
-  recordButtonInner: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#F04452' },
-  recordButtonInnerActive: { width: 27, height: 27, borderRadius: 7, backgroundColor: '#F04452' },
+  recordButtonInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#F04452' },
+  recordButtonInnerActive: { width: 28, height: 28, borderRadius: 7, backgroundColor: '#F04452' },
   recordHint: { color: '#E6EDF7', fontSize: 9, textAlign: 'center' },
+  cameraBottomMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 13, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' },
+  cameraMetaText: { color: '#AEBBCD', fontSize: 7, fontWeight: '900', letterSpacing: 0.55 },
+  cameraMetaDivider: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#64748B' },
   filterRow: { flexDirection: 'row', gap: 8, marginTop: 3, marginBottom: 8 },
   filterOption: { flex: 1, minHeight: 42, borderRadius: 12, backgroundColor: '#F4F7FB', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, borderWidth: 1, borderColor: '#E9EEF5' },
   filterOptionActive: { backgroundColor: '#EAF2FF', borderColor: BLUE },
