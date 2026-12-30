@@ -66,3 +66,4 @@ Correção upload binário R2 em posts e comunidades; acabamento branco no compo
 Upload nativo corrigido: leitura Blob e PUT binário sem FormDataPart nos posts, vídeos e comunidades. 2026-12-30T05:02:47.564Z
 KONECTA Studio: painel de criador, métricas de publicações, atividade recente e atalhos para criação, vídeos, música, seguidores, identidade e destaques. 2026-12-30T05:15:41.267Z
 Normalização MIME baseada no tipo real e extensão de fotos e vídeos; fallback para tipos nativos sem MIME explícito. 2026-12-30T05:27:06.523Z
+Fix parser: 1e1efed17d29c6d29cfb9788a1df304f6fb417e7
