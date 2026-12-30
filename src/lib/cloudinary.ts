@@ -16,10 +16,10 @@ const PRESET_IMAGE = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_IMAGE || 'konecta_imagens
 const PRESET_VIDEO = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_VIDEO || 'konecta_videos';
 const PRESET_AUDIO = ENV.VITE_CLOUDINARY_UPLOAD_PRESET_AUDIO || 'konecta_musicas';
 
-/** Limites do plano do Cloudinary (imagem 10 MB, vídeo 100 MB). */
+/** Limites de upload da KONECTA (imagem 10 MB, vídeo 20 MB). */
 export const UPLOAD_LIMITS = {
   imageBytes: 10 * 1024 * 1024,
-  videoBytes: 100 * 1024 * 1024,
+  videoBytes: 20 * 1024 * 1024,
   audioBytes: 100 * 1024 * 1024,
   reelSeconds: 90,
   imageMaxSide: 2560,
