@@ -1,6 +1,4 @@
 
-import ReactNativeBlobUtil from 'react-native-blob-util';
-
 export function createComposerController({ supabase, Alert, ImagePicker, fetchImpl, FormDataImpl, loadFeed, state }) {
   const { setPickedMedia, setVideoPreviewVisible, setVideoTrimStartMs, setVideoTrimEndMs, setOriginalAudioVolume, videos, session, posts, setUploadProgress, events, setEventCoverUrl, projects, setProjectCoverUrl, setOrganizationMediaBusy, organizations, setOrganizationLogoUrl, setOrganizationCoverUrl, organizationMediaBusy, setTab, draft, setDraft, pickedMedia, shareToMedlink, setShareToMedlink, isProductPost, setIsProductPost, productPrice, setProductPrice, productPhone, setProductPhone, productUrl, setProductUrl, videoTrimStartMs, videoTrimEndMs, originalAudioVolume, pickedMusicTrack, setPickedMusicTrack, musicTrimStartMs, musicTrimEndMs, musicVolume, setPublishing } = state;
   const fetch = fetchImpl;
@@ -34,10 +32,12 @@ const chooseMedia = async (kind) => {
     const isAudio = asset.kind === 'audio';
     const mimeType = asset.mimeType || (isAudio ? 'audio/mp4' : isVideo ? 'video/mp4' : 'image/jpeg');
     const filename = asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg');
-    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
-    if (!localPath) throw new Error('O ficheiro selecionado não tem um caminho local válido.');
-    const fileInfo = await ReactNativeBlobUtil.fs.stat(localPath);
-    const fileSize = Number(asset.fileSize || fileInfo.size || 0);
+    const sourceUri = String(asset.uri || '');
+    if (!sourceUri) throw new Error('O ficheiro selecionado não tem um caminho local válido.');
+    const fileResponse = await fetch(sourceUri);
+    if (!fileResponse.ok) throw new Error('Não foi possível ler o ficheiro selecionado.');
+    const fileBlob = await fileResponse.blob();
+    const fileSize = Number(asset.fileSize || fileBlob.size || 0);
     const kind = isAudio ? 'music' : isVideo ? 'reel' : (target === 'covers' ? 'cover' : target === 'avatars' ? 'avatar' : target);
     setUploadProgress(5);
     const worker = 'https://konecta-r2-media.oficialgabrielag.workers.dev';
@@ -51,16 +51,15 @@ const chooseMedia = async (kind) => {
       throw new Error(authorization?.error || 'Não foi possível autorizar o envio da mídia.');
     }
     setUploadProgress(12);
-    const uploadResponse = await ReactNativeBlobUtil.fetch(
-      'PUT',
-      authorization.uploadUrl,
-      { 'Content-Type': mimeType },
-      ReactNativeBlobUtil.wrap(localPath)
-    );
-    const uploadStatus = uploadResponse.info().status;
+    const uploadResponse = await fetch(authorization.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': mimeType },
+      body: fileBlob
+    });
+    const uploadStatus = uploadResponse.status;
     let uploadPayload = {};
-    try { uploadPayload = uploadResponse.json(); } catch {}
-    if (uploadStatus < 200 || uploadStatus >= 300) {
+    try { uploadPayload = await uploadResponse.json(); } catch {}
+    if (!uploadResponse.ok) {
       throw new Error(uploadPayload?.error || 'O armazenamento não aceitou o ficheiro (' + uploadStatus + ').');
     }
     setUploadProgress(100);
