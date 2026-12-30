@@ -2001,7 +2001,7 @@ function AppContent() {
         pickAIImage={pickAIImage}
         sendAIMessage={sendAIMessage}
       />}
-      {tab === 'Studio' && <NativeCreatorStudioScreen supabase={supabase} userId={session?.user?.id} setTab={setTab} musicPlayer={musicPlayer} pickedMusicTrack={pickedMusicTrack} setPickedMusicTrack={setPickedMusicTrack} musicTrimStartMs={musicTrimStartMs} setMusicTrimStartMs={setMusicTrimStartMs} musicTrimEndMs={musicTrimEndMs} setMusicTrimEndMs={setMusicTrimEndMs} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />}
+      {tab === 'Studio' && <NativeCreatorStudioScreen supabase={supabase} userId={session?.user?.id} setTab={setTab} initialAsset={pickedMedia} musicPlayer={musicPlayer} pickedMusicTrack={pickedMusicTrack} setPickedMusicTrack={setPickedMusicTrack} musicTrimStartMs={musicTrimStartMs} setMusicTrimStartMs={setMusicTrimStartMs} musicTrimEndMs={musicTrimEndMs} setMusicTrimEndMs={setMusicTrimEndMs} musicVolume={musicVolume} setMusicVolume={setMusicVolume} />}
       {tab === 'Vídeos' && <NativeVideosScreen {...{
         COLORS,
         VIDEO_BOTTOM_GRADIENT,
