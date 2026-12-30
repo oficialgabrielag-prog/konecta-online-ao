@@ -1,1 +1,2 @@
 Dedicated Cloudinary videos/Reels account routing - 2026-12-30
+Video upload limit: 20 MB
