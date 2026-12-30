@@ -7,7 +7,6 @@ import {
   Lock, MessageCircle, Plus, Settings, ShieldCheck, Smile, Users, Vote, X, Send
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
-import ReactNativeBlobUtil from 'react-native-blob-util';
 import { Text } from '../../components/native/NativeTypography';
 
 const BLUE = '#0866FF';
@@ -115,10 +114,12 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
   const uploadImage = async (asset, target) => {
     const mimeType = asset.mimeType || 'image/jpeg';
     const filename = asset.fileName || (target === 'covers' ? 'community-cover.jpg' : 'community-post.jpg');
-    const localPath = String(asset.uri || '').replace(/^file:\/\//, '');
-    if (!localPath) throw new Error('A imagem selecionada não tem um caminho local válido.');
-    const fileInfo = await ReactNativeBlobUtil.fs.stat(localPath);
-    const fileSize = Number(asset.fileSize || fileInfo.size || 0);
+    const sourceUri = String(asset.uri || '');
+    if (!sourceUri) throw new Error('A imagem selecionada não tem um caminho local válido.');
+    const fileResponse = await fetch(sourceUri);
+    if (!fileResponse.ok) throw new Error('Não foi possível ler a imagem selecionada.');
+    const fileBlob = await fileResponse.blob();
+    const fileSize = Number(asset.fileSize || fileBlob.size || 0);
     const { data: sessionData } = await supabase.auth.getSession();
     const accessToken = sessionData?.session?.access_token;
     if (!accessToken) throw new Error('A sessão expirou. Inicia sessão novamente.');
@@ -133,16 +134,14 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
     if (!authResponse.ok || !authorization.uploadUrl || !authorization.publicUrl) {
       throw new Error(authorization?.error || 'Não foi possível autorizar o envio da imagem.');
     }
-    const uploaded = await ReactNativeBlobUtil.fetch(
-      'PUT',
-      authorization.uploadUrl,
-      { 'Content-Type': mimeType },
-      ReactNativeBlobUtil.wrap(localPath)
-    );
-    const status = uploaded.info().status;
+    const uploaded = await fetch(authorization.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': mimeType },
+      body: fileBlob
+    });
     let payload = {};
-    try { payload = uploaded.json(); } catch {}
-    if (status < 200 || status >= 300) throw new Error(payload?.error || 'Falha ao guardar a imagem (' + status + ').');
+    try { payload = await uploaded.json(); } catch {}
+    if (!uploaded.ok) throw new Error(payload?.error || 'Falha ao guardar a imagem (' + uploaded.status + ').');
     return authorization.publicUrl;
   };
 
