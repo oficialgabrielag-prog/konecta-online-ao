@@ -582,7 +582,7 @@ export default function NativeCreatorStudioScreen({
     return (
       <View style={styles.cameraScreen}>
         <StatusBar barStyle="light-content" backgroundColor="#000000" />
-        <CameraView ref={cameraRef} style={StyleSheet.absoluteFillObject} facing={facing}
+        <CameraView ref={cameraRef} style={styles.cameraPreviewSurface} facing={facing}
           mode={captureMode === 'video' ? 'video' : 'picture'} enableTorch={torchEnabled} zoom={cameraZoom}
           onCameraReady={() => setCameraReady(true)}
           onMountError={event => { setSection('camera'); Alert.alert('Câmara', event?.message || 'A câmara não ficou disponível.'); }} />
@@ -1049,4 +1049,31 @@ const styles = StyleSheet.create({
   contentDate: { fontSize: 9, color: MUTED, marginTop: 4 },
   contentStatus: { fontSize: 9, fontWeight: '900', marginLeft: 4 },
   disclaimer: { fontSize: 10, lineHeight: 17, color: MUTED, marginTop: 12 }
+
+  // Full-screen camera layout overrides: keep the preview and controls inside the
+  // actual device viewport, and prevent the top status pill from wrapping.
+  cameraScreen: { flex: 1, width: '100%', height: '100%', minHeight: 560, alignSelf: 'stretch', position: 'relative', backgroundColor: '#000000', overflow: 'hidden' },
+  cameraPreviewSurface: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', zIndex: 0 },
+  cameraOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 2, justifyContent: 'space-between', paddingTop: 38, paddingBottom: 30, paddingHorizontal: 12 },
+  cameraTop: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
+  cameraFlashButton: { width: 48, height: 52, borderRadius: 28, flexShrink: 0 },
+  cameraTopRight: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
+  cameraGlassButton: { width: 36, height: 40, borderRadius: 22, backgroundColor: 'rgba(20,30,42,0.42)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.38)', alignItems: 'center', justifyContent: 'center' },
+  cameraStatusPill: { width: 132, minWidth: 132, maxWidth: 132, height: 42, minHeight: 42, flexGrow: 0, flexShrink: 0, borderRadius: 24, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: 'rgba(12,20,30,0.76)' },
+  cameraStatusText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0, flexShrink: 0 },
+  cameraMiddle: { flex: 1, width: '100%', justifyContent: 'center', alignItems: 'flex-end' },
+  cameraSideTools: { position: 'absolute', right: 2, top: '42%', gap: 12, alignItems: 'center' },
+  cameraBottomArea: { width: '100%', gap: 12, paddingBottom: 10 },
+  cameraFilters: { alignItems: 'flex-end', gap: 12, paddingHorizontal: 2, paddingBottom: 2 },
+  cameraFilterItem: { alignItems: 'center', width: 58, gap: 5 },
+  cameraFilterThumb: { width: 52, height: 52, borderRadius: 13, padding: 2, borderWidth: 2, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.16)' },
+  cameraControls: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingTop: 2 },
+  cameraGalleryThumb: { width: 62, height: 62, borderRadius: 18, backgroundColor: 'rgba(20,30,42,0.58)', borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  cameraEffectsButton: { width: 60, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  cameraEffectsCircle: { width: 58, height: 58, borderRadius: 30, backgroundColor: 'rgba(20,30,42,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)', alignItems: 'center', justifyContent: 'center' },
+  cameraRecordOuter: { width: 86, height: 86, borderRadius: 44, borderWidth: 6, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.15)' },
+  cameraRecordInner: { width: 68, height: 68, borderRadius: 36, backgroundColor: '#F32638' },
+  cameraSwitchButton: { width: 62, height: 62, borderRadius: 32, backgroundColor: 'rgba(20,30,42,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)', alignItems: 'center', justifyContent: 'center' },
+  cameraModes: { width: '100%', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 10, paddingTop: 3 },
+
 });
