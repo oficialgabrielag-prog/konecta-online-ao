@@ -49,36 +49,44 @@ const chooseMedia = async (kind) => {
     const filename = asset.fileName || (isAudio ? 'konecta-audio.m4a' : isVideo ? 'konecta-video.mp4' : 'konecta-image.jpg');
     const sourceUri = String(asset.uri || '');
     if (!sourceUri) throw new Error('O ficheiro selecionado não tem um caminho local válido.');
-    const fileResponse = await fetch(sourceUri);
-    if (!fileResponse.ok) throw new Error('Não foi possível ler o ficheiro selecionado.');
-    const fileBlob = await fileResponse.blob();
-    const fileSize = Number(asset.fileSize || fileBlob.size || 0);
+    const fileSize = Number(asset.fileSize || 0);
     const kind = isAudio ? 'music' : isVideo ? 'reel' : (target === 'covers' ? 'cover' : target === 'avatars' ? 'avatar' : target);
-    setUploadProgress(5);
-    const worker = 'https://konecta-r2-media.oficialgabrielag.workers.dev';
-    const authResponse = await fetch(worker + '/upload/authorize', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, contentType: mimeType, sizeBytes: fileSize, filename })
-    });
-    const authorization = await authResponse.json();
-    if (!authResponse.ok || !authorization.uploadUrl || !authorization.publicUrl) {
-      throw new Error(authorization?.error || 'Não foi possível autorizar o envio da mídia.');
-    }
-    setUploadProgress(12);
-    const uploadResponse = await fetch(authorization.uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': mimeType },
-      body: fileBlob
-    });
-    const uploadStatus = uploadResponse.status;
+    if (isAudio && fileSize > 100 * 1024 * 1024) throw new Error('O áudio ultrapassa o limite de 100 MB.');
+    if (isVideo && fileSize > 100 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 100 MB.');
+    if (!isVideo && !isAudio && fileSize > 10 * 1024 * 1024) throw new Error('A imagem ultrapassa o limite de 10 MB.');
+
+    // A conta de música é separada da conta principal de imagens e vídeos.
+    const cloudName = isAudio
+      ? (process.env.EXPO_PUBLIC_CLOUDINARY_MUSIC_CLOUD_NAME || 'dapyoztk')
+      : (process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj');
+    const uploadPreset = isAudio
+      ? (process.env.EXPO_PUBLIC_CLOUDINARY_MUSIC_UPLOAD_PRESET || 'konecta_musicas')
+      : isVideo
+        ? (process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_UPLOAD_PRESET || 'konecta_videos')
+        : (process.env.EXPO_PUBLIC_CLOUDINARY_IMAGE_UPLOAD_PRESET || 'konecta_imagens');
+    const resourceType = isAudio || isVideo ? 'video' : 'image';
+    const endpoint = 'https://api.cloudinary.com/v1_1/' + cloudName + '/' + resourceType + '/upload';
+
+    setUploadProgress(8);
+    const form = new FormData();
+    form.append('file', { uri: sourceUri, name: filename, type: mimeType });
+    form.append('upload_preset', uploadPreset);
+    form.append('folder', isAudio ? 'konecta/music' : isVideo ? 'konecta/reels' : (target === 'covers' ? 'konecta/covers' : target === 'avatars' ? 'konecta/avatars' : 'konecta/posts'));
+    form.append('tags', ['konecta', kind, session?.user?.id ? 'user_' + session.user.id : ''].filter(Boolean).join(','));
+
+    const uploadResponse = await fetch(endpoint, { method: 'POST', body: form });
     let uploadPayload = {};
     try { uploadPayload = await uploadResponse.json(); } catch {}
-    if (!uploadResponse.ok) {
-      throw new Error(uploadPayload?.error || 'O armazenamento não aceitou o ficheiro (' + uploadStatus + ').');
+    if (!uploadResponse.ok || !uploadPayload.secure_url || !uploadPayload.public_id) {
+      const detail = uploadPayload?.error?.message || 'O Cloudinary não aceitou o ficheiro.';
+      throw new Error(detail);
     }
     setUploadProgress(100);
-    return { url: authorization.publicUrl, storageProvider: 'r2', storageKey: authorization.objectKey || null };
+    return {
+      url: uploadPayload.secure_url,
+      storageProvider: 'cloudinary',
+      storageKey: uploadPayload.public_id
+    };
   };
 
 
