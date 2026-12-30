@@ -1312,6 +1312,10 @@ function AppContent() {
     });
     const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
       const data = response.notification.request.content.data || {};
+      if (data.notification_type === 'incoming_call' || data.type === 'incoming_call') {
+        setTab('Mensagens');
+        return;
+      }
       const destination = data.action_url || data.url || data.deep_link || '';
       if (destination || data.target_type || data.type) {
         void openNotification({...data,action_url:destination},{markRead:false});
