@@ -63,3 +63,4 @@ KONECTA profile and Explore navigation update 2026-12-29
 Comunidades nativas: compositor, enquete, voto seguro, anonimato, capa e gestão. 2026-12-29T20:00:22.143Z
 Correção erro relações enquete e novo perfil circular comunidades 2026-12-29T20:25:13.679Z
 Correção upload binário R2 em posts e comunidades; acabamento branco no compositor; navegação dinâmica na música; grelha de vídeos mais alta. 2026-12-29T20:38:22.527Z
+Upload nativo corrigido: leitura Blob e PUT binário sem FormDataPart nos posts, vídeos e comunidades. 2026-12-30T05:02:47.564Z
