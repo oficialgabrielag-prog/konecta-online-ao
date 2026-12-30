@@ -38,7 +38,8 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
   const adRef = useRef(null);
   const pollRef = useRef(null);
   const mountedRef = useRef(true);
-  const balanceBeforeAdRef = useRef(0);
+  const baselineEventIdsRef = useRef(new Set());
+  const attemptStartedAtRef = useRef(null);
 
   const refreshWallet = useCallback(async () => {
     if (!userId) return;
@@ -48,7 +49,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
         .eq('user_id', userId)
         .maybeSingle(),
       supabase.from('konecta_rewarded_ad_events')
-        .select('received_at,credited,rejection_reason')
+        .select('id,ad_unit_id,reward_amount,reward_item,received_at,credited,rejection_reason')
         .eq('user_id', userId)
         .gte('received_at', getLuandaDayStart())
         .order('received_at', { ascending: false })
@@ -58,7 +59,9 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
     if (eventResult.error) throw eventResult.error;
     if (!mountedRef.current) return;
     setWallet(walletResult.data || { balance: 0, total_earned: 0 });
-    setEvents(eventResult.data || []);
+    const nextEvents = eventResult.data || [];
+    setEvents(nextEvents);
+    return { wallet: walletResult.data || { balance: 0, total_earned: 0 }, events: nextEvents };
   }, [supabase, userId]);
 
   useEffect(() => {
@@ -106,10 +109,15 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
       pollRef.current = setInterval(async () => {
         attempts += 1;
         try {
-          await refreshWallet();
-          const { data } = await supabase.from('konecta_coin_wallets')
-            .select('balance').eq('user_id', userId).maybeSingle();
-          if (Number(data?.balance || 0) >= balanceBeforeAdRef.current + REWARD_AMOUNT) {
+          const snapshot = await refreshWallet();
+          const creditedEvent = (snapshot?.events || []).find(event =>
+            event.credited === true &&
+            event.ad_unit_id === AD_UNIT_ID &&
+            Number(event.reward_amount) === REWARD_AMOUNT &&
+            new Date(event.received_at).getTime() >= Number(attemptStartedAtRef.current || 0) &&
+            !baselineEventIdsRef.current.has(event.id)
+          );
+          if (creditedEvent) {
             clearInterval(pollRef.current);
             pollRef.current = null;
             if (mountedRef.current) {
@@ -167,7 +175,8 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
     if (!canWatch || !adRef.current) return;
     setError('');
     setMessage('');
-    balanceBeforeAdRef.current = Number(wallet.balance || 0);
+    baselineEventIdsRef.current = new Set(events.map(event => event.id));
+    attemptStartedAtRef.current = Date.now();
     setShowing(true);
     try { await adRef.current.show(); }
     catch (e) {
