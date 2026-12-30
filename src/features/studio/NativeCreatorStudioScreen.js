@@ -20,15 +20,36 @@ const IMAGE_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_IMAGE_UPLOAD_PRESET || '
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_COVER_BYTES = 10 * 1024 * 1024;
 
-function Preview({ uri, volume }) {
+function Preview({ uri, volume, startSeconds = 0, endSeconds = 0 }) {
   const player = useVideoPlayer(uri, p => {
-    p.loop = true;
+    p.loop = false;
     p.volume = volume;
+    p.timeUpdateEventInterval = 0.25;
     p.play();
   });
   useEffect(() => {
-    try { player.volume = volume; } catch {}
-  }, [player, volume]);
+    try {
+      player.volume = volume;
+      player.timeUpdateEventInterval = 0.25;
+    } catch {}
+    let looping = false;
+    const statusSub = player.addListener('statusChange', event => {
+      if (event.status === 'readyToPlay') {
+        Promise.resolve(player.seekTo(Math.max(0, startSeconds))).then(() => player.play()).catch(() => {});
+      }
+    });
+    const timeSub = player.addListener('timeUpdate', event => {
+      const boundary = endSeconds > startSeconds ? endSeconds : Number(player.duration || 0);
+      if (!looping && boundary > 0 && Number(event.currentTime || 0) >= boundary - 0.2) {
+        looping = true;
+        Promise.resolve(player.seekTo(Math.max(0, startSeconds)))
+          .then(() => player.play())
+          .catch(() => {})
+          .finally(() => { setTimeout(() => { looping = false; }, 250); });
+      }
+    });
+    return () => { statusSub.remove(); timeSub.remove(); };
+  }, [player, volume, startSeconds, endSeconds]);
   return <VideoView player={player} style={styles.previewVideo} contentFit="contain" nativeControls />;
 }
 
@@ -475,12 +496,12 @@ export default function NativeCreatorStudioScreen({
           <View style={{ flex: 1 }}><Text style={styles.subTitle}>Editar vídeo</Text><Text style={styles.subCopy}>Prepara o conteúdo antes de o enviares.</Text></View>
           <Pressable onPress={discardAndExit} style={styles.close}><X size={19} color={MUTED} /></Pressable>
         </View>
-        {asset?.uri ? <View style={styles.previewWrap}><Preview uri={asset.uri} volume={originalVolume} /></View> : null}
+        {asset?.uri ? <View style={styles.previewWrap}><Preview uri={asset.uri} volume={originalVolume} startSeconds={trimStart} endSeconds={trimEnd} /></View> : null}
         <View style={styles.editorHeader}><Text style={styles.editorTitle}>Corte do vídeo</Text><Text style={styles.editorHint}>Define o intervalo que acompanhará a publicação.</Text></View>
         <View style={styles.editPanel}>
           <Stepper label="Início" value={trimStart} onMinus={() => adjustTrim('start', -1)} onPlus={() => adjustTrim('start', 1)} />
           <Stepper label="Fim" value={trimEnd} onMinus={() => adjustTrim('end', -1)} onPlus={() => adjustTrim('end', 1)} />
-          <Text style={styles.panelHint}>Duração original: {Math.round(Number(asset?.duration || 0) / 1000)} segundos. O intervalo é guardado nos metadados do vídeo para a reprodução.</Text>
+          <Text style={styles.panelHint}>Duração original: {Math.round(Number(asset?.duration || 0) / 1000)} s · Trecho selecionado: {Math.max(0, trimEnd - trimStart)} s. O feed respeita este intervalo ao reproduzir o vídeo.</Text>
         </View>
         <View style={styles.editorHeader}><Text style={styles.editorTitle}>Som</Text><Text style={styles.editorHint}>Equilibra o áudio original e a música escolhida.</Text></View>
         <View style={styles.editPanel}>
