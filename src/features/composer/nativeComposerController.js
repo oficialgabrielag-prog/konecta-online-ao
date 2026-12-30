@@ -24,7 +24,7 @@ const chooseMedia = async (kind) => {
       if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria para selecionar ficheiros.');
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: kind === 'video' ? ['videos'] : ['images'],
-        allowsEditing: kind === 'image',
+        allowsEditing: false,
         quality: 0.65,
         videoMaxDuration: 600
       });
@@ -119,7 +119,7 @@ const chooseMedia = async (kind) => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8 });
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.85 });
       if (result.canceled || !result.assets?.[0]) return;
       setOrganizationMediaBusy(true);
       const uploaded = await uploadToStorage({ ...result.assets[0], kind: 'image' }, target);
@@ -136,7 +136,7 @@ const chooseMedia = async (kind) => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) return Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria.');
-      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:kind==='cover'?[16,9]:[1,1],quality:0.72});
+      const result = await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:false,quality:0.85});
       if (result.canceled || !result.assets?.[0]) return;
       setOrganizationMediaBusy(true);
       const uploaded = await uploadToStorage({...result.assets[0],kind:'image'},'organizations');
