@@ -104,7 +104,8 @@ export default function NativeCreatorStudioScreen({ supabase, userId, setTab }) 
     </View>
 
     <View style={styles.tabs}>
-      <SectionTab active={section==='home'} icon={LayoutDashboard} label="Início" onPress={()=>setSection('home')}/>
+      <SectionTab active={section==='home'} icon={LayoutDashboard} label="Painel" onPress={()=>setSection('home')}/>
+      <SectionTab active={section==='create'} icon={Plus} label="Criar" onPress={()=>setSection('create')}/>
       <SectionTab active={section==='content'} icon={ListVideo} label="Conteúdos" onPress={()=>setSection('content')}/>
       <SectionTab active={section==='analytics'} icon={BarChart3} label="Análises" onPress={()=>setSection('analytics')}/>
     </View>
@@ -167,6 +168,27 @@ export default function NativeCreatorStudioScreen({ supabase, userId, setTab }) 
       <Text style={styles.footer}>KONECTA Studio · O teu espaço para criar e crescer.</Text>
     </> : null}
 
+    {section === 'create' ? <>
+      <View style={styles.createIntro}>
+        <View style={styles.createIntroIcon}><Sparkles size={22} color={BLUE}/></View>
+        <Text style={styles.createIntroTitle}>O que vamos criar hoje?</Text>
+        <Text style={styles.createIntroCopy}>Escolhe um formato. O Studio abre a ferramenta certa para preparares e publicares o teu conteúdo.</Text>
+      </View>
+      <View style={styles.createChoices}>
+        <CreateChoice icon={FileText} title="Publicação" detail="Texto, fotografia e música" tag="FEED" onPress={()=>go('Criar')}/>
+        <CreateChoice icon={Video} title="Vídeo" detail="Prepara um vídeo para a comunidade" tag="VÍDEO" onPress={()=>go('Criar')}/>
+        <CreateChoice icon={Users} title="Comunidade" detail="Partilha uma ideia com um grupo" tag="GRUPO" onPress={()=>go('Comunidades')}/>
+        <CreateChoice icon={Megaphone} title="Destaque" detail="Explora opções para promover conteúdo" tag="PROMOÇÃO" onPress={()=>go('Destaques')}/>
+        <CreateChoice icon={Headphones} title="Música" detail="Escolhe uma faixa para a tua criação" tag="ÁUDIO" onPress={()=>go('Música')}/>
+      </View>
+      <View style={styles.workflow}>
+        <Text style={styles.workflowTitle}>O teu processo de criação</Text>
+        <View style={styles.workflowStep}><View style={styles.workflowNumber}><Text style={styles.workflowNumberText}>1</Text></View><View style={{flex:1}}><Text style={styles.workflowStepTitle}>Escolhe o formato</Text><Text style={styles.workflowStepCopy}>Publicação, vídeo ou partilha numa comunidade.</Text></View></View>
+        <View style={styles.workflowStep}><View style={styles.workflowNumber}><Text style={styles.workflowNumberText}>2</Text></View><View style={{flex:1}}><Text style={styles.workflowStepTitle}>Prepara o conteúdo</Text><Text style={styles.workflowStepCopy}>Adiciona texto, imagem, vídeo ou música.</Text></View></View>
+        <View style={[styles.workflowStep,{borderBottomWidth:0}]}><View style={styles.workflowNumber}><Text style={styles.workflowNumberText}>3</Text></View><View style={{flex:1}}><Text style={styles.workflowStepTitle}>Envia para análise</Text><Text style={styles.workflowStepCopy}>Acompanha a aprovação no gestor de conteúdos.</Text></View></View>
+      </View>
+    </> : null}
+
     {section === 'content' ? <>
       <View style={styles.pageHeading}>
         <Pressable onPress={()=>setSection('home')} style={styles.backButton}><ArrowLeft size={18} color={INK}/></Pressable>
@@ -204,6 +226,14 @@ export default function NativeCreatorStudioScreen({ supabase, userId, setTab }) 
   </ScrollView>;
 }
 
+function CreateChoice({icon:Icon,title,detail,tag,onPress}) {
+  return <Pressable onPress={onPress} style={({pressed})=>[styles.createChoice,pressed&&styles.pressed]}>
+    <View style={styles.createChoiceIcon}><Icon size={21} color={BLUE} strokeWidth={2.1}/></View>
+    <View style={{flex:1,minWidth:0}}><Text style={styles.createChoiceTitle}>{title}</Text><Text style={styles.createChoiceDetail}>{detail}</Text></View>
+    <View style={styles.createChoiceEnd}><Text style={styles.createChoiceTag}>{tag}</Text><ChevronRight size={17} color="#91A0B2"/></View>
+  </Pressable>;
+}
+
 function Stat({icon:Icon,value,label,green=false,amber=false,purple=false}) {
   const color=green?'#15945A':amber?'#B7791F':purple?'#7654D6':BLUE;
   const bg=green?'#EAF8F0':amber?'#FFF5E5':purple?'#F2EDFF':'#EAF2FF';
@@ -225,6 +255,10 @@ function EmptyState({onCreate}) {
 
 const styles = StyleSheet.create({
   page:{flex:1,backgroundColor:'#F4F7FC'},content:{paddingHorizontal:17,paddingTop:18,paddingBottom:42},
+  createIntro:{backgroundColor:'#EAF2FF',borderRadius:22,padding:19,marginBottom:15,borderWidth:1,borderColor:'#D9E7FF'},createIntroIcon:{width:44,height:44,borderRadius:15,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center',marginBottom:12},createIntroTitle:{fontSize:20,fontWeight:'900',letterSpacing:-0.55,color:INK},createIntroCopy:{fontSize:11,lineHeight:18,color:'#53657D',marginTop:6},
+  createChoices:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:LINE,borderRadius:20,paddingHorizontal:13,marginBottom:16},createChoice:{minHeight:76,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:1,borderBottomColor:'#EFF3F8'},createChoiceIcon:{width:46,height:46,borderRadius:15,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},createChoiceTitle:{fontSize:13,fontWeight:'900',color:INK},createChoiceDetail:{fontSize:10,color:MUTED,marginTop:4},createChoiceEnd:{alignItems:'flex-end',gap:5},createChoiceTag:{fontSize:8,fontWeight:'900',letterSpacing:.8,color:'#8291A5'},
+  workflow:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:LINE,borderRadius:19,paddingHorizontal:15,paddingTop:15},workflowTitle:{fontSize:14,fontWeight:'900',color:INK,marginBottom:7},workflowStep:{minHeight:66,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:1,borderBottomColor:'#F0F3F7'},workflowNumber:{width:28,height:28,borderRadius:10,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},workflowNumberText:{fontSize:11,fontWeight:'900',color:BLUE},workflowStepTitle:{fontSize:11,fontWeight:'900',color:INK},workflowStepCopy:{fontSize:10,color:MUTED,marginTop:3},
+
   pressed:{opacity:0.78,transform:[{scale:0.985}]},
   topLine:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:17},eyebrow:{fontSize:9,fontWeight:'900',letterSpacing:1.45,color:BLUE,marginBottom:5},heading:{fontSize:31,fontWeight:'900',letterSpacing:-1.1,color:INK},subheading:{fontSize:12,color:MUTED,marginTop:3},topAction:{width:42,height:42,borderRadius:15,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},
   tabs:{flexDirection:'row',gap:7,marginBottom:18},sectionTab:{flex:1,minHeight:39,borderRadius:13,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:LINE,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},sectionTabActive:{backgroundColor:BLUE,borderColor:BLUE},sectionTabText:{fontSize:10,fontWeight:'800',color:MUTED},sectionTabTextActive:{color:'#FFFFFF'},
