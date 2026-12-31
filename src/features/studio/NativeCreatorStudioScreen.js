@@ -583,7 +583,8 @@ export default function NativeCreatorStudioScreen({
       <View style={styles.cameraScreen}>
         <StatusBar barStyle="light-content" backgroundColor="#000000" />
         <CameraView ref={cameraRef} style={styles.cameraPreviewSurface} facing={facing}
-          mode={captureMode === 'video' ? 'video' : 'picture'} enableTorch={torchEnabled} zoom={cameraZoom}
+          mode={captureMode === 'video' ? 'video' : 'picture'} videoQuality="1080p" videoStabilizationMode="auto"
+          enableTorch={torchEnabled} zoom={cameraZoom}
           onCameraReady={() => setCameraReady(true)}
           onMountError={event => { setSection('camera'); Alert.alert('Câmara', event?.message || 'A câmara não ficou disponível.'); }} />
         <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: filterOverlay }]} />
