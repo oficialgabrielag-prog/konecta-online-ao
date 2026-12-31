@@ -151,6 +151,7 @@ export default function NativeCreatorStudioScreen({
     if (!initialAsset?.uri) return;
     const selected = { ...initialAsset, kind: initialAsset.kind === 'video' ? 'video' : 'image' };
     setAsset(selected);
+    setVideoFilter('original');
     if (selected.kind === 'image') { setImageFilter('original'); setImageAutoEnhance(false); }
     setCoverAsset(null);
     setCaption('');
@@ -731,13 +732,13 @@ export default function NativeCreatorStudioScreen({
           <Text style={styles.panelHint}>Duração original: {Math.round(Number(asset?.duration || 0) / 1000)} s · Trecho selecionado: {Math.max(0, trimEnd - trimStart)} s. O feed respeita este intervalo ao reproduzir o vídeo.</Text>
         </View>
         <View style={styles.editorHeader}><Text style={styles.editorTitle}>Visual do vídeo</Text><Text style={styles.editorHint}>O look é processado pelo Cloudinary na versão entregue; a prévia local permanece original.</Text></View>
-        <View style={styles.filterRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoLookRow}>
           {[{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vibrante' }, { id: 'soft', label: 'Suave' }, { id: 'cinema', label: 'Cinema' }, { id: 'mono', label: 'P&B' }, { id: 'noir', label: 'Noir' }].map(option => (
-            <Pressable key={option.id} onPress={() => setVideoFilter(option.id)} style={[styles.filterOption, videoFilter === option.id && styles.filterOptionActive]}>
-              <Text style={[styles.filterOptionText, videoFilter === option.id && styles.filterOptionTextActive]}>{option.label}</Text>
+            <Pressable key={option.id} onPress={() => setVideoFilter(option.id)} style={[styles.photoLookChip, videoFilter === option.id && styles.photoLookChipActive]}>
+              <Text style={[styles.photoLookText, videoFilter === option.id && styles.photoLookTextActive]}>{option.label}</Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
         <View style={styles.editorHeader}><Text style={styles.editorTitle}>Som</Text><Text style={styles.editorHint}>Equilibra o áudio original e a música escolhida.</Text></View>
         <View style={styles.editPanel}>
           <VolumeControl label="Som original" value={originalVolume} onChange={adjustOriginalVolume} icon={originalVolume === 0 ? VolumeX : Volume1} />
@@ -901,6 +902,7 @@ const styles = StyleSheet.create({
   cameraFilterSample: { flex: 1, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.10)' },
   cameraFilterMono: { backgroundColor: '#9299A0' },
   cameraFilterWarm: { backgroundColor: '#D7A36F' },
+  cameraFilterSoft: { backgroundColor: '#A9C9D9' },
   cameraFilterCool: { backgroundColor: '#719EBB' },
   cameraFilterVivid: { backgroundColor: '#4D9D83' },
   cameraFilterLabel: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
