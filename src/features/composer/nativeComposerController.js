@@ -1,4 +1,31 @@
 
+const buildCloudinaryImageDeliveryUrl = (sourceUrl, filter = 'original', autoEnhance = false) => {
+  if (!sourceUrl || !String(sourceUrl).includes('/image/upload/')) return sourceUrl;
+  const transforms = [];
+  if (autoEnhance) transforms.push('e_auto_enhance:enhance-colors_true');
+  switch (filter) {
+    case 'vibrant':
+      transforms.push('e_saturation:25', 'e_contrast:10');
+      break;
+    case 'warm':
+      transforms.push('e_sepia:20', 'e_saturation:10');
+      break;
+    case 'cool':
+      transforms.push('co_rgb:78b9ff,e_colorize:12');
+      break;
+    case 'mono':
+      transforms.push('e_grayscale');
+      break;
+    case 'noir':
+      transforms.push('e_grayscale', 'e_contrast:30', 'e_vignette:20');
+      break;
+    default:
+      break;
+  }
+  if (!transforms.length) return sourceUrl;
+  return sourceUrl.replace('/image/upload/', '/image/upload/' + transforms.join(',') + '/');
+};
+
 export function createComposerController({ supabase, Alert, ImagePicker, fetchImpl, FormDataImpl, loadFeed, state }) {
   const { setPickedMedia, setVideoPreviewVisible, setVideoTrimStartMs, setVideoTrimEndMs, setOriginalAudioVolume, videos, session, posts, setUploadProgress, events, setEventCoverUrl, projects, setProjectCoverUrl, setOrganizationMediaBusy, organizations, setOrganizationLogoUrl, setOrganizationCoverUrl, organizationMediaBusy, setTab, draft, setDraft, pickedMedia, shareToMedlink, setShareToMedlink, isProductPost, setIsProductPost, productPrice, setProductPrice, productPhone, setProductPhone, productUrl, setProductUrl, videoTrimStartMs, videoTrimEndMs, originalAudioVolume, pickedMusicTrack, setPickedMusicTrack, musicTrimStartMs, musicTrimEndMs, musicVolume, setPublishing } = state;
   const fetch = fetchImpl;
@@ -109,8 +136,12 @@ const chooseMedia = async (kind) => {
       request.send(form);
     });
     setUploadProgress(100);
+    const deliveredUrl = !isVideo && !isAudio
+      ? buildCloudinaryImageDeliveryUrl(uploadPayload.secure_url, asset.imageFilter || 'original', asset.imageAutoEnhance === true)
+      : uploadPayload.secure_url;
     return {
-      url: uploadPayload.secure_url,
+      url: deliveredUrl,
+      originalUrl: uploadPayload.secure_url,
       storageProvider: 'cloudinary',
       storageKey: uploadPayload.public_id
     };
