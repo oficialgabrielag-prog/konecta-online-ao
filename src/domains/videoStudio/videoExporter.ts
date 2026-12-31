@@ -1,4 +1,4 @@
-export type CloudinaryVideoFilter = 'original' | 'vibrant' | 'mono';
+export type CloudinaryVideoFilter = 'original' | 'vibrant' | 'soft' | 'cinema' | 'mono' | 'noir';
 
 export function buildCloudinaryVideoDeliveryUrl(
   sourceUrl: string,
@@ -14,10 +14,24 @@ export function buildCloudinaryVideoDeliveryUrl(
   if (startMs > 0) transforms.push('so_' + seconds(startMs));
   if (endMs > startMs) transforms.push('eo_' + seconds(endMs));
 
-  if (options.filter === 'vibrant') {
-    transforms.push('e_saturation:35', 'e_contrast:10');
-  } else if (options.filter === 'mono') {
-    transforms.push('e_grayscale');
+  switch (options.filter) {
+    case 'vibrant':
+      transforms.push('e_saturation:35', 'e_contrast:10');
+      break;
+    case 'soft':
+      transforms.push('e_saturation:-10', 'e_contrast:-8');
+      break;
+    case 'cinema':
+      transforms.push('e_saturation:-12', 'e_contrast:20', 'e_vignette:25');
+      break;
+    case 'mono':
+      transforms.push('e_saturation:-100');
+      break;
+    case 'noir':
+      transforms.push('e_saturation:-100', 'e_contrast:35', 'e_vignette:35');
+      break;
+    default:
+      break;
   }
 
   if (!transforms.length) return sourceUrl;
