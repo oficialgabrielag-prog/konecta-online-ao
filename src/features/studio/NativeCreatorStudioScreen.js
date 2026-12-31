@@ -127,6 +127,8 @@ export default function NativeCreatorStudioScreen({
   const [torchEnabled, setTorchEnabled] = useState(false);
   const [cameraZoom, setCameraZoom] = useState(0);
   const [videoFilter, setVideoFilter] = useState('original');
+  const [imageFilter, setImageFilter] = useState('original');
+  const [imageAutoEnhance, setImageAutoEnhance] = useState(false);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -149,6 +151,7 @@ export default function NativeCreatorStudioScreen({
     if (!initialAsset?.uri) return;
     const selected = { ...initialAsset, kind: initialAsset.kind === 'video' ? 'video' : 'image' };
     setAsset(selected);
+    if (selected.kind === 'image') { setImageFilter('original'); setImageAutoEnhance(false); }
     setCoverAsset(null);
     setCaption('');
     setTrimStart(0);
@@ -261,7 +264,6 @@ export default function NativeCreatorStudioScreen({
           setTrimStart(0);
           setTrimEnd(Math.max(1, Math.round(duration / 1000)));
           setCaption('');
-          setVideoFilter('original');
           setSection('edit');
         })
         .catch(e => Alert.alert('Gravação', e?.message || 'Não foi possível concluir a gravação.'))
@@ -278,6 +280,7 @@ export default function NativeCreatorStudioScreen({
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.88, skipProcessing: false });
       if (!photo?.uri) return;
       setAsset({ ...photo, kind: 'image', fileName: 'konecta-studio-photo.jpg', mimeType: 'image/jpeg' });
+      setImageFilter('original'); setImageAutoEnhance(false);
       setCoverAsset(null); setCaption(''); setSection('edit');
     } catch (e) { Alert.alert('Fotografia', e?.message || 'Não foi possível captar a fotografia.'); }
   };
@@ -332,6 +335,7 @@ export default function NativeCreatorStudioScreen({
         return;
       }
       setAsset({ ...selected, kind: 'image' });
+      setImageFilter('original'); setImageAutoEnhance(false);
       setCoverAsset(null);
       setCaption('');
       setSection('edit');
@@ -577,8 +581,7 @@ export default function NativeCreatorStudioScreen({
 
   if (section === 'camera-live') {
     const timerLabel = String(Math.floor(recordingSeconds / 60)).padStart(2, '0') + ':' + String(recordingSeconds % 60).padStart(2, '0');
-    const filters = [{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vivid' }, { id: 'warm', label: 'Warm' }, { id: 'cool', label: 'Cool' }, { id: 'mono', label: 'Mono' }, { id: 'noir', label: 'Noir' }];
-    const filterOverlay = 'transparent';
+    const filters = [{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vivid' }, { id: 'soft', label: 'Soft' }, { id: 'cinema', label: 'Cinema' }, { id: 'mono', label: 'Mono' }, { id: 'noir', label: 'Noir' }];
     return (
       <View style={styles.cameraScreen}>
         <StatusBar barStyle="light-content" backgroundColor="#000000" />
@@ -587,7 +590,6 @@ export default function NativeCreatorStudioScreen({
           enableTorch={torchEnabled} zoom={cameraZoom}
           onCameraReady={() => setCameraReady(true)}
           onMountError={event => { setSection('camera'); Alert.alert('Câmara', event?.message || 'A câmara não ficou disponível.'); }} />
-        <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: filterOverlay }]} />
         <View style={styles.cameraOverlay}>
           <View style={styles.cameraTop}>
             <Pressable onPress={() => setTorchEnabled(v => !v)} style={[styles.cameraGlassButton, styles.cameraFlashButton, torchEnabled && styles.cameraGlassActive]} accessibilityLabel="Flash">
@@ -608,19 +610,15 @@ export default function NativeCreatorStudioScreen({
               <Pressable onPress={() => setCameraTimer(v => !v)} style={styles.cameraRoundAction}><Timer size={25} color="#FFFFFF" /></Pressable>
               <Pressable onPress={() => setVideoFilter(v => v === 'original' ? 'vibrant' : 'original')} style={styles.cameraRoundAction}><Sparkles size={25} color="#FFFFFF" fill="#FFFFFF" /></Pressable>
             </View>
-            <View style={styles.exposureControl}>
-              <View style={styles.exposureStem} />
-              <View style={styles.exposureDial}><View style={styles.exposureSun}><View style={styles.exposureSunCore} /></View><View style={styles.exposureMinus} /></View>
-              <View style={styles.exposureStem} />
-            </View>
             {cameraTimer ? <View style={styles.cameraTimerHint}><Text style={styles.cameraTimerHintText}>Temporizador activado</Text></View> : null}
           </View>
           <View style={styles.cameraBottomArea}>
+            <Text style={styles.cameraFilterHint}>LOOK PARA APLICAR AO VÍDEO FINAL</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cameraFilters}>
               {filters.map(item => (
                 <Pressable key={item.id} onPress={() => setVideoFilter(item.id)} style={styles.cameraFilterItem}>
                   <View style={[styles.cameraFilterThumb, videoFilter === item.id && styles.cameraFilterThumbActive]}>
-                    <View style={[styles.cameraFilterSample, item.id === 'mono' || item.id === 'noir' ? styles.cameraFilterMono : item.id === 'warm' ? styles.cameraFilterWarm : item.id === 'cool' ? styles.cameraFilterCool : item.id === 'vibrant' ? styles.cameraFilterVivid : null]} />
+                    <View style={[styles.cameraFilterSample, item.id === 'mono' || item.id === 'noir' ? styles.cameraFilterMono : item.id === 'cinema' ? styles.cameraFilterWarm : item.id === 'soft' ? styles.cameraFilterSoft : item.id === 'vibrant' ? styles.cameraFilterVivid : null]} />
                   </View>
                   <Text style={[styles.cameraFilterLabel, videoFilter === item.id && styles.cameraFilterLabelActive]}>{item.label}</Text>
                 </Pressable>
@@ -705,9 +703,25 @@ export default function NativeCreatorStudioScreen({
         </View>
         {asset?.uri && asset.kind === 'image' ? <View style={[styles.previewWrap, { backgroundColor: '#F2F5FA', minHeight: 300, alignItems: 'center', justifyContent: 'center' }]}><NativeImage source={{ uri: asset.uri }} resizeMode="contain" style={{ width: '100%', height: 360 }} /></View> : null}
         {asset?.uri && asset.kind === 'image' ? <>
-          <View style={styles.editorHeader}><Text style={styles.editorTitle}>Fotografia selecionada</Text><Text style={styles.editorHint}>A imagem continuará anexada à publicação quando voltares ao campo de criar post.</Text></View>
-          <Pressable onPress={() => { setPickedMedia?.({ ...asset, kind: 'image' }); setTab?.('Criar'); }} style={styles.publishButton}><ChevronRight size={18} color="#fff" /><Text style={styles.publishText}>Continuar para a publicação</Text></Pressable>
-          <Text style={styles.reviewNote}>A legenda e o envio da fotografia continuam no formulário de publicação. Nenhum rascunho é criado.</Text>
+          <View style={styles.editorHeader}><Text style={styles.editorTitle}>Filtros da fotografia</Text><Text style={styles.editorHint}>Escolhe um acabamento. A imagem original continua preservada.</Text></View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoLookRow}>
+            {[{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vibrante' }, { id: 'warm', label: 'Quente' }, { id: 'cool', label: 'Frio' }, { id: 'mono', label: 'P&B' }, { id: 'noir', label: 'Noir' }].map(option => (
+              <Pressable key={option.id} onPress={() => setImageFilter(option.id)} style={[styles.photoLookChip, imageFilter === option.id && styles.photoLookChipActive]}>
+                <Text style={[styles.photoLookText, imageFilter === option.id && styles.photoLookTextActive]}>{option.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Pressable onPress={() => setImageAutoEnhance(value => !value)} style={[styles.smartEnhance, imageAutoEnhance && styles.smartEnhanceActive]}>
+            <Sparkles size={18} color={imageAutoEnhance ? BLUE : MUTED} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.smartEnhanceTitle}>Melhoria inteligente da imagem</Text>
+              <Text style={styles.smartEnhanceHint}>Ajuste automático de exposição, cor e detalhes pelo Cloudinary.</Text>
+            </View>
+            <View style={[styles.toggleTrack, imageAutoEnhance && styles.toggleTrackActive]}><View style={[styles.toggleKnob, imageAutoEnhance && styles.toggleKnobActive]} /></View>
+          </Pressable>
+          <Text style={styles.reviewNote}>O look e a melhoria são aplicados à versão entregue após a publicação. A pré-visualização desta etapa mantém o ficheiro original.</Text>
+          <Pressable onPress={() => { setPickedMedia?.({ ...asset, kind: 'image', imageFilter, imageAutoEnhance }); setTab?.('Criar'); }} style={styles.publishButton}><ChevronRight size={18} color="#fff" /><Text style={styles.publishText}>Continuar para a publicação</Text></Pressable>
+          <Text style={styles.reviewNote}>A legenda e a publicação continuam no formulário normal. Nenhum rascunho é criado.</Text>
         </> : null}
         {asset?.uri && asset.kind === 'video' ? <View style={styles.previewWrap}><Preview uri={asset.uri} volume={originalVolume} startSeconds={trimStart} endSeconds={trimEnd} /></View> : null}
         {asset?.kind === 'video' ? <><View style={styles.editorHeader}><Text style={styles.editorTitle}>Corte do vídeo</Text><Text style={styles.editorHint}>Define o intervalo que acompanhará a publicação.</Text></View>
@@ -716,9 +730,9 @@ export default function NativeCreatorStudioScreen({
           <Stepper label="Fim" value={trimEnd} onMinus={() => adjustTrim('end', -1)} onPlus={() => adjustTrim('end', 1)} />
           <Text style={styles.panelHint}>Duração original: {Math.round(Number(asset?.duration || 0) / 1000)} s · Trecho selecionado: {Math.max(0, trimEnd - trimStart)} s. O feed respeita este intervalo ao reproduzir o vídeo.</Text>
         </View>
-        <View style={styles.editorHeader}><Text style={styles.editorTitle}>Visual do vídeo</Text><Text style={styles.editorHint}>O estilo é aplicado na entrega do vídeo pelo Cloudinary.</Text></View>
+        <View style={styles.editorHeader}><Text style={styles.editorTitle}>Visual do vídeo</Text><Text style={styles.editorHint}>O look é processado pelo Cloudinary na versão entregue; a prévia local permanece original.</Text></View>
         <View style={styles.filterRow}>
-          {[{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vibrante' }, { id: 'mono', label: 'Preto e branco' }].map(option => (
+          {[{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vibrante' }, { id: 'soft', label: 'Suave' }, { id: 'cinema', label: 'Cinema' }, { id: 'mono', label: 'P&B' }, { id: 'noir', label: 'Noir' }].map(option => (
             <Pressable key={option.id} onPress={() => setVideoFilter(option.id)} style={[styles.filterOption, videoFilter === option.id && styles.filterOptionActive]}>
               <Text style={[styles.filterOptionText, videoFilter === option.id && styles.filterOptionTextActive]}>{option.label}</Text>
             </Pressable>
@@ -983,6 +997,19 @@ const styles = StyleSheet.create({
   cameraMetaText: { color: '#AEBBCD', fontSize: 7, fontWeight: '900', letterSpacing: 0.55 },
   cameraMetaDivider: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#64748B' },
   filterRow: { flexDirection: 'row', gap: 8, marginTop: 3, marginBottom: 8 },
+  photoLookRow: { flexDirection: 'row', gap: 8, paddingVertical: 2, paddingBottom: 8 },
+  photoLookChip: { minWidth: 78, height: 40, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: '#F5F7FA', alignItems: 'center', justifyContent: 'center' },
+  photoLookChipActive: { borderColor: BLUE, backgroundColor: '#EAF2FF' },
+  photoLookText: { color: MUTED, fontSize: 10, fontWeight: '800' },
+  photoLookTextActive: { color: BLUE },
+  smartEnhance: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 15, borderWidth: 1, borderColor: LINE, backgroundColor: '#FFFFFF', marginTop: 8 },
+  smartEnhanceActive: { borderColor: '#B7D1FF', backgroundColor: '#F4F8FF' },
+  smartEnhanceTitle: { fontSize: 11, fontWeight: '900', color: INK },
+  smartEnhanceHint: { fontSize: 9, lineHeight: 14, color: MUTED, marginTop: 3 },
+  toggleTrack: { width: 38, height: 22, borderRadius: 12, padding: 3, backgroundColor: '#CBD5E1', justifyContent: 'center' },
+  toggleTrackActive: { backgroundColor: BLUE, alignItems: 'flex-end' },
+  toggleKnob: { width: 16, height: 16, borderRadius: 9, backgroundColor: '#FFFFFF' },
+  toggleKnobActive: { backgroundColor: '#FFFFFF' },
   filterOption: { flex: 1, minHeight: 42, borderRadius: 12, backgroundColor: '#F4F7FB', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, borderWidth: 1, borderColor: '#E9EEF5' },
   filterOptionActive: { backgroundColor: '#EAF2FF', borderColor: BLUE },
   filterOptionText: { color: MUTED, fontSize: 9, fontWeight: '800' },
@@ -1065,6 +1092,7 @@ const styles = StyleSheet.create({
   cameraMiddle: { flex: 1, width: '100%', justifyContent: 'center', alignItems: 'flex-end' },
   cameraSideTools: { position: 'absolute', right: 0, top: '43%', gap: 14, alignItems: 'center' },
   cameraBottomArea: { width: '100%', gap: 13, paddingBottom: 5 },
+  cameraFilterHint: { color: 'rgba(255,255,255,0.78)', fontSize: 9, fontWeight: '900', letterSpacing: 1, paddingLeft: 3 },
   cameraFilters: { alignItems: 'flex-end', gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
   cameraFilterItem: { alignItems: 'center', width: 54, gap: 5 },
   cameraFilterThumb: { width: 48, height: 48, borderRadius: 12, padding: 2, borderWidth: 2, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.12)' },
