@@ -80,7 +80,6 @@ export function createExploreController({ supabase, Alert, state }) {
           if(myFollowing.has(edge.follower_id)) entry.mutual+=1;
         });
         rows = candidates.map(x => ({...x,kind:'Pessoa',followers_count:social[x.user_id]?.followers||0,mutual_count:social[x.user_id]?.mutual||0,title:x.display_name || x.username || 'Membro KONECTA',subtitle:[x.username?'@'+x.username:null,[x.municipality,x.province].filter(Boolean).join(', ')||null].filter(Boolean).join(' · ')||'Membro da comunidade'}));
-        setPeople(candidates);
         const {data:follows} = await supabase.from('follows').select('following_id').eq('follower_id',session.user.id);
         setFollowingIds((follows || []).map(x=>x.following_id));
       } else if (['Publicações','Tendências','Para ti'].includes(category)) {
@@ -171,6 +170,8 @@ export function createExploreController({ supabase, Alert, state }) {
           if (myProfile?.municipality) query = query.eq('municipality',myProfile.municipality);
           else if (myProfile?.province) query = query.eq('province',myProfile.province);
         }
+        const cleanPeopleQuery = String(exploreQuery || '').trim().replace(/[%,()]/g, '');
+        if (cleanPeopleQuery) query = query.or('display_name.ilike.%' + cleanPeopleQuery + '%,username.ilike.%' + cleanPeopleQuery + '%');
         const {data,error}=await query;
         if(error)throw error;
         const next=data||[];
