@@ -111,7 +111,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   };
   const saveVisibility = async value => {
     if(saving)return; const previous=visibility; setVisibility(value); setSaving(true);
-    try {const {error}=await supabase.from('profiles').update({visibility,updated_at:new Date().toISOString()}).eq('user_id',userId); if(error)throw error;}
+    try {const {error}=await supabase.from('profiles').update({visibility:value,updated_at:new Date().toISOString()}).eq('user_id',userId); if(error)throw error;}
     catch(error){setVisibility(previous);Alert.alert('Privacidade','Não foi possível guardar esta alteração. '+(error?.message||'Tenta novamente.'));}
     finally{setSaving(false);}
   };
