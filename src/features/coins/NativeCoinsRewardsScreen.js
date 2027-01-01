@@ -162,9 +162,9 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
       if (!mountedRef.current) return;
       setShowing(false);
       setLoaded(false);
-      setError(err?.message || 'Não foi possível carregar o anúncio agora.');
+      setError('Os anúncios recompensados ainda não estão disponíveis nesta conta. Tenta novamente mais tarde.');
     });
-    try { ad.load(); } catch (e) { setError(e?.message || 'Não foi possível preparar o anúncio.'); }
+    try { ad.load(); } catch (e) { setError('Não foi possível preparar o anúncio neste momento. Tenta novamente mais tarde.'); }
     return () => {
       offLoaded();
       offEarned();
@@ -194,7 +194,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
     catch (e) {
       setShowing(false);
       setLoaded(false);
-      setError(e?.message || 'O anúncio não pôde ser apresentado.');
+      setError('O anúncio não pôde ser apresentado. Tenta novamente mais tarde.');
       try { adRef.current?.load(); } catch {}
     }
   };
@@ -265,7 +265,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
           <View style={styles.ruleLine}><ShieldCheck size={15} color={BLUE} /><Text style={styles.ruleText}>Recompensa validada pelo servidor</Text></View>
         </View>
         {message ? <Text style={styles.message}>{message}</Text> : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={styles.error}>Os anúncios recompensados estão temporariamente indisponíveis. A tua carteira e o saldo continuam seguros. Tenta novamente mais tarde.</Text> : null}
       </View>
       <Text style={styles.note}>As moedas só entram na carteira depois da confirmação assinada do AdMob. Fechar o anúncio antes de concluir não gera recompensa.</Text>
     </ScrollView>
