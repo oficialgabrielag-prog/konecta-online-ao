@@ -954,6 +954,8 @@ const styles = StyleSheet.create({
   cameraTimerHint: { position: 'absolute', right: 62, top: '46%', padding: 10, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.65)' },
   cameraTimerHintText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   cameraBottomArea: { gap: 12, paddingBottom: 6 },
+  cameraMusicBadge: { alignSelf: 'center', maxWidth: 220, minHeight: 28, borderRadius: 15, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(8,102,255,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  cameraMusicBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', maxWidth: 180 },
   cameraFilters: { alignItems: 'flex-end', gap: 14, paddingHorizontal: 8, paddingBottom: 2 },
   cameraFilterItem: { alignItems: 'center', width: 62, gap: 5 },
   cameraFilterThumb: { width: 54, height: 54, borderRadius: 13, padding: 2, borderWidth: 2, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.16)' },
