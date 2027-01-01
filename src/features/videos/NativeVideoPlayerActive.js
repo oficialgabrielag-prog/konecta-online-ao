@@ -5,6 +5,7 @@ export default function NativeVideoPlayerActive({ uri, autoPlay = false, preview
   const player = useVideoPlayer(uri, instance => {
     instance.loop = true;
     instance.muted = true;
+    instance.timeUpdateEventInterval = 0.25;
     if (autoPlay) instance.play();
   });
   useEffect(() => {
