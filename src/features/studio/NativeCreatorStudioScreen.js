@@ -146,6 +146,7 @@ export default function NativeCreatorStudioScreen({
   const [tracksLoading, setTracksLoading] = useState(false);
   const [musicSearch, setMusicSearch] = useState('');
   const [trackError, setTrackError] = useState('');
+  const musicReturnSectionRef = useRef('edit');
 
   useEffect(() => {
     if (!initialAsset?.uri) return;
@@ -246,6 +247,16 @@ export default function NativeCreatorStudioScreen({
   const startEmbeddedRecording = () => {
     if (!cameraRef.current || !cameraReady || isRecording) return;
     recordingStartedAtRef.current = Date.now();
+    if (pickedMusicTrack?.audio_url && musicPlayer) {
+      try {
+        musicPlayer.pause?.();
+        musicPlayer.replace?.({ uri: pickedMusicTrack.audio_url, name: [pickedMusicTrack.title, pickedMusicTrack.artist].filter(Boolean).join(' — ') || 'KONECTA Music' });
+        musicPlayer.volume = Number(musicVolume ?? 0.8);
+        const musicStart = Math.max(0, Number(musicTrimStartMs || 0));
+        if (musicStart > 0) void musicPlayer.seekTo(musicStart / 1000);
+        musicPlayer.play?.();
+      } catch (musicError) { console.warn('KONECTA Studio music start:', musicError?.message || musicError); }
+    }
     setIsRecording(true);
     try {
       cameraRef.current.recordAsync({ maxDuration: 600, maxFileSize: MAX_VIDEO_BYTES })
@@ -268,9 +279,10 @@ export default function NativeCreatorStudioScreen({
           setSection('edit');
         })
         .catch(e => Alert.alert('Gravação', e?.message || 'Não foi possível concluir a gravação.'))
-        .finally(() => setIsRecording(false));
+        .finally(() => { setIsRecording(false); try { musicPlayer?.pause?.(); } catch {} });
     } catch (e) {
       setIsRecording(false);
+      try { musicPlayer?.pause?.(); } catch {}
       Alert.alert('Gravação', e?.message || 'Não foi possível iniciar a gravação.');
     }
   };
@@ -290,6 +302,7 @@ export default function NativeCreatorStudioScreen({
     if (!isRecording) return;
     try { cameraRef.current?.stopRecording(); }
     catch (e) { Alert.alert('Gravação', e?.message || 'Não foi possível parar a gravação.'); }
+    finally { try { musicPlayer?.pause?.(); } catch {} }
   };
 
   const chooseVideo = async (fromCamera) => {
@@ -420,7 +433,7 @@ export default function NativeCreatorStudioScreen({
       musicPlayer.volume = 0.8;
       musicPlayer.play?.();
     } catch {}
-    setSection('edit');
+    setSection(musicReturnSectionRef.current === 'camera-live' ? 'camera-live' : 'edit');
   };
 
   const previewMusic = async () => {
@@ -576,6 +589,7 @@ export default function NativeCreatorStudioScreen({
   }, [tracks, musicSearch]);
 
   const openMusic = () => {
+    musicReturnSectionRef.current = section;
     setSection('music');
     if (!tracks.length && !tracksLoading) void loadMusic();
   };
@@ -601,6 +615,7 @@ export default function NativeCreatorStudioScreen({
               <Text style={styles.cameraStatusText}>{isRecording ? timerLabel : '00:00:00'}  ·  1080p 30</Text>
             </View>
             <View style={styles.cameraTopRight}>
+              <Pressable onPress={openMusic} disabled={isRecording} style={styles.cameraGlassButton} accessibilityLabel="Escolher música"><Music2 size={22} color="#FFFFFF" /></Pressable>
               <Pressable onPress={() => setCameraTimer(v => !v)} style={styles.cameraGlassButton} accessibilityLabel="Definições"><Settings size={22} color="#FFFFFF" /></Pressable>
               <Pressable onPress={() => setFacing(v => v === 'back' ? 'front' : 'back')} style={styles.cameraGlassButton} accessibilityLabel="Trocar câmara"><Scan size={22} color="#FFFFFF" /></Pressable>
               <Pressable onPress={takeEmbeddedPhoto} disabled={!cameraReady || isRecording} style={styles.cameraGlassButton} accessibilityLabel="Fotografia"><Camera size={23} color="#FFFFFF" /></Pressable>
@@ -614,6 +629,7 @@ export default function NativeCreatorStudioScreen({
             {cameraTimer ? <View style={styles.cameraTimerHint}><Text style={styles.cameraTimerHintText}>Temporizador activado</Text></View> : null}
           </View>
           <View style={styles.cameraBottomArea}>
+            {pickedMusicTrack ? <View style={styles.cameraMusicBadge}><Music2 size={13} color="#FFFFFF" /><Text style={styles.cameraMusicBadgeText} numberOfLines={1}>{pickedMusicTrack.title}</Text></View> : null}
             <Text style={styles.cameraFilterHint}>LOOK PARA APLICAR AO VÍDEO FINAL</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cameraFilters}>
               {filters.map(item => (
@@ -626,7 +642,7 @@ export default function NativeCreatorStudioScreen({
               ))}
             </ScrollView>
             <View style={styles.cameraControls}>
-              <Pressable disabled={isRecording} onPress={chooseImage} style={styles.cameraGalleryThumb} accessibilityLabel="Abrir galeria"><ImageIcon size={25} color="#FFFFFF" /></Pressable>
+              <Pressable disabled={isRecording} onPress={() => chooseVideo(false)} style={styles.cameraGalleryThumb} accessibilityLabel="Escolher vídeo da galeria"><ImageIcon size={25} color="#FFFFFF" /></Pressable>
               <Pressable onPress={() => setVideoFilter(v => v === 'original' ? 'vibrant' : 'original')} style={styles.cameraEffectsButton}>
                 <View style={styles.cameraEffectsCircle}><Sparkles size={25} color="#FFFFFF" fill="#FFFFFF" /></View>
                 <Text style={styles.cameraEffectsLabel}>Efeitos</Text>
