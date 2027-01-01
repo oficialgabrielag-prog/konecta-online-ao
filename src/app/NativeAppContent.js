@@ -50,6 +50,7 @@ import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJa
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
 import { fonts, theme, applyThemeMode } from '../theme/theme';
 import { setNativeAppLanguage, DEFAULT_SETTINGS_PREFERENCES, updateNativePreferences, isNativeQuietHours } from '../settings/nativePreferences';
+import { NATIVE_LANGUAGES } from '../i18n/nativeI18n';
 import { createNativeStyles } from '../theme/nativeStyles';
 import NativeHeader from '../../NativeHeader';
 import { HomeHeader } from '../components/native/KonectaUI';
@@ -1545,7 +1546,7 @@ function AppContent() {
             <Action title={registerBusy?"A criar conta…":"Concluir cadastro"} onPress={signIn} disabled={registerBusy}/>
           </>:registerStep===6?<>
             <Text style={styles.authEyebrow}>Personaliza a tua experiência</Text><Text style={styles.authTitle}>Escolhe o teu idioma</Text><Text style={styles.authDescription}>Podes alterar esta preferência mais tarde.</Text>
-            {['pt','en'].map(lang=><Pressable key={lang} onPress={()=>updateRegisterField('language',lang)} style={[styles.languageChoice,registerData.language===lang&&styles.languageChoiceActive]}><Text style={[styles.languageChoiceText,registerData.language===lang&&{color:COLORS.white}]}>{lang==='pt'?'Português':'English'}</Text><Text style={[styles.languageChoiceHint,registerData.language===lang&&{color:COLORS.white}] }>{lang==='pt'?'Português':'English'}</Text></Pressable>)}
+            {NATIVE_LANGUAGES.map(lang=><Pressable key={lang.code} onPress={()=>{updateRegisterField('language',lang.code);setNativeAppLanguage(lang.code);}} style={[styles.languageChoice,registerData.language===lang.code&&styles.languageChoiceActive]}><Text style={[styles.languageChoiceText,registerData.language===lang.code&&{color:COLORS.white}]}>{lang.nativeLabel}</Text><Text style={[styles.languageChoiceHint,registerData.language===lang.code&&{color:COLORS.white}] }>{lang.label}</Text></Pressable>)}
             <Action title="Continuar" onPress={async()=>{if(session?.user?.id)await supabase.auth.updateUser({data:{preferred_language:registerData.language}});setRegisterStep(7);}}/>
           </>:<>
             <View style={{alignItems:'center',paddingVertical:28}}><View style={[styles.authBrandMark,{width:76,height:76,borderRadius:24}]}><Check size={42} color={COLORS.white}/></View><Text style={[styles.authTitle,{textAlign:'center',marginTop:22}]}>Bem-vindo à KONECTA!</Text><Text style={[styles.authDescription,{textAlign:'center'}]}>A tua conta está preparada. Descobre pessoas, partilha ideias e encontra novas oportunidades.</Text></View>
@@ -1667,9 +1668,9 @@ function AppContent() {
         visibleFeedPosts
       }} />}
       {tab === 'Comentários' && <Modal visible={true} animationType="slide" onRequestClose={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }}><KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
-        <View style={{height:58,paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:14,borderBottomWidth:1,borderBottomColor:'#EEF2F7',backgroundColor:'#FFFFFF'}}>
-          <Pressable onPress={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }} style={{width:38,height:38,borderRadius:19,backgroundColor:'#EFF5FF',alignItems:'center',justifyContent:'center'}}><ChevronLeft size={23} color="#0B6BF0"/></Pressable>
-          <Text style={{fontSize:20,fontWeight:'900',color:'#111827'}}>Publicação</Text>
+        <View style={{height:58,paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:14,borderBottomWidth:1,borderBottomColor:'#EEF2F7',backgroundColor:COLORS.surface}}>
+          <Pressable onPress={() => { setTab(postCommentsReturnTab || 'Início'); setExpandedPostId(null); setCommentReplyTo(null); setCommentDraft(''); }} style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.surfaceBlue,alignItems:'center',justifyContent:'center'}}><ChevronLeft size={23} color="#0B6BF0"/></Pressable>
+          <Text style={{fontSize:20,fontWeight:'900',color:COLORS.text}}>Publicação</Text>
         </View>
         <FlatList
           style={{flex:1,minHeight:0}}
@@ -1682,14 +1683,14 @@ function AppContent() {
             const post = posts.find(item => item.id === expandedPostId) || expandedPostSnapshot;
             const profile = post ? profiles[post.author_id] || {} : {};
             return <View>
-              {post ? <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:12,backgroundColor:'#FFFFFF',borderBottomWidth:1,borderBottomColor:'#EEF2F7'}}>
+              {post ? <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:12,backgroundColor:COLORS.surface,borderBottomWidth:1,borderBottomColor:'#EEF2F7'}}>
                 <View style={{flexDirection:'row',alignItems:'center',gap:11,marginBottom:10}}>
-                  <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{width:46,height:46,borderRadius:23,backgroundColor:'#0B6BF0',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+                  <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
                     {profile.avatar_url?<Image source={{uri:profile.avatar_url}} style={{width:46,height:46,borderRadius:23}}/>:<Text style={{fontSize:18,fontWeight:'900',color:'#FFFFFF'}}>{(profile.display_name||profile.username||'K').slice(0,1).toUpperCase()}</Text>}
                   </Pressable>
                   <View style={{flex:1}}>
-                    <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{fontSize:16,fontWeight:'900',color:'#111827'}}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={15}/>:null}</Pressable>
-                    <Text style={{fontSize:12,color:'#8A94A6',marginTop:2}}>{post.created_at ? new Date(post.created_at).toLocaleString() : ''}</Text>
+                    <Pressable onPress={()=>openPublicProfile(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{fontSize:16,fontWeight:'900',color:COLORS.text}}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text>{profile.is_verified===true?<VerifiedBadge size={15}/>:null}</Pressable>
+                    <Text style={{fontSize:12,color:COLORS.muted,marginTop:2}}>{post.created_at ? new Date(post.created_at).toLocaleString() : ''}</Text>
                   </View>
                   <Pressable onPress={()=>setPostOptionsPost(post)} hitSlop={8}><MoreHorizontal size={21} color="#7B8493"/></Pressable>
                 </View>
@@ -1699,13 +1700,13 @@ function AppContent() {
                 <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingTop:12}}>
                   <Pressable onPress={() => togglePostLike(post.id)} style={{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:5}}>
                     <Heart size={21} color={postReactions[post.id]?.liked?'#FF2D55':'#202938'} fill={postReactions[post.id]?.liked?'#FF2D55':'none'}/>
-                    <Text style={{fontSize:13,fontWeight:'800',color:'#202938'}}>{postReactions[post.id]?.count || 0} Curtir</Text>
+                    <Text style={{fontSize:13,fontWeight:'800',color:COLORS.text}}>{postReactions[post.id]?.count || 0} Curtir</Text>
                   </Pressable>
-                  <View style={{width:1,height:18,backgroundColor:'#E8EDF4'}}/>
-                  <View style={{flexDirection:'row',alignItems:'center',gap:5}}><MessageCircle size={19} color="#202938"/><Text style={{fontSize:13,fontWeight:'800',color:'#202938'}}>{postComments.length} comentários</Text></View>
+                  <View style={{width:1,height:18,backgroundColor:COLORS.divider}}/>
+                  <View style={{flexDirection:'row',alignItems:'center',gap:5}}><MessageCircle size={19} color="#202938"/><Text style={{fontSize:13,fontWeight:'800',color:COLORS.text}}>{postComments.length} comentários</Text></View>
                 </View>
               </View> : <Text style={styles.empty}>Esta publicação já não está disponível.</Text>}
-              <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:'#FFFFFF'}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Comentários</Text></View>
+              <View style={{paddingHorizontal:16,paddingTop:15,paddingBottom:5,backgroundColor:COLORS.surface}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.text}}>Comentários</Text></View>
             </View>;
           }}
           ListEmptyComponent={<Text style={styles.empty}>Ainda não há comentários. Sê o primeiro a comentar.</Text>}
@@ -1718,14 +1719,14 @@ function AppContent() {
               {text:'Cancelar',style:'cancel'}
             ]);
             return <View style={{marginHorizontal:16,marginTop:12,marginBottom:8,flexDirection:'row',alignItems:'flex-start',gap:10}}>
-              <Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{width:38,height:38,borderRadius:19,backgroundColor:'#0B6BF0',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+              <Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
                 {comment.profiles?.avatar_url?<Image source={{uri:comment.profiles.avatar_url}} style={{width:38,height:38,borderRadius:19}}/>:<Text style={{fontSize:14,fontWeight:'900',color:'#FFFFFF'}}>{(comment.profiles?.display_name||comment.profiles?.username||'K').slice(0,1).toUpperCase()}</Text>}
               </Pressable>
               <View style={{flex:1,minWidth:0}}>
                 <View style={{flexDirection:'row',alignItems:'flex-start',gap:5}}>
-                  <View style={{flex:1,alignSelf:'flex-start',maxWidth:'100%',backgroundColor:'#F2F6FF',borderRadius:16,paddingHorizontal:13,paddingVertical:9}}>
-                    <Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,marginBottom:4}}><Text style={{fontSize:13,fontWeight:'900',color:'#111827'}}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text>{comment.profiles?.is_verified===true?<VerifiedBadge size={13}/>:null}</Pressable>
-                    <LinkifiedText style={{fontSize:14,color:'#253044',lineHeight:20}}>{comment.body}</LinkifiedText>
+                  <View style={{flex:1,alignSelf:'flex-start',maxWidth:'100%',backgroundColor:COLORS.surfaceSoft,borderRadius:16,paddingHorizontal:13,paddingVertical:9}}>
+                    <Pressable onPress={()=>openPublicProfile(comment.author_id)} style={{flexDirection:'row',alignItems:'center',gap:5,marginBottom:4}}><Text style={{fontSize:13,fontWeight:'900',color:COLORS.text}}>{comment.profiles?.display_name||comment.profiles?.username||'Membro KONECTA'}</Text>{comment.profiles?.is_verified===true?<VerifiedBadge size={13}/>:null}</Pressable>
+                    <LinkifiedText style={{fontSize:14,color:COLORS.text,lineHeight:20}}>{comment.body}</LinkifiedText>
                     {comment.sticker?.image_url?<Image source={{uri:comment.sticker.image_url}} style={{width:112,height:112,resizeMode:'contain',marginTop:7}}/>:null}
                   </View>
                   <Pressable onPress={commentMenu} hitSlop={9} accessibilityRole="button" accessibilityLabel="Opções do comentário" style={{width:32,height:32,alignItems:'center',justifyContent:'center'}}><MoreHorizontal size={19} color={COLORS.muted}/></Pressable>
@@ -1735,13 +1736,13 @@ function AppContent() {
               </View>
             </View>;
           }}
-        />        <View style={{backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#EAF0F7',paddingHorizontal:14,paddingTop:10,paddingBottom:Platform.OS==='android'?12:18}}>
-          {commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:8}}><Text style={{fontSize:11,color:'#0B6BF0',fontWeight:'800'}}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={{fontSize:11,color:'#0B6BF0',fontWeight:'800'}}>Cancelar</Text></Pressable></View>:null}
-          {selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:7}}><Image source={{uri:selectedCommentSticker.image_url}} style={{width:42,height:42,resizeMode:'contain'}}/><Text numberOfLines={1} style={{flex:1,fontSize:11,color:'#0B6BF0',fontWeight:'800'}}>{selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><Text style={{color:'#E33B55',fontWeight:'900'}}>Remover ×</Text></Pressable></View>:null}
+        />        <View style={{backgroundColor:COLORS.surface,borderTopWidth:1,borderTopColor:'#EAF0F7',paddingHorizontal:14,paddingTop:10,paddingBottom:Platform.OS==='android'?12:18}}>
+          {commentReplyTo?<View style={{flexDirection:'row',justifyContent:'space-between',paddingBottom:8}}><Text style={{fontSize:11,color:COLORS.primary,fontWeight:'800'}}>A responder a {commentReplyTo.profiles?.display_name||'este comentário'}</Text><Pressable onPress={()=>setCommentReplyTo(null)}><Text style={{fontSize:11,color:COLORS.primary,fontWeight:'800'}}>Cancelar</Text></Pressable></View>:null}
+          {selectedCommentSticker?<View style={{flexDirection:'row',alignItems:'center',gap:8,marginBottom:7}}><Image source={{uri:selectedCommentSticker.image_url}} style={{width:42,height:42,resizeMode:'contain'}}/><Text numberOfLines={1} style={{flex:1,fontSize:11,color:COLORS.primary,fontWeight:'800'}}>{selectedCommentSticker.name}</Text><Pressable onPress={()=>setSelectedCommentSticker(null)}><Text style={{color:'#E33B55',fontWeight:'900'}}>Remover ×</Text></Pressable></View>:null}
           <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
-            <Pressable onPress={()=>{setCommentStickerTab('Stickers');openCommentStickerPicker();}} style={{width:42,height:42,borderRadius:21,backgroundColor:'#EFF5FF',alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Abrir Stickers KONECTA"><Text style={{fontSize:22,color:'#0B6BF0'}}>☺</Text></Pressable>
-            <TextInput style={{flex:1,minHeight:44,backgroundColor:'#F2F6FF',borderRadius:24,paddingHorizontal:16,color:'#172033',fontSize:14}} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor="#8793A5"/>
-            <Pressable style={{width:44,height:44,borderRadius:22,backgroundColor:'#0B6BF0',alignItems:'center',justifyContent:'center',opacity:commentDraft.trim()||selectedCommentSticker?1:0.55}} onPress={publishComment}><Send size={19} color="#FFFFFF"/></Pressable>
+            <Pressable onPress={()=>{setCommentStickerTab('Stickers');openCommentStickerPicker();}} style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.surfaceBlue,alignItems:'center',justifyContent:'center'}} accessibilityRole="button" accessibilityLabel="Abrir Stickers KONECTA"><Text style={{fontSize:22,color:COLORS.primary}}>☺</Text></Pressable>
+            <TextInput style={{flex:1,minHeight:44,backgroundColor:COLORS.surfaceSoft,borderRadius:24,paddingHorizontal:16,color:'#172033',fontSize:14}} value={commentDraft} onChangeText={setCommentDraft} placeholder={commentReplyTo?'Escreve uma resposta…':'Escreve um comentário…'} placeholderTextColor="#8793A5"/>
+            <Pressable style={{width:44,height:44,borderRadius:22,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center',opacity:commentDraft.trim()||selectedCommentSticker?1:0.55}} onPress={publishComment}><Send size={19} color="#FFFFFF"/></Pressable>
           </View>
         </View>
       </KeyboardAvoidingView></Modal>}
@@ -1826,13 +1827,13 @@ function AppContent() {
         styles,
         videos
       }} />}
-      {tab === 'Criar' && <ScrollView style={[styles.createPage,{backgroundColor:'#FFFFFF'}]} contentContainerStyle={{paddingHorizontal:16,paddingTop:12,paddingBottom:30,backgroundColor:'#FFFFFF'}}>
+      {tab === 'Criar' && <ScrollView style={[styles.createPage,{backgroundColor:COLORS.surface}]} contentContainerStyle={{paddingHorizontal:16,paddingTop:12,paddingBottom:30,backgroundColor:COLORS.surface}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={22} color={COLORS.navy}/></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
-        <View style={[styles.createComposerBox,{backgroundColor:'#FFFFFF',borderColor:'#E7ECF3',borderWidth:1,borderRadius:20,padding:16,shadowColor:'#102A56',shadowOpacity:0.05,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2}]}>
-          <TextInput style={[styles.createDraft,{backgroundColor:'#FFFFFF',color:'#111827',minHeight:150,textAlignVertical:'top'}]} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
+        <View style={[styles.createComposerBox,{backgroundColor:COLORS.surface,borderColor:'#E7ECF3',borderWidth:1,borderRadius:20,padding:16,shadowColor:'#102A56',shadowOpacity:0.05,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2}]}>
+          <TextInput style={[styles.createDraft,{backgroundColor:COLORS.surface,color:COLORS.text,minHeight:150,textAlignVertical:'top'}]} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
           {pickedMedia ? <View style={{marginTop:10,marginBottom:12,borderRadius:14,overflow:'hidden',backgroundColor:'#EAF0F8',borderWidth:1,borderColor:'#DCE6F2'}}>
             {pickedMedia.kind === 'video' ? <NativeVideoPlayer uri={pickedMedia.uri}/> : <Image source={{uri:pickedMedia.uri}} style={{width:'100%',height:260}} resizeMode="contain"/>}
-            <Pressable onPress={() => setPickedMedia(null)} style={{padding:10,backgroundColor:'#F7FAFF'}}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable>
+            <Pressable onPress={() => setPickedMedia(null)} style={{padding:10,backgroundColor:COLORS.surfaceSoft}}><Text style={styles.removeMedia}>Remover ficheiro ×</Text></Pressable>
           </View> : null}
           {pickedMusicTrack ? <View style={styles.createSelected}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Music2 size={16} color={COLORS.muted}/><Text style={styles.author}>{pickedMusicTrack.title}</Text></View><Text style={styles.date}>{pickedMusicTrack.artist || 'Artista KONECTA'} · {_formatMusicTime(musicTrimStartMs)}–{_formatMusicTime(musicTrimEndMs)}</Text><Pressable onPress={() => setPickedMusicTrack(null)}><Text style={styles.removeMedia}>Remover música ×</Text></Pressable></View> : null}
           <View style={styles.createChips}>
@@ -1855,7 +1856,7 @@ function AppContent() {
               <Text style={{fontSize:10,color:COLORS.muted,marginTop:3,lineHeight:15}}>Apenas depois da aprovação e se a publicação e o perfil forem públicos.</Text>
             </View>
           </Pressable>
-          {(pickedMedia?.kind === 'image' || pickedMedia?.kind === 'video') ? <View style={{marginTop:14,padding:12,borderRadius:12,backgroundColor:'#F4F8FF',borderWidth:1,borderColor:'#D8E7FA'}}>
+          {(pickedMedia?.kind === 'image' || pickedMedia?.kind === 'video') ? <View style={{marginTop:14,padding:12,borderRadius:12,backgroundColor:COLORS.surfaceBlue,borderWidth:1,borderColor:COLORS.border}}>
             <Pressable onPress={()=>setIsProductPost(value=>!value)} style={{flexDirection:'row',alignItems:'center',gap:9,paddingVertical:5}} accessibilityRole="checkbox" accessibilityState={{checked:isProductPost}}>
               <View style={{width:21,height:21,borderRadius:6,borderWidth:1.5,borderColor:isProductPost?COLORS.primary:'#9AA8BA',backgroundColor:isProductPost?COLORS.primary:COLORS.white,alignItems:'center',justifyContent:'center'}}>{isProductPost?<Check size={14} color={COLORS.white}/>:null}</View>
               <Text style={{fontSize:13,fontWeight:'800',color:COLORS.navy}}>Este conteúdo é um produto à venda</Text>
@@ -2033,7 +2034,7 @@ function AppContent() {
         decideModeration={decideModeration}
         reviewAdminSubscription={reviewAdminSubscription}
       />}
-      <Modal visible={!!pdfReaderBook} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setPdfReaderBook(null)}><View style={{flex:1,backgroundColor:'#fff',paddingTop:Platform.OS==='android'?StatusBar.currentHeight||0:0}}><View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,borderBottomWidth:1,borderColor:'#E4E6EB'}}><Pressable onPress={()=>setPdfReaderBook(null)}><View style={{flexDirection:'row',alignItems:'center',gap:2}}><ChevronLeft size={17} color={COLORS.primary}/><Text style={{fontSize:16,color:COLORS.primary,fontWeight:'800'}}>Biblioteca</Text></View></Pressable><Text numberOfLines={1} style={{flex:1,textAlign:'center',fontWeight:'800',color:'#1C1E21',marginHorizontal:12}}>{pdfReaderBook?.title||'Leitor PDF'}</Text><Text style={{color:'#65676B',fontSize:12}}>PDF</Text></View>{pdfReaderBook?.pdf_url ? <NativePdfReader uri={pdfReaderBook.pdf_url} page={pdfReaderPage} onPageChanged={setPdfReaderPage}/> : null}</View></Modal>
+      <Modal visible={!!pdfReaderBook} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setPdfReaderBook(null)}><View style={{flex:1,backgroundColor:COLORS.surface,paddingTop:Platform.OS==='android'?StatusBar.currentHeight||0:0}}><View style={{height:58,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,borderBottomWidth:1,borderColor:COLORS.border}}><Pressable onPress={()=>setPdfReaderBook(null)}><View style={{flexDirection:'row',alignItems:'center',gap:2}}><ChevronLeft size={17} color={COLORS.primary}/><Text style={{fontSize:16,color:COLORS.primary,fontWeight:'800'}}>Biblioteca</Text></View></Pressable><Text numberOfLines={1} style={{flex:1,textAlign:'center',fontWeight:'800',color:'#1C1E21',marginHorizontal:12}}>{pdfReaderBook?.title||'Leitor PDF'}</Text><Text style={{color:'#65676B',fontSize:12}}>PDF</Text></View>{pdfReaderBook?.pdf_url ? <NativePdfReader uri={pdfReaderBook.pdf_url} page={pdfReaderPage} onPageChanged={setPdfReaderPage}/> : null}</View></Modal>
       <StoryViewer
         story={selectedStory}
         stories={stories}
@@ -2374,17 +2375,17 @@ function AppContent() {
       />
       <Modal visible={commentStickerPickerOpen} transparent animationType="slide" onRequestClose={()=>setCommentStickerPickerOpen(false)}>
         <View style={{flex:1,backgroundColor:'rgba(10,20,35,.42)',justifyContent:'flex-end'}}>
-          <View style={{backgroundColor:'#FFFFFF',borderTopLeftRadius:24,borderTopRightRadius:24,paddingHorizontal:16,paddingTop:17,maxHeight:'76%'}}>
+          <View style={{backgroundColor:COLORS.surface,borderTopLeftRadius:24,borderTopRightRadius:24,paddingHorizontal:16,paddingTop:17,maxHeight:'76%'}}>
             <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:13}}>
-              <View><Text style={{fontSize:18,fontWeight:'900',color:'#111827'}}>Stickers KONECTA</Text><Text style={{fontSize:11,color:'#8793A5',marginTop:3}}>Expressa-te nos comentários.</Text></View>
-              <Pressable onPress={()=>setCommentStickerPickerOpen(false)} style={{width:38,height:38,borderRadius:19,backgroundColor:'#EFF5FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:22,color:'#0B6BF0'}}>×</Text></Pressable>
+              <View><Text style={{fontSize:18,fontWeight:'900',color:COLORS.text}}>Stickers KONECTA</Text><Text style={{fontSize:11,color:COLORS.muted,marginTop:3}}>Expressa-te nos comentários.</Text></View>
+              <Pressable onPress={()=>setCommentStickerPickerOpen(false)} style={{width:38,height:38,borderRadius:19,backgroundColor:COLORS.surfaceBlue,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:22,color:COLORS.primary}}>×</Text></Pressable>
             </View>
             <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
               {['Stickers','Emojis','GIFs'].map(label=><Pressable key={label} onPress={()=>setCommentStickerTab(label)} style={{paddingHorizontal:17,paddingVertical:9,borderRadius:22,backgroundColor:commentStickerTab===label?'#0B6BF0':'#EFF5FF'}}><Text style={{fontSize:13,fontWeight:'800',color:commentStickerTab===label?'#FFFFFF':'#0B6BF0'}}>{label}</Text></Pressable>)}
             </View>
-            {commentStickerTab==='Stickers'?(commentStickersLoading?<ActivityIndicator color="#0B6BF0" style={{margin:25}}/>:commentStickers.length?<FlatList data={commentStickers} numColumns={3} keyExtractor={item=>String(item.id)} columnWrapperStyle={{gap:8}} contentContainerStyle={{paddingBottom:20}} renderItem={({item})=><Pressable onPress={()=>{setSelectedCommentSticker(item);setCommentStickerPickerOpen(false);}} style={{flex:1,marginBottom:9,padding:9,borderRadius:15,backgroundColor:'#F2F6FF',alignItems:'center'}}>{String(item.image_url||'').startsWith('data:image/svg+xml')?<SvgXml xml={decodeURIComponent(String(item.image_url).split(',').slice(1).join(','))} width={76} height={76}/>:<Image source={{uri:item.image_url}} style={{width:76,height:76,resizeMode:'contain'}}/>}<Text numberOfLines={1} style={{fontSize:10,color:'#253044',fontWeight:'800',marginTop:5}}>{item.name}</Text></Pressable>}/>:<Text style={styles.empty}>Ainda não há stickers publicados. A administração pode criar packs no Sticker Studio.</Text>):null}
-            {commentStickerTab==='Emojis'?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',paddingBottom:20}}>{['😂','🔥','🎵','👍','😍','👋','🎂','🤔','💙','👏','🥳','🙏','❤️','✨','😎','😭'].map(emoji=><Pressable key={emoji} onPress={()=>{setCommentDraft(value=>value+emoji);setCommentStickerPickerOpen(false);}} style={{width:'23%',aspectRatio:1,marginBottom:8,borderRadius:14,backgroundColor:'#F2F6FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>{emoji}</Text></Pressable>)}</View>:null}
-            {commentStickerTab==='GIFs'?<View style={{paddingVertical:35,alignItems:'center'}}><Text style={{fontSize:30}}>🎞️</Text><Text style={{fontSize:14,fontWeight:'800',color:'#253044',marginTop:8}}>GIFs indisponíveis</Text><Text style={{fontSize:11,color:'#8793A5',textAlign:'center',marginTop:4}}>Ainda não existe uma biblioteca de GIFs ligada à KONECTA.</Text></View>:null}
+            {commentStickerTab==='Stickers'?(commentStickersLoading?<ActivityIndicator color="#0B6BF0" style={{margin:25}}/>:commentStickers.length?<FlatList data={commentStickers} numColumns={3} keyExtractor={item=>String(item.id)} columnWrapperStyle={{gap:8}} contentContainerStyle={{paddingBottom:20}} renderItem={({item})=><Pressable onPress={()=>{setSelectedCommentSticker(item);setCommentStickerPickerOpen(false);}} style={{flex:1,marginBottom:9,padding:9,borderRadius:15,backgroundColor:COLORS.surfaceSoft,alignItems:'center'}}>{String(item.image_url||'').startsWith('data:image/svg+xml')?<SvgXml xml={decodeURIComponent(String(item.image_url).split(',').slice(1).join(','))} width={76} height={76}/>:<Image source={{uri:item.image_url}} style={{width:76,height:76,resizeMode:'contain'}}/>}<Text numberOfLines={1} style={{fontSize:10,color:COLORS.text,fontWeight:'800',marginTop:5}}>{item.name}</Text></Pressable>}/>:<Text style={styles.empty}>Ainda não há stickers publicados. A administração pode criar packs no Sticker Studio.</Text>):null}
+            {commentStickerTab==='Emojis'?<View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',paddingBottom:20}}>{['😂','🔥','🎵','👍','😍','👋','🎂','🤔','💙','👏','🥳','🙏','❤️','✨','😎','😭'].map(emoji=><Pressable key={emoji} onPress={()=>{setCommentDraft(value=>value+emoji);setCommentStickerPickerOpen(false);}} style={{width:'23%',aspectRatio:1,marginBottom:8,borderRadius:14,backgroundColor:COLORS.surfaceSoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:29}}>{emoji}</Text></Pressable>)}</View>:null}
+            {commentStickerTab==='GIFs'?<View style={{paddingVertical:35,alignItems:'center'}}><Text style={{fontSize:30}}>🎞️</Text><Text style={{fontSize:14,fontWeight:'800',color:COLORS.text,marginTop:8}}>GIFs indisponíveis</Text><Text style={{fontSize:11,color:COLORS.muted,textAlign:'center',marginTop:4}}>Ainda não existe uma biblioteca de GIFs ligada à KONECTA.</Text></View>:null}
           </View>
         </View>
       </Modal>
