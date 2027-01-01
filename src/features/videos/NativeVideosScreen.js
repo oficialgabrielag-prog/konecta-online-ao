@@ -86,7 +86,8 @@ export default function NativeVideosScreen(props) {
   videoSearchVisible,
   videos,
   videosLoading,
-  videoHasMore
+  videoHasMore,
+  autoplayVideos = true
   } = props;
   const [videoEngagement, setVideoEngagement] = React.useState({ saves: 0, shares: 0, saved: false, saving: false });
   const trackNeuralFeedback = React.useCallback(async (videoId, eventType, watchMs = 0) => {
@@ -223,6 +224,7 @@ export default function NativeVideosScreen(props) {
                   <VideoFeedList
                     videos={videoFeedItems}
                     selectedVideoId={selectedVideo?.id}
+                    autoPlay={autoplayVideos}
                     audioPlayer={safeMusicPlayer}
                     onActiveVideoChange={video => setSelectedVideo(current => String(current?.id) === String(video.id) ? current : video)}
                     onEndReached={() => { void loadVideos(true); }}
