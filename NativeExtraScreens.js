@@ -1104,13 +1104,13 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           {(isMember||isLeader)?<View style={{paddingHorizontal:18,paddingTop:16,paddingBottom:13,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}>
             <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
               <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#E5E7EB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'900',color:C.blue}}>K</Text></View>
-              <TextInput value={communityDraft} onChangeText={setCommunityDraft} placeholder="Escreva algo..." placeholderTextColor="#737780" multiline style={{flex:1,minHeight:46,maxHeight:100,backgroundColor:'#F0F2F5',borderRadius:28,paddingHorizontal:17,paddingVertical:10,fontSize:17,color:C.ink}}/>
+              <TextInput value={communityDraft} onChangeText={setCommunityDraft} placeholder="Escreva algo..." placeholderTextColor="#737780" multiline style={{flex:1,minHeight:46,maxHeight:100,backgroundColor:C.surfaceSoft,borderRadius:28,paddingHorizontal:17,paddingVertical:10,fontSize:17,color:C.ink}}/>
               <Pressable onPress={()=>Alert.alert('Adicionar foto','Usa a opção de publicação com imagem no compositor principal da KONECTA.')} style={{alignItems:'center',paddingHorizontal:5}}><Text style={{fontSize:24,color:'#43B65D'}}>▣</Text><Text style={{fontSize:11,color:C.ink}}>Foto</Text></Pressable>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:9,paddingTop:12}}>
               <Pressable onPress={()=>setCommunityComposerMode(communityComposerMode==='Anónimo'?'Normal':'Anónimo')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:communityComposerMode==='Anónimo'?'#DCEBFF':'#F4F5F7'}}><Text style={{fontSize:14,color:communityComposerMode==='Anónimo'?C.blue:'#111827'}}>◉ Post anónimo</Text></Pressable>
-              <Pressable onPress={()=>setCommunityDraft(value=>value+' 😊')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:C.ink}}>☺ Sentimento</Text></Pressable>
-              <Pressable onPress={()=>Alert.alert('Enquete','As enquetes ainda não estão disponíveis neste compositor.')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:C.ink}}>◉ Enquete</Text></Pressable>
+              <Pressable onPress={()=>setCommunityDraft(value=>value+' 😊')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:C.surfaceSoft}}><Text style={{fontSize:14,color:C.ink}}>☺ Sentimento</Text></Pressable>
+              <Pressable onPress={()=>Alert.alert('Enquete','As enquetes ainda não estão disponíveis neste compositor.')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:C.surfaceSoft}}><Text style={{fontSize:14,color:C.ink}}>◉ Enquete</Text></Pressable>
             </ScrollView>
             {!!communityDraft.trim()?<Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy}/>:null}
           </View>:<View style={{padding:18}}><Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text></View>}
@@ -1179,7 +1179,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
                     })}
                   </ScrollView>
                 )}
-                <View style={{marginTop:13,padding:12,borderRadius:14,backgroundColor:'#F4F8FF',borderWidth:1,borderColor:'#DCE8F7'}}>
+                <View style={{marginTop:13,padding:12,borderRadius:14,backgroundColor:C.surfaceBlue,borderWidth:1,borderColor:C.line}}>
                   <Text style={s.lineTitle}>{entityResponseTarget?.context||'Nova resposta'}</Text>
                   <TextInput value={entityResponseDraft} onChangeText={setEntityResponseDraft} placeholder="Escreve uma resposta…" placeholderTextColor={C.muted} multiline style={[s.input,{minHeight:74,textAlignVertical:'top',marginTop:8}]}/>
                   <View style={{flexDirection:'row',justifyContent:'flex-end',marginTop:6}}>
@@ -1224,7 +1224,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           <Modal visible={entityStickerPickerOpen} transparent animationType="slide" onRequestClose={()=>setEntityStickerPickerOpen(false)}>
         <View style={{flex:1,backgroundColor:'rgba(10,20,35,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:C.surface,borderTopLeftRadius:18,borderTopRightRadius:18,padding:15,maxHeight:'70%'}}>
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><View><Text style={s.sectionTitle}>Loja de Stickers</Text><Text style={s.note}>Seleciona um sticker para a conversa.</Text></View><Pressable onPress={()=>setEntityStickerPickerOpen(false)}><Text style={{fontSize:23,color:C.blue}}>×</Text></Pressable></View>
-          <ScrollView contentContainerStyle={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{entityStickers.map(item=><Pressable key={item.id} onPress={()=>{setSelectedEntitySticker(item);setEntityStickerPickerOpen(false);}} style={{width:'30%',padding:7,borderRadius:10,borderWidth:1,borderColor:'#DCE8F7',alignItems:'center'}}><Image source={{uri:item.image_url}} style={{width:70,height:70,resizeMode:'contain'}}/><Text numberOfLines={1} style={{fontSize:10,color:C.ink,fontWeight:'800'}}>{item.name}</Text></Pressable>)}</ScrollView>
+          <ScrollView contentContainerStyle={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{entityStickers.map(item=><Pressable key={item.id} onPress={()=>{setSelectedEntitySticker(item);setEntityStickerPickerOpen(false);}} style={{width:'30%',padding:7,borderRadius:10,borderWidth:1,borderColor:C.line,alignItems:'center'}}><Image source={{uri:item.image_url}} style={{width:70,height:70,resizeMode:'contain'}}/><Text numberOfLines={1} style={{fontSize:10,color:C.ink,fontWeight:'800'}}>{item.name}</Text></Pressable>)}</ScrollView>
         </View></View>
       </Modal>
   </ScrollView>;
