@@ -209,7 +209,7 @@ export default function NativeExploreScreen(props) {
                             </View>
                           ) : isVideo && (item.video_url || item.url) ? (
                             <View style={{width:'100%',height:'100%',overflow:'hidden'}}>
-                              <NativeVideoPlayerActive uri={item.video_url || item.url} autoPlay previewSeconds={3} height={280} borderRadius={15} nativeControls={false} contentFit="cover" backgroundColor="#071426"/>
+                              <NativeVideoPlayerActive uri={item.video_url || item.url} autoPlay previewSeconds={7} height={280} borderRadius={15} nativeControls={false} contentFit="cover" backgroundColor="#071426"/>
                             </View>
                           ) : imageUri ? (
                             <Image source={{uri:imageUri}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>
