@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { theme } from './src/theme/theme';
-import { ActivityIndicator, Alert, DeviceEventEmitter, Dimensions, Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { theme, applyThemeMode } from './src/theme/theme';
+import { Text, TextInput } from './src/components/native/NativeTypography';
+import { NATIVE_LANGUAGES } from './src/i18n/nativeI18n';
+import { updateNativePreferences, setNativeAppLanguage, triggerNativeHaptic } from './src/settings/nativePreferences';
+import { ActivityIndicator, Alert, DeviceEventEmitter, Dimensions, Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -18,7 +21,7 @@ const Share2 = props => <KonectaIcon name="share" {...props} />;
 const CheckCircle2 = props => <KonectaIcon name="verified" {...props} />;
 const Circle = props => <KonectaIcon name="circle" {...props} />;
 
-const C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
+let C = { ...theme.colors, blue:theme.colors.primary, ink:theme.colors.text, line:theme.colors.border, soft:theme.colors.surfaceSoft };
 function VerifiedBadge({size=17}) { return <View accessibilityLabel="Conta verificada" style={{width:size,height:size,borderRadius:size/2,backgroundColor:C.blue,alignItems:'center',justifyContent:'center'}}><KonectaIcon name="check" size={size*0.66} color="#FFFFFF" strokeWidth={3}/></View>; }
 
 function ProfileLinkText({children,style}) {
@@ -54,7 +57,7 @@ function Section({ title, children }) {
 function Line({ label, description, value, onValueChange, disabled }) {
   return <View style={s.line}>
     <View style={s.lineCopy}><Text style={s.lineTitle}>{label}</Text>{!!description && <Text style={s.lineDescription}>{description}</Text>}</View>
-    <Switch value={!!value} onValueChange={onValueChange} disabled={disabled} trackColor={{false:C.primarySoft,true:C.primary}} thumbColor={value ? C.blue : C.white}/>
+    <Switch value={!!value} onValueChange={next=>{triggerNativeHaptic();onValueChange?.(next);}} disabled={disabled} trackColor={{false:C.primarySoft,true:C.primary}} thumbColor={value ? C.blue : C.white}/>
   </View>;
 }
 function Field({ label, value, onChangeText, placeholder, multiline=false }) {
@@ -91,12 +94,12 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       if(!alive)return;
       const failed=[a,b,p,n].find(result=>result.error);
       if(failed) throw failed.error;
-      if(a.data)setSettings(v=>({...v,...a.data}));
+      if(a.data){setSettings(v=>({...v,...a.data}));if(a.data.language)setNativeAppLanguage(a.data.language);}
       if(b.data?.visibility)setVisibility(b.data.visibility);
       if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
       if(n.data)setNotificationPrefs(v=>({...v,...n.data}));
       supabase.from('account_deletion_requests').select('id,status,requested_at').eq('user_id',userId).eq('status','pending').order('requested_at',{ascending:false}).limit(1).maybeSingle().then(({data})=>{if(alive&&data)setDeletionRequest(data);}).catch(()=>{});
-      if(local){try{setLocalPrefs(v=>({...v,...JSON.parse(local)}));}catch{}}
+      if(local){try{const parsed=JSON.parse(local);setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);}catch{}}
     } catch(error) {
       if(alive) Alert.alert('Configurações','Não foi possível carregar todas as preferências. Verifica a ligação e tenta novamente.');
     } finally { if(alive)setLoading(false); }
@@ -106,7 +109,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
     const previous=settings; const next={...settings,...patch}; setSettings(next); setSaving(true);
     try {
       const {error}=await supabase.from('user_settings').upsert({user_id:userId,...next,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-      if(error)throw error; return true;
+      if(error)throw error; if(patch.language){setNativeAppLanguage(patch.language);await AsyncStorage.setItem('konecta:language',patch.language);} return true;
     } catch(error) {
       setSettings(previous); Alert.alert('Não foi possível guardar','As preferências não foram gravadas. '+(error?.message||'Tenta novamente.')); return false;
     } finally {setSaving(false);}
@@ -134,9 +137,9 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
     finally{setSaving(false);}
   };
   const saveLocal = async patch => {
-    const next={...localPrefs,...patch};setLocalPrefs(next);
+    const next={...localPrefs,...patch};setLocalPrefs(next);updateNativePreferences(next);
     try{await AsyncStorage.setItem(localKey,JSON.stringify(next));}
-    catch(error){setLocalPrefs(localPrefs);Alert.alert('Preferências','Não foi possível guardar esta preferência neste dispositivo.');}
+    catch(error){setLocalPrefs(localPrefs);updateNativePreferences(localPrefs);Alert.alert('Preferências','Não foi possível guardar esta preferência neste dispositivo.');}
   };
   const changePassword = async () => {
     if(password.length<8)return Alert.alert('Segurança','A nova palavra-passe deve ter pelo menos 8 caracteres.');
@@ -206,7 +209,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
         <Line label="Sugestões de amizade" description="Controla os avisos de sugestões personalizadas." value={notificationPrefs.friend_suggestions} onValueChange={v=>saveNotification('friend_suggestions',v)} disabled={saving}/>
       </Section>
       <Section title="Experiência neste dispositivo">
-        <Line label="Tema escuro" description="Guarda a preferência neste telemóvel; a aplicação ainda precisa de aplicar o tema globalmente." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
+        <Line label="Tema escuro" description="Aplica o esquema escuro em toda a aplicação e mantém a escolha neste telemóvel." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
         <Line label="Horário silencioso" description={'Silencia a preferência local entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+'. A integração com o agendador de notificações ainda não está ativa.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
         <Line label="Vibração" value={localPrefs.vibration} onValueChange={v=>saveLocal({vibration:v})}/>
         <Line label="Reprodução automática de vídeos" value={localPrefs.autoplay_videos} onValueChange={v=>saveLocal({autoplay_videos:v})}/>
@@ -412,21 +415,26 @@ export function NativeChallengesScreen({ supabase, userId, onBack }) {
   </ScrollView>;
 }
 
-const s=StyleSheet.create({
-  page:{flex:1,backgroundColor:C.white},content:{paddingHorizontal:18,paddingTop:8,paddingBottom:36},
+const createExtraStyles = () => StyleSheet.create({
+  page:{flex:1,backgroundColor:C.surface},content:{paddingHorizontal:18,paddingTop:8,paddingBottom:36},
   header:{paddingBottom:18,borderBottomWidth:1,borderBottomColor:C.line,marginBottom:18},
   back:{alignSelf:'flex-start',paddingVertical:8,paddingRight:16},backText:{color:C.blue,fontWeight:'800',fontSize:14},
   title:{fontSize:25,fontWeight:'900',color:C.ink,letterSpacing:-.5},subtitle:{fontSize:13,color:C.muted,marginTop:5,lineHeight:19},
   section:{paddingVertical:15,borderBottomWidth:1,borderBottomColor:C.line},sectionTitle:{fontSize:16,fontWeight:'900',color:C.ink,marginBottom:12},
   line:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:11,gap:14},
   lineCopy:{flex:1},lineTitle:{fontSize:14,fontWeight:'800',color:C.ink},lineDescription:{fontSize:12,color:C.muted,marginTop:3,lineHeight:17},
-  field:{marginBottom:12},fieldLabel:{fontSize:12,fontWeight:'800',color:C.ink,marginBottom:6},input:{borderWidth:1,borderColor:C.line,borderRadius:10,padding:12,color:C.ink,fontSize:14,backgroundColor:C.white},
+  field:{marginBottom:12},fieldLabel:{fontSize:12,fontWeight:'800',color:C.ink,marginBottom:6},input:{borderWidth:1,borderColor:C.line,borderRadius:10,padding:12,color:C.ink,fontSize:14,backgroundColor:C.surface},
   multiline:{minHeight:96,textAlignVertical:'top'},button:{backgroundColor:C.blue,borderRadius:10,padding:14,alignItems:'center',marginTop:4},buttonText:{color:C.white,fontSize:14,fontWeight:'900'},
   note:{fontSize:13,color:C.muted,lineHeight:20,marginBottom:6},status:{fontSize:12,color:C.muted,paddingTop:14},
-  listRow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},highlight:{paddingVertical:16,borderBottomWidth:1,borderBottomColor:C.line},highlightCard:{backgroundColor:C.white,borderRadius:16,padding:13,marginBottom:14,borderWidth:1,borderColor:C.line},highlightMeta:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8},highlightPriority:{fontSize:9,fontWeight:'900',color:C.blue,letterSpacing:1},highlightImage:{width:'100%',aspectRatio:16/9,borderRadius:12,marginBottom:10,backgroundColor:C.soft},highlightPlaceholder:{width:'100%',aspectRatio:16/9,borderRadius:12,marginBottom:10,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'},highlightPlaceholderText:{fontSize:14,fontWeight:'800',color:C.blue},highlightOpen:{fontSize:12,fontWeight:'900',color:C.blue,marginTop:8},highlightActions:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,borderTopWidth:1,borderTopColor:C.line,marginTop:12,paddingTop:12},highlightAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},highlightActionText:{fontSize:11,fontWeight:'800',color:C.muted},highlightCategory:{paddingHorizontal:13,paddingVertical:9,borderRadius:22,backgroundColor:C.soft},highlightCategoryActive:{backgroundColor:C.blue},tag:{fontSize:10,fontWeight:'900',color:C.blue,letterSpacing:1,marginBottom:6},
+  listRow:{paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},highlight:{paddingVertical:16,borderBottomWidth:1,borderBottomColor:C.line},highlightCard:{backgroundColor:C.surface,borderRadius:16,padding:13,marginBottom:14,borderWidth:1,borderColor:C.line},highlightMeta:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:8},highlightPriority:{fontSize:9,fontWeight:'900',color:C.blue,letterSpacing:1},highlightImage:{width:'100%',aspectRatio:16/9,borderRadius:12,marginBottom:10,backgroundColor:C.soft},highlightPlaceholder:{width:'100%',aspectRatio:16/9,borderRadius:12,marginBottom:10,backgroundColor:C.soft,alignItems:'center',justifyContent:'center'},highlightPlaceholderText:{fontSize:14,fontWeight:'800',color:C.blue},highlightOpen:{fontSize:12,fontWeight:'900',color:C.blue,marginTop:8},highlightActions:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,borderTopWidth:1,borderTopColor:C.line,marginTop:12,paddingTop:12},highlightAction:{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:5},highlightActionText:{fontSize:11,fontWeight:'800',color:C.muted},highlightCategory:{paddingHorizontal:13,paddingVertical:9,borderRadius:22,backgroundColor:C.soft},highlightCategoryActive:{backgroundColor:C.blue},tag:{fontSize:10,fontWeight:'900',color:C.blue,letterSpacing:1,marginBottom:6},
   categoryRow:{flexDirection:'row',gap:7,flexWrap:'wrap',marginBottom:10},category:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:C.soft},categoryActive:{backgroundColor:C.blue},categoryText:{fontSize:11,fontWeight:'800',color:C.muted}
 });
-
+let s = createExtraStyles();
+DeviceEventEmitter.addListener('konecta:theme-change', event => {
+  applyThemeMode(event?.mode || 'light');
+  Object.assign(C, theme.colors, { blue: theme.colors.primary, ink: theme.colors.text, line: theme.colors.border, soft: theme.colors.surfaceSoft });
+  s = createExtraStyles();
+});
 
 // Native detail views for entities already exposed by the KONECTA web app.
 // These views use the same public tables and field contracts used by src/lib/d1Client.ts.
@@ -873,18 +881,18 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const entityTitle=kind==='community'?'Comunidade':kind==='organization'?'Organização':kind==='project'?'Projeto':kind==='idea'?'Ideia':kind==='workshop'?'Workshop':'Evento';
   const feedViewportHeight=Math.max(420,Dimensions.get('window').height-250);
   return <ScrollView style={s.page} contentContainerStyle={kind==='community'?{paddingBottom:34}:s.content}>
-    {kind==='community'&&entity?<View style={{height:54,backgroundColor:'#FFFFFF',flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}><Pressable onPress={onBack} style={{width:42}}><ChevronLeft size={25} color="#111111"/></Pressable><Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:17,fontWeight:'900',color:'#111827'}}>{entity.name}</Text><Pressable onPress={()=>setActiveSection('Definições')} style={{width:42,alignItems:'center'}}><Text style={{fontSize:24,fontWeight:'900',color:'#111111'}}>•••</Text></Pressable><Pressable onPress={()=>setCommunityFeedFilter('Pesquisar')} style={{width:32,alignItems:'flex-end'}}><Text style={{fontSize:23,color:'#111111'}}>⌕</Text></Pressable></View>:<Header title={entityTitle} subtitle="KONECTA" onBack={onBack}/>}
+    {kind==='community'&&entity?<View style={{height:54,backgroundColor:C.surface,flexDirection:'row',alignItems:'center',paddingHorizontal:16,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}><Pressable onPress={onBack} style={{width:42}}><ChevronLeft size={25} color="#111111"/></Pressable><Text numberOfLines={1} style={{flex:1,textAlign:'center',fontSize:17,fontWeight:'900',color:C.ink}}>{entity.name}</Text><Pressable onPress={()=>setActiveSection('Definições')} style={{width:42,alignItems:'center'}}><Text style={{fontSize:24,fontWeight:'900',color:'#111111'}}>•••</Text></Pressable><Pressable onPress={()=>setCommunityFeedFilter('Pesquisar')} style={{width:32,alignItems:'flex-end'}}><Text style={{fontSize:23,color:'#111111'}}>⌕</Text></Pressable></View>:<Header title={entityTitle} subtitle="KONECTA" onBack={onBack}/>}
     {loading?<ActivityIndicator color={C.blue} style={{marginTop:24}}/>:!entity?<Text style={s.note}>Este registo não está disponível ou não tens permissão para o consultar.</Text>:<>
       {kind==='community'?<>
         <Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url||entity.avatar_url||'https://konectaangola.online/og-image.png'}} resizeMode="cover" style={{width:'100%',height:190,backgroundColor:'#DCE5EF'}}/>
-        <View style={{paddingHorizontal:18,paddingTop:17,paddingBottom:14,backgroundColor:'#FFFFFF'}}>
-          <Text style={{fontSize:27,fontWeight:'900',color:'#111827'}}>{entity.name||'Comunidade'}</Text>
-          <Text style={{fontSize:15,color:'#6B7280',marginTop:4}}>{entity.visibility==='private'?'🔒 Grupo privado':'🌐 Grupo público'} · <Text style={{fontWeight:'900',color:'#111827'}}>{members.length.toLocaleString('pt-AO')}</Text> membros</Text>
+        <View style={{paddingHorizontal:18,paddingTop:17,paddingBottom:14,backgroundColor:C.surface}}>
+          <Text style={{fontSize:27,fontWeight:'900',color:C.ink}}>{entity.name||'Comunidade'}</Text>
+          <Text style={{fontSize:15,color:'#6B7280',marginTop:4}}>{entity.visibility==='private'?'🔒 Grupo privado':'🌐 Grupo público'} · <Text style={{fontWeight:'900',color:C.ink}}>{members.length.toLocaleString('pt-AO')}</Text> membros</Text>
           <View style={{flexDirection:'row',alignItems:'center',marginTop:15}}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingRight:8}}>{members.slice(0,7).map((member,index)=><Pressable key={member.user_id||index} onPress={()=>onOpenProfile?.(member.user_id)} style={{width:47,height:47,borderRadius:24,borderWidth:2,borderColor:'#FFFFFF',marginLeft:index?-7:0,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{member.profile?.avatar_url?<Image source={{uri:member.profile.avatar_url}} style={{width:'100%',height:'100%'}}/>:<Text style={{fontWeight:'900',color:C.blue}}>{profileName(member.profile).slice(0,1).toUpperCase()}</Text>}</Pressable>)}{members.length>7?<View style={{width:43,height:43,borderRadius:22,backgroundColor:'#6B7280',alignItems:'center',justifyContent:'center',marginLeft:-5}}><Text style={{color:'#FFFFFF',fontWeight:'900'}}>+{members.length-7}</Text></View>:null}</ScrollView>
             <Pressable onPress={()=>Share.share({message:'Junta-te à comunidade '+(entity.name||'KONECTA')+': https://konectaangola.online/comunidades/'+encodeURIComponent(entity.slug||entity.id)}).catch(()=>Alert.alert('Convite','Não foi possível abrir a partilha.'))} style={{backgroundColor:'#0866FF',borderRadius:13,paddingHorizontal:17,paddingVertical:13,flexDirection:'row',alignItems:'center',gap:7}}><Text style={{fontSize:16,color:'#FFFFFF',fontWeight:'900'}}>{isMember?'Convidar':'＋ Convidar'}</Text></Pressable>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:10,paddingTop:16}}>{['Vídeos','Fotos','Eventos'].map(label=><Pressable key={label} onPress={()=>{setCommunityFeedFilter(label);setActiveSection(label==='Eventos'?'Eventos':'Feed');}} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:24,backgroundColor:communityFeedFilter===label?'#DCE2E8':'#E5E7EB'}}><Text style={{fontSize:15,color:'#111827',fontWeight:'600'}}>{label}</Text></Pressable>)}</ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:10,paddingTop:16}}>{['Vídeos','Fotos','Eventos'].map(label=><Pressable key={label} onPress={()=>{setCommunityFeedFilter(label);setActiveSection(label==='Eventos'?'Eventos':'Feed');}} style={{paddingHorizontal:18,paddingVertical:12,borderRadius:24,backgroundColor:communityFeedFilter===label?'#DCE2E8':'#E5E7EB'}}><Text style={{fontSize:15,color:C.ink,fontWeight:'600'}}>{label}</Text></Pressable>)}</ScrollView>
           <Pressable
             onPress={onOpenCommunityViva}
             accessibilityRole="button"
@@ -1086,33 +1094,33 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
       {kind==='community'&&activeSection==='Visão geral'?<Section title="Sobre a comunidade"><Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text><Text style={s.status}>{members.length} membros · {communityPosts.length} publicações recentes</Text></Section>:null}
       {kind==='community' && activeSection==='Feed' ? (
-        <View style={{backgroundColor:'#FFFFFF'}}>
+        <View style={{backgroundColor:C.surface}}>
           {(isMember||isLeader)?<View style={{paddingHorizontal:18,paddingTop:16,paddingBottom:13,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}>
             <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
               <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#E5E7EB',overflow:'hidden',alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'900',color:C.blue}}>K</Text></View>
-              <TextInput value={communityDraft} onChangeText={setCommunityDraft} placeholder="Escreva algo..." placeholderTextColor="#737780" multiline style={{flex:1,minHeight:46,maxHeight:100,backgroundColor:'#F0F2F5',borderRadius:28,paddingHorizontal:17,paddingVertical:10,fontSize:17,color:'#111827'}}/>
-              <Pressable onPress={()=>Alert.alert('Adicionar foto','Usa a opção de publicação com imagem no compositor principal da KONECTA.')} style={{alignItems:'center',paddingHorizontal:5}}><Text style={{fontSize:24,color:'#43B65D'}}>▣</Text><Text style={{fontSize:11,color:'#111827'}}>Foto</Text></Pressable>
+              <TextInput value={communityDraft} onChangeText={setCommunityDraft} placeholder="Escreva algo..." placeholderTextColor="#737780" multiline style={{flex:1,minHeight:46,maxHeight:100,backgroundColor:'#F0F2F5',borderRadius:28,paddingHorizontal:17,paddingVertical:10,fontSize:17,color:C.ink}}/>
+              <Pressable onPress={()=>Alert.alert('Adicionar foto','Usa a opção de publicação com imagem no compositor principal da KONECTA.')} style={{alignItems:'center',paddingHorizontal:5}}><Text style={{fontSize:24,color:'#43B65D'}}>▣</Text><Text style={{fontSize:11,color:C.ink}}>Foto</Text></Pressable>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:9,paddingTop:12}}>
               <Pressable onPress={()=>setCommunityComposerMode(communityComposerMode==='Anónimo'?'Normal':'Anónimo')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:communityComposerMode==='Anónimo'?'#DCEBFF':'#F4F5F7'}}><Text style={{fontSize:14,color:communityComposerMode==='Anónimo'?C.blue:'#111827'}}>◉ Post anónimo</Text></Pressable>
-              <Pressable onPress={()=>setCommunityDraft(value=>value+' 😊')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:'#111827'}}>☺ Sentimento</Text></Pressable>
-              <Pressable onPress={()=>Alert.alert('Enquete','As enquetes ainda não estão disponíveis neste compositor.')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:'#111827'}}>◉ Enquete</Text></Pressable>
+              <Pressable onPress={()=>setCommunityDraft(value=>value+' 😊')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:C.ink}}>☺ Sentimento</Text></Pressable>
+              <Pressable onPress={()=>Alert.alert('Enquete','As enquetes ainda não estão disponíveis neste compositor.')} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:24,backgroundColor:'#F4F5F7'}}><Text style={{fontSize:14,color:C.ink}}>◉ Enquete</Text></Pressable>
             </ScrollView>
             {!!communityDraft.trim()?<Button title={busy?'A enviar…':'Publicar na comunidade'} onPress={publishCommunityPost} disabled={busy}/>:null}
           </View>:<View style={{padding:18}}><Text style={s.note}>Participa na comunidade para poderes publicar e comentar.</Text></View>}
-          {isLeader&&pendingCommunityPosts.length>0?<View style={{marginTop:10,padding:18,borderTopWidth:7,borderBottomWidth:7,borderColor:'#B8BCC2',backgroundColor:'#FFFFFF'}}>
-            <View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{width:58,height:58,borderRadius:30,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,color:'#111827'}}>▤</Text></View><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:'#111827'}}>Aguardando aprovação do administrador</Text><Text style={{fontSize:17,color:'#737780',marginTop:5}}>{pendingCommunityPosts.length} posts</Text></View></View>
-            <View style={{flexDirection:'row',gap:9,marginTop:14}}><Pressable onPress={()=>setCommunityFeedFilter('Aguardando aprovação')} style={{flex:1,backgroundColor:'#DCEBFF',borderRadius:12,paddingVertical:12,alignItems:'center'}}><Text style={{fontWeight:'900',fontSize:15,color:'#0866CC'}}>Gerenciar posts</Text></Pressable><Pressable onPress={()=>Alert.alert('Moderação da comunidade','As publicações aguardam aprovação antes de aparecer no feed. Aprova cada publicação abaixo para a tornar visível.')} style={{flex:1,backgroundColor:'#E5E7EB',borderRadius:12,paddingVertical:12,alignItems:'center'}}><Text style={{fontWeight:'900',fontSize:15,color:'#111827'}}>Saiba mais</Text></Pressable></View>
+          {isLeader&&pendingCommunityPosts.length>0?<View style={{marginTop:10,padding:18,borderTopWidth:7,borderBottomWidth:7,borderColor:'#B8BCC2',backgroundColor:C.surface}}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={{width:58,height:58,borderRadius:30,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:23,color:C.ink}}>▤</Text></View><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:C.ink}}>Aguardando aprovação do administrador</Text><Text style={{fontSize:17,color:'#737780',marginTop:5}}>{pendingCommunityPosts.length} posts</Text></View></View>
+            <View style={{flexDirection:'row',gap:9,marginTop:14}}><Pressable onPress={()=>setCommunityFeedFilter('Aguardando aprovação')} style={{flex:1,backgroundColor:'#DCEBFF',borderRadius:12,paddingVertical:12,alignItems:'center'}}><Text style={{fontWeight:'900',fontSize:15,color:'#0866CC'}}>Gerenciar posts</Text></Pressable><Pressable onPress={()=>Alert.alert('Moderação da comunidade','As publicações aguardam aprovação antes de aparecer no feed. Aprova cada publicação abaixo para a tornar visível.')} style={{flex:1,backgroundColor:'#E5E7EB',borderRadius:12,paddingVertical:12,alignItems:'center'}}><Text style={{fontWeight:'900',fontSize:15,color:C.ink}}>Saiba mais</Text></Pressable></View>
           </View>:null}
-          <View style={{paddingHorizontal:18,paddingVertical:15,borderBottomWidth:7,borderColor:'#B8BCC2'}}><Text style={{fontSize:18,fontWeight:'900',color:'#111827'}}>De Notificações</Text></View>
+          <View style={{paddingHorizontal:18,paddingVertical:15,borderBottomWidth:7,borderColor:'#B8BCC2'}}><Text style={{fontSize:18,fontWeight:'900',color:C.ink}}>De Notificações</Text></View>
           {communityPosts.filter(post=>communityFeedFilter==='Aguardando aprovação'?false:communityFeedFilter==='Vídeos'?!!post.video?.video_url:communityFeedFilter==='Fotos'?(post.media||[]).some(media=>String(media.media_type||'').toLowerCase()==='image'):true).map(post=>(
-            <View key={post.id} style={{paddingHorizontal:18,paddingTop:15,paddingBottom:18,borderBottomWidth:7,borderBottomColor:'#E5E7EB',backgroundColor:'#FFFFFF'}}>
+            <View key={post.id} style={{paddingHorizontal:18,paddingTop:15,paddingBottom:18,borderBottomWidth:7,borderBottomColor:'#E5E7EB',backgroundColor:C.surface}}>
               <Pressable onPress={()=>!post.is_anonymous&&onOpenProfile?.(post.author_id)} style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:12}}>
                 {post.is_anonymous?<View style={{width:48,height:48,borderRadius:24,backgroundColor:'#E5E7EB',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:20}}>◉</Text></View>:post.profile?.avatar_url?<Image source={{uri:post.profile.avatar_url}} style={{width:48,height:48,borderRadius:24,borderWidth:2,borderColor:C.blue}}/>:<View style={{width:48,height:48,borderRadius:24,backgroundColor:'#E5E7EB'}}/>}
-                <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:'#111827'}}>{post.is_anonymous?'Membro anónimo':profileName(post.profile)}</Text><Text style={{fontSize:12,color:'#6B7280'}}>{post.is_anonymous?'Identidade protegida':'@'+(post.profile?.username||'membro')} · {dateLabel(post.created_at)} · 🌐</Text></View>
+                <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:C.ink}}>{post.is_anonymous?'Membro anónimo':profileName(post.profile)}</Text><Text style={{fontSize:12,color:'#6B7280'}}>{post.is_anonymous?'Identidade protegida':'@'+(post.profile?.username||'membro')} · {dateLabel(post.created_at)} · 🌐</Text></View>
                 <Text style={{fontSize:22,color:'#6B7280'}}>•••</Text>
               </Pressable>
-              <Text style={{fontSize:16,color:'#111827',lineHeight:24}}>{post.body||''}</Text>
+              <Text style={{fontSize:16,color:C.ink,lineHeight:24}}>{post.body||''}</Text>
               {(post.media||[]).filter(media=>String(media.media_type||'').toLowerCase()==='image').map((media,index)=><Image key={media.post_id+'-'+index} source={{uri:media.media_url}} resizeMode="cover" style={{width:'100%',height:260,marginTop:12,backgroundColor:C.soft}}/>)}
               {post.video?.video_url?<EntityInlineVideo uri={post.video.video_url}/>:null}
               <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingTop:14,borderTopWidth:1,borderTopColor:'#E5E7EB',marginTop:12}}>
@@ -1121,11 +1129,11 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
               </View>
             </View>
           ))}
-          {communityFeedFilter==='Aguardando aprovação'?pendingCommunityPosts.map(post=><View key={post.id} style={{padding:16,borderBottomWidth:1,borderColor:'#E5E7EB'}}><Text style={s.lineTitle}>{post.body||'Publicação sem texto'}</Text><Text style={s.lineDescription}>{dateLabel(post.created_at)}</Text><Button title="Aprovar publicação" onPress={()=>approveCommunityPost(post)}/></View>):null}
+          {communityFeedFilter==='Aguardando aprovação'?pendingCommunityPosts.map(post=><View key={post.id} style={{padding:16,borderBottomWidth:1,borderColor:C.line}}><Text style={s.lineTitle}>{post.body||'Publicação sem texto'}</Text><Text style={s.lineDescription}>{dateLabel(post.created_at)}</Text><Button title="Aprovar publicação" onPress={()=>approveCommunityPost(post)}/></View>):null}
         </View>
       ) : null}
-      {kind==='community'&&activeSection==='Eventos'?<View style={{backgroundColor:'#FFFFFF',padding:18}}>
-        <Text style={{fontSize:19,fontWeight:'900',color:'#111827',marginBottom:12}}>Eventos da comunidade</Text>
+      {kind==='community'&&activeSection==='Eventos'?<View style={{backgroundColor:C.surface,padding:18}}>
+        <Text style={{fontSize:19,fontWeight:'900',color:C.ink,marginBottom:12}}>Eventos da comunidade</Text>
         {!communityEvents.length?<Text style={s.note}>Ainda não existem eventos associados a esta comunidade.</Text>:communityEvents.map(item=><Pressable key={item.id} onPress={()=>onOpenEntity?.({kind:item.event_type==='workshop'?'workshop':'event',id:item.id,returnTab:'Detalhes'})} style={{paddingVertical:12,borderBottomWidth:1,borderBottomColor:'#E5E7EB'}}>{item.cover_photo_url?<Image source={{uri:item.cover_photo_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:8}}/>:null}<Text style={s.lineTitle}>{item.title}</Text><Text style={s.lineDescription}>{item.event_type==='workshop'?'Workshop':'Evento'} · {item.starts_at?new Date(item.starts_at).toLocaleString('pt-AO'):'Data a definir'} · {item.venue||'Local a definir'}</Text></Pressable>)}
       </View>:null}
       {(['organization','community','event','workshop','idea','project'].includes(kind)) && activeSection==='Respostas' ? (
@@ -1208,9 +1216,9 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
       </Section>:null}
     </>}
           <Modal visible={entityStickerPickerOpen} transparent animationType="slide" onRequestClose={()=>setEntityStickerPickerOpen(false)}>
-        <View style={{flex:1,backgroundColor:'rgba(10,20,35,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:'#fff',borderTopLeftRadius:18,borderTopRightRadius:18,padding:15,maxHeight:'70%'}}>
+        <View style={{flex:1,backgroundColor:'rgba(10,20,35,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:C.surface,borderTopLeftRadius:18,borderTopRightRadius:18,padding:15,maxHeight:'70%'}}>
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12}}><View><Text style={s.sectionTitle}>Loja de Stickers</Text><Text style={s.note}>Seleciona um sticker para a conversa.</Text></View><Pressable onPress={()=>setEntityStickerPickerOpen(false)}><Text style={{fontSize:23,color:C.blue}}>×</Text></Pressable></View>
-          <ScrollView contentContainerStyle={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{entityStickers.map(item=><Pressable key={item.id} onPress={()=>{setSelectedEntitySticker(item);setEntityStickerPickerOpen(false);}} style={{width:'30%',padding:7,borderRadius:10,borderWidth:1,borderColor:'#DCE8F7',alignItems:'center'}}><Image source={{uri:item.image_url}} style={{width:70,height:70,resizeMode:'contain'}}/><Text numberOfLines={1} style={{fontSize:10,color:'#183354',fontWeight:'800'}}>{item.name}</Text></Pressable>)}</ScrollView>
+          <ScrollView contentContainerStyle={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{entityStickers.map(item=><Pressable key={item.id} onPress={()=>{setSelectedEntitySticker(item);setEntityStickerPickerOpen(false);}} style={{width:'30%',padding:7,borderRadius:10,borderWidth:1,borderColor:'#DCE8F7',alignItems:'center'}}><Image source={{uri:item.image_url}} style={{width:70,height:70,resizeMode:'contain'}}/><Text numberOfLines={1} style={{fontSize:10,color:C.ink,fontWeight:'800'}}>{item.name}</Text></Pressable>)}</ScrollView>
         </View></View>
       </Modal>
   </ScrollView>;
