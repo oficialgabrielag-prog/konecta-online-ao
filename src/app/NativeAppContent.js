@@ -206,21 +206,22 @@ function AppContent() {
           ? localPreferences
           : remotePreferences && typeof remotePreferences === 'object' ? remotePreferences : null;
         if (preferences) {
+          const hadLegacyTheme = Object.prototype.hasOwnProperty.call(preferences, 'theme');
           const safePreferences = { ...preferences };
           delete safePreferences.theme;
           updateNativePreferences(safePreferences);
           setDevicePreferences(current => ({ ...current, ...safePreferences }));
-          if (localPreferences?.theme) {
+          if (localPreferences && Object.prototype.hasOwnProperty.call(localPreferences, 'theme')) {
             delete localPreferences.theme;
             await AsyncStorage.setItem('konecta:settings:v1:' + userId, JSON.stringify(localPreferences));
           }
-          if (localPreferences && data) {
-            const cleanedDevicePreferences = { ...localPreferences };
+          if (data && (localPreferences || hadLegacyTheme)) {
+            const cleanedDevicePreferences = { ...(localPreferences || safePreferences) };
             delete cleanedDevicePreferences.theme;
             const privacy = { ...(data.privacy_settings || {}), device_preferences: cleanedDevicePreferences };
             const { error: syncError } = await supabase.from('user_settings')
               .upsert({ user_id: userId, privacy_settings: privacy, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-            if (syncError) console.warn('[KONECTA Settings] Preferências locais ainda não sincronizadas:', syncError.message);
+            if (syncError) console.warn('[KONECTA Settings] Preferências antigas ainda não sincronizadas:', syncError.message);
           }
         }
       } catch (error) {
