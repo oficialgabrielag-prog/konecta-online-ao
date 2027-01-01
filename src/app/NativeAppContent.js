@@ -1609,6 +1609,7 @@ function AppContent() {
         state={appState}
         styles={styles}
         COLORS={COLORS}
+        autoplayVideos={devicePreferences.autoplay_videos}
         supabase={supabase}
         onFeedScroll={handleMainScroll}
         loadFeed={loadFeed}
