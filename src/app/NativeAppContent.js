@@ -1485,7 +1485,7 @@ function AppContent() {
         hidden={isVideoScreen}
       />
       {/* Main tabs keep global navigation; every secondary destination owns the full screen. */}
-      {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Explorar', 'Perfil'].includes(tab) && (
+      {!(tab === 'Histórias' && selectedStory) && ['Início', 'Feed', 'Perfil'].includes(tab) && (
         <Animated.View style={{zIndex:30,elevation:12,height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,76],extrapolate:'clamp'}),overflow:'hidden'}}>
         {tab === 'Início' ? <HomeHeader
           unread={notifications.filter(item => !item.read_at).length}
@@ -2381,7 +2381,7 @@ function AppContent() {
         onConfirm={settings => { setVideoTrimStartMs(settings.videoStartMs); setVideoTrimEndMs(settings.videoEndMs); setMusicTrimStartMs(settings.musicStartMs); setMusicTrimEndMs(settings.musicEndMs); setOriginalAudioVolume(settings.originalVolume); setMusicVolume(settings.musicVolume); setVideoPreviewVisible(false); void publishPost(true, settings); }}
       />
       <NativeCallManagerLoader userId={session?.user?.id} />
-      {!keyboardVisible && ['Início', 'Feed', 'Explorar', 'Perfil', 'Vídeos'].includes(tab) && (
+      {!keyboardVisible && ['Início', 'Feed', 'Perfil', 'Vídeos'].includes(tab) && (
         <Animated.View style={{height:headerTranslateY.interpolate({inputRange:[-58,0],outputRange:[0,88],extrapolate:'clamp'}),overflow:'hidden'}}>
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Vídeos' ? 'videos' : tab === 'Destaques' ? 'highlights' : tab === 'Perfil' ? 'profile' : ''}
