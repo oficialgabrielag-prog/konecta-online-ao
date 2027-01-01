@@ -48,7 +48,7 @@ import { Search as LucideSearch, MessageCircle as LucideMessageCircle, Menu as L
 import { WebView } from 'react-native-webview';
 import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
-import { fonts, theme, applyThemeMode } from '../theme/theme';
+import { fonts, theme } from '../theme/theme';
 import { setNativeAppLanguage, DEFAULT_SETTINGS_PREFERENCES, updateNativePreferences, isNativeQuietHours } from '../settings/nativePreferences';
 import { NATIVE_LANGUAGES } from '../i18n/nativeI18n';
 import { createNativeStyles } from '../theme/nativeStyles';
@@ -158,7 +158,6 @@ function AppContent() {
     Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold,
   });
   const appState = useNativeAppState();
-  const [themeMode, setThemeMode] = useState('light');
   const [devicePreferences, setDevicePreferences] = useState({ ...DEFAULT_SETTINGS_PREFERENCES });
   const COLORS = useMemo(() => ({
     ...theme.colors,
@@ -167,20 +166,14 @@ function AppContent() {
     bg: theme.colors.background,
     ink: theme.colors.text,
     line: theme.colors.border,
-  }), [themeMode]);
+  }), []);
   const styles = useMemo(() => createNativeStyles(COLORS), [COLORS]);
 
   useEffect(() => {
-    const themeSub = DeviceEventEmitter.addListener('konecta:theme-change', event => {
-      const next = event?.mode === 'dark' ? 'dark' : 'light';
-      applyThemeMode(next);
-      setThemeMode(next);
-    });
     const preferencesSub = DeviceEventEmitter.addListener('konecta:preferences-change', next => {
       setDevicePreferences(current => ({ ...current, ...(next || {}) }));
     });
     return () => {
-      themeSub.remove();
       preferencesSub.remove();
     };
   }, []);
@@ -190,16 +183,12 @@ function AppContent() {
     if (!userId) {
       updateNativePreferences(DEFAULT_SETTINGS_PREFERENCES);
       setDevicePreferences({ ...DEFAULT_SETTINGS_PREFERENCES });
-      applyThemeMode('light');
-      setThemeMode('light');
       setNativeAppLanguage('pt');
       return undefined;
     }
     let active = true;
     updateNativePreferences(DEFAULT_SETTINGS_PREFERENCES);
     setDevicePreferences({ ...DEFAULT_SETTINGS_PREFERENCES });
-    applyThemeMode('light');
-    setThemeMode('light');
     setNativeAppLanguage('pt');
     const loadDevicePreferences = async () => {
       try {
@@ -217,13 +206,18 @@ function AppContent() {
           ? localPreferences
           : remotePreferences && typeof remotePreferences === 'object' ? remotePreferences : null;
         if (preferences) {
-          updateNativePreferences(preferences);
-          setDevicePreferences(current => ({ ...current, ...preferences }));
-          const nextTheme = preferences.theme === 'dark' ? 'dark' : 'light';
-          applyThemeMode(nextTheme);
-          setThemeMode(nextTheme);
+          const safePreferences = { ...preferences };
+          delete safePreferences.theme;
+          updateNativePreferences(safePreferences);
+          setDevicePreferences(current => ({ ...current, ...safePreferences }));
+          if (localPreferences?.theme) {
+            delete localPreferences.theme;
+            await AsyncStorage.setItem('konecta:settings:v1:' + userId, JSON.stringify(localPreferences));
+          }
           if (localPreferences && data) {
-            const privacy = { ...(data.privacy_settings || {}), device_preferences: localPreferences };
+            const cleanedDevicePreferences = { ...localPreferences };
+            delete cleanedDevicePreferences.theme;
+            const privacy = { ...(data.privacy_settings || {}), device_preferences: cleanedDevicePreferences };
             const { error: syncError } = await supabase.from('user_settings')
               .upsert({ user_id: userId, privacy_settings: privacy, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
             if (syncError) console.warn('[KONECTA Settings] Preferências locais ainda não sincronizadas:', syncError.message);
@@ -1528,7 +1522,7 @@ function AppContent() {
 
   if (!session || (authMode==='register' && registerStep>=6)) return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar barStyle={themeMode === "dark" ? "light-content" : "dark-content"} backgroundColor={COLORS.statusBar}/>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.statusBar}/>
       <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={styles.authScreen}>
         <View style={styles.authHeader}>
           <View style={styles.authBrandMark}><Text style={styles.authBrandMarkText}>K</Text></View>
@@ -1591,7 +1585,7 @@ function AppContent() {
       {...swipeBackResponder.panHandlers}
     >
       <StatusBar
-        barStyle={isVideoScreen || themeMode === 'dark' ? 'light-content' : 'dark-content'}
+        barStyle={isVideoScreen ? 'light-content' : 'dark-content'}
         backgroundColor={isVideoScreen ? '#000000' : COLORS.statusBar}
         translucent={false}
         hidden={isVideoScreen}
@@ -2500,7 +2494,6 @@ function AppContent() {
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Vídeos' ? 'videos' : tab === 'Destaques' ? 'highlights' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
-          dark={themeMode === 'dark'}
           vibrationEnabled={devicePreferences.vibration}
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
