@@ -1,5 +1,6 @@
-import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, DeviceEventEmitter, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from './src/components/native/NativeTypography';
 import KonectaIcon from './NativeIcon';
 import { MENU } from './src/navigation/menu';
 import { fonts, theme } from './src/theme/theme';
@@ -16,6 +17,9 @@ const ICONS = {
 };
 
 export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, onOpenAuth, onSignOut }) {
+  const [themeMode, setThemeMode] = useState('light');
+  useEffect(() => { const sub = DeviceEventEmitter.addListener('konecta:theme-change', event => setThemeMode(event?.mode === 'dark' ? 'dark' : 'light')); return () => sub.remove(); }, []);
+  const styles = useMemo(() => createMenuStyles(), [themeMode]);
   const handleSelect = item => {
     if (item.requiresAuth && !user) return onOpenAuth?.();
     if (item.nativeTarget) onNavigate?.(item.nativeTarget, item.id);
@@ -65,7 +69,7 @@ export default function NativeMenuScreen({ user, isAdmin, onBack, onNavigate, on
   );
 }
 
-const styles = StyleSheet.create({
+const createMenuStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 34 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 25 },
@@ -78,7 +82,7 @@ const styles = StyleSheet.create({
   groupTitle: { fontFamily: fonts.bold, fontSize: 11, color: colors.muted, marginBottom: 9, letterSpacing: 0.65, textTransform: 'uppercase' },
   groupCard: { backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 13, borderWidth: 1, borderColor: colors.border, shadowColor: '#1D3557', shadowOpacity: 0.035, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   item: { minHeight: 57, flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  itemPressed: { backgroundColor: '#F6F9FE' },
+  itemPressed: { backgroundColor: colors.surfaceSoft },
   itemDisabled: { opacity: 0.55 },
   iconWrap: { width: 39, height: 39, borderRadius: 13, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   iconWrapDisabled: { backgroundColor: colors.surfaceSoft },
