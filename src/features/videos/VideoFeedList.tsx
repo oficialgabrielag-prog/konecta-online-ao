@@ -25,6 +25,7 @@ type Props = {
   onEndReached: () => void;
   loadingMore?: boolean;
   hasMore?: boolean;
+  autoPlay?: boolean;
 };
 
 const PAGE_HEIGHT = Dimensions.get('window').height;
@@ -37,6 +38,7 @@ export default function VideoFeedList({
   onEndReached,
   loadingMore = false,
   hasMore = true,
+  autoPlay = true,
 }: Props) {
   const listRef = useRef<FlatList<KonectaVideoItem>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -74,7 +76,7 @@ export default function VideoFeedList({
             uri={item.video_url}
             fullscreen
             hideControls
-            active={isActive}
+            active={isActive && autoPlay}
             audioPlayer={isActive ? audioPlayer : null}
             musicTrack={isActive ? item.music_track : null}
             originalAudioVolume={item.original_audio_volume ?? 0.8}
@@ -87,7 +89,7 @@ export default function VideoFeedList({
         ) : null}
       </View>
     );
-  }, [activeIndex, audioPlayer]);
+  }, [activeIndex, audioPlayer, autoPlay]);
 
   const keyExtractor = useCallback((item: KonectaVideoItem) => String(item.id), []);
   const getItemLayout = useCallback((_: ArrayLike<KonectaVideoItem> | null | undefined, index: number) => ({
