@@ -133,7 +133,7 @@ export const Settings: React.FC<SettingsProps> = ({
         if (priv.show_online_status !== undefined) setShowOnlineStatus(priv.show_online_status);
         if (priv.allow_messages_from) setAllowMessagesFrom(priv.allow_messages_from);
 
-        if (setRes.data.language) setLanguage(setRes.data.language as 'pt' | 'en');
+        if (setRes.data.language) setLanguage(setRes.data.language as 'pt' | 'en' | 'es' | 'fr' | 'ar' | 'zh');
         if (setRes.data.timezone) setTimezone(setRes.data.timezone);
       }
 
@@ -832,11 +832,15 @@ export const Settings: React.FC<SettingsProps> = ({
                   <label className="block text-xs font-semibold text-konecta-navy mb-1.5">{t('settings.lang_interface')}</label>
                   <select
                     value={language}
-                    onChange={(e) => setLanguage(e.target.value as 'pt' | 'en')}
+                    onChange={(e) => setLanguage(e.target.value as 'pt' | 'en' | 'es' | 'fr' | 'ar' | 'zh')}
                     className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-konecta-navy"
                   >
                     <option value="pt">Português (Angola)</option>
                     <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="ar">العربية</option>
+                    <option value="zh">中文</option>
                   </select>
                 </div>
 
