@@ -1,9 +1,10 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { DeviceEventEmitter, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Home, Plus, UserRound, PlayCircle, Star } from 'lucide-react-native';
 import { KONECTA_COLORS } from './src/design-system/tokens';
+import { getNativeLanguage, translateNativeText } from './src/i18n/nativeI18n';
 
 const BLUE = KONECTA_COLORS.primary;
 const NAV_ITEMS = [
@@ -14,8 +15,13 @@ const NAV_ITEMS = [
   { id: 'profile', label: 'Perfil', icon: UserRound, requiresAuth: true }
 ];
 
-export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu, dark = false, videoOverlay = false }) {
+export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu, dark = false, videoOverlay = false, vibrationEnabled = true }) {
   const insets = useSafeAreaInsets();
+  const [language, setLanguage] = useState(getNativeLanguage());
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener('konecta:language-change', next => setLanguage(next || 'pt'));
+    return () => subscription.remove();
+  }, []);
   return (
     <View style={[styles.container, dark && styles.containerDark, videoOverlay && styles.containerVideoOverlay, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       <View style={[styles.row, videoOverlay && styles.rowVideoOverlay]}>
@@ -27,14 +33,14 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
             <Pressable
               key={item.id}
               onPress={() => {
-                Haptics.selectionAsync().catch(() => {});
+                if (vibrationEnabled) Haptics.selectionAsync().catch(() => {});
                 if (create) return onOpenCreateMenu?.();
                 if (item.requiresAuth && !user) return onOpenAuth?.();
                 onSelect?.(item.id);
               }}
               style={[styles.tab, videoOverlay && styles.rowVideoOverlayTab]}
               accessibilityRole="button"
-              accessibilityLabel={item.label}
+              accessibilityLabel={translateNativeText(item.label, language)}
               accessibilityState={{ selected }}
               hitSlop={6}
             >
@@ -57,7 +63,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                 )}
                 {item.id === 'home' && !videoOverlay && unread > 0 ? <View style={styles.unreadDot}/> : null}
               </View>
-              {videoOverlay && !create ? <Text numberOfLines={1} style={styles.videoOverlayLabel}>{item.label}</Text> : null}
+              {videoOverlay && !create ? <Text numberOfLines={1} style={styles.videoOverlayLabel}>{translateNativeText(item.label, language)}</Text> : null}
               {videoOverlay && item.id === 'home' && selected ? <View style={styles.videoOverlayActiveMark}/> : null}
             </Pressable>
           );
