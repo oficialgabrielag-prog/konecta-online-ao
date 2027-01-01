@@ -4,6 +4,7 @@ import { Globe, MoreHorizontal, Pause, Play, MessageCircle } from '../../app/nat
 import { NativeVideoPlayer, ExpandablePostText } from '../../components/native/NativeAppPrimitives';
 import { VerifiedBadge, FeedRecommendations, HomeFeedSkeleton, HomePostEntrance, PostMusicControl } from '../../components/native/NativeFeedComponents';
 import { Text } from '../../components/native/NativeTypography';
+import { theme } from '../../theme/theme';
 import { Image } from '../../components/native/NativeImage';
 import { Stories, Filters } from '../../components/native/KonectaUI';
 import { PostActions } from '../../components/PostActions';
@@ -16,7 +17,7 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
   const [activePreviewIndex, setActivePreviewIndex] = useState(0);
   if (!videos.length) return null;
   return (
-    <View style={{ paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E9EEF5', backgroundColor: '#FFFFFF' }}>
+    <View style={{ paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: theme.colors.border, backgroundColor: theme.colors.surface }}>
       <ScrollView
         horizontal
         pagingEnabled
@@ -46,7 +47,7 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
                 <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
               ) : (
                 <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#12315A' }}>
-                  <Text style={{ fontSize: 42, fontWeight: '900', color: '#FFFFFF' }}>K</Text>
+                  <Text style={{ fontSize: 42, fontWeight: '900', color: theme.colors.white }}>K</Text>
                 </View>
               )}
               <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.16)', alignItems: 'center', justifyContent: 'center' }}>
@@ -55,10 +56,10 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
                 </View>
               </View>
               <View pointerEvents="none" style={{ position: 'absolute', left: 13, right: 13, bottom: 13 }}>
-                <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 19, fontWeight: '900', textShadowColor: '#000000', textShadowRadius: 5 }}>
+                <Text numberOfLines={2} style={{ color: theme.colors.white, fontSize: 14, lineHeight: 19, fontWeight: '900', textShadowColor: '#000000', textShadowRadius: 5 }}>
                   {video?.caption || 'Vídeo da comunidade'}
                 </Text>
-                <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', marginTop: 4, textShadowColor: '#000000', textShadowRadius: 4 }}>
+                <Text numberOfLines={1} style={{ color: theme.colors.white, fontSize: 11, fontWeight: '700', marginTop: 4, textShadowColor: '#000000', textShadowRadius: 4 }}>
                   @{video?.author?.username || creator}
                 </Text>
               </View>
@@ -125,7 +126,7 @@ export default function NativeHomeScreen({
 
   return (
     <ScrollView
-      style={[styles.page,{backgroundColor:'#FFFFFF',paddingHorizontal:0}]}
+      style={[styles.page,{backgroundColor: theme.colors.surface,paddingHorizontal:0}]}
       contentContainerStyle={styles.homePageContent}
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => {lastRequestedContentHeightRef.current=-1;return loadFeed(true);}}/>}
@@ -150,7 +151,7 @@ export default function NativeHomeScreen({
         if(label==='Vídeos'){setTab('Vídeos');return;}
         if(label==='Eventos'){setTab('Eventos');return;}
       }}/>
-      {session?.user?.id && people.length > 0 ? <View style={{paddingTop:18,paddingBottom:16,borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:'#FFFFFF'}}>
+      {session?.user?.id && people.length > 0 ? <View style={{paddingTop:18,paddingBottom:16,borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor: theme.colors.surface}}>
         <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,marginBottom:12}}>
           <View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>Pessoas para conhecer</Text><Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Descobre novos membros da comunidade</Text></View>
           <Pressable onPress={()=>{setTab('Explorar');loadExploreCategory('Pessoas');}} hitSlop={8}><Text style={{fontSize:13,fontWeight:'800',color:COLORS.primary}}>Ver todos</Text></Pressable>
@@ -158,7 +159,7 @@ export default function NativeHomeScreen({
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:14,gap:12}}>
           {people.slice(0,10).map(person=>{
             const isFollowing=followingIds.includes(person.user_id);
-            return <View key={person.user_id} style={{width:132,alignItems:'center',padding:10,borderRadius:14,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:COLORS.line}}>
+            return <View key={person.user_id} style={{width:132,alignItems:'center',padding:10,borderRadius:14,backgroundColor: theme.colors.surface,borderWidth:1,borderColor:COLORS.line}}>
               <Pressable onPress={()=>openPublicProfile(person.user_id)} style={{width:66,height:66,borderRadius:33,borderWidth:3,borderColor:COLORS.primary,alignItems:'center',justifyContent:'center',overflow:'hidden',backgroundColor:COLORS.primarySoft}}>
                 {person.avatar_url?<Image source={{uri:person.avatar_url}} style={{width:60,height:60,borderRadius:30}}/>:<Text style={{fontSize:24,fontWeight:'900',color:COLORS.primary}}>{(person.display_name||person.username||'K').slice(0,1).toUpperCase()}</Text>}
               </Pressable>
