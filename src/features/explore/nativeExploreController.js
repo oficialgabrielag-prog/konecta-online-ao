@@ -20,23 +20,24 @@ function rankAutonomousRecommendations(rows, followedIds = new Set()) {
 
 export function createExploreController({ supabase, Alert, state }) {
   const { session, posts, profiles, exploreLastY, setExploreTabsVisible, exploreQuery, exploreCategory, setExploreCategory, setExploreItems, exploreHasMore, setExploreHasMore, setExploreLoadingMore, exploreCursorRef, exploreLoadingMoreRef, setPeople, setPeopleLoading, peopleNearbyOnly, setFollowingIds, myProfile, videos, communities, projects, organizations } = state;
-  const loadPeople = async (term = exploreQuery) => {
+  const loadPeople = async () => {
+    if (!session?.user?.id) return;
     setPeopleLoading(true);
-    let query = supabase.from('profiles')
-      .select('user_id, display_name, username, avatar_url')
-      .neq('user_id', session.user.id)
-      .order('display_name', { ascending: true })
-      .limit(40);
-    const clean = term.trim().replace(/[%,()]/g, '');
-    if (clean) query = query.or('display_name.ilike.%' + clean + '%,username.ilike.%' + clean + '%');
-    const { data, error } = await query;
-    if (error) Alert.alert('Explorar', error.message);
-    else {
-      setPeople(data || []);
-      const { data: follows, error: followError } = await supabase.from('follows').select('following_id').eq('follower_id', session.user.id);
-      if (!followError) setFollowingIds((follows || []).map(f => f.following_id));
+    try {
+      const [{ data, error }, { data: follows, error: followError }] = await Promise.all([
+        supabase.rpc('get_konecta_friend_suggestions', { p_limit: 12 }),
+        supabase.from('follows').select('following_id').eq('follower_id', session.user.id)
+      ]);
+      if (error) throw error;
+      if (followError) throw followError;
+      setPeople((data || []).map(person => ({ ...person, kind: 'Pessoa', title: person.display_name || person.username || 'Membro KONECTA', subtitle: person.recommendation_reason || 'Sugestão da rede KONECTA' })));
+      setFollowingIds((follows || []).map(f => f.following_id));
+    } catch (error) {
+      console.warn('[KONECTA Discovery Agent] Sugestões dinâmicas:', error?.message || error);
+      setPeople([]);
+    } finally {
+      setPeopleLoading(false);
     }
-    setPeopleLoading(false);
   };
 
   const loadExploreCategory = async (category = exploreCategory, term = exploreQuery, useNearby = peopleNearbyOnly) => {
@@ -47,7 +48,7 @@ export function createExploreController({ supabase, Alert, state }) {
     try {
       let rows = [];
       if (category === 'Pessoas') {
-        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality, is_verified').neq('user_id', session.user.id).eq('visibility','public').order('display_name').limit(200);
+        let q = supabase.from('profiles').select('user_id,display_name,username,avatar_url,province,municipality,is_verified,created_at').neq('user_id', session.user.id).eq('visibility','public').eq('account_status','active').order('created_at',{ascending:false}).order('user_id',{ascending:false}).limit(40);
         if (useNearby) {
           if (myProfile?.municipality) q = q.eq('municipality', myProfile.municipality);
           else if (myProfile?.province) q = q.eq('province', myProfile.province);
@@ -57,6 +58,9 @@ export function createExploreController({ supabase, Alert, state }) {
         const {data,error} = await q;
         if (error) throw error;
         const candidates = data || [];
+        const peopleTail = candidates[candidates.length - 1];
+        exploreCursorRef.current = peopleTail?.created_at && peopleTail?.user_id ? { created_at: peopleTail.created_at, user_id: peopleTail.user_id } : null;
+        setExploreHasMore(candidates.length === 40);
         const candidateIds = candidates.map(x=>x.user_id).filter(Boolean);
         const [followersRes, followingRes] = await Promise.all([
           candidateIds.length ? supabase.from('follows').select('follower_id,following_id').in('following_id',candidateIds) : Promise.resolve({data:[]}),
@@ -150,9 +154,40 @@ export function createExploreController({ supabase, Alert, state }) {
   };
 
   const loadMoreExplorePublications = async () => {
-    if(!['Publicações','Tendências','Para ti'].includes(exploreCategory)||!exploreHasMore||exploreLoadingMoreRef.current||!exploreCursorRef.current)return;
+    if(!exploreHasMore||exploreLoadingMoreRef.current||!exploreCursorRef.current)return;
     exploreLoadingMoreRef.current=true;setExploreLoadingMore(true);const cursor=exploreCursorRef.current;
     try{
+      if (exploreCategory === 'Pessoas') {
+        let query = supabase.from('profiles')
+          .select('user_id,display_name,username,avatar_url,province,municipality,is_verified,created_at')
+          .neq('user_id',session.user.id).eq('visibility','public').eq('account_status','active')
+          .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},user_id.lt.${cursor.user_id})`)
+          .order('created_at',{ascending:false}).order('user_id',{ascending:false}).limit(40);
+        if (peopleNearbyOnly) {
+          if (myProfile?.municipality) query = query.eq('municipality',myProfile.municipality);
+          else if (myProfile?.province) query = query.eq('province',myProfile.province);
+        }
+        const {data,error}=await query;
+        if(error)throw error;
+        const next=data||[];
+        const tail=next[next.length-1];
+        exploreCursorRef.current=tail?.created_at&&tail?.user_id?{created_at:tail.created_at,user_id:tail.user_id}:null;
+        setExploreHasMore(next.length===40);
+        const ids=next.map(x=>x.user_id);
+        const [followers,following]=await Promise.all([
+          ids.length?supabase.from('follows').select('follower_id,following_id').in('following_id',ids):Promise.resolve({data:[]}),
+          supabase.from('follows').select('following_id').eq('follower_id',session.user.id)
+        ]);
+        if(followers.error)throw followers.error;
+        if(following.error)throw following.error;
+        const mine=new Set((following.data||[]).map(x=>x.following_id));
+        const counts={};
+        (followers.data||[]).forEach(edge=>{const item=counts[edge.following_id]||(counts[edge.following_id]={followers:0,mutual:0});item.followers++;if(mine.has(edge.follower_id))item.mutual++;});
+        const mapped=next.map(x=>({...x,kind:'Pessoa',followers_count:counts[x.user_id]?.followers||0,mutual_count:counts[x.user_id]?.mutual||0,title:x.display_name||x.username||'Membro KONECTA',subtitle:[x.username?'@'+x.username:null,[x.municipality,x.province].filter(Boolean).join(', ')||null].filter(Boolean).join(' · ')||'Membro da comunidade'}));
+        setExploreItems(current=>{const seen=new Set(current.map(x=>String(x.user_id||x.id)));return [...current,...mapped.filter(x=>!seen.has(String(x.user_id)))];});
+        return;
+      }
+      if(!['Publicações','Tendências','Para ti'].includes(exploreCategory))return;
       const result=await supabase.from('posts').select('id,body,author_id,created_at,status,music_track_id').eq('status','published')
         .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
         .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40);
