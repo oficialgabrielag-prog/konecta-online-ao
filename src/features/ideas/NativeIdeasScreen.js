@@ -167,6 +167,9 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
 
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 12 }}>
+      <Pressable onPress={() => setTab('Explorar')} accessibilityRole="button" accessibilityLabel="Voltar a Explorar" style={{minHeight:38,justifyContent:'center',alignSelf:'flex-start',paddingRight:12,marginBottom:4}}>
+        <Text style={{fontSize:12,fontWeight:'800',color:BLUE}}>←  Explorar</Text>
+      </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
         <View><Text style={{ color: '#343942', fontSize: 25, fontWeight: '900' }}>Ideias</Text><Text style={{ color: '#677283', fontSize: 12, marginTop: 3 }}>Propostas que podem transformar Angola.</Text></View>
         <Pressable onPress={() => setComposerOpen(value => !value)} style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: BLUE, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
