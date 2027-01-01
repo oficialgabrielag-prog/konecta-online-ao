@@ -159,6 +159,7 @@ function AppContent() {
   });
   const appState = useNativeAppState();
   const [commentStickerTab, setCommentStickerTab] = useState('Stickers');
+  const [messagesReturnTab, setMessagesReturnTab] = useState('Início');
   const friendSuggestionsRequestedRef = useRef(null);
   const feedRequestGenerationRef = useRef(0);
   const feedInteractionsRef = useRef({ pendingPostLikes: new Set(), commentLoadSequence: 0 });
@@ -1729,6 +1730,7 @@ function AppContent() {
         followingIds,
         toggleFollow,
         setExploreQuery,
+        setMessagesReturnTab,
         setExploreTabsVisible,
         setPeopleNearbyOnly,
         setSelectedEntity,
@@ -1832,6 +1834,7 @@ function AppContent() {
         messageSending,
         messages,
         messagesLoading,
+        messagesReturnTab,
         openPublicProfile,
         peerTyping,
         playMessageAudio,
