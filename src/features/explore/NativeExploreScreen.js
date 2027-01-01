@@ -182,7 +182,7 @@ export default function NativeExploreScreen(props) {
                             </View>
                             <View style={{marginTop:10}}>
                               <Text style={{fontSize:14,fontWeight:'900',color:'#343942'}}>{item.label}</Text>
-                              <Text style={{fontSize:10,lineHeight:15,color:'#677283',marginTop:3}}>{item.copy}</Text>
+                              <Text style={{fontSize:12,lineHeight:17,color:'#677283',marginTop:3}}>{item.copy}</Text>
                             </View>
                           </Pressable>
                         ))}
