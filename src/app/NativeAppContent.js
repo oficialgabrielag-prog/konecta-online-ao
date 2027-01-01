@@ -204,32 +204,36 @@ function AppContent() {
     const loadDevicePreferences = async () => {
       try {
         const raw = await AsyncStorage.getItem('konecta:settings:v1:' + userId);
-        if (!active || !raw) return;
-        const parsed = JSON.parse(raw);
-        updateNativePreferences(parsed);
-        setDevicePreferences(current => ({ ...current, ...parsed }));
-        const nextTheme = parsed.theme === 'dark' ? 'dark' : 'light';
-        applyThemeMode(nextTheme);
-        setThemeMode(nextTheme);
+        const localPreferences = raw ? JSON.parse(raw) : null;
+        const { data, error } = await supabase.from('user_settings')
+          .select('language,privacy_settings')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (!active) return;
+        if (error) console.warn('[KONECTA Settings] Não foi possível carregar preferências da conta:', error.message);
+        if (data?.language) setNativeAppLanguage(data.language);
+        const remotePreferences = data?.privacy_settings?.device_preferences;
+        const preferences = localPreferences && typeof localPreferences === 'object'
+          ? localPreferences
+          : remotePreferences && typeof remotePreferences === 'object' ? remotePreferences : null;
+        if (preferences) {
+          updateNativePreferences(preferences);
+          setDevicePreferences(current => ({ ...current, ...preferences }));
+          const nextTheme = preferences.theme === 'dark' ? 'dark' : 'light';
+          applyThemeMode(nextTheme);
+          setThemeMode(nextTheme);
+          if (localPreferences && data) {
+            const privacy = { ...(data.privacy_settings || {}), device_preferences: localPreferences };
+            const { error: syncError } = await supabase.from('user_settings')
+              .upsert({ user_id: userId, privacy_settings: privacy, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+            if (syncError) console.warn('[KONECTA Settings] Preferências locais ainda não sincronizadas:', syncError.message);
+          }
+        }
       } catch (error) {
-        console.warn('[KONECTA Settings] Não foi possível carregar preferências locais:', error?.message || error);
+        console.warn('[KONECTA Settings] Não foi possível carregar preferências:', error?.message || error);
       }
     };
     void loadDevicePreferences();
-    supabase.from('user_settings').select('language,privacy_settings').eq('user_id', userId).maybeSingle()
-      .then(({ data, error }) => {
-        if (!active || error || !data) return;
-        if (data.language) setNativeAppLanguage(data.language);
-        const remotePreferences = data.privacy_settings?.device_preferences;
-        if (remotePreferences && typeof remotePreferences === 'object') {
-          updateNativePreferences(remotePreferences);
-          setDevicePreferences(current => ({ ...current, ...remotePreferences }));
-          const remoteTheme = remotePreferences.theme === 'dark' ? 'dark' : 'light';
-          applyThemeMode(remoteTheme);
-          setThemeMode(remoteTheme);
-        }
-      })
-      .catch(error => console.warn('[KONECTA Language] Não foi possível carregar idioma:', error?.message || error));
     return () => { active = false; };
   }, [appState.session?.user?.id]);
   const [commentStickerTab, setCommentStickerTab] = useState('Stickers');
