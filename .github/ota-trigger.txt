@@ -30,3 +30,4 @@ KONECTA publishing + comments verified hotfix — runtime 3cf90009a54f0a25844e96
 KONECTA OTA request — publish fixes for video publishing and comments — 2027-01-01T08:12:00+01:00
 KONECTA Explore creator-style discovery layout — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — OTA dispatch 2027-01-01
 KONECTA core screens App Design polish — commit 9a930c9b7b337a0b3bab915be59b673a8031ce87 — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — OTA dispatch 2027-01-01T08:32+01:00
+KONECTA Explore information architecture: six functional destinations, contextual return paths, and preserved bottom navigation — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-01
