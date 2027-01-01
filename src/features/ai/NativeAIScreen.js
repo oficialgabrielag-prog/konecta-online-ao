@@ -75,7 +75,7 @@ export default function NativeAIScreen({
       {aiError?<Text style={styles.aiError}>{aiError}</Text>:null}
       <Modal visible={aiHistoryOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={()=>setAiHistoryOpen(false)}>
         <SafeAreaView style={{flex:1,backgroundColor:COLORS.bg}}>
-          <View style={{minHeight:62,flexDirection:'row',alignItems:'center',paddingHorizontal:16,backgroundColor:COLORS.white,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
+          <View style={{minHeight:62,flexDirection:'row',alignItems:'center',paddingHorizontal:16,backgroundColor:COLORS.surface,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
             <Pressable onPress={()=>setAiHistoryOpen(false)} accessibilityRole="button" accessibilityLabel="Fechar histórico" style={{width:42,height:42,borderRadius:21,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
               <ChevronLeft size={22} color={COLORS.primary}/>
             </Pressable>
@@ -106,7 +106,7 @@ export default function NativeAIScreen({
                 </View>
               }
               renderItem={({item})=>
-                <Pressable onPress={()=>openAIConversation(item.id)} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginBottom:10,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12}}>
+                <Pressable onPress={()=>openAIConversation(item.id)} style={{backgroundColor:COLORS.surface,borderRadius:16,padding:15,marginBottom:10,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12}}>
                   <View style={{width:40,height:40,borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
                     <Text style={{fontSize:18,fontWeight:'900',color:COLORS.primary}}>K</Text>
                   </View>
