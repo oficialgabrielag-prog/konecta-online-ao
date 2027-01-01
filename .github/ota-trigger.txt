@@ -37,3 +37,5 @@ KONECTA immersive Explore: unified K brand mark, wider discovery feed, no global
 KONECTA Explore CapCut-inspired redesign: unified K brand mark, wider search and two-column creator grid — runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-01T09:28+01:00
 KONECTA Explore faithful CapCut-style two-column media cards, no K logo inside Explore, blue-ring profile avatars, accessible controls — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-01T09:33+01:00
 KONECTA Explore: aplicar grelha CapCut de duas colunas em todas as categorias, perfis com anel azul e ações de seguir preservadas — runtime Android 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-01
+
+KONECTA Explore/Home refinements: raise search field, increase filter spacing and card separation, add 3-second muted autoplay video previews, apply official K mark in Home header. Runtime target 3cf90009a54f0a25844e967d88311bfbaa6ed49a.
