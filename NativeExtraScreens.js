@@ -85,7 +85,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   useEffect(() => { let alive=true; (async()=>{
     try {
       const [a,b,p,n,local] = await Promise.all([
-        supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications').eq('user_id',userId).maybeSingle(),
+        supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications,privacy_settings').eq('user_id',userId).maybeSingle(),
         supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle(),
         supabase.from('profiles').select('display_name,username,bio').eq('user_id',userId).maybeSingle(),
         supabase.from('notification_preferences').select('likes,comments,follows,friend_requests,messages,community_updates,event_updates,friend_suggestions').eq('user_id',userId).maybeSingle(),
@@ -99,7 +99,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
       if(n.data)setNotificationPrefs(v=>({...v,...n.data}));
       supabase.from('account_deletion_requests').select('id,status,requested_at').eq('user_id',userId).eq('status','pending').order('requested_at',{ascending:false}).limit(1).maybeSingle().then(({data})=>{if(alive&&data)setDeletionRequest(data);}).catch(()=>{});
-      if(local){try{const parsed=JSON.parse(local);setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);}catch{}}
+      if(local){try{const parsed=JSON.parse(local);setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);}catch{}}else if(a.data?.privacy_settings?.device_preferences){const parsed=a.data.privacy_settings.device_preferences;setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);}
     } catch(error) {
       if(alive) Alert.alert('Configurações','Não foi possível carregar todas as preferências. Verifica a ligação e tenta novamente.');
     } finally { if(alive)setLoading(false); }
@@ -138,8 +138,16 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   };
   const saveLocal = async patch => {
     const next={...localPrefs,...patch};setLocalPrefs(next);updateNativePreferences(next);
-    try{await AsyncStorage.setItem(localKey,JSON.stringify(next));}
-    catch(error){setLocalPrefs(localPrefs);updateNativePreferences(localPrefs);Alert.alert('Preferências','Não foi possível guardar esta preferência neste dispositivo.');}
+    try {
+      await AsyncStorage.setItem(localKey,JSON.stringify(next));
+      const {data:current,error:readError}=await supabase.from('user_settings').select('privacy_settings').eq('user_id',userId).maybeSingle();
+      if(readError)throw readError;
+      const privacy={...(current?.privacy_settings||{}),device_preferences:next};
+      const {error}=await supabase.from('user_settings').upsert({user_id:userId,privacy_settings:privacy,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+      if(error)throw error;
+    } catch(error) {
+      Alert.alert('Preferências','A preferência continua guardada neste telemóvel, mas não foi possível sincronizá-la com o servidor. '+(error?.message||''));
+    }
   };
   const changePassword = async () => {
     if(password.length<8)return Alert.alert('Segurança','A nova palavra-passe deve ter pelo menos 8 caracteres.');
