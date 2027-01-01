@@ -229,9 +229,14 @@ export default function NativeExploreScreen(props) {
                           ) : null}
                           {isPerson ? (
                             <View style={{position:'absolute',left:9,right:9,bottom:9}}>
-                              <View style={{height:36,borderRadius:18,backgroundColor:'#0A66F0',alignItems:'center',justifyContent:'center'}}>
-                                <Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>{followingIds.includes(item.user_id) ? 'A seguir' : '＋ Seguir'}</Text>
-                              </View>
+                              <Pressable
+                                onPress={event => { event.stopPropagation?.(); toggleFollow?.(item.user_id); }}
+                                accessibilityRole="button"
+                                accessibilityLabel={followingIds.includes(item.user_id) ? 'Deixar de seguir' : 'Seguir'}
+                                style={{height:36,borderRadius:18,backgroundColor:followingIds.includes(item.user_id)?'#E8F1FF':'#0A66F0',alignItems:'center',justifyContent:'center'}}
+                              >
+                                <Text style={{fontSize:12,fontWeight:'900',color:followingIds.includes(item.user_id)?'#0A66F0':'#FFFFFF'}}>{followingIds.includes(item.user_id) ? 'A seguir' : '＋ Seguir'}</Text>
+                              </Pressable>
                             </View>
                           ) : null}
                         </View>
