@@ -187,8 +187,20 @@ function AppContent() {
 
   useEffect(() => {
     const userId = appState.session?.user?.id;
-    if (!userId) return undefined;
+    if (!userId) {
+      updateNativePreferences(DEFAULT_SETTINGS_PREFERENCES);
+      setDevicePreferences({ ...DEFAULT_SETTINGS_PREFERENCES });
+      applyThemeMode('light');
+      setThemeMode('light');
+      setNativeAppLanguage('pt');
+      return undefined;
+    }
     let active = true;
+    updateNativePreferences(DEFAULT_SETTINGS_PREFERENCES);
+    setDevicePreferences({ ...DEFAULT_SETTINGS_PREFERENCES });
+    applyThemeMode('light');
+    setThemeMode('light');
+    setNativeAppLanguage('pt');
     const loadDevicePreferences = async () => {
       try {
         const raw = await AsyncStorage.getItem('konecta:settings:v1:' + userId);
