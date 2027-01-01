@@ -85,7 +85,7 @@ export default function NativeMessagesScreen(props) {
     <>
       {tab === 'Mensagens' && <KeyboardAvoidingView style={[styles.page,{flex:1}]} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?8:0}>
               {activeConversation ? <>
-                {chatHeaderVisible ? <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:10,borderBottomWidth:1,borderBottomColor:COLORS.border,backgroundColor:COLORS.white}}>
+                {chatHeaderVisible ? <View style={{flexDirection:'row',alignItems:'center',gap:9,paddingBottom:10,borderBottomWidth:1,borderBottomColor:COLORS.border,backgroundColor:COLORS.surface}}>
                   <Pressable onPress={() => { setActiveConversation(null); setConversationMenuOpen(false); }} style={styles.chatCircle}><ChevronLeft size={22} color={COLORS.text}/></Pressable>
                   <View style={styles.chatAvatar}>{activeConversation.person?.avatar_url ? <Image source={{uri:activeConversation.person.avatar_url}} style={styles.chatAvatarImage}/> : <Text style={styles.chatAvatarInitial}>{(activeConversation.person?.display_name || activeConversation.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
                   <View style={{flex:1}}><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={styles.chatName}>{activeConversation.person?.display_name || activeConversation.person?.username || 'Membro KONECTA'}</Text>{activeConversation.person?.is_verified===true?<VerifiedBadge size={15}/>:null}</View><Text style={styles.chatHandle}>@{activeConversation.person?.username || 'konecta'}</Text></View>
