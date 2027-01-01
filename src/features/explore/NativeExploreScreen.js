@@ -76,13 +76,13 @@ export default function NativeExploreScreen(props) {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {['Para ti','Tendências','Publicações','Vídeos','Pessoas','Comunidades','Organizações','Projetos','Ideias'].map(label=>{
+              {['Para ti','Tendências','Publicações','Vídeos','Pessoas','Comunidades','Organizações','Projetos','Ideias','Mensagens'].map(label=>{
                 const active=exploreCategory===label;
-                const destination={Comunidades:'Comunidades',Organizações:'Organizações',Projetos:'Projetos',Ideias:'Ideias'}[label];
+                const destination={Comunidades:'Comunidades',Organizações:'Organizações',Projetos:'Projetos',Ideias:'Ideias',Mensagens:'Mensagens'}[label];
                 return (
                   <Pressable
                     key={label}
-                    onPress={()=>destination?setTab(destination):openCategory(label)}
+                    onPress={()=>{if(destination){if(destination==='Mensagens')setMessagesReturnTab('Explorar');setTab(destination);}else openCategory(label);}}
                     accessibilityRole="button"
                     accessibilityLabel={'Abrir '+label}
                     style={{minHeight:48,paddingHorizontal:18,borderRadius:13,borderWidth:1.4,borderColor:active?'#0A66F0':'#E0E4EA',backgroundColor:active?'#0A66F0':'#FFFFFF',alignItems:'center',justifyContent:'center',flexShrink:0}}
