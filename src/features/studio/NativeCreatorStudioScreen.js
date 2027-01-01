@@ -119,11 +119,14 @@ export default function NativeCreatorStudioScreen({
   const [microphonePermission, requestMicrophonePermission] = useMicrophonePermissions();
   const cameraRef = useRef(null);
   const recordingStartedAtRef = useRef(0);
+  const countdownActiveRef = useRef(false);
+  const countdownCancelledRef = useRef(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [captureMode, setCaptureMode] = useState('video');
-  const [cameraTimer, setCameraTimer] = useState(false);
+  const [cameraTimerSeconds, setCameraTimerSeconds] = useState(0);
+  const [countdownSeconds, setCountdownSeconds] = useState(null);
   const [torchEnabled, setTorchEnabled] = useState(false);
   const [cameraZoom, setCameraZoom] = useState(0);
   const [videoFilter, setVideoFilter] = useState('original');
@@ -222,6 +225,35 @@ export default function NativeCreatorStudioScreen({
     return () => clearInterval(id);
   }, [isRecording]);
 
+  const runCameraCountdown = async () => {
+    if (cameraTimerSeconds <= 0) return true;
+    if (countdownActiveRef.current) return false;
+    countdownActiveRef.current = true;
+    countdownCancelledRef.current = false;
+    try {
+      for (let remaining = cameraTimerSeconds; remaining > 0; remaining -= 1) {
+        if (countdownCancelledRef.current) return false;
+        setCountdownSeconds(remaining);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+      return !countdownCancelledRef.current;
+    } finally {
+      countdownActiveRef.current = false;
+      setCountdownSeconds(null);
+    }
+  };
+
+  const cancelCameraCountdown = () => {
+    if (!countdownActiveRef.current) return;
+    countdownCancelledRef.current = true;
+    setCountdownSeconds(null);
+  };
+
+  const cycleCameraTimer = () => {
+    if (isRecording || countdownActiveRef.current) return;
+    setCameraTimerSeconds(current => current === 0 ? 3 : current === 3 ? 10 : 0);
+  };
+
   const openEmbeddedCamera = async () => {
     try {
       const cameraResult = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
@@ -244,8 +276,10 @@ export default function NativeCreatorStudioScreen({
     }
   };
 
-  const startEmbeddedRecording = () => {
-    if (!cameraRef.current || !cameraReady || isRecording) return;
+  const startEmbeddedRecording = async () => {
+    if (!cameraRef.current || !cameraReady || isRecording || countdownActiveRef.current) return;
+    const countdownFinished = await runCameraCountdown();
+    if (!countdownFinished || !cameraRef.current || !cameraReady || isRecording) return;
     recordingStartedAtRef.current = Date.now();
     if (pickedMusicTrack?.audio_url && musicPlayer) {
       try {
@@ -288,9 +322,11 @@ export default function NativeCreatorStudioScreen({
   };
 
   const takeEmbeddedPhoto = async () => {
-    if (!cameraRef.current || !cameraReady || isRecording) return;
+    if (!cameraRef.current || !cameraReady || isRecording || countdownActiveRef.current) return;
+    const countdownFinished = await runCameraCountdown();
+    if (!countdownFinished || !cameraRef.current || !cameraReady || isRecording) return;
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.88, skipProcessing: false });
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.92, skipProcessing: false });
       if (!photo?.uri) return;
       setAsset({ ...photo, kind: 'image', fileName: 'konecta-studio-photo.jpg', mimeType: 'image/jpeg' });
       setImageFilter('original'); setImageAutoEnhance(false);
@@ -596,76 +632,247 @@ export default function NativeCreatorStudioScreen({
 
   if (section === 'camera-live') {
     const timerLabel = String(Math.floor(recordingSeconds / 60)).padStart(2, '0') + ':' + String(recordingSeconds % 60).padStart(2, '0');
-    const filters = [{ id: 'original', label: 'Original' }, { id: 'vibrant', label: 'Vivid' }, { id: 'soft', label: 'Soft' }, { id: 'cinema', label: 'Cinema' }, { id: 'mono', label: 'Mono' }, { id: 'noir', label: 'Noir' }];
+    const filters = [
+      { id: 'original', label: 'Original' },
+      { id: 'vibrant', label: 'Vibrante' },
+      { id: 'soft', label: 'Suave' },
+      { id: 'cinema', label: 'Cinema' },
+      { id: 'mono', label: 'P&B' },
+      { id: 'noir', label: 'Noir' }
+    ];
+    const timerText = cameraTimerSeconds === 0 ? 'OFF' : cameraTimerSeconds + 's';
+
     return (
       <View style={styles.cameraScreen}>
-        <StatusBar barStyle="light-content" backgroundColor="#000000" />
-        <CameraView ref={cameraRef} style={styles.cameraPreviewSurface} facing={facing}
-          mode={captureMode === 'video' ? 'video' : 'picture'} videoQuality="1080p" videoStabilizationMode="auto"
-          enableTorch={torchEnabled} zoom={cameraZoom}
+        <StatusBar barStyle="light-content" backgroundColor="#05070D" />
+        <CameraView
+          ref={cameraRef}
+          style={styles.cameraPreviewSurface}
+          facing={facing}
+          mode={captureMode === 'video' ? 'video' : 'picture'}
+          videoQuality="1080p"
+          videoStabilizationMode="auto"
+          enableTorch={torchEnabled && facing === 'back'}
+          zoom={cameraZoom}
           onCameraReady={() => setCameraReady(true)}
-          onMountError={event => { setSection('camera'); Alert.alert('Câmara', event?.message || 'A câmara não ficou disponível.'); }} />
-        <View style={styles.cameraOverlay}>
-          <View style={styles.cameraTop}>
-            <Pressable onPress={() => setTorchEnabled(v => !v)} style={[styles.cameraGlassButton, styles.cameraFlashButton, torchEnabled && styles.cameraGlassActive]} accessibilityLabel="Flash">
-              <Zap size={27} color="#FFFFFF" fill={torchEnabled ? '#FFFFFF' : 'transparent'} />
+          onMountError={event => {
+            setCameraReady(false);
+            setSection('camera');
+            Alert.alert('Câmara', event?.message || 'A câmara não ficou disponível.');
+          }}
+        />
+
+        <View style={styles.studioCameraOverlay}>
+          <View style={styles.studioCameraTop}>
+            <Pressable
+              onPress={() => {
+                cancelCameraCountdown();
+                setSection('camera');
+              }}
+              disabled={isRecording}
+              style={styles.studioCameraIconButton}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar câmara"
+            >
+              <X size={21} color="#FFFFFF" />
             </Pressable>
-            <View style={styles.cameraStatusPill}>
-              <View style={[styles.cameraReadyDot, isRecording && styles.cameraReadyDotLive]} />
-              <Text style={styles.cameraStatusText}>{isRecording ? timerLabel : '00:00:00'}  ·  1080p 30</Text>
+
+            <View style={styles.studioCameraQuality}>
+              <View style={[styles.studioCameraReadyDot, isRecording && styles.studioCameraReadyDotLive]} />
+              <Text style={styles.studioCameraQualityText}>{isRecording ? timerLabel : '1080P'}</Text>
             </View>
-            <View style={styles.cameraTopRight}>
-              <Pressable onPress={openMusic} disabled={isRecording} style={styles.cameraGlassButton} accessibilityLabel="Escolher música"><Music2 size={22} color="#FFFFFF" /></Pressable>
-              <Pressable onPress={() => setCameraTimer(v => !v)} style={styles.cameraGlassButton} accessibilityLabel="Definições"><Settings size={22} color="#FFFFFF" /></Pressable>
-              <Pressable onPress={() => setFacing(v => v === 'back' ? 'front' : 'back')} style={styles.cameraGlassButton} accessibilityLabel="Trocar câmara"><Scan size={22} color="#FFFFFF" /></Pressable>
-              <Pressable onPress={takeEmbeddedPhoto} disabled={!cameraReady || isRecording} style={styles.cameraGlassButton} accessibilityLabel="Fotografia"><Camera size={23} color="#FFFFFF" /></Pressable>
+
+            <View style={styles.studioCameraTopActions}>
+              <Pressable
+                onPress={() => setTorchEnabled(value => !value)}
+                disabled={facing !== 'back' || isRecording || countdownSeconds !== null}
+                style={[styles.studioCameraIconButton, torchEnabled && styles.studioCameraIconButtonActive, facing !== 'back' && styles.studioCameraControlDisabled]}
+                accessibilityRole="button"
+                accessibilityLabel={torchEnabled ? 'Desligar luz' : 'Ligar luz'}
+              >
+                <Zap size={19} color="#FFFFFF" />
+              </Pressable>
+              <Pressable
+                onPress={openMusic}
+                disabled={isRecording || countdownSeconds !== null}
+                style={styles.studioCameraIconButton}
+                accessibilityRole="button"
+                accessibilityLabel="Abrir biblioteca musical"
+              >
+                <Music2 size={19} color="#FFFFFF" />
+              </Pressable>
             </View>
           </View>
-          <View style={styles.cameraMiddle}>
-            <View style={styles.cameraSideTools}>
-              <Pressable onPress={() => setCameraTimer(v => !v)} style={styles.cameraRoundAction}><Timer size={25} color="#FFFFFF" /></Pressable>
-              <Pressable onPress={() => setVideoFilter(v => v === 'original' ? 'vibrant' : 'original')} style={styles.cameraRoundAction}><Sparkles size={25} color="#FFFFFF" fill="#FFFFFF" /></Pressable>
+
+          <View style={styles.studioCameraMiddle}>
+            <View style={styles.studioCameraRail}>
+              <Pressable
+                onPress={cycleCameraTimer}
+                disabled={isRecording || countdownSeconds !== null}
+                style={[styles.studioCameraRailButton, countdownSeconds !== null && styles.studioCameraControlDisabled]}
+                accessibilityRole="button"
+                accessibilityLabel={'Temporizador ' + timerText}
+              >
+                <Timer size={19} color="#FFFFFF" />
+                <Text style={styles.studioCameraRailValue}>{timerText}</Text>
+              </Pressable>
+
+              <View style={styles.studioCameraZoom}>
+                <Pressable
+                  onPress={() => setCameraZoom(value => Math.max(0, Number((value - 0.05).toFixed(2))))}
+                  disabled={cameraZoom <= 0 || isRecording || countdownSeconds !== null}
+                  style={styles.studioCameraZoomButton}
+                  accessibilityLabel="Diminuir zoom"
+                >
+                  <Text style={styles.studioCameraZoomGlyph}>−</Text>
+                </Pressable>
+                <View style={styles.studioCameraZoomReadout}>
+                  <Text style={styles.studioCameraZoomLabel}>ZOOM</Text>
+                  <Text style={styles.studioCameraZoomValue}>{Math.round(cameraZoom * 100)}%</Text>
+                </View>
+                <Pressable
+                  onPress={() => setCameraZoom(value => Math.min(1, Number((value + 0.05).toFixed(2))))}
+                  disabled={cameraZoom >= 1 || isRecording || countdownSeconds !== null}
+                  style={styles.studioCameraZoomButton}
+                  accessibilityLabel="Aumentar zoom"
+                >
+                  <Text style={styles.studioCameraZoomGlyph}>+</Text>
+                </Pressable>
+              </View>
+
+              <Text style={styles.studioCameraRailCaption}>CÂMARA</Text>
             </View>
-            {cameraTimer ? <View style={styles.cameraTimerHint}><Text style={styles.cameraTimerHintText}>Temporizador activado</Text></View> : null}
           </View>
-          <View style={styles.cameraBottomArea}>
-            {pickedMusicTrack ? <View style={styles.cameraMusicBadge}><Music2 size={13} color="#FFFFFF" /><Text style={styles.cameraMusicBadgeText} numberOfLines={1}>{pickedMusicTrack.title}</Text></View> : null}
-            <Text style={styles.cameraFilterHint}>LOOK PARA APLICAR AO VÍDEO FINAL</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cameraFilters}>
+
+          {countdownSeconds !== null ? (
+            <View style={styles.studioCameraCountdown}>
+              <Text style={styles.studioCameraCountdownNumber}>{countdownSeconds}</Text>
+              <Text style={styles.studioCameraCountdownLabel}>PREPARA-TE</Text>
+              <Pressable onPress={cancelCameraCountdown} style={styles.studioCameraCancelTimer}>
+                <Text style={styles.studioCameraCancelTimerText}>Cancelar</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          <View style={styles.studioCameraBottomPanel}>
+            {pickedMusicTrack ? (
+              <View style={styles.studioCameraMusicBadge}>
+                <Music2 size={13} color="#FFFFFF" />
+                <Text style={styles.studioCameraMusicText} numberOfLines={1}>{pickedMusicTrack.title}</Text>
+                <Pressable
+                  onPress={() => {
+                    setPickedMusicTrack?.(null);
+                    try { musicPlayer?.pause?.(); } catch {}
+                  }}
+                  disabled={isRecording}
+                  accessibilityLabel="Remover música selecionada"
+                >
+                  <X size={14} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            ) : null}
+
+            <View style={styles.studioCameraLookHeader}>
+              <View>
+                <Text style={styles.studioCameraLookTitle}>Acabamento</Text>
+                <Text style={styles.studioCameraLookHint}>Aplicado ao vídeo final</Text>
+              </View>
+              <Sparkles size={17} color="#DCE8FF" />
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.studioCameraFilterRow}>
               {filters.map(item => (
-                <Pressable key={item.id} onPress={() => setVideoFilter(item.id)} style={styles.cameraFilterItem}>
-                  <View style={[styles.cameraFilterThumb, videoFilter === item.id && styles.cameraFilterThumbActive]}>
-                    <View style={[styles.cameraFilterSample, item.id === 'mono' || item.id === 'noir' ? styles.cameraFilterMono : item.id === 'cinema' ? styles.cameraFilterWarm : item.id === 'soft' ? styles.cameraFilterSoft : item.id === 'vibrant' ? styles.cameraFilterVivid : null]} />
-                  </View>
-                  <Text style={[styles.cameraFilterLabel, videoFilter === item.id && styles.cameraFilterLabelActive]}>{item.label}</Text>
+                <Pressable
+                  key={item.id}
+                  onPress={() => setVideoFilter(item.id)}
+                  disabled={isRecording || countdownSeconds !== null}
+                  style={[styles.studioCameraFilterChip, videoFilter === item.id && styles.studioCameraFilterChipActive]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: videoFilter === item.id, disabled: isRecording || countdownSeconds !== null }}
+                  accessibilityLabel={'Acabamento ' + item.label}
+                >
+                  <Text style={[styles.studioCameraFilterText, videoFilter === item.id && styles.studioCameraFilterTextActive]}>{item.label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
-            <View style={styles.cameraControls}>
-              <Pressable disabled={isRecording} onPress={() => chooseVideo(false)} style={styles.cameraGalleryThumb} accessibilityLabel="Escolher vídeo da galeria"><ImageIcon size={25} color="#FFFFFF" /></Pressable>
-              <Pressable onPress={() => setVideoFilter(v => v === 'original' ? 'vibrant' : 'original')} style={styles.cameraEffectsButton}>
-                <View style={styles.cameraEffectsCircle}><Sparkles size={25} color="#FFFFFF" fill="#FFFFFF" /></View>
-                <Text style={styles.cameraEffectsLabel}>Efeitos</Text>
+
+            <View style={styles.studioCameraCaptureRow}>
+              <Pressable
+                onPress={() => chooseVideo(false)}
+                disabled={isRecording || countdownSeconds !== null}
+                style={styles.studioCameraCaptureAction}
+                accessibilityRole="button"
+                accessibilityLabel="Escolher vídeo da galeria"
+              >
+                <View style={styles.studioCameraGalleryButton}>
+                  <ImageIcon size={22} color="#FFFFFF" />
+                </View>
+                <Text style={styles.studioCameraActionLabel}>Galeria</Text>
               </Pressable>
-              <View style={styles.cameraRecordColumn}>
-                <Pressable onPress={captureMode === 'video' ? (isRecording ? stopEmbeddedRecording : startEmbeddedRecording) : takeEmbeddedPhoto}
-                  disabled={!cameraReady} style={[styles.cameraRecordOuter, isRecording && styles.cameraRecordOuterActive, !cameraReady && styles.disabled]}>
-                  <View style={[styles.cameraRecordInner, isRecording && styles.cameraRecordInnerActive, captureMode === 'photo' && styles.cameraPhotoInner]} />
+
+              <View style={styles.studioCameraRecordColumn}>
+                <Text style={styles.studioCameraRecordHint}>
+                  {countdownSeconds !== null ? 'TOCA PARA CANCELAR' : isRecording ? 'A GRAVAR' : captureMode === 'video' ? 'GRAVAR VÍDEO' : 'TIRAR FOTO'}
+                </Text>
+                <Pressable
+                  onPress={
+                    countdownSeconds !== null
+                      ? cancelCameraCountdown
+                      : captureMode === 'video'
+                        ? (isRecording ? stopEmbeddedRecording : startEmbeddedRecording)
+                        : takeEmbeddedPhoto
+                  }
+                  disabled={!cameraReady}
+                  style={[styles.studioCameraRecordButton, isRecording && styles.studioCameraRecordButtonActive, !cameraReady && styles.studioCameraControlDisabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel={countdownSeconds !== null ? 'Cancelar temporizador' : isRecording ? 'Parar gravação' : captureMode === 'video' ? 'Começar gravação' : 'Tirar fotografia'}
+                >
+                  <View style={[
+                    styles.studioCameraRecordInner,
+                    captureMode === 'photo' && !isRecording && styles.studioCameraRecordPhoto,
+                    isRecording && styles.studioCameraRecordInnerActive
+                  ]} />
                 </Pressable>
               </View>
-              <Pressable onPress={() => setFacing(v => v === 'back' ? 'front' : 'back')} style={styles.cameraSwitchButton} accessibilityLabel="Alternar câmara"><Camera size={29} color="#FFFFFF" /><Scan size={17} color="#FFFFFF" style={styles.cameraSwitchScan} /></Pressable>
+
+              <Pressable
+                onPress={() => {
+                  if (isRecording || countdownSeconds !== null) return;
+                  setTorchEnabled(false);
+                  setFacing(value => value === 'back' ? 'front' : 'back');
+                }}
+                disabled={isRecording || countdownSeconds !== null}
+                style={styles.studioCameraCaptureAction}
+                accessibilityRole="button"
+                accessibilityLabel="Trocar câmara frontal e traseira"
+              >
+                <View style={styles.studioCameraFlipButton}>
+                  <FlipHorizontal size={22} color="#FFFFFF" />
+                </View>
+                <Text style={styles.studioCameraActionLabel}>Virar</Text>
+              </Pressable>
             </View>
-            <View style={styles.cameraModes}>
-              <Pressable onPress={() => { if (!isRecording) setCaptureMode('video'); }}><Text style={styles.cameraModeInactive}>SLO-MO</Text></Pressable>
-              <Pressable onPress={() => { if (!isRecording) setCaptureMode('video'); }}><Text style={[styles.cameraModeText, captureMode === 'video' && styles.cameraModeSelected]}>VÍDEO</Text>{captureMode === 'video' ? <View style={styles.cameraModeUnderline} /> : null}</Pressable>
-              <Pressable onPress={() => { if (!isRecording) setCaptureMode('photo'); }}><Text style={[styles.cameraModeText, captureMode === 'photo' && styles.cameraModeSelected]}>FOTO</Text>{captureMode === 'photo' ? <View style={styles.cameraModeUnderline} /> : null}</Pressable>
+
+            <View style={styles.studioCameraModes}>
+              <Pressable
+                onPress={() => { if (!isRecording && countdownSeconds === null) setCaptureMode('video'); }}
+                disabled={isRecording || countdownSeconds !== null}
+                style={[styles.studioCameraModeButton, captureMode === 'video' && styles.studioCameraModeButtonActive]}
+              >
+                <Text style={[styles.studioCameraModeText, captureMode === 'video' && styles.studioCameraModeTextActive]}>VÍDEO</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => { if (!isRecording && countdownSeconds === null) setCaptureMode('photo'); }}
+                disabled={isRecording || countdownSeconds !== null}
+                style={[styles.studioCameraModeButton, captureMode === 'photo' && styles.studioCameraModeButtonActive]}
+              >
+                <Text style={[styles.studioCameraModeText, captureMode === 'photo' && styles.studioCameraModeTextActive]}>FOTO</Text>
+              </Pressable>
             </View>
           </View>
         </View>
       </View>
     );
   }
-
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={BLUE} />}>
@@ -779,7 +986,7 @@ export default function NativeCreatorStudioScreen({
 
       {section === 'music' ? <>
         <View style={styles.subHeader}>
-          <Pressable onPress={() => setSection('edit')} style={styles.back}><ArrowLeft size={19} color={INK} /></Pressable>
+          <Pressable onPress={() => setSection(musicReturnSectionRef.current || 'edit')} style={styles.back}><ArrowLeft size={19} color={INK} /></Pressable>
           <View style={{ flex: 1 }}><Text style={styles.subTitle}>Biblioteca musical</Text><Text style={styles.subCopy}>Faixas publicadas e autorizadas para utilização.</Text></View>
           <Pressable onPress={loadMusic} style={styles.refresh}><RefreshCw size={17} color={BLUE} /></Pressable>
         </View>
@@ -1098,8 +1305,64 @@ const styles = StyleSheet.create({
   contentStatus: { fontSize: 9, fontWeight: '900', marginLeft: 4 },
   disclaimer: { fontSize: 10, lineHeight: 17, color: MUTED, marginTop: 12 },
 
+  // Final camera composition: full-bleed preview, compact controls, real capture actions.
+  studioCameraOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 2, justifyContent: 'space-between', paddingTop: 18, paddingBottom: 14, paddingHorizontal: 13 },
+  studioCameraTop: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  studioCameraIconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,13,23,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.23)' },
+  studioCameraIconButtonActive: { backgroundColor: 'rgba(8,102,255,0.86)', borderColor: 'rgba(255,255,255,0.55)' },
+  studioCameraControlDisabled: { opacity: 0.38 },
+  studioCameraTopActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  studioCameraQuality: { flex: 1, minWidth: 0, maxWidth: 112, height: 36, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: 'rgba(8,13,23,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.20)' },
+  studioCameraReadyDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#35D39A' },
+  studioCameraReadyDotLive: { backgroundColor: '#FF4058' },
+  studioCameraQualityText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.6, fontVariant: ['tabular-nums'] },
+  studioCameraMiddle: { flex: 1, width: '100%', justifyContent: 'center', alignItems: 'flex-end' },
+  studioCameraRail: { alignItems: 'center', gap: 10, padding: 7, borderRadius: 23, backgroundColor: 'rgba(8,13,23,0.48)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.17)' },
+  studioCameraRailButton: { width: 47, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  studioCameraRailValue: { color: '#FFFFFF', fontSize: 9, fontWeight: '900' },
+  studioCameraRailCaption: { color: 'rgba(255,255,255,0.66)', fontSize: 7, fontWeight: '900', letterSpacing: 0.6 },
+  studioCameraZoom: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  studioCameraZoomButton: { width: 25, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
+  studioCameraZoomGlyph: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  studioCameraZoomReadout: { minWidth: 33, alignItems: 'center', gap: 2 },
+  studioCameraZoomLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 6, fontWeight: '900', letterSpacing: 0.5 },
+  studioCameraZoomValue: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  studioCameraCountdown: { position: 'absolute', zIndex: 5, top: '35%', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  studioCameraCountdownNumber: { color: '#FFFFFF', fontSize: 96, lineHeight: 108, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 16, textShadowOffset: { width: 0, height: 3 } },
+  studioCameraCountdownLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 2, marginTop: 2 },
+  studioCameraCancelTimer: { marginTop: 12, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, backgroundColor: 'rgba(8,13,23,0.65)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  studioCameraCancelTimerText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  studioCameraBottomPanel: { width: '100%', gap: 10, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10, borderRadius: 24, backgroundColor: 'rgba(7,12,22,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  studioCameraMusicBadge: { alignSelf: 'center', maxWidth: 235, minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, borderRadius: 16, backgroundColor: 'rgba(8,102,255,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)' },
+  studioCameraMusicText: { maxWidth: 175, color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  studioCameraLookHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  studioCameraLookTitle: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  studioCameraLookHint: { color: 'rgba(255,255,255,0.59)', fontSize: 8, marginTop: 2 },
+  studioCameraFilterRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingRight: 4 },
+  studioCameraFilterChip: { minHeight: 32, paddingHorizontal: 11, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  studioCameraFilterChipActive: { backgroundColor: 'rgba(255,255,255,0.96)', borderColor: '#FFFFFF' },
+  studioCameraFilterText: { color: 'rgba(255,255,255,0.84)', fontSize: 9, fontWeight: '800' },
+  studioCameraFilterTextActive: { color: '#111827', fontWeight: '900' },
+  studioCameraCaptureRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, paddingTop: 2 },
+  studioCameraCaptureAction: { width: 62, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  studioCameraGalleryButton: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.11)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.38)' },
+  studioCameraFlipButton: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.11)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.38)' },
+  studioCameraActionLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 8, fontWeight: '800' },
+  studioCameraRecordColumn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  studioCameraRecordHint: { color: 'rgba(255,255,255,0.76)', fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
+  studioCameraRecordButton: { width: 82, height: 82, borderRadius: 41, borderWidth: 5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.15)' },
+  studioCameraRecordButtonActive: { borderColor: '#FFB6C3' },
+  studioCameraRecordInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#FE2C55' },
+  studioCameraRecordInnerActive: { width: 27, height: 27, borderRadius: 7, backgroundColor: '#FE2C55' },
+  studioCameraRecordPhoto: { backgroundColor: '#FFFFFF' },
+  studioCameraModes: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingTop: 2 },
+  studioCameraModeButton: { minWidth: 82, minHeight: 30, paddingHorizontal: 16, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  studioCameraModeButtonActive: { backgroundColor: 'rgba(255,255,255,0.20)' },
+  studioCameraModeText: { color: 'rgba(255,255,255,0.58)', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  studioCameraModeTextActive: { color: '#FFFFFF', fontWeight: '900' },
+
   // KONECTA Studio 2027: restrained glass controls over the real CameraView.
-  cameraScreen: { flex: 1, width: '100%', height: '100%', minHeight: 560, alignSelf: 'stretch', position: 'relative', backgroundColor: '#05070D', overflow: 'hidden' },
+  cameraScreen: { flex: 1, width: '100%', height: '100%', minHeight: 0, alignSelf: 'stretch', position: 'relative', backgroundColor: '#05070D', overflow: 'hidden' },
   cameraPreviewSurface: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%', zIndex: 0 },
   cameraOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 2, justifyContent: 'space-between', paddingTop: 18, paddingBottom: 18, paddingHorizontal: 14 },
   cameraTop: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
