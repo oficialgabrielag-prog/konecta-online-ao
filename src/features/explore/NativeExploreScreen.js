@@ -47,9 +47,9 @@ export default function NativeExploreScreen(props) {
             {exploreTabsVisible && !categoryDetail ? (
               <>
             <View style={{height:76,paddingHorizontal:14,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white,gap:10}}>
-              <View style={{flex:1,height:50,borderRadius:15,backgroundColor:'#F1F4F7',flexDirection:'row',alignItems:'center',paddingLeft:15,paddingRight:5,borderWidth:1,borderColor:'#EEF1F4'}}>
+              <View style={{flex:1,height:50,borderRadius:16,backgroundColor:'#F6F7F8',flexDirection:'row',alignItems:'center',paddingLeft:15,paddingRight:5,borderWidth:1,borderColor:'#D7DAE0'}}>
                 <TextInput
-                  style={{flex:1,height:48,fontSize:16,color:COLORS.navy,paddingVertical:0}}
+                  style={{flex:1,height:48,fontSize:16,color:'#343942',paddingVertical:0}}
                   value={exploreQuery}
                   onChangeText={setExploreQuery}
                   placeholder="Pesquisar na KONECTA"
@@ -57,13 +57,13 @@ export default function NativeExploreScreen(props) {
                   onSubmitEditing={()=>loadExploreCategory(exploreCategory)}
                   returnKeyType="search"
                 />
-                <Pressable onPress={()=>loadExploreCategory(exploreCategory)} accessibilityRole="button" accessibilityLabel="Pesquisar" style={{width:44,height:44,borderRadius:12,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#EDF0F3'}}>
-                  <Text style={{fontSize:25,color:'#101820'}}>⌕</Text>
+                <Pressable onPress={()=>loadExploreCategory(exploreCategory)} accessibilityRole="button" accessibilityLabel="Pesquisar" style={{width:44,height:44,borderRadius:13,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#D7DAE0'}}>
+                  <Text style={{fontSize:25,color:'#0A66F0'}}>⌕</Text>
                 </Pressable>
               </View>
               <Pressable onPress={()=>setTab('Criar')} accessibilityRole="button" accessibilityLabel="Abrir Studio" style={{width:56,alignItems:'center',justifyContent:'center',gap:2}}>
-                <Text style={{fontSize:23,color:'#101820',fontWeight:'800'}}>✦</Text>
-                <Text style={{fontSize:10,fontWeight:'800',color:'#303944'}}>Studio</Text>
+                <Text style={{fontSize:23,color:'#0A66F0',fontWeight:'800'}}>✦</Text>
+                <Text style={{fontSize:10,fontWeight:'900',color:'#343942'}}>Studio</Text>
               </Pressable>
             </View>
     
@@ -80,11 +80,11 @@ export default function NativeExploreScreen(props) {
                   key={label}
                   onPress={()=>openCategory(label)}
                   style={[
-                    {height:42,paddingHorizontal:19,borderRadius:15,borderWidth:1.5,borderColor:exploreCategory===label?'#15191E':'#E2E6EA',backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',flexShrink:0},
+                    {height:42,paddingHorizontal:19,borderRadius:15,borderWidth:1.5,borderColor:exploreCategory===label?'#0A66F0':'#D7DAE0',backgroundColor:exploreCategory===label?'#0A66F0':COLORS.white,alignItems:'center',justifyContent:'center',flexShrink:0},
                     exploreCategory===label&&{borderColor:'#171717'}
                   ]}
                 >
-                  <Text style={{fontSize:14,fontWeight:exploreCategory===label?'800':'700',color:exploreCategory===label?'#15191E':'#68717D'}}>{label}</Text>
+                  <Text style={{fontSize:14,fontWeight:exploreCategory===label?'800':'700',color:exploreCategory===label?'#FFFFFF':'#677283'}}>{label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -93,10 +93,10 @@ export default function NativeExploreScreen(props) {
               </>
             ) : null}
             {categoryDetail && detailHeaderVisible ? (
-              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.line,backgroundColor:COLORS.white}}>
-                <Pressable onPress={()=>setCategoryDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:COLORS.navy}}>‹</Text></Pressable>
+              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#D7DAE0',backgroundColor:COLORS.white}}>
+                <Pressable onPress={()=>setCategoryDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:'#0A66F0'}}>‹</Text></Pressable>
                 <View style={{flex:1}}>
-                  <Text style={{fontSize:17,fontWeight:'900',color:COLORS.navy}}>{exploreCategory}</Text>
+                  <Text style={{fontSize:17,fontWeight:'900',color:'#343942'}}>{exploreCategory}</Text>
                   <Text style={{fontSize:11,color:COLORS.muted}}>{trendDetail?'Seleção automática por relevância e novidade':'Descobre conteúdos desta secção'}</Text>
                 </View>
               </View>
@@ -193,9 +193,9 @@ export default function NativeExploreScreen(props) {
                             {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.42)',paddingHorizontal:7,paddingVertical:5,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
                             {exploreCategory==='Vídeos'?<View style={{position:'absolute',left:0,right:0,bottom:0,paddingHorizontal:7,paddingVertical:7,backgroundColor:'rgba(0,0,0,0.45)'}}><Text numberOfLines={2} style={{fontSize:10,fontWeight:'800',color:COLORS.white}}>{item.caption||item.title||'Vídeo KONECTA'}</Text></View>:null}
                           </View>
-                          <Text numberOfLines={2} style={{fontSize:categoryDetail?16:14,fontWeight:'700',color:'#111827',marginTop:8,lineHeight:19}}>{item.caption||item.title||item.body||'Descobrir na KONECTA'}</Text>
+                          <Text numberOfLines={2} style={{fontSize:categoryDetail?16:14,fontWeight:'700',color:'#343942',marginTop:8,lineHeight:19}}>{item.caption||item.title||item.body||'Descobrir na KONECTA'}</Text>
                           <View style={{flexDirection:'row',alignItems:'center',marginTop:6,gap:7}}>
-                            <View style={{width:22,height:22,borderRadius:11,overflow:'hidden',backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'}}>
+                            <View style={{width:22,height:22,borderRadius:11,overflow:'hidden',backgroundColor:'#E6EEFB',alignItems:'center',justifyContent:'center'}}>
                               {item.author?.avatar_url?<Image source={{uri:item.author.avatar_url}} style={{width:22,height:22,borderRadius:11}} resizeMode="cover"/>:<Text style={{fontSize:10,fontWeight:'900',color:COLORS.primary}}>K</Text>}
                             </View>
                             <Text numberOfLines={1} style={{flex:1,fontSize:12,color:'#87909B'}}>{item.author?.name||item.author?.display_name||item.author_name||item.username||'KONECTA'}</Text>

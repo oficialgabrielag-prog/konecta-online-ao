@@ -37,12 +37,15 @@ export default function NativeProjectsScreen({
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={{paddingBottom:28}}>
-      <View style={styles.feedHeader}>
-        <Text style={styles.sectionTitle}>Projetos</Text>
-        <Pressable onPress={loadProjects}><Text style={styles.refresh}>Atualizar</Text></Pressable>
+      <View style={{padding:16,marginBottom:14,borderRadius:18,backgroundColor:'#F2F6FD',borderWidth:1,borderColor:'#E6EEFB'}}>
+        <View style={[styles.feedHeader,{marginBottom:5}]}>
+          <Text style={[styles.sectionTitle,{fontSize:26,color:'#343942'}]}>Projetos</Text>
+          <Pressable onPress={loadProjects} style={{minHeight:40,justifyContent:'center',paddingHorizontal:10}}><Text style={styles.refresh}>Atualizar</Text></Pressable>
+        </View>
+        <Text style={{fontSize:13,lineHeight:20,color:COLORS.muted}}>Mostra o que estás a construir e encontra pessoas para levar boas ideias mais longe.</Text>
       </View>
-      <TextInput style={styles.input} value={projectTitle} onChangeText={setProjectTitle} placeholder="Nome do projeto" placeholderTextColor={COLORS.muted}/>
-      <TextInput style={styles.input} value={projectDescription} onChangeText={setProjectDescription} placeholder="Objetivo e descrição" placeholderTextColor={COLORS.muted}/>
+      <TextInput style={[styles.input,{minHeight:48,borderRadius:12,borderWidth:1,borderColor:'#D7DAE0',paddingHorizontal:13,backgroundColor:'#FFFFFF',color:COLORS.text,marginBottom:10}]} value={projectTitle} onChangeText={setProjectTitle} placeholder="Nome do projeto" placeholderTextColor={COLORS.muted}/>
+      <TextInput style={[styles.input,{minHeight:88,borderRadius:12,borderWidth:1,borderColor:'#D7DAE0',paddingHorizontal:13,paddingTop:12,backgroundColor:'#FFFFFF',color:COLORS.text,marginBottom:10,textAlignVertical:'top'}]} value={projectDescription} onChangeText={setProjectDescription} placeholder="Objetivo e descrição" placeholderTextColor={COLORS.muted}/>
       <Text style={styles.fieldLabel}>Categoria do projeto</Text>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:12}}>
         {categories.map(category=>
@@ -52,22 +55,22 @@ export default function NativeProjectsScreen({
         )}
       </View>
       <Text style={styles.fieldLabel}>Subcategoria / área específica (opcional)</Text>
-      <TextInput style={styles.input} value={projectSubcategory} onChangeText={setProjectSubcategory} placeholder="Ex.: programação, agricultura, saúde materna…" placeholderTextColor={COLORS.muted}/>
+      <TextInput style={[styles.input,{minHeight:48,borderRadius:12,borderWidth:1,borderColor:'#D7DAE0',paddingHorizontal:13,backgroundColor:'#FFFFFF',color:COLORS.text,marginBottom:10}]} value={projectSubcategory} onChangeText={setProjectSubcategory} placeholder="Ex.: programação, agricultura, saúde materna…" placeholderTextColor={COLORS.muted}/>
       <Pressable style={[styles.chatFilter,{alignSelf:'flex-start',marginBottom:10}]} onPress={()=>chooseEntityCover('projects')} disabled={organizationMediaBusy}>
         <Text style={styles.chatFilterText}>{projectCoverUrl?'Capa do projeto selecionada':'＋ Escolher capa da galeria'}</Text>
       </Pressable>
       {projectCoverUrl?<Image source={{uri:projectCoverUrl}} style={{width:'100%',height:150,borderRadius:12,marginBottom:10}}/>:null}
       <Action title={projectBusy?'A criar…':'Criar projeto'} onPress={createProject} disabled={projectBusy}/>
-      <TextInput style={styles.input} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
+      <TextInput style={[styles.input,{minHeight:48,borderRadius:12,borderWidth:1,borderColor:'#D7DAE0',paddingHorizontal:13,backgroundColor:'#FFFFFF',color:COLORS.text,marginTop:10,marginBottom:10}]} value={projectApplicationMessage} onChangeText={setProjectApplicationMessage} placeholder="Mensagem para candidatura" placeholderTextColor={COLORS.muted}/>
       {projectsLoading?<ActivityIndicator color={COLORS.navy}/>:
         <View>
           {projects.map(project=>
             <Pressable
               key={project.id}
               onPress={()=>{setSelectedEntity({kind:'project',id:project.id,returnTab:'Projetos'});setTab('Detalhes');}}
-              style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}
+              style={{backgroundColor:COLORS.white,borderRadius:18,padding:16,marginTop:12,borderWidth:1,borderColor:'#E6EEFB'}}
             >
-              {project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:10}}/>:null}
+              {project.cover_url?<Image source={{uri:project.cover_url}} style={{width:'100%',height:160,borderRadius:14,marginBottom:12}}/>:null}
               <Text style={styles.author}>{project.title}</Text>
               <Text style={styles.date}>{project.category||'Geral'} · {project.members_count||0} membros · {project.tasks_count||0} tarefas</Text>
               <Text style={styles.postBody}>{project.description||project.summary||'Projeto da comunidade KONECTA.'}</Text>

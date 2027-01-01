@@ -144,21 +144,21 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
     const author = profiles[item.author_id] || {};
     const stats = votes[item.id] || { up: 0, down: 0, mine: null };
     return (
-      <Pressable onPress={() => openIdea(item)} style={{ backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E8EEF6', paddingVertical: 17, gap: 10 }}>
+      <Pressable onPress={() => openIdea(item)} style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6EEFB', borderRadius: 16, marginBottom: 10, padding: 14, gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {author.avatar_url ? <Image source={{ uri: author.avatar_url }} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EAF2FF' }} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><Lightbulb size={18} color={BLUE} /></View>}
+          {author.avatar_url ? <Image source={{ uri: author.avatar_url }} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E6EEFB' }} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#E6EEFB', alignItems: 'center', justifyContent: 'center' }}><Lightbulb size={18} color={BLUE} /></View>}
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#14243B', fontSize: 13, fontWeight: '900' }}>{author.display_name || author.username || 'Membro KONECTA'}</Text>
-            <Text style={{ color: '#75849A', fontSize: 11, marginTop: 2 }}>{item.category || 'Ideia'} · {item.status || 'Submetida'}</Text>
+            <Text style={{ color: '#343942', fontSize: 13, fontWeight: '900' }}>{author.display_name || author.username || 'Membro KONECTA'}</Text>
+            <Text style={{ color: '#677283', fontSize: 11, marginTop: 2 }}>{item.category || 'Ideia'} · {item.status || 'Submetida'}</Text>
           </View>
-          <ChevronRight size={18} color="#92A1B5" />
+          <ChevronRight size={18} color="#9EA6B3" />
         </View>
-        <Text style={{ color: '#10233F', fontSize: 18, fontWeight: '900' }}>{item.title}</Text>
-        <Text numberOfLines={4} style={{ color: '#54657D', fontSize: 13, lineHeight: 20 }}>{item.summary || item.description}</Text>
+        <Text style={{ color: '#343942', fontSize: 18, fontWeight: '900' }}>{item.title}</Text>
+        <Text numberOfLines={4} style={{ color: '#555F6D', fontSize: 13, lineHeight: 20 }}>{item.summary || item.description}</Text>
         {item.cover_url ? <Image source={{ uri: item.cover_url }} resizeMode="cover" style={{ width: '100%', height: 168, borderRadius: 13, backgroundColor: '#F1F5FA' }} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><ThumbsUp size={15} color={stats.mine === 'up' ? BLUE : '#718198'} /><Text style={{ color: '#718198', fontSize: 12 }}>{stats.up} apoios</Text></View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><MessageCircle size={15} color="#718198" /><Text style={{ color: '#718198', fontSize: 12 }}>Abrir discussão</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><ThumbsUp size={15} color={stats.mine === 'up' ? BLUE : '#677283'} /><Text style={{ color: '#677283', fontSize: 12 }}>{stats.up} apoios</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><MessageCircle size={15} color="#677283" /><Text style={{ color: '#677283', fontSize: 12 }}>Abrir discussão</Text></View>
           <Text style={{ color: BLUE, fontSize: 12, fontWeight: '900', marginLeft: 'auto' }}>Explorar ›</Text>
         </View>
       </Pressable>
@@ -168,24 +168,24 @@ export default function NativeIdeasScreen({ supabase, userId, setSelectedEntity,
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-        <View><Text style={{ color: '#101D32', fontSize: 25, fontWeight: '900' }}>Ideias</Text><Text style={{ color: '#74839A', fontSize: 12, marginTop: 3 }}>Propostas que podem transformar Angola.</Text></View>
-        <Pressable onPress={() => setComposerOpen(value => !value)} style={{ minHeight: 42, borderRadius: 13, paddingHorizontal: 14, backgroundColor: BLUE, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        <View><Text style={{ color: '#343942', fontSize: 25, fontWeight: '900' }}>Ideias</Text><Text style={{ color: '#677283', fontSize: 12, marginTop: 3 }}>Propostas que podem transformar Angola.</Text></View>
+        <Pressable onPress={() => setComposerOpen(value => !value)} style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: BLUE, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
           <Plus size={17} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>Nova ideia</Text>
         </Pressable>
       </View>
-      {composerOpen ? <View style={{ padding: 13, borderRadius: 15, backgroundColor: '#F4F8FF', borderWidth: 1, borderColor: '#DCE8F8', marginBottom: 13, gap: 9 }}>
-        <TextInput value={title} onChangeText={setTitle} placeholder="Título da ideia (mínimo 3 caracteres)" placeholderTextColor="#8291A5" style={{ borderWidth: 1, borderColor: '#DCE5F1', backgroundColor: '#FFFFFF', borderRadius: 10, padding: 12, color: '#14243B' }} />
-        <TextInput value={description} onChangeText={setDescription} placeholder="Explica a proposta (mínimo 10 caracteres)" placeholderTextColor="#8291A5" multiline style={{ minHeight: 86, textAlignVertical: 'top', borderWidth: 1, borderColor: '#DCE5F1', backgroundColor: '#FFFFFF', borderRadius: 10, padding: 12, color: '#14243B' }} />
+      {composerOpen ? <View style={{ padding: 13, borderRadius: 15, backgroundColor: '#F2F6FD', borderWidth: 1, borderColor: '#C4D8F6', marginBottom: 13, gap: 9 }}>
+        <TextInput value={title} onChangeText={setTitle} placeholder="Título da ideia (mínimo 3 caracteres)" placeholderTextColor="#7E899A" style={{ borderWidth: 1, borderColor: '#D7DAE0', backgroundColor: '#FFFFFF', borderRadius: 10, padding: 12, color: '#343942' }} />
+        <TextInput value={description} onChangeText={setDescription} placeholder="Explica a proposta (mínimo 10 caracteres)" placeholderTextColor="#7E899A" multiline style={{ minHeight: 86, textAlignVertical: 'top', borderWidth: 1, borderColor: '#D7DAE0', backgroundColor: '#FFFFFF', borderRadius: 10, padding: 12, color: '#343942' }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-          {categories.filter(value => value !== 'Todas').map(value => <Pressable key={value} onPress={() => setIdeaCategory(value)} style={{ borderRadius: 20, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: ideaCategory === value ? BLUE : '#FFFFFF', borderWidth: 1, borderColor: ideaCategory === value ? BLUE : '#DCE5F1' }}><Text style={{ color: ideaCategory === value ? '#FFFFFF' : '#53657C', fontSize: 11, fontWeight: '800' }}>{value}</Text></Pressable>)}
+          {categories.filter(value => value !== 'Todas').map(value => <Pressable key={value} onPress={() => setIdeaCategory(value)} style={{ borderRadius: 20, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: ideaCategory === value ? BLUE : '#FFFFFF', borderWidth: 1, borderColor: ideaCategory === value ? BLUE : '#D7DAE0' }}><Text style={{ color: ideaCategory === value ? '#FFFFFF' : '#53657C', fontSize: 11, fontWeight: '800' }}>{value}</Text></Pressable>)}
         </View>
         <Pressable disabled={saving || title.trim().length < 3 || description.trim().length < 10} onPress={createIdea} style={{ minHeight: 44, borderRadius: 11, backgroundColor: saving || title.trim().length < 3 || description.trim().length < 10 ? '#93B8ED' : BLUE, alignItems: 'center', justifyContent: 'center' }}>
           {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>Publicar ideia</Text>}
         </Pressable>
       </View> : null}
-      <View style={{ minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#DFE7F1', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, marginBottom: 9 }}>
-        <Search size={18} color="#718198" />
-        <TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar ideias, temas e categorias" placeholderTextColor="#8291A5" style={{ flex: 1, padding: 9, color: '#14243B', fontSize: 13 }} />
+      <View style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: '#DFE7F1', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, marginBottom: 9 }}>
+        <Search size={18} color="#677283" />
+        <TextInput value={query} onChangeText={setQuery} placeholder="Pesquisar ideias, temas e categorias" placeholderTextColor="#7E899A" style={{ flex: 1, padding: 9, color: '#343942', fontSize: 13 }} />
       </View>
       <FlatList
         data={filtered}

@@ -49,7 +49,7 @@ export default function NativeCommunitiesScreen({
       ? (Number(b.member_count) || 0) - (Number(a.member_count) || 0)
       : 0);
 
-  const blue = COLORS?.primary || '#0B6BF0';
+  const blue = COLORS?.primary || '#0A66F0';
   const communityInitials = (name) => String(name || 'Comunidade').trim().split(/\s+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
   const ink = COLORS?.text || '#111827';
   const muted = COLORS?.muted || '#64748B';
@@ -62,7 +62,7 @@ export default function NativeCommunitiesScreen({
             <Text style={{ color: '#FFFFFF', fontSize: 29, fontWeight: '900', fontStyle: 'italic' }}>K</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#080D18', fontSize: 25, lineHeight: 29, fontWeight: '900', letterSpacing: -0.8 }}>Comunidades</Text>
+            <Text style={{ color: '#343942', fontSize: 26, lineHeight: 29, fontWeight: '900', letterSpacing: -0.8 }}>Comunidades</Text>
             <Text style={{ color: muted, fontSize: 12, fontWeight: '600', marginTop: 2 }}>Pessoas, ideias e iniciativas</Text>
           </View>
         </View>
@@ -92,7 +92,7 @@ export default function NativeCommunitiesScreen({
       </Pressable>
 
       {showCreateCommunity ? (
-        <View style={{ padding: 14, borderRadius: 18, backgroundColor: '#F7FAFF', borderWidth: 1, borderColor: '#DCE8F8', marginBottom: 14, gap: 10 }}>
+        <View style={{ padding: 14, borderRadius: 18, backgroundColor: '#F2F6FD', borderWidth: 1, borderColor: '#C4D8F6', marginBottom: 14, gap: 10 }}>
           <Text style={{ color: ink, fontSize: 16, fontWeight: '900' }}>Nova comunidade</Text>
           <TextInput
             style={{ minHeight: 46, borderRadius: 13, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE7F5', paddingHorizontal: 13, color: ink, fontSize: 14 }}
@@ -117,7 +117,7 @@ export default function NativeCommunitiesScreen({
         </View>
       ) : null}
 
-      <View style={{ height: 48, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 13 }}>
+      <View style={{ height: 50, borderRadius: 16, backgroundColor: '#F6F7F8', borderWidth: 1, borderColor: '#D7DAE0', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 13 }}>
         <Search size={20} color="#6685A8" />
         <TextInput
           ref={searchInputRef}
@@ -172,7 +172,7 @@ export default function NativeCommunitiesScreen({
           renderItem={({ item }) => {
             const mine = item.owner_id === userId;
             return (
-              <View style={{ minHeight: 112, flexDirection: 'row', alignItems: 'center', paddingVertical: 15, gap: 12 }}>
+              <View style={{ minHeight: 112, flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 10, gap: 12, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6EEFB' }}>
                 <Pressable
                   onPress={() => {
                     setSelectedEntity({ kind: 'community', id: item.id, returnTab: 'Comunidades' });
@@ -206,7 +206,7 @@ export default function NativeCommunitiesScreen({
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={'Abrir Comunidade Viva em ' + (item.name || 'KONECTA')}
-                  style={{ width: 78, minHeight: 58, borderRadius: 10, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 3, shadowOpacity: 0, elevation: 0 }}
+                  style={{ width: 80, minHeight: 60, borderRadius: 14, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 3, shadowOpacity: 0, elevation: 0 }}
                 >
                   <Users size={16} color="#FFFFFF" />
                   <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>Viva</Text>
