@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { DeviceEventEmitter, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { triggerNativeHaptic } from './src/settings/nativePreferences';
 import { Home, Plus, UserRound, PlayCircle, Star } from 'lucide-react-native';
 import { KONECTA_COLORS } from './src/design-system/tokens';
 import { getNativeLanguage, translateNativeText } from './src/i18n/nativeI18n';
@@ -33,7 +33,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
             <Pressable
               key={item.id}
               onPress={() => {
-                if (vibrationEnabled) Haptics.selectionAsync().catch(() => {});
+                if (vibrationEnabled) triggerNativeHaptic();
                 if (create) return onOpenCreateMenu?.();
                 if (item.requiresAuth && !user) return onOpenAuth?.();
                 onSelect?.(item.id);
