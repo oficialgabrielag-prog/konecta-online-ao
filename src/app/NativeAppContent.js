@@ -1311,10 +1311,42 @@ function AppContent() {
     const receivedListener = Notifications.addNotificationReceivedListener(() => {
       void loadNotifications();
     });
-    const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
+    const responseListener = Notifications.addNotificationResponseReceivedListener(async response => {
       const data = response.notification.request.content.data || {};
+      const action = response.actionIdentifier;
       if (data.notification_type === 'incoming_call' || data.type === 'incoming_call') {
         setTab('Mensagens');
+        return;
+      }
+      if (action === 'accept_friend_request' || action === 'decline_friend_request') {
+        const nextStatus = action === 'accept_friend_request' ? 'accepted' : 'declined';
+        const { data: request, error } = await supabase.from('friend_requests')
+          .update({ status: nextStatus, responded_at: new Date().toISOString() })
+          .eq('id', data.target_id)
+          .eq('receiver_id', session.user.id)
+          .eq('status', 'pending')
+          .select('id').maybeSingle();
+        if (error) Alert.alert('Pedido de amizade', error.message);
+        else if (request) Alert.alert('KONECTA', nextStatus === 'accepted' ? 'Pedido de amizade aceite.' : 'Pedido de amizade recusado.');
+        else Alert.alert('Pedido de amizade', 'Este pedido já não está pendente.');
+        if (data.id) await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', data.id).eq('user_id', session.user.id);
+        void loadNotifications();
+        return;
+      }
+      if (action === 'reply_message') {
+        const reply = String(response.userText || '').trim();
+        if (!reply) return;
+        const { error } = await supabase.from('messages').insert({
+          conversation_id: data.target_id,
+          sender_id: session.user.id,
+          body: reply,
+          message_type: 'text',
+          media_metadata: {}
+        });
+        if (error) Alert.alert('Responder mensagem', error.message);
+        else Alert.alert('KONECTA', 'Resposta enviada.');
+        if (data.id) await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', data.id).eq('user_id', session.user.id);
+        void loadNotifications();
         return;
       }
       const destination = data.action_url || data.url || data.deep_link || '';
