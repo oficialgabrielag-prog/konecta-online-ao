@@ -93,32 +93,32 @@ export default function NativeProfileScreen(props) {
   return (
         <ScrollView style={styles.profilePage} showsVerticalScrollIndicator={false} onScroll={handleMainScroll} scrollEventThrottle={16} contentContainerStyle={{paddingBottom:32}}>
             <View style={{paddingHorizontal:16,paddingTop:14}}>
-              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:14,borderBottomWidth:1,borderBottomColor:'#E8EDF3'}}>
-                <View><Text style={{fontSize:25,fontWeight:'900',letterSpacing:-0.6,color:'#17212F'}}>Perfil</Text><Text style={{fontSize:12,letterSpacing:1.8,color:'#7C8795',marginTop:3}}>KONECTA</Text></View>
-                <Pressable onPress={changeCover} disabled={avatarSaving} style={{paddingHorizontal:12,paddingVertical:9,borderRadius:10,backgroundColor:'#F2F6FC'}}><Text style={{fontSize:11,fontWeight:'800',color:'#0A66F0'}}>Editar capa</Text></Pressable>
+              <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingBottom:14,borderBottomWidth:1,borderBottomColor:COLORS.border}}>
+                <View><Text style={{fontSize:25,fontWeight:'900',letterSpacing:-0.6,color:COLORS.text}}>Perfil</Text><Text style={{fontSize:12,letterSpacing:1.8,color:COLORS.muted,marginTop:3}}>KONECTA</Text></View>
+                <Pressable onPress={changeCover} disabled={avatarSaving} style={{paddingHorizontal:12,paddingVertical:9,borderRadius:10,backgroundColor:COLORS.surfaceSoft}}><Text style={{fontSize:11,fontWeight:'800',color:'#0A66F0'}}>Editar capa</Text></Pressable>
               </View>
               <View style={{flexDirection:'row',alignItems:'center',gap:14,paddingTop:16,paddingBottom:12}}>
-                <Pressable onPress={changeAvatar} disabled={avatarSaving} style={{width:108,height:108,borderRadius:54,borderWidth:2,borderColor:'#D8DDE5',padding:4,backgroundColor:'#FFFFFF'}}>
+                <Pressable onPress={changeAvatar} disabled={avatarSaving} style={{width:108,height:108,borderRadius:54,borderWidth:2,borderColor:COLORS.border,padding:4,backgroundColor:COLORS.surface}}>
                   {myProfile?.avatar_url ? <Image source={{uri:myProfile.avatar_url}} style={{width:'100%',height:'100%',borderRadius:46}}/> : <View style={[styles.profileAvatarFallback,{width:'100%',height:'100%',borderRadius:46}]}><Text style={styles.profileAvatarInitial}>{(myProfile?.display_name || myProfile?.username || session.user.email || 'K').slice(0,1).toUpperCase()}</Text></View>}
                 </Pressable>
                 <View style={{flex:1,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
                   {[['posts',profileStats.posts||0,'Publicações'],['followers',profileStats.followers||0,'Seguidores'],['following',profileStats.following||0,'A seguir'],['videos',profilePosts.filter(p=>p.video?.video_url||p.video_url).length,'Vídeos']].map(([key,value,label])=><Pressable key={key} onPress={()=>{if(key==='followers'||key==='following'){setTab('Explorar');loadPeople('');}else if(key==='videos')setProfileTab('Vídeos');else setProfileTab('Posts');}} style={{flex:1,alignItems:'center'}}>
-                    <Text style={{fontSize:19,fontWeight:'900',color:'#17212F'}}>{value}</Text><Text numberOfLines={1} style={{fontSize:10.5,color:'#303B49',marginTop:3}}>{label}</Text>
+                    <Text style={{fontSize:19,fontWeight:'900',color:COLORS.text}}>{value}</Text><Text numberOfLines={1} style={{fontSize:10.5,color:COLORS.text,marginTop:3}}>{label}</Text>
                   </Pressable>)}
                 </View>
               </View>
               <View style={{paddingBottom:12}}>
-                <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{fontSize:23,fontWeight:'900',color:'#17212F'}}>{myProfile?.display_name || 'Membro KONECTA'}</Text>{myProfile?.is_verified===true?<BadgeCheck size={18} color="#0A66F0" fill="#0A66F0"/>:null}</View>
-                <Text style={{fontSize:14,color:'#707B89',marginTop:2}}>{myProfile?.username?'@'+myProfile.username:session.user.email}</Text>
-                {!!(myProfile?.municipality||myProfile?.province)?<Text style={{fontSize:13,color:'#303B49',marginTop:6}}>⌖ {[myProfile?.municipality,myProfile?.province].filter(Boolean).join(' · ')}</Text>:null}
-                <Text style={{fontSize:14,color:'#263241',lineHeight:20,marginTop:7}}>{myProfile?.bio||'A tua presença na comunidade KONECTA.'}</Text>
+                <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text style={{fontSize:23,fontWeight:'900',color:COLORS.text}}>{myProfile?.display_name || 'Membro KONECTA'}</Text>{myProfile?.is_verified===true?<BadgeCheck size={18} color="#0A66F0" fill="#0A66F0"/>:null}</View>
+                <Text style={{fontSize:14,color:COLORS.muted,marginTop:2}}>{myProfile?.username?'@'+myProfile.username:session.user.email}</Text>
+                {!!(myProfile?.municipality||myProfile?.province)?<Text style={{fontSize:13,color:COLORS.text,marginTop:6}}>⌖ {[myProfile?.municipality,myProfile?.province].filter(Boolean).join(' · ')}</Text>:null}
+                <Text style={{fontSize:14,color:COLORS.text,lineHeight:20,marginTop:7}}>{myProfile?.bio||'A tua presença na comunidade KONECTA.'}</Text>
                 {avatarSaving?<Text style={styles.profileHint}>A actualizar fotografia…</Text>:null}
               </View>
               <View style={{flexDirection:'row',gap:9,marginTop:2,marginBottom:14}}>
                 <Pressable style={[styles.profileEditButton,{flex:1,borderRadius:12,minHeight:46}]} onPress={()=>setProfileTab(profileTab==='Editar perfil'?'Posts':'Editar perfil')}><Text style={styles.profileEditText}>Editar perfil</Text></Pressable>
                 <Pressable style={[styles.profileMessageButton,{flex:1,borderRadius:12,minHeight:46}]} onPress={()=>setTab('Definições')}><Text style={styles.profileMessageText}>Definições</Text></Pressable>
               </View>
-              <View style={{paddingHorizontal:1,paddingVertical:5}}><Text style={{fontSize:11,color:'#718096'}}>Visitas ao perfil · <Text style={{fontWeight:'900',color:'#0A66F0'}}>{profileStats.views||0}</Text></Text></View>
+              <View style={{paddingHorizontal:1,paddingVertical:5}}><Text style={{fontSize:11,color:COLORS.muted}}>Visitas ao perfil · <Text style={{fontWeight:'900',color:'#0A66F0'}}>{profileStats.views||0}</Text></Text></View>
             {profileTab==='Editar perfil' ? <View style={styles.profileEditForm}>
               <Text style={styles.profileFormTitle}>Editar informações</Text>
               <TextInput style={styles.input} value={profileNameDraft} onChangeText={setProfileNameDraft} placeholder="Nome de apresentação" placeholderTextColor={COLORS.muted}/>
@@ -127,7 +127,7 @@ export default function NativeProfileScreen(props) {
               <Pressable onPress={loadMyProfile}><Text style={styles.refresh}>Actualizar perfil</Text></Pressable>
               <Pressable style={{paddingVertical:12}} onPress={() => supabase.auth.signOut()}><Text style={{color:COLORS.danger,fontWeight:'700'}}>Terminar sessão</Text></Pressable>
             </View> : <>
-              <View style={{marginTop:16,marginBottom:2}}><Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.4,color:'#17212F'}}>Conteúdos</Text></View>
+              <View style={{marginTop:16,marginBottom:2}}><Text style={{fontSize:21,fontWeight:'900',letterSpacing:-0.4,color:COLORS.text}}>Conteúdos</Text></View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.profileTabs,{paddingVertical:11}]}>
                 {['Posts','Vídeos','Fotografias','Destaques','Mais populares','Ideias','Projectos','Eventos','Organizações','Comunidades','Actividade','Estatísticas','Portefólio','Colecções','Interacções','Seguidores','A seguir','Sobre','Identidade','Editar perfil'].map(label=><Pressable key={label} onPress={()=>setProfileTab(label)} style={[styles.profileTab,profileTab===label&&styles.profileTabActive]}><Text style={[styles.profileTabText,profileTab===label&&styles.profileTabTextActive]}>{label}</Text></Pressable>)}
               </ScrollView>
