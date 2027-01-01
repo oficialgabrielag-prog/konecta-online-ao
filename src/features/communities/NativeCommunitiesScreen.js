@@ -56,6 +56,9 @@ export default function NativeCommunitiesScreen({
 
   return (
     <View style={[styles.page, { flex: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 12 }]}>
+      <Pressable onPress={() => setTab('Explorar')} accessibilityRole="button" accessibilityLabel="Voltar a Explorar" style={{minHeight:38,justifyContent:'center',alignSelf:'flex-start',paddingRight:12,marginBottom:7}}>
+        <Text style={{fontSize:12,fontWeight:'800',color:blue}}>←  Explorar</Text>
+      </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
           <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: blue, alignItems: 'center', justifyContent: 'center' }}>
