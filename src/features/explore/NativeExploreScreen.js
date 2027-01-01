@@ -42,9 +42,15 @@ export default function NativeExploreScreen(props) {
   const [detailHeaderVisible, setDetailHeaderVisible] = useState(true);
   const detailLastY = useRef(0);
   const trendDetail = categoryDetail && exploreCategory === 'Tendências';
-  const openCategory = (label) => { setCategoryDetail(true); setDetailHeaderVisible(true); detailLastY.current=0; loadExploreCategory(label); };
+  const openCategory = (label) => { setCategoryDetail(false); setDetailHeaderVisible(false); detailLastY.current=0; loadExploreCategory(label); };
   return (
-    <View style={[styles.page,{minHeight:0,backgroundColor:COLORS.white}]}>
+    <View style={[styles.page,{flex:1,minHeight:0,width:'100%',backgroundColor:COLORS.white}]}>
+            <View style={{height:48,paddingHorizontal:10,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white}}>
+              <Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao Início" style={{width:42,height:42,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:'#F2F6FC'}}>
+                <Text style={{fontSize:30,lineHeight:34,color:'#0A66F0',fontWeight:'500'}}>‹</Text>
+              </Pressable>
+              <Text style={{fontSize:19,fontWeight:'900',letterSpacing:-0.35,color:'#202938',marginLeft:10}}>Explorar</Text>
+            </View>
             {exploreTabsVisible && !categoryDetail ? (
               <>
             <View style={{height:68,paddingHorizontal:14,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white,gap:10}}>
@@ -78,11 +84,11 @@ export default function NativeExploreScreen(props) {
             >
               {['Para ti','Tendências','Publicações','Vídeos','Pessoas','Comunidades','Organizações','Projetos','Ideias','Mensagens'].map(label=>{
                 const active=exploreCategory===label;
-                const destination={Comunidades:'Comunidades',Organizações:'Organizações',Projetos:'Projetos',Ideias:'Ideias',Mensagens:'Mensagens'}[label];
+                const destination=null;
                 return (
                   <Pressable
                     key={label}
-                    onPress={()=>{if(destination){if(destination==='Mensagens')setMessagesReturnTab('Explorar');setTab(destination);}else openCategory(label);}}
+                    onPress={()=>openCategory(label)}
                     accessibilityRole="button"
                     accessibilityLabel={'Abrir '+label}
                     style={{minHeight:48,paddingHorizontal:18,borderRadius:13,borderWidth:1.4,borderColor:active?'#0A66F0':'#E0E4EA',backgroundColor:active?'#0A66F0':'#FFFFFF',alignItems:'center',justifyContent:'center',flexShrink:0}}
@@ -155,8 +161,8 @@ export default function NativeExploreScreen(props) {
                   data={exploreItems}
                   numColumns={categoryDetail||exploreCategory==='Pessoas'?1:2}
                   keyExtractor={item=>String(item.id||item.user_id)}
-                  contentContainerStyle={{paddingHorizontal:12,paddingTop:10,paddingBottom:26,flexGrow:exploreItems.length===0?1:0}}
-                  columnWrapperStyle={categoryDetail||exploreCategory==='Pessoas'?undefined:{gap:10}}
+                  contentContainerStyle={{paddingHorizontal:8,paddingTop:8,paddingBottom:28,flexGrow:exploreItems.length===0?1:0}}
+                  columnWrapperStyle={exploreCategory==='Pessoas'?undefined:{gap:7}}
                   keyboardShouldPersistTaps="handled"
                   ListHeaderComponent={!categoryDetail && exploreCategory === 'Para ti' ? (
                     <View style={{paddingHorizontal:3,paddingTop:8,paddingBottom:10}}>
@@ -197,7 +203,7 @@ export default function NativeExploreScreen(props) {
                         </>
                       ):exploreCategory==='Vídeos'||exploreCategory==='Publicações'||exploreCategory==='Tendências'?(
                         <>
-                          <View style={{width:'100%',aspectRatio:categoryDetail?1.2:0.68,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:17,borderWidth:0,borderColor:'transparent'}}>
+                          <View style={{width:'100%',aspectRatio:categoryDetail?1.2:0.78,backgroundColor:COLORS.primarySoft,overflow:'hidden',position:'relative',borderRadius:17,borderWidth:0,borderColor:'transparent'}}>
                             {item.thumbnail_url||item.image_url?<Image source={{uri:item.thumbnail_url||item.image_url}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>:<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:8,backgroundColor:COLORS.surfaceSoft}}><Text numberOfLines={5} style={{fontSize:11,color:COLORS.navy}}>{item.body||item.title||'Publicação KONECTA'}</Text></View>}
                             {item.isVideo||item.kind==='Vídeo'?<View style={{position:'absolute',right:6,top:6,width:24,height:24,borderRadius:12,backgroundColor:'rgba(0,0,0,0.55)',alignItems:'center',justifyContent:'center'}}><Play size={12} color={COLORS.white} fill={COLORS.white}/></View>:null}
                             {exploreCategory==='Publicações'?<View style={{position:'absolute',left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.42)',paddingHorizontal:7,paddingVertical:5,flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:10,color:COLORS.white}}>♥ {item.likes_count||0}</Text><Text style={{fontSize:10,color:COLORS.white}}>▢ {item.comments_count||0}</Text></View>:null}
