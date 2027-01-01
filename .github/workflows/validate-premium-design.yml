@@ -51,6 +51,7 @@ on:
       - NativeMenuScreen.js
       - scripts/check-v200-contracts.cjs
       - .github/workflows/validate-premium-design.yml
+      - .github/ota-trigger.txt
 
 permissions:
   contents: read
