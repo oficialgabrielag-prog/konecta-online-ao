@@ -75,7 +75,7 @@ export default function NativeExploreScreen(props) {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {['Para ti','Tendências','Publicações','Vídeos','Pessoas','Comunidades','Ideias','Projetos','Organizações'].map(label=>(
+              {['Para ti','Tendências','Publicações','Vídeos','Pessoas'].map(label=>(
                 <Pressable
                   key={label}
                   onPress={()=>openCategory(label)}
@@ -154,6 +154,44 @@ export default function NativeExploreScreen(props) {
                   contentContainerStyle={{paddingHorizontal:12,paddingTop:10,paddingBottom:26,flexGrow:exploreItems.length===0?1:0}}
                   columnWrapperStyle={categoryDetail||exploreCategory==='Pessoas'?undefined:{gap:10}}
                   keyboardShouldPersistTaps="handled"
+                  ListHeaderComponent={!categoryDetail && exploreCategory === 'Para ti' ? (
+                    <View style={{paddingHorizontal:3,paddingTop:10,paddingBottom:8}}>
+                      <View style={{marginBottom:15}}>
+                        <Text style={{fontSize:20,fontWeight:'900',letterSpacing:-0.5,color:'#343942'}}>Encontra o teu espaço</Text>
+                        <Text style={{fontSize:12,lineHeight:18,color:'#677283',marginTop:4}}>Pessoas, conversas e iniciativas para descobrir e desenvolver na KONECTA.</Text>
+                      </View>
+                      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
+                        {[
+                          {label:'Pessoas',symbol:'◎',copy:'Descobre membros e novos contactos.',action:()=>openCategory('Pessoas')},
+                          {label:'Mensagens',symbol:'◌',copy:'Conversas, grupos e chamadas.',action:()=>setTab('Mensagens')},
+                          {label:'Comunidades',symbol:'◉',copy:'Entra em espaços por interesses.',action:()=>setTab('Comunidades')},
+                          {label:'Organizações',symbol:'▦',copy:'Instituições, associações e autores.',action:()=>setTab('Organizações')},
+                          {label:'Projetos',symbol:'↗',copy:'Encontra equipas e colaborações.',action:()=>setTab('Projetos')},
+                          {label:'Ideias',symbol:'✦',copy:'Apresenta propostas e apoia soluções.',action:()=>setTab('Ideias')}
+                        ].map(item=>(
+                          <Pressable
+                            key={item.label}
+                            onPress={item.action}
+                            accessibilityRole="button"
+                            accessibilityLabel={'Abrir '+item.label}
+                            style={{width:'48.5%',minHeight:112,marginBottom:10,padding:13,borderRadius:17,borderWidth:1,borderColor:'#E0E8F3',backgroundColor:'#FFFFFF',justifyContent:'space-between'}}
+                          >
+                            <View style={{width:34,height:34,borderRadius:11,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'}}>
+                              <Text style={{fontSize:21,fontWeight:'900',color:'#0A66F0'}}>{item.symbol}</Text>
+                            </View>
+                            <View style={{marginTop:10}}>
+                              <Text style={{fontSize:14,fontWeight:'900',color:'#343942'}}>{item.label}</Text>
+                              <Text style={{fontSize:10,lineHeight:15,color:'#677283',marginTop:3}}>{item.copy}</Text>
+                            </View>
+                          </Pressable>
+                        ))}
+                      </View>
+                      <View style={{paddingTop:5,paddingBottom:8}}>
+                        <Text style={{fontSize:15,fontWeight:'900',color:'#343942'}}>Descobrir conteúdo</Text>
+                        <Text style={{fontSize:11,color:'#7E899A',marginTop:3}}>Explora publicações, vídeos e tendências da comunidade.</Text>
+                      </View>
+                    </View>
+                  ) : null}
                   ListEmptyComponent={<View style={{flex:1,alignItems:'center',justifyContent:'center',padding:28}}><Text style={{fontSize:15,fontWeight:'900',color:COLORS.navy,marginBottom:6}}>{exploreCategory==='Pessoas'?'Ainda não encontrámos pessoas':'Ainda não há resultados nesta secção.'}</Text><Text style={{fontSize:12,color:COLORS.muted,textAlign:'center'}}>{exploreCategory==='Pessoas'?'Experimenta outra pesquisa ou desativa o filtro de localização.':'Volta mais tarde para descobrir novidades.'}</Text></View>}
                   renderItem={({item})=>(
                     <Pressable
