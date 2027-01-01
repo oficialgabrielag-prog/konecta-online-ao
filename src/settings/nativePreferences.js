@@ -34,7 +34,7 @@ export function setNativeAppLanguage(language) {
 }
 
 function parseClock(value, fallback) {
-  const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value || ''));
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ''));
   if (!match) return fallback;
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
