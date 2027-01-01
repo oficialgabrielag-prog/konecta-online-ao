@@ -36,6 +36,8 @@ on:
       - src/features/profile/nativeProfileController.js
       - src/app/NativeAppContent.js
       - src/i18n/nativeI18n.js
+      - src/context/LanguageContext.tsx
+      - src/pages/Settings.tsx
       - src/settings/nativePreferences.js
       - src/components/native/NativeTypography.js
       - src/features/videos/VideoFeedList.tsx
@@ -106,6 +108,8 @@ jobs:
             'src/features/profile/nativeProfileController.js',
             'src/app/NativeAppContent.js',
             'src/i18n/nativeI18n.js',
+            'src/context/LanguageContext.tsx',
+            'src/pages/Settings.tsx',
             'src/settings/nativePreferences.js',
             'src/components/native/NativeTypography.js',
             'src/features/videos/VideoFeedList.tsx',
