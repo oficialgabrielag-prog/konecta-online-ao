@@ -216,10 +216,18 @@ function AppContent() {
       }
     };
     void loadDevicePreferences();
-    supabase.from('user_settings').select('language').eq('user_id', userId).maybeSingle()
+    supabase.from('user_settings').select('language,privacy_settings').eq('user_id', userId).maybeSingle()
       .then(({ data, error }) => {
-        if (!active || error || !data?.language) return;
-        setNativeAppLanguage(data.language);
+        if (!active || error || !data) return;
+        if (data.language) setNativeAppLanguage(data.language);
+        const remotePreferences = data.privacy_settings?.device_preferences;
+        if (remotePreferences && typeof remotePreferences === 'object') {
+          updateNativePreferences(remotePreferences);
+          setDevicePreferences(current => ({ ...current, ...remotePreferences }));
+          const remoteTheme = remotePreferences.theme === 'dark' ? 'dark' : 'light';
+          applyThemeMode(remoteTheme);
+          setThemeMode(remoteTheme);
+        }
       })
       .catch(error => console.warn('[KONECTA Language] Não foi possível carregar idioma:', error?.message || error));
     return () => { active = false; };
