@@ -51,6 +51,7 @@ export default function NativeMessagesScreen(props) {
     messageSending,
     messages,
     messagesLoading,
+    messagesReturnTab = 'Início',
     openPublicProfile,
     peerTyping,
     playMessageAudio,
@@ -114,7 +115,7 @@ export default function NativeMessagesScreen(props) {
                 </View>
               </> : <>
                 {inboxHeaderVisible ? <>\n                <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingTop:8,paddingBottom:10,gap:10}}>
-                  <Pressable onPress={() => setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início"><ChevronLeft size={27} color={COLORS.primary}/></Pressable>
+                  <Pressable onPress={() => setTab(messagesReturnTab || 'Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início"><ChevronLeft size={27} color={COLORS.primary}/></Pressable>
                   <Text style={{flex:1,fontSize:27,fontWeight:'900',letterSpacing:-.8,color:COLORS.text}}>Mensagens</Text>
                   {Number(props.unreadMessagesCount||0)>0?<View style={{minWidth:25,height:25,paddingHorizontal:6,borderRadius:13,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:COLORS.white}}>{props.unreadMessagesCount}</Text></View>:null}
                   <Pressable onPress={loadConversations} accessibilityRole="button" accessibilityLabel="Atualizar conversas" style={{flexDirection:'row',alignItems:'center',gap:5}}><RefreshCw size={21} color={COLORS.primary}/><Text style={{fontSize:14,fontWeight:'800',color:COLORS.primary}}>Atualizar</Text></Pressable>
