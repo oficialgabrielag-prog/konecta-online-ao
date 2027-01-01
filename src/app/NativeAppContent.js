@@ -48,7 +48,8 @@ import { Search as LucideSearch, MessageCircle as LucideMessageCircle, Menu as L
 import { WebView } from 'react-native-webview';
 import { useFonts, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold } from '@expo-google-fonts/lora';
-import { fonts, theme } from '../theme/theme';
+import { fonts, theme, applyThemeMode } from '../theme/theme';
+import { setNativeAppLanguage, DEFAULT_SETTINGS_PREFERENCES, updateNativePreferences, isNativeQuietHours } from '../settings/nativePreferences';
 import { createNativeStyles } from '../theme/nativeStyles';
 import NativeHeader from '../../NativeHeader';
 import { HomeHeader } from '../components/native/KonectaUI';
@@ -148,8 +149,6 @@ import { NativeSettingsScreen, NativeNotificationsScreen, NativeVerificationScre
 // O handler de notificações é registado após o primeiro render, dentro de AppContent.
 
 
-const COLORS = { ...theme.colors, navy: theme.colors.navy, gold: theme.colors.primaryDark, bg: theme.colors.background, ink: theme.colors.text, line: theme.colors.border };
-
 // The profile owns its Supabase sign-out action; AppContent does not pass a signOut prop.
 function AppContent() {
   const [fontsLoaded, fontsError] = useFonts({
@@ -158,6 +157,60 @@ function AppContent() {
     Lora_400Regular, Lora_400Regular_Italic, Lora_700Bold,
   });
   const appState = useNativeAppState();
+  const [themeMode, setThemeMode] = useState('light');
+  const [devicePreferences, setDevicePreferences] = useState({ ...DEFAULT_SETTINGS_PREFERENCES });
+  const COLORS = useMemo(() => ({
+    ...theme.colors,
+    navy: theme.colors.navy,
+    gold: theme.colors.primaryDark,
+    bg: theme.colors.background,
+    ink: theme.colors.text,
+    line: theme.colors.border,
+  }), [themeMode]);
+  const styles = useMemo(() => createNativeStyles(COLORS), [COLORS]);
+
+  useEffect(() => {
+    const themeSub = DeviceEventEmitter.addListener('konecta:theme-change', event => {
+      const next = event?.mode === 'dark' ? 'dark' : 'light';
+      applyThemeMode(next);
+      setThemeMode(next);
+    });
+    const preferencesSub = DeviceEventEmitter.addListener('konecta:preferences-change', next => {
+      setDevicePreferences(current => ({ ...current, ...(next || {}) }));
+    });
+    return () => {
+      themeSub.remove();
+      preferencesSub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const userId = appState.session?.user?.id;
+    if (!userId) return undefined;
+    let active = true;
+    const loadDevicePreferences = async () => {
+      try {
+        const raw = await AsyncStorage.getItem('konecta:settings:v1:' + userId);
+        if (!active || !raw) return;
+        const parsed = JSON.parse(raw);
+        updateNativePreferences(parsed);
+        setDevicePreferences(current => ({ ...current, ...parsed }));
+        const nextTheme = parsed.theme === 'dark' ? 'dark' : 'light';
+        applyThemeMode(nextTheme);
+        setThemeMode(nextTheme);
+      } catch (error) {
+        console.warn('[KONECTA Settings] Não foi possível carregar preferências locais:', error?.message || error);
+      }
+    };
+    void loadDevicePreferences();
+    supabase.from('user_settings').select('language').eq('user_id', userId).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data?.language) return;
+        setNativeAppLanguage(data.language);
+      })
+      .catch(error => console.warn('[KONECTA Language] Não foi possível carregar idioma:', error?.message || error));
+    return () => { active = false; };
+  }, [appState.session?.user?.id]);
   const [commentStickerTab, setCommentStickerTab] = useState('Stickers');
   const [messagesReturnTab, setMessagesReturnTab] = useState('Início');
   const friendSuggestionsRequestedRef = useRef(null);
@@ -979,12 +1032,15 @@ function AppContent() {
     const timer = setTimeout(() => {
       try {
         Notifications.setNotificationHandler({
-          handleNotification: async () => ({
-            shouldPlaySound: true,
-            shouldSetBadge: true,
-            shouldShowBanner: true,
-            shouldShowList: true
-          })
+          handleNotification: async () => {
+            const quiet = isNativeQuietHours();
+            return {
+              shouldPlaySound: !quiet,
+              shouldSetBadge: true,
+              shouldShowBanner: !quiet,
+              shouldShowList: !quiet
+            };
+          }
         });
       } catch (error) {
         console.warn('[KONECTA Notifications] Handler indisponível:', error?.message || error);
@@ -1447,7 +1503,7 @@ function AppContent() {
 
   if (!session || (authMode==='register' && registerStep>=6)) return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar barStyle="dark-content"/>
+      <StatusBar barStyle={themeMode === "dark" ? "light-content" : "dark-content"} backgroundColor={COLORS.statusBar}/>
       <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={styles.authScreen}>
         <View style={styles.authHeader}>
           <View style={styles.authBrandMark}><Text style={styles.authBrandMarkText}>K</Text></View>
@@ -1510,8 +1566,8 @@ function AppContent() {
       {...swipeBackResponder.panHandlers}
     >
       <StatusBar
-        barStyle={isVideoScreen ? 'light-content' : 'dark-content'}
-        backgroundColor={isVideoScreen ? '#000000' : '#FFFFFF'}
+        barStyle={isVideoScreen || themeMode === 'dark' ? 'light-content' : 'dark-content'}
+        backgroundColor={isVideoScreen ? '#000000' : COLORS.statusBar}
         translucent={false}
         hidden={isVideoScreen}
       />
@@ -2044,6 +2100,7 @@ function AppContent() {
       {tab === 'Moedas' && <NativeCoinsRewardsScreen supabase={supabase} userId={session?.user?.id} />}
       {tab === 'Vídeos' && <NativeVideosScreen {...{
         COLORS,
+        autoplayVideos: devicePreferences.autoplay_videos,
         VIDEO_BOTTOM_GRADIENT,
         styles,
         ActivityIndicator,
@@ -2437,8 +2494,6 @@ function AppContent() {
 
 
 
-
-const styles = createNativeStyles(COLORS);
 
 export default function NativeAppContent() {
   return <AppContent />;
