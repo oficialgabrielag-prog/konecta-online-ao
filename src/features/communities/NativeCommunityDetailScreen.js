@@ -8,12 +8,8 @@ import {
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Text } from '../../components/native/NativeTypography';
+import { theme } from '../../theme/theme';
 
-const BLUE = '#0866FF';
-const INK = '#111827';
-const MUTED = '#667085';
-const BORDER = '#E7ECF3';
-const SOFT = '#F5F8FC';
 const FEELINGS = [
   ['😊', 'Feliz'], ['❤️', 'Grato'], ['🔥', 'Motivado'], ['🤔', 'Pensativo'],
   ['😔', 'Triste'], ['🎉', 'A celebrar'], ['💪', 'Determinado'], ['🙏', 'Esperançoso']
@@ -282,135 +278,135 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
     const voted = results.some(row => row.my_vote);
     const total = Number(results[0]?.total_votes || 0);
     const options = [...(poll.poll_options || [])].sort((a, b) => a.position - b.position);
-    return <View style={{ marginTop: 13, padding: 14, borderRadius: 16, backgroundColor: '#F7FAFF', borderWidth: 1, borderColor: '#DCE8F8', gap: 10 }}>
+    return <View style={{ marginTop: 13, padding: 14, borderRadius: 16, backgroundColor: theme.colors.surfaceSoft, borderWidth: 1, borderColor: theme.colors.border, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-        <Vote size={18} color={BLUE} />
-        <Text style={{ color: INK, fontSize: 14, fontWeight: '900', flex: 1 }}>{poll.question}</Text>
+        <Vote size={18} color={theme.colors.primary} />
+        <Text style={{ color: theme.colors.text, fontSize: 14, fontWeight: '900', flex: 1 }}>{poll.question}</Text>
       </View>
       {options.map(option => {
         const result = results.find(row => row.option_id === option.id);
         const votes = Number(result?.vote_count || 0);
         const percent = total > 0 ? Math.round(votes * 100 / total) : 0;
-        return <Pressable key={option.id} onPress={() => !voted && vote(poll.id, option.id)} disabled={voted || Boolean(poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now())} style={{ minHeight: 43, borderRadius: 11, borderWidth: 1, borderColor: result?.my_vote ? BLUE : '#DCE5F0', backgroundColor: '#FFFFFF', overflow: 'hidden', justifyContent: 'center' }}>
+        return <Pressable key={option.id} onPress={() => !voted && vote(poll.id, option.id)} disabled={voted || Boolean(poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now())} style={{ minHeight: 43, borderRadius: 11, borderWidth: 1, borderColor: result?.my_vote ? theme.colors.primary : '#DCE5F0', backgroundColor: theme.colors.surface, overflow: 'hidden', justifyContent: 'center' }}>
           {voted ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: percent + '%', backgroundColor: '#E7F0FF' }} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-            <Text style={{ color: INK, fontSize: 13, fontWeight: result?.my_vote ? '900' : '700' }}>{option.option_text}</Text>
-            {voted ? <Text style={{ color: BLUE, fontSize: 12, fontWeight: '900' }}>{percent}%</Text> : null}
+            <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: result?.my_vote ? '900' : '700' }}>{option.option_text}</Text>
+            {voted ? <Text style={{ color: theme.colors.primary, fontSize: 12, fontWeight: '900' }}>{percent}%</Text> : null}
           </View>
         </Pressable>;
       })}
-      <Text style={{ color: MUTED, fontSize: 10 }}>{voted ? total + ' votos · já participaste' : 'Escolhe uma opção para votar'}{poll.closes_at ? ' · termina ' + timeLabel(poll.closes_at) : ''}</Text>
+      <Text style={{ color: theme.colors.muted, fontSize: 10 }}>{voted ? total + ' votos · já participaste' : 'Escolhe uma opção para votar'}{poll.closes_at ? ' · termina ' + timeLabel(poll.closes_at) : ''}</Text>
     </View>;
   };
 
   const field = (value, onChangeText, placeholder, options = {}) => <TextInput
     value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#98A2B3"
     multiline={Boolean(options.multiline)} keyboardType={options.numeric ? 'numeric' : 'default'}
-    style={{ minHeight: options.multiline ? 84 : 46, borderWidth: 1, borderColor: BORDER, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, backgroundColor: '#FFFFFF', color: INK, textAlignVertical: options.multiline ? 'top' : 'center', fontSize: 14 }}
+    style={{ minHeight: options.multiline ? 84 : 46, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, backgroundColor: theme.colors.surface, color: theme.colors.text, textAlignVertical: options.multiline ? 'top' : 'center', fontSize: 14 }}
   />;
 
-  if (loading && !community) return <View style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={BLUE} size="large" /></View>;
-  if (!community) return <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: INK, fontWeight: '800' }}>Comunidade indisponível.</Text><Pressable onPress={onBack} style={{ padding: 14 }}><Text style={{ color: BLUE, fontWeight: '900' }}>Voltar</Text></Pressable></View>;
+  if (loading && !community) return <View style={{ flex: 1, backgroundColor: theme.colors.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={theme.colors.primary} size="large" /></View>;
+  if (!community) return <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: theme.colors.text, fontWeight: '800' }}>Comunidade indisponível.</Text><Pressable onPress={onBack} style={{ padding: 14 }}><Text style={{ color: theme.colors.primary, fontWeight: '900' }}>Voltar</Text></Pressable></View>;
 
-  return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-    <View style={{ height: 54, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: BORDER, gap: 12 }}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: SOFT, alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={20} color={INK} /></Pressable>
-      <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: INK, fontWeight: '900', fontSize: 16 }}>{community.name}</Text><Text style={{ color: MUTED, fontSize: 10 }}>{countMembers} membros</Text></View>
-      <Pressable onPress={onOpenCommunityViva} accessibilityRole="button" accessibilityLabel="Comunidade Viva" style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={19} color={BLUE} /></Pressable>
+  return <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
+    <View style={{ height: 54, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: theme.colors.border, gap: 12 }}>
+      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={20} color={theme.colors.text} /></Pressable>
+      <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: theme.colors.text, fontWeight: '900', fontSize: 16 }}>{community.name}</Text><Text style={{ color: theme.colors.muted, fontSize: 10 }}>{countMembers} membros</Text></View>
+      <Pressable onPress={onOpenCommunityViva} accessibilityRole="button" accessibilityLabel="Comunidade Viva" style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={19} color={theme.colors.primary} /></Pressable>
     </View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 34 }}>
       <View style={{ height: 174, backgroundColor: '#DDE8F5' }}>
-        {community.cover_url ? <Image source={{ uri: community.cover_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><Users size={44} color={BLUE} /></View>}
+        {community.cover_url ? <Image source={{ uri: community.cover_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><Users size={44} color={theme.colors.primary} /></View>}
         {isOwner ? <Pressable onPress={() => chooseImage('covers')} disabled={busy} style={{ position: 'absolute', right: 12, bottom: 12, paddingHorizontal: 13, paddingVertical: 9, borderRadius: 12, backgroundColor: 'rgba(17,24,39,.78)', flexDirection: 'row', alignItems: 'center', gap: 6 }}><Camera size={15} color="#FFFFFF" /><Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>Alterar capa</Text></Pressable> : null}
       </View>
       <View style={{ paddingHorizontal: 16, paddingTop: 15, paddingBottom: 12, gap: 9 }}>
-        <Text style={{ color: INK, fontSize: 23, fontWeight: '900', letterSpacing: -0.5 }}>{community.name}</Text>
-        <Text style={{ color: MUTED, fontSize: 12, lineHeight: 18 }}>{community.description || 'Uma comunidade KONECTA.'}</Text>
+        <Text style={{ color: theme.colors.text, fontSize: 23, fontWeight: '900', letterSpacing: -0.5 }}>{community.name}</Text>
+        <Text style={{ color: theme.colors.muted, fontSize: 12, lineHeight: 18 }}>{community.description || 'Uma comunidade KONECTA.'}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {community.visibility === 'private' ? <Lock size={14} color={MUTED} /> : <Globe size={14} color={MUTED} />}
-            <Text style={{ color: MUTED, fontSize: 11 }}>{community.visibility === 'private' ? 'Privada' : 'Pública'} · {countMembers} membros</Text>
+            {community.visibility === 'private' ? <Lock size={14} color={theme.colors.muted} /> : <Globe size={14} color={theme.colors.muted} />}
+            <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{community.visibility === 'private' ? 'Privada' : 'Pública'} · {countMembers} membros</Text>
           </View>
-          {!isOwner ? <Pressable onPress={joinOrLeave} disabled={busy} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: isMember ? '#EEF2F7' : BLUE }}><Text style={{ color: isMember ? INK : '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{busy ? '…' : isMember ? 'A sair' : 'Participar'}</Text></Pressable> : <Text style={{ color: BLUE, fontWeight: '900', fontSize: 11 }}>A tua comunidade</Text>}
+          {!isOwner ? <Pressable onPress={joinOrLeave} disabled={busy} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: isMember ? '#EEF2F7' : theme.colors.primary }}><Text style={{ color: isMember ? theme.colors.text : '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{busy ? '…' : isMember ? 'A sair' : 'Participar'}</Text></Pressable> : <Text style={{ color: theme.colors.primary, fontWeight: '900', fontSize: 11 }}>A tua comunidade</Text>}
         </View>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 7, paddingVertical: 9, borderTopWidth: 1, borderBottomWidth: 1, borderColor: BORDER }}>
-        {tabs.map(tab => { const Icon = tab.icon; const active = activeTab === tab.key; return <Pressable key={tab.key} onPress={() => setActiveTab(tab.key)} accessibilityRole="tab" accessibilityState={{ selected: active }} style={{ minWidth: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: active ? '#EAF2FF' : '#FFFFFF' }}><Icon size={16} color={active ? BLUE : MUTED} /><Text style={{ color: active ? BLUE : MUTED, fontSize: 11, fontWeight: '900' }}>{tab.label}</Text></Pressable>; })}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 7, paddingVertical: 9, borderTopWidth: 1, borderBottomWidth: 1, borderColor: theme.colors.border }}>
+        {tabs.map(tab => { const Icon = tab.icon; const active = activeTab === tab.key; return <Pressable key={tab.key} onPress={() => setActiveTab(tab.key)} accessibilityRole="tab" accessibilityState={{ selected: active }} style={{ minWidth: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: active ? '#EAF2FF' : '#FFFFFF' }}><Icon size={16} color={active ? theme.colors.primary : theme.colors.muted} /><Text style={{ color: active ? theme.colors.primary : theme.colors.muted, fontSize: 11, fontWeight: '900' }}>{tab.label}</Text></Pressable>; })}
       </ScrollView>
 
       {activeTab === 'Feed' ? <View style={{ paddingHorizontal: 14, paddingTop: 14 }}>
-        {isMember ? <View style={{ padding: 14, borderRadius: 17, borderWidth: 1, borderColor: BORDER, backgroundColor: '#FFFFFF', gap: 12 }}>
+        {isMember ? <View style={{ padding: 14, borderRadius: 17, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: BLUE, fontWeight: '900', fontSize: 17 }}>K</Text></View>
-            <TextInput value={body} onChangeText={setBody} placeholder="Partilha algo com a comunidade…" placeholderTextColor="#8A96A8" multiline style={{ flex: 1, minHeight: 42, maxHeight: 116, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 13, backgroundColor: SOFT, color: INK, fontSize: 13, textAlignVertical: 'top' }} />
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: theme.colors.primary, fontWeight: '900', fontSize: 17 }}>K</Text></View>
+            <TextInput value={body} onChangeText={setBody} placeholder="Partilha algo com a comunidade…" placeholderTextColor="#8A96A8" multiline style={{ flex: 1, minHeight: 42, maxHeight: 116, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 13, backgroundColor: theme.colors.surfaceSoft, color: theme.colors.text, fontSize: 13, textAlignVertical: 'top' }} />
           </View>
           {photoPreview ? <View style={{ height: 178, borderRadius: 12, overflow: 'hidden' }}><Image source={{ uri: photoPreview }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /><Pressable onPress={() => { setPhoto(null); setPhotoPreview(''); }} style={{ position: 'absolute', top: 8, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,.65)', alignItems: 'center', justifyContent: 'center' }}><X size={16} color="#FFFFFF" /></Pressable></View> : null}
-          {feeling ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#EEF5FF' }}><Text style={{ color: BLUE, fontWeight: '800', fontSize: 11 }}>{FEELINGS.find(item => item[1] === feeling)?.[0]} {feeling}</Text></View> : null}
-          {pollEnabled ? <View style={{ padding: 12, borderRadius: 13, backgroundColor: '#F7FAFF', borderWidth: 1, borderColor: '#DCE8F8', gap: 8 }}>
-            <Text style={{ color: INK, fontSize: 13, fontWeight: '900' }}>Enquete</Text>
+          {feeling ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#EEF5FF' }}><Text style={{ color: theme.colors.primary, fontWeight: '800', fontSize: 11 }}>{FEELINGS.find(item => item[1] === feeling)?.[0]} {feeling}</Text></View> : null}
+          {pollEnabled ? <View style={{ padding: 12, borderRadius: 13, backgroundColor: theme.colors.surfaceSoft, borderWidth: 1, borderColor: theme.colors.border, gap: 8 }}>
+            <Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '900' }}>Enquete</Text>
             {field(pollQuestion, setPollQuestion, 'Escreve a pergunta')}
-            {pollOptions.map((value, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>{field(value, next => setPollOptions(current => current.map((item, position) => position === index ? next : item)), 'Opção ' + (index + 1))}{pollOptions.length > 2 ? <Pressable onPress={() => setPollOptions(current => current.filter((_, position) => position !== index))} style={{ width: 34, height: 38, alignItems: 'center', justifyContent: 'center' }}><X size={16} color={MUTED} /></Pressable> : null}</View>)}
-            {pollOptions.length < 6 ? <Pressable onPress={() => setPollOptions(current => [...current, ''])} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 }}><Plus size={15} color={BLUE} /><Text style={{ color: BLUE, fontWeight: '900', fontSize: 11 }}>Adicionar opção</Text></Pressable> : null}
+            {pollOptions.map((value, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>{field(value, next => setPollOptions(current => current.map((item, position) => position === index ? next : item)), 'Opção ' + (index + 1))}{pollOptions.length > 2 ? <Pressable onPress={() => setPollOptions(current => current.filter((_, position) => position !== index))} style={{ width: 34, height: 38, alignItems: 'center', justifyContent: 'center' }}><X size={16} color={theme.colors.muted} /></Pressable> : null}</View>)}
+            {pollOptions.length < 6 ? <Pressable onPress={() => setPollOptions(current => [...current, ''])} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5 }}><Plus size={15} color={theme.colors.primary} /><Text style={{ color: theme.colors.primary, fontWeight: '900', fontSize: 11 }}>Adicionar opção</Text></Pressable> : null}
           </View> : null}
-          {showFeelings ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>{FEELINGS.map(item => <Pressable key={item[1]} onPress={() => { setFeeling(item[1]); setShowFeelings(false); }} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 12, backgroundColor: SOFT }}><Text style={{ fontSize: 17 }}>{item[0]}</Text></Pressable>)}</View> : null}
+          {showFeelings ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>{FEELINGS.map(item => <Pressable key={item[1]} onPress={() => { setFeeling(item[1]); setShowFeelings(false); }} style={{ paddingHorizontal: 11, paddingVertical: 8, borderRadius: 12, backgroundColor: theme.colors.surfaceSoft }}><Text style={{ fontSize: 17 }}>{item[0]}</Text></Pressable>)}</View> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderColor: '#EEF1F5', paddingTop: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-              <Pressable onPress={() => chooseImage('posts')} accessibilityRole="button" accessibilityLabel="Adicionar fotografia" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center' }}><ImagePlus size={19} color={BLUE} /></Pressable>
-              <Pressable onPress={() => setPollEnabled(value => !value)} accessibilityRole="button" accessibilityLabel="Criar enquete" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: pollEnabled ? '#EEF5FF' : 'transparent', borderRadius: 11 }}><Vote size={19} color={pollEnabled ? BLUE : MUTED} /></Pressable>
-              <Pressable onPress={() => setShowFeelings(value => !value)} accessibilityRole="button" accessibilityLabel="Adicionar sentimento" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center' }}><Smile size={19} color={MUTED} /></Pressable>
-              <Pressable onPress={() => setAnonymous(value => !value)} accessibilityRole="button" accessibilityLabel="Modo anónimo" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: anonymous ? '#EEF5FF' : 'transparent', borderRadius: 11 }}><EyeOff size={18} color={anonymous ? BLUE : MUTED} /></Pressable>
+              <Pressable onPress={() => chooseImage('posts')} accessibilityRole="button" accessibilityLabel="Adicionar fotografia" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center' }}><ImagePlus size={19} color={theme.colors.primary} /></Pressable>
+              <Pressable onPress={() => setPollEnabled(value => !value)} accessibilityRole="button" accessibilityLabel="Criar enquete" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: pollEnabled ? '#EEF5FF' : 'transparent', borderRadius: 11 }}><Vote size={19} color={pollEnabled ? theme.colors.primary : theme.colors.muted} /></Pressable>
+              <Pressable onPress={() => setShowFeelings(value => !value)} accessibilityRole="button" accessibilityLabel="Adicionar sentimento" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center' }}><Smile size={19} color={theme.colors.muted} /></Pressable>
+              <Pressable onPress={() => setAnonymous(value => !value)} accessibilityRole="button" accessibilityLabel="Modo anónimo" style={{ width: 39, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: anonymous ? '#EEF5FF' : 'transparent', borderRadius: 11 }}><EyeOff size={18} color={anonymous ? theme.colors.primary : theme.colors.muted} /></Pressable>
             </View>
-            <Pressable onPress={publishPost} disabled={busy || (!body.trim() && !photo && !pollEnabled)} style={{ minHeight: 39, paddingHorizontal: 16, borderRadius: 12, backgroundColor: BLUE, flexDirection: 'row', alignItems: 'center', gap: 7, opacity: busy ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{busy ? 'A enviar…' : 'Publicar'}</Text><Send size={14} color="#FFFFFF" /></Pressable>
+            <Pressable onPress={publishPost} disabled={busy || (!body.trim() && !photo && !pollEnabled)} style={{ minHeight: 39, paddingHorizontal: 16, borderRadius: 12, backgroundColor: theme.colors.primary, flexDirection: 'row', alignItems: 'center', gap: 7, opacity: busy ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>{busy ? 'A enviar…' : 'Publicar'}</Text><Send size={14} color="#FFFFFF" /></Pressable>
           </View>
-          {anonymous ? <Text style={{ color: MUTED, fontSize: 10 }}>Modo anónimo activo. A identidade continua protegida para moderação.</Text> : null}
-        </View> : <View style={{ padding: 16, borderRadius: 15, backgroundColor: SOFT }}><Text style={{ color: INK, fontWeight: '800', fontSize: 13 }}>Participa para publicar.</Text></View>}
+          {anonymous ? <Text style={{ color: theme.colors.muted, fontSize: 10 }}>Modo anónimo activo. A identidade continua protegida para moderação.</Text> : null}
+        </View> : <View style={{ padding: 16, borderRadius: 15, backgroundColor: theme.colors.surfaceSoft }}><Text style={{ color: theme.colors.text, fontWeight: '800', fontSize: 13 }}>Participa para publicar.</Text></View>}
 
         <View style={{ paddingTop: 16 }}>
           {posts.length ? posts.map(post => {
             const author = profiles[post.author_id] || {};
             const media = post.post_media || [];
             const poll = post.post_polls?.[0];
-            return <View key={post.id} style={{ paddingVertical: 17, borderBottomWidth: 1, borderBottomColor: BORDER, gap: 10 }}>
+            return <View key={post.id} style={{ paddingVertical: 17, borderBottomWidth: 1, borderBottomColor: theme.colors.border, gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
                 <View style={{ width: 38, height: 38, borderRadius: 19, overflow: 'hidden', backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}>
-                  {post.is_anonymous ? <EyeOff size={17} color={BLUE} /> : author.avatar_url ? <Image source={{ uri: author.avatar_url }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: BLUE, fontWeight: '900' }}>{String(author.display_name || author.username || 'K').slice(0, 1).toUpperCase()}</Text>}
+                  {post.is_anonymous ? <EyeOff size={17} color={theme.colors.primary} /> : author.avatar_url ? <Image source={{ uri: author.avatar_url }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: theme.colors.primary, fontWeight: '900' }}>{String(author.display_name || author.username || 'K').slice(0, 1).toUpperCase()}</Text>}
                 </View>
-                <View style={{ flex: 1 }}><Text style={{ color: INK, fontWeight: '900', fontSize: 12 }}>{post.is_anonymous ? 'Membro anónimo' : author.display_name || author.username || 'Membro KONECTA'}</Text><Text style={{ color: MUTED, fontSize: 10 }}>{timeLabel(post.created_at)}{post.status === 'review' && post.author_id === userId ? ' · Em revisão' : ''}</Text></View>
-                {post.status === 'review' && post.author_id === userId ? <ShieldCheck size={15} color={BLUE} /> : null}
+                <View style={{ flex: 1 }}><Text style={{ color: theme.colors.text, fontWeight: '900', fontSize: 12 }}>{post.is_anonymous ? 'Membro anónimo' : author.display_name || author.username || 'Membro KONECTA'}</Text><Text style={{ color: theme.colors.muted, fontSize: 10 }}>{timeLabel(post.created_at)}{post.status === 'review' && post.author_id === userId ? ' · Em revisão' : ''}</Text></View>
+                {post.status === 'review' && post.author_id === userId ? <ShieldCheck size={15} color={theme.colors.primary} /> : null}
               </View>
-              {post.body ? <Text style={{ color: INK, fontSize: 14, lineHeight: 21 }}>{post.body}</Text> : null}
-              {media.map(item => <Image key={item.id} source={{ uri: item.media_url }} resizeMode="cover" style={{ width: '100%', height: 224, borderRadius: 13, backgroundColor: SOFT }} />)}
+              {post.body ? <Text style={{ color: theme.colors.text, fontSize: 14, lineHeight: 21 }}>{post.body}</Text> : null}
+              {media.map(item => <Image key={item.id} source={{ uri: item.media_url }} resizeMode="cover" style={{ width: '100%', height: 224, borderRadius: 13, backgroundColor: theme.colors.surfaceSoft }} />)}
               {poll ? renderPoll(poll) : null}
             </View>;
-          }) : <View style={{ padding: 28, alignItems: 'center', gap: 8 }}><MessageCircle size={26} color="#9AA8BA" /><Text style={{ color: MUTED, fontSize: 12 }}>Ainda não há publicações nesta comunidade.</Text></View>}
+          }) : <View style={{ padding: 28, alignItems: 'center', gap: 8 }}><MessageCircle size={26} color="#9AA8BA" /><Text style={{ color: theme.colors.muted, fontSize: 12 }}>Ainda não há publicações nesta comunidade.</Text></View>}
         </View>
       </View> : null}
 
       {activeTab === 'Membros' ? <View style={{ padding: 15, gap: 6 }}>
-        {members.map(member => { const profile = profiles[member.user_id] || {}; return <Pressable key={member.user_id} onPress={() => onOpenProfile?.(member.user_id)} style={{ minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: BORDER }}>
-          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: BLUE, fontWeight: '900' }}>{String(profile.display_name || profile.username || 'K').slice(0, 1).toUpperCase()}</Text>}</View>
-          <View style={{ flex: 1 }}><Text style={{ color: INK, fontSize: 13, fontWeight: '900' }}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text><Text style={{ color: MUTED, fontSize: 10 }}>{member.membership_role === 'admin' ? 'Administrador' : member.membership_role === 'moderator' ? 'Moderador' : 'Membro'}</Text></View><ChevronRight size={16} color={MUTED} />
+        {members.map(member => { const profile = profiles[member.user_id] || {}; return <Pressable key={member.user_id} onPress={() => onOpenProfile?.(member.user_id)} style={{ minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
+          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{profile.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: theme.colors.primary, fontWeight: '900' }}>{String(profile.display_name || profile.username || 'K').slice(0, 1).toUpperCase()}</Text>}</View>
+          <View style={{ flex: 1 }}><Text style={{ color: theme.colors.text, fontSize: 13, fontWeight: '900' }}>{profile.display_name || profile.username || 'Membro KONECTA'}</Text><Text style={{ color: theme.colors.muted, fontSize: 10 }}>{member.membership_role === 'admin' ? 'Administrador' : member.membership_role === 'moderator' ? 'Moderador' : 'Membro'}</Text></View><ChevronRight size={16} color={theme.colors.muted} />
         </Pressable>; })}
-        {!members.length ? <Text style={{ color: MUTED, textAlign: 'center', padding: 20 }}>Ainda sem membros registados.</Text> : null}
+        {!members.length ? <Text style={{ color: theme.colors.muted, textAlign: 'center', padding: 20 }}>Ainda sem membros registados.</Text> : null}
       </View> : null}
 
       {activeTab === 'Sobre' ? <View style={{ padding: 17, gap: 10 }}>
-        <Text style={{ color: INK, fontSize: 15, fontWeight: '900' }}>Sobre esta comunidade</Text>
-        <Text style={{ color: MUTED, fontSize: 13, lineHeight: 20 }}>{community.description || 'Sem descrição.'}</Text>
-        <Text style={{ color: MUTED, fontSize: 11 }}>{community.visibility === 'private' ? 'Acesso privado' : 'Acesso público'} · Criada em {timeLabel(community.created_at)}</Text>
-        <Pressable onPress={onOpenCommunityViva} style={{ minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#EAF2FF', flexDirection: 'row', alignItems: 'center', gap: 10 }}><ShieldCheck size={20} color={BLUE} /><Text style={{ flex: 1, color: BLUE, fontWeight: '900', fontSize: 12 }}>Abrir Comunidade Viva</Text><ChevronRight size={16} color={BLUE} /></Pressable>
+        <Text style={{ color: theme.colors.text, fontSize: 15, fontWeight: '900' }}>Sobre esta comunidade</Text>
+        <Text style={{ color: theme.colors.muted, fontSize: 13, lineHeight: 20 }}>{community.description || 'Sem descrição.'}</Text>
+        <Text style={{ color: theme.colors.muted, fontSize: 11 }}>{community.visibility === 'private' ? 'Acesso privado' : 'Acesso público'} · Criada em {timeLabel(community.created_at)}</Text>
+        <Pressable onPress={onOpenCommunityViva} style={{ minHeight: 52, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#EAF2FF', flexDirection: 'row', alignItems: 'center', gap: 10 }}><ShieldCheck size={20} color={theme.colors.primary} /><Text style={{ flex: 1, color: theme.colors.primary, fontWeight: '900', fontSize: 12 }}>Abrir Comunidade Viva</Text><ChevronRight size={16} color={theme.colors.primary} /></Pressable>
       </View> : null}
 
       {activeTab === 'Gestão' && isOwner ? <View style={{ padding: 16, gap: 11 }}>
-        <Text style={{ color: INK, fontSize: 17, fontWeight: '900' }}>Gestão da comunidade</Text>
-        <Text style={{ color: MUTED, fontSize: 11 }}>Controla a apresentação e o acesso da comunidade.</Text>
+        <Text style={{ color: theme.colors.text, fontSize: 17, fontWeight: '900' }}>Gestão da comunidade</Text>
+        <Text style={{ color: theme.colors.muted, fontSize: 11 }}>Controla a apresentação e o acesso da comunidade.</Text>
         {field(editName, setEditName, 'Nome da comunidade')}
         {field(editDescription, setEditDescription, 'Descrição da comunidade', { multiline: true })}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {['public', 'private'].map(value => <Pressable key={value} onPress={() => setEditVisibility(value)} style={{ flex: 1, minHeight: 43, borderRadius: 12, borderWidth: 1, borderColor: editVisibility === value ? BLUE : BORDER, backgroundColor: editVisibility === value ? '#EEF5FF' : '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>{value === 'public' ? <Globe size={15} color={BLUE} /> : <Lock size={15} color={BLUE} />}<Text style={{ color: INK, fontSize: 12, fontWeight: '800' }}>{value === 'public' ? 'Pública' : 'Privada'}</Text></Pressable>)}
+          {['public', 'private'].map(value => <Pressable key={value} onPress={() => setEditVisibility(value)} style={{ flex: 1, minHeight: 43, borderRadius: 12, borderWidth: 1, borderColor: editVisibility === value ? theme.colors.primary : theme.colors.border, backgroundColor: editVisibility === value ? '#EEF5FF' : '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>{value === 'public' ? <Globe size={15} color={theme.colors.primary} /> : <Lock size={15} color={theme.colors.primary} />}<Text style={{ color: theme.colors.text, fontSize: 12, fontWeight: '800' }}>{value === 'public' ? 'Pública' : 'Privada'}</Text></Pressable>)}
         </View>
-        <Pressable onPress={() => chooseImage('covers')} disabled={busy} style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: BORDER, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Camera size={17} color={BLUE} /><Text style={{ color: BLUE, fontWeight: '900', fontSize: 12 }}>Atualizar fotografia de capa</Text></Pressable>
-        <Pressable onPress={saveSettings} disabled={savingSettings} style={{ minHeight: 48, borderRadius: 12, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center', opacity: savingSettings ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>{savingSettings ? 'A guardar…' : 'Guardar definições'}</Text></Pressable>
+        <Pressable onPress={() => chooseImage('covers')} disabled={busy} style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Camera size={17} color={theme.colors.primary} /><Text style={{ color: theme.colors.primary, fontWeight: '900', fontSize: 12 }}>Atualizar fotografia de capa</Text></Pressable>
+        <Pressable onPress={saveSettings} disabled={savingSettings} style={{ minHeight: 48, borderRadius: 12, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', opacity: savingSettings ? 0.6 : 1 }}><Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13 }}>{savingSettings ? 'A guardar…' : 'Guardar definições'}</Text></Pressable>
       </View> : null}
     </ScrollView>
   </View>;
