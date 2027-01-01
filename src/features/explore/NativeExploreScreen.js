@@ -27,6 +27,7 @@ export default function NativeExploreScreen(props) {
     peopleLoading,
     peopleNearbyOnly,
     setExploreQuery,
+    setMessagesReturnTab,
     setExploreTabsVisible,
     setPeopleNearbyOnly,
     followingIds = [],
@@ -163,7 +164,7 @@ export default function NativeExploreScreen(props) {
                       <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'}}>
                         {[
                           {label:'Pessoas',symbol:'◎',copy:'Descobre membros e novos contactos.',action:()=>openCategory('Pessoas')},
-                          {label:'Mensagens',symbol:'◌',copy:'Conversas, grupos e chamadas.',action:()=>setTab('Mensagens')},
+                          {label:'Mensagens',symbol:'◌',copy:'Conversas, grupos e chamadas.',action:()=>{setMessagesReturnTab('Explorar');setTab('Mensagens')}},
                           {label:'Comunidades',symbol:'◉',copy:'Entra em espaços por interesses.',action:()=>setTab('Comunidades')},
                           {label:'Organizações',symbol:'▦',copy:'Instituições, associações e autores.',action:()=>setTab('Organizações')},
                           {label:'Projetos',symbol:'↗',copy:'Encontra equipas e colaborações.',action:()=>setTab('Projetos')},
