@@ -211,6 +211,12 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       <Section title="Experiência neste dispositivo">
         <Line label="Tema escuro" description="Aplica o esquema escuro em toda a aplicação e mantém a escolha neste telemóvel." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
         <Line label="Horário silencioso" description={'Silencia alertas enquanto a aplicação está aberta entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+'. Em segundo plano, o servidor também precisa respeitar este horário.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
+        <View style={s.categoryRow}>
+          {[{start:'20:00',end:'06:00',label:'20:00 – 06:00'},{start:'22:00',end:'07:00',label:'22:00 – 07:00'},{start:'23:00',end:'08:00',label:'23:00 – 08:00'}].map(slot=>{
+            const selected=localPrefs.quiet_start===slot.start&&localPrefs.quiet_end===slot.end;
+            return <Pressable key={slot.start} onPress={()=>saveLocal({quiet_start:slot.start,quiet_end:slot.end})} style={[s.category,selected&&s.categoryActive]}><Text style={[s.categoryText,selected&&{color:C.white}]}>{slot.label}</Text></Pressable>;
+          })}
+        </View>
         <Line label="Vibração" value={localPrefs.vibration} onValueChange={v=>saveLocal({vibration:v})}/>
         <Line label="Reprodução automática de vídeos" value={localPrefs.autoplay_videos} onValueChange={v=>saveLocal({autoplay_videos:v})}/>
       </Section>
