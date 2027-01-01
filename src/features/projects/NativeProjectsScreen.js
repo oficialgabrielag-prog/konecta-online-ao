@@ -37,6 +37,9 @@ export default function NativeProjectsScreen({
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={{paddingBottom:28}}>
+      <Pressable onPress={()=>setTab('Explorar')} accessibilityRole="button" accessibilityLabel="Voltar a Explorar" style={{minHeight:38,justifyContent:'center',alignSelf:'flex-start',paddingHorizontal:2,marginBottom:7}}>
+        <Text style={{fontSize:12,fontWeight:'800',color:COLORS.primary}}>←  Explorar</Text>
+      </Pressable>
       <View style={{padding:16,marginBottom:14,borderRadius:18,backgroundColor:'#F2F6FD',borderWidth:1,borderColor:'#E6EEFB'}}>
         <View style={[styles.feedHeader,{marginBottom:5}]}>
           <Text style={[styles.sectionTitle,{fontSize:26,color:'#343942'}]}>Projetos</Text>
