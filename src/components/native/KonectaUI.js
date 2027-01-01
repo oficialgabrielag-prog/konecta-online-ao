@@ -1,6 +1,7 @@
-import React from 'react';
-import * as Haptics from 'expo-haptics';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { triggerNativeHaptic } from '../../settings/nativePreferences';
+import { theme } from '../../theme/theme';
+import { DeviceEventEmitter, View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -14,7 +15,7 @@ import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from '../../design-sys
 
 // Legacy aliases are kept so existing screens remain compatible while V200
 // progressively adopts the shared design system.
-export const C = {
+export let C = {
   blue: KONECTA_COLORS.primary, ring: KONECTA_COLORS.primaryLight, navy: KONECTA_COLORS.primary,
   ink: KONECTA_COLORS.text, line: KONECTA_COLORS.border, soft: KONECTA_COLORS.surfaceBlue,
   bg: KONECTA_COLORS.background, white: KONECTA_COLORS.white, red: KONECTA_COLORS.danger,
@@ -25,7 +26,7 @@ const KONECTA_BRAND_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress?.(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={() => { triggerNativeHaptic(); onPress?.(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
       style={[styles.iconButton, style]}>
       <IconComponent size={size} color={color} strokeWidth={2.15}/>
       {badge ? <View style={styles.dot}/> : null}
@@ -58,7 +59,7 @@ function Avatar({ uri, name = '?', size = 48 }) {
 export function Stories({ stories = [], me, onCreate, onOpen }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stories} contentContainerStyle={styles.storiesContent}>
-      <Pressable style={styles.story} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); onCreate?.(); }} accessibilityRole="button" accessibilityLabel="Criar Story">
+      <Pressable style={styles.story} onPress={() => { triggerNativeHaptic(); onCreate?.(); }} accessibilityRole="button" accessibilityLabel="Criar Story">
         <View style={styles.ring}>
           <Avatar uri={me?.avatar || me?.avatar_url} name={me?.name || "K"} size={62}/>
           <View style={styles.plus}><Plus size={19} color={C.blue} strokeWidth={3}/></View>
@@ -269,7 +270,7 @@ export function VideoScreen({ video = {}, progress = 0, showBar = false, onProfi
   );
 }
 
-const styles = StyleSheet.create({
+const createKonectaUIStyles = () => StyleSheet.create({
   iconButton: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   messageButton: { width: 39, borderRadius: 20, backgroundColor: C.soft },
   dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
   slogan: { color: C.ink, fontSize: 9.5, lineHeight: 12, marginTop: 1 },
   headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   avatarFallback: { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
-  stories: { flexGrow: 0, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: '#F0F3F8' },
+  stories: { flexGrow: 0, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
   storiesContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, gap: 9 },
   story: { width: 78, alignItems: 'center' },
   ring: { width: 70, height: 70, borderRadius: 35, borderWidth: 2, borderColor: C.ring, padding: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: C.white },
@@ -302,10 +303,10 @@ const styles = StyleSheet.create({
   friendName: { color: C.ink, fontSize: 11.5, fontWeight: '800', textAlign: 'center' },
   friendUsername: { color: C.muted, fontSize: 10, marginTop: 2, textAlign: 'center' },
   friendFollow: { minWidth: 92, marginTop: 10, paddingHorizontal: 14, paddingVertical: 8, borderRadius: KONECTA_RADII.pill, backgroundColor: C.blue, alignItems: 'center' },
-  friendFollowing: { backgroundColor: '#EAF2FF', borderWidth: 1, borderColor: '#D3E3FF' },
+  friendFollowing: { backgroundColor: C.primarySoft, borderWidth: 1, borderColor: C.line },
   friendFollowText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   friendFollowingText: { color: '#0866FF' },
-  filters: { flexGrow: 0, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: '#F0F3F8' },
+  filters: { flexGrow: 0, backgroundColor: C.white, borderBottomWidth: 1, borderBottomColor: C.line },
   filtersContent: { paddingHorizontal: 16, paddingVertical: 11, gap: 8, alignItems: 'center' },
   chip: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 15, borderRadius: KONECTA_RADII.pill, borderWidth: 1, borderColor: C.border, backgroundColor: C.surfaceSoft },
   chipActive: { backgroundColor: C.blue, borderColor: C.blue },
@@ -323,7 +324,7 @@ const styles = StyleSheet.create({
   action: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionText: { color: C.ink, fontSize: 12, fontWeight: '600' },
   postDivider: { height: 9, backgroundColor: C.bg },
-  bookSection: { backgroundColor: '#EEF4FF', paddingVertical: 12, marginBottom: 8 },
+  bookSection: { backgroundColor: C.surfaceBlue, paddingVertical: 12, marginBottom: 8 },
   bookHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 13 },
   bookHeadingText: { color: C.ink, fontSize: 14, fontWeight: '800' },
   bookList: { paddingHorizontal: 13, paddingTop: 10, gap: 12 },
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   bookAuthor: { color: C.white, fontSize: 9, textAlign: 'center' },
   bookRead: { color: C.blue, fontSize: 11, fontWeight: '800', textAlign: 'center', marginTop: 5 },
   bottomBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: C.white, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingTop: 7, shadowColor: '#102B50', shadowOpacity: 0.055, shadowRadius: 14, shadowOffset: { width: 0, height: -3 }, elevation: 9 },
-  bottomBarDark: { backgroundColor: C.night, borderTopColor: '#252A34' },
+  bottomBarDark: { backgroundColor: C.night, borderTopColor: C.line },
   navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, gap: 1 },
   navIcon: { minWidth: 34, minHeight: 27, alignItems: 'center', justifyContent: 'center' },
   createButton: { width: 42, height: 40, borderRadius: 13, backgroundColor: C.blue, shadowColor: C.blue, shadowOpacity: 0.24, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
@@ -364,3 +365,14 @@ const styles = StyleSheet.create({
   videoTabUnderline: { width: 22, height: 2, borderRadius: 2, backgroundColor: C.white, marginTop: 4 },
   videoTopActions: { position: 'absolute', right: 10, top: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }
 });
+let styles = createKonectaUIStyles();
+DeviceEventEmitter.addListener('konecta:theme-change', () => {
+  Object.assign(C, {
+    blue: theme.colors.primary, ring: theme.colors.primaryLight, navy: theme.colors.primary,
+    ink: theme.colors.text, line: theme.colors.border, soft: theme.colors.surfaceBlue,
+    bg: theme.colors.background, white: theme.colors.white, red: theme.colors.danger,
+    night: theme.colors.night, muted: theme.colors.muted
+  });
+  styles = createKonectaUIStyles();
+});
+
