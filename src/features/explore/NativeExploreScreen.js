@@ -46,7 +46,7 @@ export default function NativeExploreScreen(props) {
   return (
     <View style={[styles.page,{flex:1,minHeight:0,width:'100%',backgroundColor:COLORS.white}]}>
             <View style={{height:52,paddingHorizontal:16,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white}}>
-              <Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao Início" style={{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:'#F2F6FC'}}>
+              <Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao Início" style={{width:48,height:48,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:'#F2F6FC'}}>
                 <Text style={{fontSize:30,lineHeight:34,color:'#0A66F0',fontWeight:'500'}}>‹</Text>
               </Pressable>
             </View>
@@ -89,7 +89,7 @@ export default function NativeExploreScreen(props) {
                     onPress={()=>openCategory(label)}
                     accessibilityRole="button"
                     accessibilityLabel={'Abrir '+label}
-                    style={{minHeight:46,paddingHorizontal:17,borderRadius:12,borderWidth:1.4,borderColor:active?'#0A66F0':'#E0E4EA',backgroundColor:active?'#0A66F0':'#FFFFFF',alignItems:'center',justifyContent:'center',flexShrink:0}}
+                    style={{minHeight:48,paddingHorizontal:17,borderRadius:12,borderWidth:1.4,borderColor:active?'#0A66F0':'#E0E4EA',backgroundColor:active?'#0A66F0':'#FFFFFF',alignItems:'center',justifyContent:'center',flexShrink:0}}
                   >
                     <Text style={{fontSize:14,fontWeight:active?'800':'600',color:active?'#FFFFFF':'#555F6D'}}>{label}</Text>
                   </Pressable>
