@@ -32,6 +32,10 @@ export function createExploreController({ supabase, Alert, state }) {
       if (followError) throw followError;
       setPeople((data || []).map(person => ({ ...person, kind: 'Pessoa', title: person.display_name || person.username || 'Membro KONECTA', subtitle: person.recommendation_reason || 'Sugestão da rede KONECTA' })));
       setFollowingIds((follows || []).map(f => f.following_id));
+      if (supabase?.functions?.invoke && data?.length) {
+        void supabase.functions.invoke('neuralfeed', { body: { action: 'friend_suggestion_push' } })
+          .catch(error => console.warn('[KONECTA Discovery Push]', error?.message || error));
+      }
     } catch (error) {
       console.warn('[KONECTA Discovery Agent] Sugestões dinâmicas:', error?.message || error);
       setPeople([]);
