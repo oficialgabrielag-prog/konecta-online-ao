@@ -87,7 +87,17 @@ const activateNativePush = async (silent = false) => {
         .select('id, message_id, notification_id, read_at, created_at, admin_messages(id, sender_id, title, body, category, action_url, created_at)')
         .eq('recipient_id', session.user.id).order('created_at', { ascending: false }).limit(15)
     ]);
-    const items = normal.data || [];
+    const baseItems = normal.data || [];
+    const actorIds = [...new Set(baseItems.map(item => item.actor_id).filter(Boolean))];
+    const { data: actors } = actorIds.length
+      ? await supabase.from('profiles').select('user_id,display_name,avatar_url').in('user_id', actorIds)
+      : { data: [] };
+    const actorMap = Object.fromEntries((actors || []).map(actor => [actor.user_id, actor]));
+    const items = baseItems.map(item => ({
+      ...item,
+      actor_avatar_url: actorMap[item.actor_id]?.avatar_url || null,
+      actor_name: actorMap[item.actor_id]?.display_name || null
+    }));
     const seen = new Set(items.map(n => n.id));
     const adminItems = [];
     (admin.data || []).forEach(rec => {
