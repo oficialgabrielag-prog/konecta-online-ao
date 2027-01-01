@@ -55,17 +55,17 @@ export default function NativeCommunitiesScreen({
   const muted = COLORS?.muted || '#64748B';
 
   return (
-    <View style={[styles.page, { flex: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 12 }]}>
+    <View style={[styles.page, { flex: 1, backgroundColor: COLORS.surface, paddingHorizontal: 16, paddingTop: 12 }]}>
       <Pressable onPress={() => setTab('Explorar')} accessibilityRole="button" accessibilityLabel="Voltar a Explorar" style={{minHeight:38,justifyContent:'center',alignSelf:'flex-start',paddingRight:12,marginBottom:7}}>
         <Text style={{fontSize:12,fontWeight:'800',color:blue}}>←  Explorar</Text>
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
           <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: blue, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 29, fontWeight: '900', fontStyle: 'italic' }}>K</Text>
+            <Text style={{ color: COLORS.white, fontSize: 29, fontWeight: '900', fontStyle: 'italic' }}>K</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#343942', fontSize: 26, lineHeight: 29, fontWeight: '900', letterSpacing: -0.8 }}>Comunidades</Text>
+            <Text style={{ color: ink, fontSize: 26, lineHeight: 29, fontWeight: '900', letterSpacing: -0.8 }}>Comunidades</Text>
             <Text style={{ color: muted, fontSize: 12, fontWeight: '600', marginTop: 2 }}>Pessoas, ideias e iniciativas</Text>
           </View>
         </View>
@@ -91,21 +91,21 @@ export default function NativeCommunitiesScreen({
         style={{ minHeight: 52, borderRadius: 18, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, marginBottom: 14, shadowColor: blue, shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 }}
       >
         <Plus size={21} color="#FFFFFF" strokeWidth={2.5} />
-        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>{showCreateCommunity ? 'Fechar criação' : 'Criar comunidade'}</Text>
+        <Text style={{ color: COLORS.white, fontSize: 16, fontWeight: '900' }}>{showCreateCommunity ? 'Fechar criação' : 'Criar comunidade'}</Text>
       </Pressable>
 
       {showCreateCommunity ? (
-        <View style={{ padding: 14, borderRadius: 18, backgroundColor: '#F2F6FD', borderWidth: 1, borderColor: '#C4D8F6', marginBottom: 14, gap: 10 }}>
+        <View style={{ padding: 14, borderRadius: 18, backgroundColor: COLORS.surfaceBlue, borderWidth: 1, borderColor: COLORS.border, marginBottom: 14, gap: 10 }}>
           <Text style={{ color: ink, fontSize: 16, fontWeight: '900' }}>Nova comunidade</Text>
           <TextInput
-            style={{ minHeight: 46, borderRadius: 13, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE7F5', paddingHorizontal: 13, color: ink, fontSize: 14 }}
+            style={{ minHeight: 46, borderRadius: 13, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 13, color: ink, fontSize: 14 }}
             value={communityName}
             onChangeText={setCommunityName}
             placeholder="Nome da comunidade"
             placeholderTextColor={muted}
           />
           <TextInput
-            style={{ minHeight: 76, borderRadius: 13, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE7F5', paddingHorizontal: 13, paddingVertical: 11, color: ink, fontSize: 14, textAlignVertical: 'top' }}
+            style={{ minHeight: 76, borderRadius: 13, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 13, paddingVertical: 11, color: ink, fontSize: 14, textAlignVertical: 'top' }}
             value={communityDescription}
             onChangeText={setCommunityDescription}
             placeholder="Descrição da comunidade"
@@ -120,7 +120,7 @@ export default function NativeCommunitiesScreen({
         </View>
       ) : null}
 
-      <View style={{ height: 50, borderRadius: 16, backgroundColor: '#F6F7F8', borderWidth: 1, borderColor: '#D7DAE0', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 13 }}>
+      <View style={{ height: 50, borderRadius: 16, backgroundColor: COLORS.surfaceSoft, borderWidth: 1, borderColor: COLORS.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, marginBottom: 13 }}>
         <Search size={20} color="#6685A8" />
         <TextInput
           ref={searchInputRef}
@@ -165,7 +165,7 @@ export default function NativeCommunitiesScreen({
           ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: '#E8EDF3' }} />}
           ListEmptyComponent={
             <View style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 42 }}>
-              <View style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: '#EAF3FF', alignItems: 'center', justifyContent: 'center', marginBottom: 13 }}>
+              <View style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 13 }}>
                 <Users size={29} color={blue} />
               </View>
               <Text style={{ color: ink, fontSize: 16, fontWeight: '900', textAlign: 'center' }}>Ainda não há comunidades para mostrar</Text>
@@ -175,7 +175,7 @@ export default function NativeCommunitiesScreen({
           renderItem={({ item }) => {
             const mine = item.owner_id === userId;
             return (
-              <View style={{ minHeight: 112, flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 10, gap: 12, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6EEFB' }}>
+              <View style={{ minHeight: 112, flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 10, gap: 12, borderRadius: 18, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border }}>
                 <Pressable
                   onPress={() => {
                     setSelectedEntity({ kind: 'community', id: item.id, returnTab: 'Comunidades' });
@@ -185,7 +185,7 @@ export default function NativeCommunitiesScreen({
                   accessibilityLabel={'Abrir comunidade ' + (item.name || 'KONECTA')}
                   style={{ flex: 1, minWidth: 0, minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 10 }}
                 >
-                  <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: '#0866FF', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: 3, shadowColor: '#0866FF', shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
+                  <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: '#0866FF', backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center', padding: 3, shadowColor: '#0866FF', shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
                     <View style={{ width: '100%', height: '100%', borderRadius: 34, overflow: 'hidden', backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}>
                       {item.avatar_url ? <Image source={{ uri: item.avatar_url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: blue, fontSize: 25, fontWeight: '900' }}>{communityInitials(item.name)}</Text>}
                     </View>
@@ -212,7 +212,7 @@ export default function NativeCommunitiesScreen({
                   style={{ width: 80, minHeight: 60, borderRadius: 14, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 3, shadowOpacity: 0, elevation: 0 }}
                 >
                   <Users size={16} color="#FFFFFF" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '900' }}>Viva</Text>
+                  <Text style={{ color: COLORS.white, fontSize: 12, fontWeight: '900' }}>Viva</Text>
                   <Text style={{ color: '#EAF3FF', fontSize: 9, fontWeight: '800' }}>7 áreas</Text>
                 </Pressable>
               </View>
