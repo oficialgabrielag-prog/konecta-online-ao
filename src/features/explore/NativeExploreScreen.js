@@ -51,18 +51,18 @@ export default function NativeExploreScreen(props) {
   const trendDetail = categoryDetail && exploreCategory === 'Tendências';
   const openCategory = (label) => { setCategoryDetail(false); setDetailHeaderVisible(false); detailLastY.current=0; loadExploreCategory(label); };
   return (
-    <View style={[styles.page,{flex:1,minHeight:0,width:'100%',backgroundColor:COLORS.white}]}>
-            <View style={{height:42,paddingHorizontal:16,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white}}>
-              <Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao Início" style={{width:42,height:42,alignItems:'center',justifyContent:'center',borderRadius:13,backgroundColor:'#F2F6FC'}}>
+    <View style={[styles.page,{flex:1,minHeight:0,width:'100%',backgroundColor:COLORS.surface}]}>
+            <View style={{height:42,paddingHorizontal:16,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.surface}}>
+              <Pressable onPress={()=>setTab('Início')} accessibilityRole="button" accessibilityLabel="Voltar ao Início" style={{width:42,height:42,alignItems:'center',justifyContent:'center',borderRadius:13,backgroundColor:COLORS.surfaceSoft}}>
                 <Text style={{fontSize:30,lineHeight:34,color:'#0A66F0',fontWeight:'500'}}>‹</Text>
               </Pressable>
             </View>
             {exploreTabsVisible && !categoryDetail ? (
               <>
-            <View style={{height:66,paddingHorizontal:12,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.white,gap:9,marginTop:2,marginBottom:4}}>
-              <View style={{flex:1,height:56,borderRadius:15,backgroundColor:'#F2F4F7',flexDirection:'row',alignItems:'center',paddingLeft:15,paddingRight:4}}>
+            <View style={{height:66,paddingHorizontal:12,flexDirection:'row',alignItems:'center',backgroundColor:COLORS.surface,gap:9,marginTop:2,marginBottom:4}}>
+              <View style={{flex:1,height:56,borderRadius:15,backgroundColor:COLORS.surfaceSoft,flexDirection:'row',alignItems:'center',paddingLeft:15,paddingRight:4}}>
                 <TextInput
-                  style={{flex:1,height:54,fontSize:16,color:'#343942',paddingVertical:0}}
+                  style={{flex:1,height:54,fontSize:16,color:COLORS.text,paddingVertical:0}}
                   value={exploreQuery}
                   onChangeText={setExploreQuery}
                   placeholder="Pesquisar na KONECTA"
@@ -70,13 +70,13 @@ export default function NativeExploreScreen(props) {
                   onSubmitEditing={()=>loadExploreCategory(exploreCategory)}
                   returnKeyType="search"
                 />
-                <Pressable onPress={()=>loadExploreCategory(exploreCategory)} accessibilityRole="button" accessibilityLabel="Pesquisar" style={{width:54,height:54,borderRadius:13,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center'}}>
+                <Pressable onPress={()=>loadExploreCategory(exploreCategory)} accessibilityRole="button" accessibilityLabel="Pesquisar" style={{width:54,height:54,borderRadius:13,backgroundColor:COLORS.surface,alignItems:'center',justifyContent:'center'}}>
                   <Text style={{fontSize:25,color:'#0A66F0'}}>⌕</Text>
                 </Pressable>
               </View>
               <Pressable onPress={()=>setTab('Criar')} accessibilityRole="button" accessibilityLabel="Abrir Studio" style={{width:58,height:58,alignItems:'center',justifyContent:'center',gap:1}}>
                 <Text style={{fontSize:25,color:'#0A66F0',fontWeight:'800'}}>✦</Text>
-                <Text style={{fontSize:11,fontWeight:'800',color:'#343942'}}>Studio</Text>
+                <Text style={{fontSize:11,fontWeight:'800',color:COLORS.text}}>Studio</Text>
               </Pressable>
             </View>
     
@@ -108,10 +108,10 @@ export default function NativeExploreScreen(props) {
               </>
             ) : null}
             {categoryDetail && detailHeaderVisible ? (
-              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#D7DAE0',backgroundColor:COLORS.white}}>
+              <View style={{height:54,paddingHorizontal:16,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:COLORS.border,backgroundColor:COLORS.surface}}>
                 <Pressable onPress={()=>setCategoryDetail(false)} style={{padding:8,marginRight:8}}><Text style={{fontSize:22,color:'#0A66F0'}}>‹</Text></Pressable>
                 <View style={{flex:1}}>
-                  <Text style={{fontSize:17,fontWeight:'900',color:'#343942'}}>{exploreCategory}</Text>
+                  <Text style={{fontSize:17,fontWeight:'900',color:COLORS.text}}>{exploreCategory}</Text>
                   <Text style={{fontSize:11,color:COLORS.muted}}>{trendDetail?'Seleção automática por relevância e novidade':'Descobre conteúdos desta secção'}</Text>
                 </View>
               </View>
@@ -204,16 +204,16 @@ export default function NativeExploreScreen(props) {
                         accessibilityLabel={(isPerson ? 'Ver perfil ' : 'Abrir ') + String(title || item.title || item.kind || 'conteúdo')}
                         style={{flex:1,minWidth:0,marginBottom:30}}
                       >
-                        <View style={{width:'100%',aspectRatio:0.62,borderRadius:15,overflow:'hidden',backgroundColor:'#EAF1FC',position:'relative',alignItems:'center',justifyContent:'center'}}>
+                        <View style={{width:'100%',aspectRatio:0.62,borderRadius:15,overflow:'hidden',backgroundColor:COLORS.surfaceBlue,position:'relative',alignItems:'center',justifyContent:'center'}}>
                           {isPerson ? (
-                            <View style={{flex:1,width:'100%',alignItems:'center',justifyContent:'center',backgroundColor:'#EEF4FF',padding:12}}>
-                              <View style={{width:112,height:112,borderRadius:56,borderWidth:4,borderColor:'#0A66F0',padding:3,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}>
+                            <View style={{flex:1,width:'100%',alignItems:'center',justifyContent:'center',backgroundColor:COLORS.surfaceBlue,padding:12}}>
+                              <View style={{width:112,height:112,borderRadius:56,borderWidth:4,borderColor:'#0A66F0',padding:3,backgroundColor:COLORS.surface,alignItems:'center',justifyContent:'center'}}>
                                 {item.avatar_url
                                   ? <Image source={{uri:item.avatar_url}} style={{width:'100%',height:'100%',borderRadius:50}} resizeMode="cover"/>
                                   : <Text style={{fontSize:42,fontWeight:'900',color:'#0A66F0'}}>{String(item.title || item.username || 'K').slice(0,1).toUpperCase()}</Text>}
                               </View>
-                              <Text numberOfLines={1} style={{maxWidth:'100%',fontSize:13,fontWeight:'800',color:'#263449',marginTop:14,textAlign:'center'}}>{item.title || item.display_name || 'Membro KONECTA'}</Text>
-                              <Text numberOfLines={1} style={{maxWidth:'100%',fontSize:11,color:'#64748B',marginTop:4}}>{item.username ? '@'+item.username : 'Comunidade KONECTA'}</Text>
+                              <Text numberOfLines={1} style={{maxWidth:'100%',fontSize:13,fontWeight:'800',color:COLORS.text,marginTop:14,textAlign:'center'}}>{item.title || item.display_name || 'Membro KONECTA'}</Text>
+                              <Text numberOfLines={1} style={{maxWidth:'100%',fontSize:11,color:COLORS.muted,marginTop:4}}>{item.username ? '@'+item.username : 'Comunidade KONECTA'}</Text>
                             </View>
                           ) : isVideo && (item.video_url || item.url) ? (
                             <View style={{width:'100%',height:'100%',overflow:'hidden'}}>
@@ -222,11 +222,11 @@ export default function NativeExploreScreen(props) {
                           ) : imageUri ? (
                             <Image source={{uri:imageUri}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>
                           ) : (
-                            <View style={{flex:1,width:'100%',alignItems:'center',justifyContent:'center',padding:16,backgroundColor:'#EDF4FF'}}>
-                              <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#DCE9FF',alignItems:'center',justifyContent:'center',marginBottom:12}}>
+                            <View style={{flex:1,width:'100%',alignItems:'center',justifyContent:'center',padding:16,backgroundColor:COLORS.surfaceBlue}}>
+                              <View style={{width:54,height:54,borderRadius:27,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginBottom:12}}>
                                 <Text style={{fontSize:25,fontWeight:'900',color:'#0A66F0'}}>{String(item.kind || 'K').slice(0,1).toUpperCase()}</Text>
                               </View>
-                              <Text numberOfLines={5} style={{fontSize:15,lineHeight:21,fontWeight:'700',color:'#263449',textAlign:'center'}}>{title}</Text>
+                              <Text numberOfLines={5} style={{fontSize:15,lineHeight:21,fontWeight:'700',color:COLORS.text,textAlign:'center'}}>{title}</Text>
                             </View>
                           )}
                           {isVideo ? (
