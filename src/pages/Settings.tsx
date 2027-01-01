@@ -175,11 +175,23 @@ export const Settings: React.FC<SettingsProps> = ({
     setSaveSuccess(null);
     setSaveError(null);
 
+    const cleanName = displayName.trim();
+    const cleanUsername = username.trim().replace(/^@/, '').toLowerCase();
+    if (!cleanName) {
+      setSaveError('Introduz um nome de exibição antes de guardar.');
+      setSaving(false);
+      return;
+    }
+    if (!/^[a-z0-9._]{3,30}$/.test(cleanUsername)) {
+      setSaveError('O nome de utilizador deve ter 3 a 30 caracteres e usar apenas letras, números, ponto ou sublinhado.');
+      setSaving(false);
+      return;
+    }
+
     try {
-      // 1. Update Profile in Supabase
       const profileData = {
-        display_name: displayName.trim(),
-        username: username.trim().toLowerCase(),
+        display_name: cleanName,
+        username: cleanUsername,
         bio: bio.trim(),
         province,
         municipality: municipality.trim(),
@@ -187,22 +199,10 @@ export const Settings: React.FC<SettingsProps> = ({
       };
 
       const profRes = await d1Client.profiles.update(user.id, profileData);
-      if (profRes.error) {
-        throw new Error(profRes.error.message || 'Erro ao guardar dados do perfil.');
+      if (profRes?.error || profRes?.success === false) {
+        throw new Error(profRes.error?.message || 'Não foi possível guardar os dados do perfil.');
       }
 
-      // Propagate to parent state
-      onUpdateProfile?.({
-        ...user.user_metadata,
-        full_name: displayName.trim(),
-        display_name: displayName.trim(),
-        username: username.trim().toLowerCase(),
-        province,
-        municipality: municipality.trim(),
-        bio: bio.trim()
-      });
-
-      // 2. Update Settings & Privacy in Supabase
       const settingsPayload = {
         language,
         timezone,
@@ -213,14 +213,12 @@ export const Settings: React.FC<SettingsProps> = ({
           allow_messages_from: allowMessagesFrom
         }
       };
-
       const setRes = await d1Client.settings.update(settingsPayload);
-      if (setRes.error) {
-        throw new Error(setRes.error.message || 'Erro ao guardar privacidade.');
+      if (setRes?.error || setRes?.success === false) {
+        throw new Error(setRes.error?.message || 'Não foi possível guardar as opções de privacidade.');
       }
 
-      // 3. Update Notification Preferences in Supabase
-      await d1Client.settings.updateNotificationPreferences({
+      const notifRes = await d1Client.settings.updateNotificationPreferences({
         likes: notifLikes,
         comments: notifComments,
         follows: notifFollows,
@@ -229,11 +227,25 @@ export const Settings: React.FC<SettingsProps> = ({
         community_updates: notifCommunityUpdates,
         event_updates: notifEventUpdates
       });
+      if (notifRes?.error || notifRes?.success === false) {
+        throw new Error(notifRes.error?.message || 'Não foi possível guardar as preferências de notificações.');
+      }
+
+      onUpdateProfile?.({
+        ...user.user_metadata,
+        full_name: cleanName,
+        display_name: cleanName,
+        username: cleanUsername,
+        province,
+        municipality: municipality.trim(),
+        bio: bio.trim(),
+        avatar_url: avatarUrl || null
+      });
 
       setSaveSuccess('Configurações guardadas com sucesso.');
       setTimeout(() => setSaveSuccess(null), 4000);
     } catch (err: any) {
-      setSaveError(err.message || 'Erro ao guardar alterações.');
+      setSaveError(err?.message || 'Erro ao guardar alterações. Verifica a ligação e tenta novamente.');
     } finally {
       setSaving(false);
     }
