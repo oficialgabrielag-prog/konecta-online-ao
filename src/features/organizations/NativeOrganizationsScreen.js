@@ -57,6 +57,9 @@ export default function NativeOrganizationsScreen({
 
   return (
     <ScrollView style={styles.page} showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom:28}}>
+      <Pressable onPress={()=>setTab('Explorar')} accessibilityRole="button" accessibilityLabel="Voltar a Explorar" style={{minHeight:38,justifyContent:'center',alignSelf:'flex-start',paddingHorizontal:2,marginBottom:7}}>
+        <Text style={{fontSize:12,fontWeight:'800',color:COLORS.primary}}>←  Explorar</Text>
+      </Pressable>
       <View style={{padding:16,marginBottom:14,borderRadius:18,backgroundColor:'#F2F6FD',borderWidth:1,borderColor:'#E6EEFB'}}>
         <Text style={{fontSize:11,fontWeight:'900',letterSpacing:1.2,color:COLORS.primary}}>ECOSSISTEMA INSTITUCIONAL</Text>
         <Text style={[styles.sectionTitle,{fontSize:26,marginTop:6,marginBottom:7,color:'#343942'}]}>Organizações & Autores</Text>
