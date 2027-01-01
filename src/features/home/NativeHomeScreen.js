@@ -13,6 +13,7 @@ import { rankNativeHomeVideos, buildNativeHomeFeedItems } from '../feed/nativeFe
 
 function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
   const cardWidth = Math.max(280, Dimensions.get('window').width - 28);
+  const [activePreviewIndex, setActivePreviewIndex] = useState(0);
   if (!videos.length) return null;
   return (
     <View style={{ paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E9EEF5', backgroundColor: '#FFFFFF' }}>
@@ -24,9 +25,10 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
         snapToAlignment="start"
         disableIntervalMomentum
         showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={event => setActivePreviewIndex(Math.max(0, Math.min(videos.length - 1, Math.round(Number(event.nativeEvent.contentOffset?.x || 0) / (cardWidth + 10)))))}
         contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}
       >
-        {videos.map(video => {
+        {videos.map((video, index) => {
           const creator = video?.author?.display_name || video?.author?.username || 'KONECTA';
           return (
             <Pressable
@@ -38,7 +40,7 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
             >
               {video?.video_url ? (
                 <View style={{position:'absolute',top:0,left:0,right:0,bottom:0}}>
-                  <NativeVideoPlayerActive uri={video.video_url} autoPlay previewSeconds={7} height={270} borderRadius={14} nativeControls={false} contentFit="cover" backgroundColor="#081426"/>
+                  <NativeVideoPlayerActive uri={video.video_url} autoPlay={index === activePreviewIndex} previewSeconds={7} height={270} borderRadius={14} nativeControls={false} contentFit="cover" backgroundColor="#081426"/>
                 </View>
               ) : video?.thumbnail_url ? (
                 <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
