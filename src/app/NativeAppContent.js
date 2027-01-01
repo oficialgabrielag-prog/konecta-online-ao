@@ -1829,7 +1829,7 @@ function AppContent() {
         videos
       }} />}
       {tab === 'Criar' && <ScrollView style={[styles.createPage,{backgroundColor:COLORS.surface}]} contentContainerStyle={{paddingHorizontal:16,paddingTop:12,paddingBottom:30,backgroundColor:COLORS.surface}}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.white,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={22} color={COLORS.navy}/></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:12}}><Pressable onPress={()=>{setTab('Início');setDraft('');setPickedMedia(null);setPickedMusicTrack(null);}} style={{width:40,height:40,borderRadius:20,backgroundColor:COLORS.surface,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:COLORS.primarySoft}} accessibilityRole="button" accessibilityLabel="Voltar"><ChevronLeft size={22} color={COLORS.navy}/></Pressable><Text style={styles.createTitle}>Criar publicação</Text></View>
         <View style={[styles.createComposerBox,{backgroundColor:COLORS.surface,borderColor:'#E7ECF3',borderWidth:1,borderRadius:20,padding:16,shadowColor:'#102A56',shadowOpacity:0.05,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:2}]}>
           <TextInput style={[styles.createDraft,{backgroundColor:COLORS.surface,color:COLORS.text,minHeight:150,textAlignVertical:'top'}]} multiline value={draft} onChangeText={setDraft} placeholder="O que queres partilhar?" placeholderTextColor={COLORS.muted}/>
           {pickedMedia ? <View style={{marginTop:10,marginBottom:12,borderRadius:14,overflow:'hidden',backgroundColor:'#EAF0F8',borderWidth:1,borderColor:'#DCE6F2'}}>
@@ -1943,7 +1943,7 @@ function AppContent() {
       }} />}
       {tab === 'Histórico de chamadas' && <View style={styles.page}>
         <View style={styles.feedHeader}><Pressable onPress={() => {setTab('Mensagens');setActiveConversation(null);}} style={{flexDirection:'row',alignItems:'center'}}><ChevronLeft size={18} color={COLORS.primary}/><Text style={styles.refresh}>Mensagens</Text></Pressable><Text style={styles.sectionTitle}>Histórico de chamadas</Text><Pressable onPress={loadCallHistory}><RefreshCw size={17} color={COLORS.primary}/></Pressable></View>
-        <View style={{height:44,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.border,borderRadius:12,paddingHorizontal:12,marginBottom:10}}>
+        <View style={{height:44,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:COLORS.surface,borderWidth:1,borderColor:COLORS.border,borderRadius:12,paddingHorizontal:12,marginBottom:10}}>
           <Search size={17} color={COLORS.muted}/>
           <TextInput style={{flex:1,paddingVertical:0,color:COLORS.text}} placeholder="Pesquisar chamada" placeholderTextColor={COLORS.muted} onChangeText={setConversationSearch} value={conversationSearch}/>
         </View>
@@ -2390,7 +2390,7 @@ function AppContent() {
           </View>
         </View>
       </Modal>
-      <Modal visible={!!shareItem} transparent animationType="slide" onRequestClose={()=>setShareItem(null)}><View style={{flex:1,backgroundColor:'rgba(7,29,73,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:COLORS.white,borderTopLeftRadius:24,borderTopRightRadius:24,padding:18,maxHeight:'72%'}}><View style={styles.feedHeader}><Text style={styles.sectionTitle}>Partilhar na KONECTA</Text><Pressable onPress={()=>setShareItem(null)}><Text style={styles.refresh}>Fechar ×</Text></Pressable></View><Text style={styles.date}>Escolhe uma conversa para enviar: {shareItem?.title||'Conteúdo'}</Text><FlatList data={conversations} keyExtractor={item=>item.id} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas. Inicia uma conversa em Explorar.</Text>} renderItem={({item})=><Pressable disabled={shareSending} onPress={()=>sendInternalShare(item)} style={styles.personRow}><View style={styles.avatar}>{item.person?.avatar_url?<Image source={{uri:item.person.avatar_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{(item.person?.display_name||'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={styles.author}>{item.person?.display_name||item.person?.username||'Conversa KONECTA'}</Text><Text style={styles.date} numberOfLines={1}>{item.lastText||'Enviar conteúdo'}</Text></View><Text style={styles.refresh}>{shareSending?'A enviar…':'Enviar ›'}</Text></Pressable>}/></View></View></Modal>
+      <Modal visible={!!shareItem} transparent animationType="slide" onRequestClose={()=>setShareItem(null)}><View style={{flex:1,backgroundColor:'rgba(7,29,73,.48)',justifyContent:'flex-end'}}><View style={{backgroundColor:COLORS.surface,borderTopLeftRadius:24,borderTopRightRadius:24,padding:18,maxHeight:'72%'}}><View style={styles.feedHeader}><Text style={styles.sectionTitle}>Partilhar na KONECTA</Text><Pressable onPress={()=>setShareItem(null)}><Text style={styles.refresh}>Fechar ×</Text></Pressable></View><Text style={styles.date}>Escolhe uma conversa para enviar: {shareItem?.title||'Conteúdo'}</Text><FlatList data={conversations} keyExtractor={item=>item.id} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas. Inicia uma conversa em Explorar.</Text>} renderItem={({item})=><Pressable disabled={shareSending} onPress={()=>sendInternalShare(item)} style={styles.personRow}><View style={styles.avatar}>{item.person?.avatar_url?<Image source={{uri:item.person.avatar_url}} style={styles.avatar}/>:<Text style={styles.avatarText}>{(item.person?.display_name||'K').slice(0,1).toUpperCase()}</Text>}</View><View style={{flex:1}}><Text style={styles.author}>{item.person?.display_name||item.person?.username||'Conversa KONECTA'}</Text><Text style={styles.date} numberOfLines={1}>{item.lastText||'Enviar conteúdo'}</Text></View><Text style={styles.refresh}>{shareSending?'A enviar…':'Enviar ›'}</Text></Pressable>}/></View></View></Modal>
       <Modal visible={!!selectedPostImage} transparent animationType="fade" onRequestClose={() => setSelectedPostImage(null)}>
         <Pressable style={{flex:1,backgroundColor:COLORS.black,justifyContent:'center',alignItems:'center'}} onPress={() => setSelectedPostImage(null)}>
           <Pressable onPress={() => {}} style={{width:'100%',height:'82%',justifyContent:'center'}}>
@@ -2404,7 +2404,7 @@ function AppContent() {
         if (canBrowserGoBack) internalBrowserRef.current?.goBack();
         else setInternalBrowserUrl(null);
       }}>
-        <SafeAreaView style={{flex:1,backgroundColor:COLORS.white}}>
+        <SafeAreaView style={{flex:1,backgroundColor:COLORS.surface}}>
           <View style={{height:54,paddingHorizontal:14,flexDirection:'row',alignItems:'center',gap:12,borderBottomWidth:1,borderBottomColor:COLORS.line}}>
             <Pressable onPress={() => {
               if (canBrowserGoBack) internalBrowserRef.current?.goBack();
@@ -2426,7 +2426,7 @@ function AppContent() {
           {internalBrowserUrl ? <WebView
             ref={internalBrowserRef}
             source={{uri:internalBrowserUrl}}
-            style={{flex:1,backgroundColor:COLORS.white}}
+            style={{flex:1,backgroundColor:COLORS.surface}}
             javaScriptEnabled
             domStorageEnabled
             sharedCookiesEnabled={false}
