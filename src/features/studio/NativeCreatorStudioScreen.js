@@ -261,11 +261,6 @@ export default function NativeCreatorStudioScreen({
         Alert.alert('Permissão necessária', 'Autoriza a câmara para gravares diretamente no KONECTA Studio.');
         return;
       }
-      const microphoneResult = microphonePermission?.granted ? microphonePermission : await requestMicrophonePermission();
-      if (!microphoneResult?.granted) {
-        Alert.alert('Permissão necessária', 'Autoriza o microfone para o vídeo guardar o som.');
-        return;
-      }
       setCameraReady(false);
       setTorchEnabled(false);
       setCameraZoom(0);
@@ -278,6 +273,11 @@ export default function NativeCreatorStudioScreen({
 
   const startEmbeddedRecording = async () => {
     if (!cameraRef.current || !cameraReady || isRecording || countdownActiveRef.current) return;
+    const microphoneResult = microphonePermission?.granted ? microphonePermission : await requestMicrophonePermission();
+    if (!microphoneResult?.granted) {
+      Alert.alert('Permissão necessária', 'Autoriza o microfone para gravar vídeos com som.');
+      return;
+    }
     const countdownFinished = await runCameraCountdown();
     if (!countdownFinished || !cameraRef.current || !cameraReady || isRecording) return;
     recordingStartedAtRef.current = Date.now();
@@ -364,6 +364,42 @@ export default function NativeCreatorStudioScreen({
       setTrimEnd(durationSeconds);
       setCaption('');
       setVideoFilter('original');
+      setSection('edit');
+    } catch (e) {
+      Alert.alert('Galeria', e?.message || 'Não foi possível abrir a galeria.');
+    }
+  };
+
+  const chooseCameraMedia = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permissão necessária', 'Autoriza o acesso à galeria para escolheres uma fotografia ou vídeo.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images', 'videos'],
+        allowsEditing: false,
+        quality: 0.85,
+        videoMaxDuration: 600
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const selected = result.assets[0];
+      const isVideo = selected.type === 'video' || String(selected.mimeType || '').startsWith('video/');
+      const limit = isVideo ? MAX_VIDEO_BYTES : MAX_COVER_BYTES;
+      if (selected.fileSize && selected.fileSize > limit) {
+        Alert.alert(isVideo ? 'Vídeo demasiado grande' : 'Imagem demasiado grande',
+          isVideo ? 'O limite de envio é 20 MB. Escolhe um vídeo mais leve.' : 'O limite de envio é 10 MB.');
+        return;
+      }
+      setAsset({ ...selected, kind: isVideo ? 'video' : 'image' });
+      setCoverAsset(null);
+      setCaption('');
+      setTrimStart(0);
+      setTrimEnd(isVideo ? Math.max(0, Math.round(Number(selected.duration || 0) / 1000)) : 0);
+      setVideoFilter('original');
+      setImageFilter('original');
+      setImageAutoEnhance(false);
       setSection('edit');
     } catch (e) {
       Alert.alert('Galeria', e?.message || 'Não foi possível abrir a galeria.');
@@ -775,7 +811,7 @@ export default function NativeCreatorStudioScreen({
             <View style={styles.studioCameraLookHeader}>
               <View>
                 <Text style={styles.studioCameraLookTitle}>Acabamento</Text>
-                <Text style={styles.studioCameraLookHint}>Aplicado ao vídeo final</Text>
+                <Text style={styles.studioCameraLookHint}>Acabamento para a publicação</Text>
               </View>
               <Sparkles size={17} color="#DCE8FF" />
             </View>
@@ -797,11 +833,11 @@ export default function NativeCreatorStudioScreen({
 
             <View style={styles.studioCameraCaptureRow}>
               <Pressable
-                onPress={() => chooseVideo(false)}
+                onPress={chooseCameraMedia}
                 disabled={isRecording || countdownSeconds !== null}
                 style={styles.studioCameraCaptureAction}
                 accessibilityRole="button"
-                accessibilityLabel="Escolher vídeo da galeria"
+                accessibilityLabel="Escolher fotografia ou vídeo da galeria"
               >
                 <View style={styles.studioCameraGalleryButton}>
                   <ImageIcon size={22} color="#FFFFFF" />
