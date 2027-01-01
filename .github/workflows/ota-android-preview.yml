@@ -55,8 +55,6 @@ jobs:
             'src/features/studio/NativeCreatorStudioScreen.js',
             'src/app/NativeAppContent.js',
             'src/i18n/nativeI18n.js',
-            'src/context/LanguageContext.tsx',
-            'src/pages/Settings.tsx',
             'src/settings/nativePreferences.js',
             'src/components/native/NativeTypography.js',
             'src/components/native/KonectaUI.js',
