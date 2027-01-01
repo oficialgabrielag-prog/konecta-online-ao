@@ -9,6 +9,15 @@ const activateNativePush = async (silent = false) => {
     }
     setPushBusy(true);
     try {
+      await Promise.all([
+        Notifications.setNotificationCategoryAsync('konecta_friend_request', [
+          { identifier: 'accept_friend_request', buttonTitle: 'Aceitar', options: { opensAppToForeground: true } },
+          { identifier: 'decline_friend_request', buttonTitle: 'Recusar', options: { opensAppToForeground: true, isDestructive: true } }
+        ]),
+        Notifications.setNotificationCategoryAsync('konecta_message', [
+          { identifier: 'reply_message', buttonTitle: 'Responder', textInput: { submitButtonTitle: 'Enviar', placeholder: 'Escreve uma resposta...' }, options: { opensAppToForeground: true } }
+        ])
+      ]);
       if (Platform.OS === 'android') {
         await Promise.all([
           Notifications.setNotificationChannelAsync('default', {
