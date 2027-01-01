@@ -7,6 +7,7 @@ import { Text } from '../../components/native/NativeTypography';
 import { Image } from '../../components/native/NativeImage';
 import { Stories, Filters } from '../../components/native/KonectaUI';
 import { PostActions } from '../../components/PostActions';
+import NativeVideoPlayerActive from '../videos/NativeVideoPlayerActive';
 import { rankNativeHomeVideos, buildNativeHomeFeedItems } from '../feed/nativeFeedRecommendations';
 
 
@@ -35,7 +36,11 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
               accessibilityLabel={`Abrir vídeo de ${creator}`}
               style={{ width: cardWidth, height: 270, borderRadius: 14, overflow: 'hidden', backgroundColor: '#081426' }}
             >
-              {video?.thumbnail_url ? (
+              {video?.video_url ? (
+                <View style={{position:'absolute',top:0,left:0,right:0,bottom:0}}>
+                  <NativeVideoPlayerActive uri={video.video_url} autoPlay previewSeconds={3} height={270} borderRadius={14} nativeControls={false} contentFit="cover" backgroundColor="#081426"/>
+                </View>
+              ) : video?.thumbnail_url ? (
                 <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
               ) : (
                 <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#12315A' }}>
