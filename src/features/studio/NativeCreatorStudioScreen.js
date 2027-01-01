@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image as NativeImage, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, DeviceEventEmitter, Image as NativeImage, Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { buildCloudinaryVideoDeliveryUrl } from '../../domains/videoStudio/videoExporter';
@@ -10,11 +10,8 @@ import {
   Volume1, Volume2, VolumeX, Settings, Scan, Sparkles, Timer, Zap
 } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
+import { theme } from '../../theme/theme';
 
-const BLUE = '#0866FF';
-const INK = '#17263B';
-const MUTED = '#77869A';
-const LINE = '#E8EDF4';
 const VIDEO_CLOUD = process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_CLOUD_NAME || 'r1m5euoh';
 const VIDEO_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_UPLOAD_PRESET || 'konecta_videos';
 const IMAGE_CLOUD = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj';
@@ -58,7 +55,7 @@ function Preview({ uri, volume, startSeconds = 0, endSeconds = 0 }) {
 function Tab({ active, icon: Icon, label, onPress }) {
   return (
     <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
-      <Icon size={15} color={active ? '#fff' : MUTED} />
+      <Icon size={15} color={active ? '#fff' : theme.colors.muted} />
       <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -67,7 +64,7 @@ function Tab({ active, icon: Icon, label, onPress }) {
 function Tool({ icon: Icon, title, detail, onPress }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.toolRow, pressed && styles.pressed]}>
-      <View style={styles.toolIcon}><Icon size={20} color={BLUE} /></View>
+      <View style={styles.toolIcon}><Icon size={20} color={theme.colors.primary} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.toolTitle}>{title}</Text>
         <Text style={styles.toolDetail}>{detail}</Text>
@@ -95,7 +92,7 @@ function VolumeControl({ label, value, onChange, icon: Icon = Volume2 }) {
   return (
     <View style={styles.volumeBlock}>
       <View style={styles.volumeHead}>
-        <View style={styles.volumeLabel}><Icon size={16} color={BLUE} /><Text style={styles.volumeTitle}>{label}</Text></View>
+        <View style={styles.volumeLabel}><Icon size={16} color={theme.colors.primary} /><Text style={styles.volumeTitle}>{label}</Text></View>
         <Text style={styles.volumePercent}>{percentage}%</Text>
       </View>
       <View style={styles.volumeControls}>
@@ -114,6 +111,9 @@ export default function NativeCreatorStudioScreen({
   musicTrimEndMs, setMusicTrimEndMs,
   musicVolume, setMusicVolume
 }) {
+  const [themeMode, setThemeMode] = useState('light');
+  useEffect(() => { const sub = DeviceEventEmitter.addListener('konecta:theme-change', event => setThemeMode(event?.mode === 'dark' ? 'dark' : 'light')); return () => sub.remove(); }, []);
+  const styles = useMemo(() => createStudioStyles(), [themeMode]);
   const [section, setSection] = useState('camera');
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [microphonePermission, requestMicrophonePermission] = useMicrophonePermissions();
@@ -911,11 +911,11 @@ export default function NativeCreatorStudioScreen({
   }
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={BLUE} />}>
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(true); }} tintColor={theme.colors.primary} />}>
       <View style={styles.header}>
         <View style={styles.brand}><Text style={styles.brandK}>K</Text></View>
         <View style={{ flex: 1 }}><Text style={styles.headerTitle}>Studio</Text><Text style={styles.headerSub}>O teu espaço de vídeo</Text></View>
-        <Pressable onPress={() => load(true)} style={styles.refresh} accessibilityLabel="Atualizar vídeos"><RefreshCw size={18} color={BLUE} /></Pressable>
+        <Pressable onPress={() => load(true)} style={styles.refresh} accessibilityLabel="Atualizar vídeos"><RefreshCw size={18} color={theme.colors.primary} /></Pressable>
       </View>
 
       {section === 'camera' ? <>
@@ -934,9 +934,9 @@ export default function NativeCreatorStudioScreen({
               <View style={{ flex: 1 }}><Text style={styles.recordTitle}>Gravar vídeo</Text><Text style={styles.recordDetail}>Câmara integrada no Studio</Text></View>
               <ChevronRight size={19} color="#fff" />
             </Pressable>
-            <Pressable onPress={chooseImage} style={({ pressed }) => [styles.galleryAction, pressed && styles.pressed]}><ImageIcon size={19} color={BLUE} /><Text style={styles.galleryActionText}>Escolher imagem</Text><ChevronRight size={18} color={BLUE} /></Pressable>
+            <Pressable onPress={chooseImage} style={({ pressed }) => [styles.galleryAction, pressed && styles.pressed]}><ImageIcon size={19} color={theme.colors.primary} /><Text style={styles.galleryActionText}>Escolher imagem</Text><ChevronRight size={18} color={theme.colors.primary} /></Pressable>
             <Pressable onPress={() => chooseVideo(false)} style={({ pressed }) => [styles.galleryAction, pressed && styles.pressed]}>
-              <ImageIcon size={19} color={BLUE} /><Text style={styles.galleryActionText}>Escolher da galeria</Text><ChevronRight size={18} color={BLUE} />
+              <ImageIcon size={19} color={theme.colors.primary} /><Text style={styles.galleryActionText}>Escolher da galeria</Text><ChevronRight size={18} color={theme.colors.primary} />
             </Pressable>
           </View>
           <View style={styles.captureFoot}><View style={styles.statusDot} /><Text style={styles.captureFootText}>Vídeos até 20 MB · Envio seguro para Cloudinary</Text></View>
@@ -951,17 +951,17 @@ export default function NativeCreatorStudioScreen({
           <Metric value={loading ? '—' : stats.published} label="Publicados" />
           <Metric value={loading ? '—' : stats.pending} label="Em análise" />
         </View>
-        <Pressable onPress={() => setTab?.('Vídeos')} style={styles.feedLink}><Play size={17} color={BLUE} /><Text style={styles.feedLinkText}>Ver vídeos na KONECTA</Text><ChevronRight size={18} color={MUTED} /></Pressable>
+        <Pressable onPress={() => setTab?.('Vídeos')} style={styles.feedLink}><Play size={17} color={theme.colors.primary} /><Text style={styles.feedLinkText}>Ver vídeos na KONECTA</Text><ChevronRight size={18} color={theme.colors.muted} /></Pressable>
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </> : null}
 
       {section === 'edit' ? <>
         <View style={styles.subHeader}>
-          <Pressable onPress={discardAndExit} style={styles.back}><ArrowLeft size={19} color={INK} /></Pressable>
+          <Pressable onPress={discardAndExit} style={styles.back}><ArrowLeft size={19} color={theme.colors.text} /></Pressable>
           <View style={{ flex: 1 }}><Text style={styles.subTitle}>{asset?.kind === 'image' ? 'Editar fotografia' : 'Editar vídeo'}</Text><Text style={styles.subCopy}>{asset?.kind === 'image' ? 'Confirma a imagem e continua a publicação.' : 'Prepara o conteúdo antes de o enviares.'}</Text></View>
-          <Pressable onPress={discardAndExit} style={styles.close}><X size={19} color={MUTED} /></Pressable>
+          <Pressable onPress={discardAndExit} style={styles.close}><X size={19} color={theme.colors.muted} /></Pressable>
         </View>
-        {asset?.uri && asset.kind === 'image' ? <View style={[styles.previewWrap, { backgroundColor: '#F2F5FA', minHeight: 300, alignItems: 'center', justifyContent: 'center' }]}><NativeImage source={{ uri: asset.uri }} resizeMode="contain" style={{ width: '100%', height: 360 }} /></View> : null}
+        {asset?.uri && asset.kind === 'image' ? <View style={[styles.previewWrap, { backgroundColor: theme.colors.surfaceSoft, minHeight: 300, alignItems: 'center', justifyContent: 'center' }]}><NativeImage source={{ uri: asset.uri }} resizeMode="contain" style={{ width: '100%', height: 360 }} /></View> : null}
         {asset?.uri && asset.kind === 'image' ? <>
           <View style={styles.editorHeader}><Text style={styles.editorTitle}>Filtros da fotografia</Text><Text style={styles.editorHint}>Escolhe um acabamento. A imagem original continua preservada.</Text></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoLookRow}>
@@ -972,7 +972,7 @@ export default function NativeCreatorStudioScreen({
             ))}
           </ScrollView>
           <Pressable onPress={() => setImageAutoEnhance(value => !value)} style={[styles.smartEnhance, imageAutoEnhance && styles.smartEnhanceActive]}>
-            <Sparkles size={18} color={imageAutoEnhance ? BLUE : MUTED} />
+            <Sparkles size={18} color={imageAutoEnhance ? theme.colors.primary : theme.colors.muted} />
             <View style={{ flex: 1 }}>
               <Text style={styles.smartEnhanceTitle}>Melhoria inteligente da imagem</Text>
               <Text style={styles.smartEnhanceHint}>Ajuste automático de exposição, cor e detalhes pelo Cloudinary.</Text>
@@ -1002,14 +1002,14 @@ export default function NativeCreatorStudioScreen({
         <View style={styles.editPanel}>
           <VolumeControl label="Som original" value={originalVolume} onChange={adjustOriginalVolume} icon={originalVolume === 0 ? VolumeX : Volume1} />
           {pickedMusicTrack ? <VolumeControl label="Música" value={Number(musicVolume ?? 0.8)} onChange={adjustMusicVolume} icon={Volume2} /> : null}
-          {pickedMusicTrack ? <View style={styles.selectedMusic}><View style={styles.musicDisc}><Music2 size={17} color={BLUE} /></View><View style={{ flex: 1 }}><Text style={styles.selectedMusicTitle}>{pickedMusicTrack.title}</Text><Text style={styles.selectedMusicArtist}>{pickedMusicTrack.artist || 'Artista KONECTA'}</Text></View><Pressable onPress={previewMusic} style={styles.previewMusicButton}><Play size={15} color="#fff" /></Pressable><Pressable onPress={() => { setPickedMusicTrack?.(null); try { musicPlayer?.pause?.(); } catch {} }} style={styles.removeMusic}><X size={16} color={MUTED} /></Pressable></View> : null}
-          <Pressable onPress={openMusic} style={styles.addMusicButton}><Music2 size={16} color={BLUE} /><Text style={styles.addMusicText}>{pickedMusicTrack ? 'Trocar música' : 'Adicionar música da biblioteca'}</Text><ChevronRight size={16} color={BLUE} /></Pressable>
+          {pickedMusicTrack ? <View style={styles.selectedMusic}><View style={styles.musicDisc}><Music2 size={17} color={theme.colors.primary} /></View><View style={{ flex: 1 }}><Text style={styles.selectedMusicTitle}>{pickedMusicTrack.title}</Text><Text style={styles.selectedMusicArtist}>{pickedMusicTrack.artist || 'Artista KONECTA'}</Text></View><Pressable onPress={previewMusic} style={styles.previewMusicButton}><Play size={15} color="#fff" /></Pressable><Pressable onPress={() => { setPickedMusicTrack?.(null); try { musicPlayer?.pause?.(); } catch {} }} style={styles.removeMusic}><X size={16} color={theme.colors.muted} /></Pressable></View> : null}
+          <Pressable onPress={openMusic} style={styles.addMusicButton}><Music2 size={16} color={theme.colors.primary} /><Text style={styles.addMusicText}>{pickedMusicTrack ? 'Trocar música' : 'Adicionar música da biblioteca'}</Text><ChevronRight size={16} color={theme.colors.primary} /></Pressable>
         </View>
         <View style={styles.editorHeader}><Text style={styles.editorTitle}>Capa do vídeo</Text><Text style={styles.editorHint}>Escolhe uma imagem da galeria ou utiliza a miniatura automática.</Text></View>
         <Pressable onPress={chooseCover} style={styles.coverPicker}>
-          {coverAsset?.uri ? <NativeImage source={{ uri: coverAsset.uri }} style={styles.coverPreview} /> : <View style={styles.coverPlaceholder}><ImageIcon size={23} color={BLUE} /></View>}
+          {coverAsset?.uri ? <NativeImage source={{ uri: coverAsset.uri }} style={styles.coverPreview} /> : <View style={styles.coverPlaceholder}><ImageIcon size={23} color={theme.colors.primary} /></View>}
           <View style={{ flex: 1 }}><Text style={styles.coverTitle}>{coverAsset ? (coverAsset.fileName || 'Capa selecionada') : 'Escolher capa'}</Text><Text style={styles.coverDetail}>{coverAsset ? 'A imagem será enviada juntamente com o vídeo.' : 'Formato vertical recomendado · até 10 MB'}</Text></View>
-          <ChevronRight size={18} color={MUTED} />
+          <ChevronRight size={18} color={theme.colors.muted} />
         </Pressable>
         <View style={styles.captionHead}><Text style={styles.editorTitle}>Legenda</Text><Text style={styles.charCount}>{caption.length}/2200</Text></View>
         <TextInput value={caption} onChangeText={setCaption} placeholder="Escreve uma legenda para o teu vídeo…" placeholderTextColor="#98A4B3" multiline maxLength={2200} style={styles.captionInput} />
@@ -1022,14 +1022,14 @@ export default function NativeCreatorStudioScreen({
 
       {section === 'music' ? <>
         <View style={styles.subHeader}>
-          <Pressable onPress={() => setSection(musicReturnSectionRef.current || 'edit')} style={styles.back}><ArrowLeft size={19} color={INK} /></Pressable>
+          <Pressable onPress={() => setSection(musicReturnSectionRef.current || 'edit')} style={styles.back}><ArrowLeft size={19} color={theme.colors.text} /></Pressable>
           <View style={{ flex: 1 }}><Text style={styles.subTitle}>Biblioteca musical</Text><Text style={styles.subCopy}>Faixas publicadas e autorizadas para utilização.</Text></View>
-          <Pressable onPress={loadMusic} style={styles.refresh}><RefreshCw size={17} color={BLUE} /></Pressable>
+          <Pressable onPress={loadMusic} style={styles.refresh}><RefreshCw size={17} color={theme.colors.primary} /></Pressable>
         </View>
-        <View style={styles.searchBox}><Search size={17} color={MUTED} /><TextInput value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar faixa ou artista" placeholderTextColor="#98A4B3" style={styles.searchInput} /></View>
-        {tracksLoading ? <ActivityIndicator color={BLUE} style={{ marginTop: 30 }} /> : trackError ? <Text style={styles.error}>{trackError}</Text> : filteredTracks.length ? filteredTracks.map(track => (
+        <View style={styles.searchBox}><Search size={17} color={theme.colors.muted} /><TextInput value={musicSearch} onChangeText={setMusicSearch} placeholder="Pesquisar faixa ou artista" placeholderTextColor="#98A4B3" style={styles.searchInput} /></View>
+        {tracksLoading ? <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 30 }} /> : trackError ? <Text style={styles.error}>{trackError}</Text> : filteredTracks.length ? filteredTracks.map(track => (
           <View key={String(track.id)} style={styles.trackRow}>
-            {track.cover_url ? <NativeImage source={{ uri: track.cover_url }} style={styles.trackCover} /> : <View style={styles.trackCoverPlaceholder}><Music2 size={20} color={BLUE} /></View>}
+            {track.cover_url ? <NativeImage source={{ uri: track.cover_url }} style={styles.trackCover} /> : <View style={styles.trackCoverPlaceholder}><Music2 size={20} color={theme.colors.primary} /></View>}
             <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={styles.trackTitle}>{track.title}</Text><Text numberOfLines={1} style={styles.trackArtist}>{track.artist || 'Artista KONECTA'}</Text></View>
             <Pressable onPress={() => {
               try {
@@ -1038,7 +1038,7 @@ export default function NativeCreatorStudioScreen({
                 musicPlayer.volume = 1;
                 musicPlayer.play?.();
               } catch {}
-            }} style={styles.trackPlay}><Play size={15} color={BLUE} /></Pressable>
+            }} style={styles.trackPlay}><Play size={15} color={theme.colors.primary} /></Pressable>
             <Pressable onPress={() => selectMusic(track)} style={styles.trackUse}><Text style={styles.trackUseText}>Usar</Text></Pressable>
           </View>
         )) : <Text style={styles.empty}>Não encontrámos faixas disponíveis.</Text>}
@@ -1051,11 +1051,11 @@ export default function NativeCreatorStudioScreen({
           <Tab icon={BarChart3} label="Resumo" onPress={() => setSection('analytics')} />
         </View>
         <Text style={styles.summaryTitle}>Os teus vídeos</Text><Text style={styles.summaryHint}>Estado real das publicações associadas à tua conta.</Text>
-        {loading ? <ActivityIndicator color={BLUE} style={{ marginTop: 28 }} /> : items.length ? items.map(item => (
+        {loading ? <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 28 }} /> : items.length ? items.map(item => (
           <View key={String(item.id)} style={styles.contentRow}>
-            <View style={styles.contentThumb}>{item.thumbnail_url ? <NativeImage source={{ uri: item.thumbnail_url }} style={styles.contentImage} /> : <Video size={19} color={BLUE} />}</View>
+            <View style={styles.contentThumb}>{item.thumbnail_url ? <NativeImage source={{ uri: item.thumbnail_url }} style={styles.contentImage} /> : <Video size={19} color={theme.colors.primary} />}</View>
             <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={2} style={styles.contentName}>{item.caption || 'Vídeo sem legenda'}</Text><Text style={styles.contentDate}>{item.created_at ? new Date(item.created_at).toLocaleDateString('pt-AO') : 'Data indisponível'}</Text></View>
-            <Text style={[styles.contentStatus, { color: ['published', 'approved'].includes(String(item.status || '').toLowerCase()) ? '#16834A' : String(item.status).toLowerCase() === 'rejected' ? '#C83E4D' : BLUE }]}>{['published', 'approved'].includes(String(item.status || '').toLowerCase()) ? 'Publicado' : String(item.status).toLowerCase() === 'rejected' ? 'Não aprovado' : 'Em análise'}</Text>
+            <Text style={[styles.contentStatus, { color: ['published', 'approved'].includes(String(item.status || '').toLowerCase()) ? '#16834A' : String(item.status).toLowerCase() === 'rejected' ? '#C83E4D' : theme.colors.primary }]}>{['published', 'approved'].includes(String(item.status || '').toLowerCase()) ? 'Publicado' : String(item.status).toLowerCase() === 'rejected' ? 'Não aprovado' : 'Em análise'}</Text>
           </View>
         )) : <Text style={styles.empty}>Ainda não publicaste vídeos.</Text>}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -1083,55 +1083,55 @@ function Metric({ value, label }) {
   return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricLabel}>{label}</Text></View>;
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#FFFFFF' },
+const createStudioStyles = () => StyleSheet.create({
+  page: { flex: 1, backgroundColor: theme.colors.surface },
   content: { paddingHorizontal: 17, paddingTop: 10, paddingBottom: 44 },
   pressed: { opacity: 0.76 },
   disabled: { opacity: 0.45 },
   header: { height: 58, flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 15 },
-  brand: { width: 39, height: 39, borderRadius: 13, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  brand: { width: 39, height: 39, borderRadius: 13, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   brandK: { fontSize: 25, fontWeight: '900', color: '#FFFFFF', lineHeight: 29 },
-  headerTitle: { fontSize: 18, fontWeight: '900', color: INK, letterSpacing: -0.4 },
-  headerSub: { fontSize: 10, color: MUTED, marginTop: 2 },
-  refresh: { width: 37, height: 37, borderRadius: 12, backgroundColor: '#F1F5FB', alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '900', color: theme.colors.text, letterSpacing: -0.4 },
+  headerSub: { fontSize: 10, color: theme.colors.muted, marginTop: 2 },
+  refresh: { width: 37, height: 37, borderRadius: 12, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', gap: 7, marginBottom: 17 },
-  tab: { flex: 1, height: 39, borderRadius: 12, backgroundColor: '#F3F6FA', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  tabActive: { backgroundColor: BLUE },
-  tabText: { fontSize: 9, fontWeight: '800', color: MUTED },
+  tab: { flex: 1, height: 39, borderRadius: 12, backgroundColor: theme.colors.surfaceSoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  tabActive: { backgroundColor: theme.colors.primary },
+  tabText: { fontSize: 9, fontWeight: '800', color: theme.colors.muted },
   tabTextActive: { color: '#FFFFFF' },
-  captureIntro: { borderRadius: 23, padding: 20, backgroundColor: '#F4F8FF', borderWidth: 1, borderColor: '#E1EBFA' },
-  eyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.4, color: BLUE, marginBottom: 10 },
-  captureTitle: { fontSize: 27, lineHeight: 32, fontWeight: '900', color: INK, letterSpacing: -0.9 },
+  captureIntro: { borderRadius: 23, padding: 20, backgroundColor: theme.colors.surfaceBlue, borderWidth: 1, borderColor: theme.colors.border },
+  eyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.4, color: theme.colors.primary, marginBottom: 10 },
+  captureTitle: { fontSize: 27, lineHeight: 32, fontWeight: '900', color: theme.colors.text, letterSpacing: -0.9 },
   captureCopy: { fontSize: 11, lineHeight: 18, color: '#596A80', marginTop: 8 },
   captureActions: { gap: 9, marginTop: 21 },
-  recordAction: { height: 68, borderRadius: 17, backgroundColor: BLUE, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 11 },
+  recordAction: { height: 68, borderRadius: 17, backgroundColor: theme.colors.primary, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 11 },
   recordIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.17)', alignItems: 'center', justifyContent: 'center' },
   recordTitle: { fontSize: 13, fontWeight: '900', color: '#FFFFFF' },
   recordDetail: { fontSize: 9, color: '#E1ECFF', marginTop: 3 },
-  galleryAction: { height: 49, borderRadius: 15, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCE7F7', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 9 },
-  galleryActionText: { flex: 1, fontSize: 11, fontWeight: '900', color: BLUE },
+  galleryAction: { height: 49, borderRadius: 15, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 9 },
+  galleryActionText: { flex: 1, fontSize: 11, fontWeight: '900', color: theme.colors.primary },
   captureFoot: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 17 },
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#20B879' },
-  captureFootText: { fontSize: 9, color: MUTED },
-  toolsList: { marginTop: 15, borderTopWidth: 1, borderBottomWidth: 1, borderColor: LINE },
+  captureFootText: { fontSize: 9, color: theme.colors.muted },
+  toolsList: { marginTop: 15, borderTopWidth: 1, borderBottomWidth: 1, borderColor: theme.colors.border },
   toolRow: { minHeight: 67, flexDirection: 'row', alignItems: 'center', gap: 11, borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
   toolIcon: { width: 41, height: 41, borderRadius: 14, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  toolTitle: { fontSize: 11, fontWeight: '900', color: INK },
-  toolDetail: { fontSize: 9, color: MUTED, marginTop: 3 },
+  toolTitle: { fontSize: 11, fontWeight: '900', color: theme.colors.text },
+  toolDetail: { fontSize: 9, color: theme.colors.muted, marginTop: 3 },
   summaryHead: { marginTop: 23, marginBottom: 11 },
-  summaryTitle: { fontSize: 16, fontWeight: '900', color: INK, letterSpacing: -0.3 },
-  summaryHint: { fontSize: 10, color: MUTED, marginTop: 4, marginBottom: 10 },
-  metrics: { flexDirection: 'row', borderWidth: 1, borderColor: LINE, borderRadius: 16, paddingVertical: 14, marginBottom: 17 },
-  metric: { flex: 1, alignItems: 'center', borderRightWidth: 1, borderRightColor: LINE },
-  metricValue: { fontSize: 22, fontWeight: '900', color: INK },
-  metricLabel: { fontSize: 9, color: MUTED, marginTop: 4 },
-  feedLink: { height: 51, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: LINE },
-  feedLinkText: { flex: 1, fontSize: 12, fontWeight: '800', color: INK },
+  summaryTitle: { fontSize: 16, fontWeight: '900', color: theme.colors.text, letterSpacing: -0.3 },
+  summaryHint: { fontSize: 10, color: theme.colors.muted, marginTop: 4, marginBottom: 10 },
+  metrics: { flexDirection: 'row', borderWidth: 1, borderColor: theme.colors.border, borderRadius: 16, paddingVertical: 14, marginBottom: 17 },
+  metric: { flex: 1, alignItems: 'center', borderRightWidth: 1, borderRightColor: theme.colors.border },
+  metricValue: { fontSize: 22, fontWeight: '900', color: theme.colors.text },
+  metricLabel: { fontSize: 9, color: theme.colors.muted, marginTop: 4 },
+  feedLink: { height: 51, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: theme.colors.border },
+  feedLinkText: { flex: 1, fontSize: 12, fontWeight: '800', color: theme.colors.text },
   error: { fontSize: 10, color: '#B4233A', marginTop: 12 },
   subHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
-  back: { width: 37, height: 37, borderRadius: 12, backgroundColor: '#F1F4F8', alignItems: 'center', justifyContent: 'center' },
-  subTitle: { fontSize: 17, fontWeight: '900', color: INK },
-  subCopy: { fontSize: 10, color: MUTED, marginTop: 2 },
+  back: { width: 37, height: 37, borderRadius: 12, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center' },
+  subTitle: { fontSize: 17, fontWeight: '900', color: theme.colors.text },
+  subCopy: { fontSize: 10, color: theme.colors.muted, marginTop: 2 },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   cameraScreen: { flex: 1, minHeight: 0, backgroundColor: '#000000', overflow: 'hidden' },
   cameraOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingTop: 28, paddingBottom: 16, paddingHorizontal: 20 },
@@ -1149,8 +1149,8 @@ const styles = StyleSheet.create({
   exposureStem: { width: 1, height: 48, backgroundColor: 'rgba(255,255,255,0.5)' },
   exposureDial: { width: 104, height: 104, borderRadius: 55, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10 },
   exposureSun: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  exposureSunCore: { width: 15, height: 15, borderRadius: 9, backgroundColor: '#FFFFFF' },
-  exposureMinus: { width: 23, height: 2, backgroundColor: '#FFFFFF' },
+  exposureSunCore: { width: 15, height: 15, borderRadius: 9, backgroundColor: theme.colors.surface },
+  exposureMinus: { width: 23, height: 2, backgroundColor: theme.colors.surface },
   cameraTimerHint: { position: 'absolute', right: 65, top: '46%', padding: 10, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.65)' },
   cameraTimerHintText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   cameraBottomArea: { gap: 14, paddingBottom: 4 },
@@ -1176,14 +1176,14 @@ const styles = StyleSheet.create({
   cameraRecordOuterActive: { borderColor: '#F04452' },
   cameraRecordInner: { width: 70, height: 70, borderRadius: 38, backgroundColor: '#F32638' },
   cameraRecordInnerActive: { width: 32, height: 32, borderRadius: 8 },
-  cameraPhotoInner: { backgroundColor: '#FFFFFF', borderRadius: 19 },
+  cameraPhotoInner: { backgroundColor: theme.colors.surface, borderRadius: 19 },
   cameraSwitchButton: { width: 76, height: 76, borderRadius: 40, backgroundColor: 'rgba(20,30,42,0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
   cameraSwitchScan: { position: 'absolute', right: 15, bottom: 14 },
   cameraModes: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 28, paddingTop: 6 },
   cameraModeText: { color: 'rgba(255,255,255,0.58)', fontSize: 15, fontWeight: '700', letterSpacing: 1.2 },
   cameraModeInactive: { color: 'rgba(255,255,255,0.42)', fontSize: 14, fontWeight: '600', letterSpacing: 1.1 },
   cameraModeSelected: { color: '#FFFFFF', fontWeight: '900' },
-  cameraModeUnderline: { width: 28, height: 4, borderRadius: 3, backgroundColor: '#FFFFFF', alignSelf: 'center', marginTop: 5 },
+  cameraModeUnderline: { width: 28, height: 4, borderRadius: 3, backgroundColor: theme.colors.surface, alignSelf: 'center', marginTop: 5 },
   cameraOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingTop: 28, paddingBottom: 24, paddingHorizontal: 18 },
   cameraTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   cameraGlassButton: { width: 46, height: 46, borderRadius: 24, backgroundColor: 'rgba(20,30,42,0.38)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' },
@@ -1222,7 +1222,7 @@ const styles = StyleSheet.create({
   cameraRecordOuterActive: { borderColor: '#F04452' },
   cameraRecordInner: { width: 66, height: 66, borderRadius: 33, backgroundColor: '#F32638' },
   cameraRecordInnerActive: { width: 30, height: 30, borderRadius: 7 },
-  cameraPhotoInner: { backgroundColor: '#FFFFFF', borderRadius: 18 },
+  cameraPhotoInner: { backgroundColor: theme.colors.surface, borderRadius: 18 },
   cameraModes: { flexDirection: 'row', alignItems: 'center', gap: 22 },
   cameraModeText: { color: 'rgba(255,255,255,0.62)', fontSize: 12, fontWeight: '700' },
   cameraModeSelected: { color: '#FFFFFF', fontWeight: '900' },
@@ -1231,7 +1231,7 @@ const styles = StyleSheet.create({
   cameraOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'space-between', paddingTop: 18, paddingBottom: 18, paddingHorizontal: 16 },
   cameraTop: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   cameraIconButton: { width: 44, height: 44, borderRadius: 15, backgroundColor: 'rgba(8,11,18,0.66)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  cameraIconButtonActive: { backgroundColor: BLUE, borderColor: BLUE },
+  cameraIconButtonActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
   cameraIconText: { color: '#FFFFFF', fontSize: 19 },
   cameraTitleBlock: { flex: 1, paddingLeft: 3 },
   cameraTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '900', letterSpacing: -0.25 },
@@ -1261,85 +1261,85 @@ const styles = StyleSheet.create({
   cameraMetaDivider: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#64748B' },
   filterRow: { flexDirection: 'row', gap: 8, marginTop: 3, marginBottom: 8 },
   photoLookRow: { flexDirection: 'row', gap: 8, paddingVertical: 2, paddingBottom: 8 },
-  photoLookChip: { minWidth: 78, height: 40, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: '#F5F7FA', alignItems: 'center', justifyContent: 'center' },
-  photoLookChipActive: { borderColor: BLUE, backgroundColor: '#EAF2FF' },
-  photoLookText: { color: MUTED, fontSize: 10, fontWeight: '800' },
-  photoLookTextActive: { color: BLUE },
-  smartEnhance: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 15, borderWidth: 1, borderColor: LINE, backgroundColor: '#FFFFFF', marginTop: 8 },
-  smartEnhanceActive: { borderColor: '#B7D1FF', backgroundColor: '#F4F8FF' },
-  smartEnhanceTitle: { fontSize: 11, fontWeight: '900', color: INK },
-  smartEnhanceHint: { fontSize: 9, lineHeight: 14, color: MUTED, marginTop: 3 },
+  photoLookChip: { minWidth: 78, height: 40, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center' },
+  photoLookChipActive: { borderColor: theme.colors.primary, backgroundColor: '#EAF2FF' },
+  photoLookText: { color: theme.colors.muted, fontSize: 10, fontWeight: '800' },
+  photoLookTextActive: { color: theme.colors.primary },
+  smartEnhance: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 15, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, marginTop: 8 },
+  smartEnhanceActive: { borderColor: '#B7D1FF', backgroundColor: theme.colors.surfaceBlue },
+  smartEnhanceTitle: { fontSize: 11, fontWeight: '900', color: theme.colors.text },
+  smartEnhanceHint: { fontSize: 9, lineHeight: 14, color: theme.colors.muted, marginTop: 3 },
   toggleTrack: { width: 38, height: 22, borderRadius: 12, padding: 3, backgroundColor: '#CBD5E1', justifyContent: 'center' },
-  toggleTrackActive: { backgroundColor: BLUE, alignItems: 'flex-end' },
-  toggleKnob: { width: 16, height: 16, borderRadius: 9, backgroundColor: '#FFFFFF' },
-  toggleKnobActive: { backgroundColor: '#FFFFFF' },
-  filterOption: { flex: 1, minHeight: 42, borderRadius: 12, backgroundColor: '#F4F7FB', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, borderWidth: 1, borderColor: '#E9EEF5' },
-  filterOptionActive: { backgroundColor: '#EAF2FF', borderColor: BLUE },
-  filterOptionText: { color: MUTED, fontSize: 9, fontWeight: '800' },
-  filterOptionTextActive: { color: BLUE },
+  toggleTrackActive: { backgroundColor: theme.colors.primary, alignItems: 'flex-end' },
+  toggleKnob: { width: 16, height: 16, borderRadius: 9, backgroundColor: theme.colors.surface },
+  toggleKnobActive: { backgroundColor: theme.colors.surface },
+  filterOption: { flex: 1, minHeight: 42, borderRadius: 12, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, borderWidth: 1, borderColor: theme.colors.border },
+  filterOptionActive: { backgroundColor: '#EAF2FF', borderColor: theme.colors.primary },
+  filterOptionText: { color: theme.colors.muted, fontSize: 9, fontWeight: '800' },
+  filterOptionTextActive: { color: theme.colors.primary },
   previewWrap: { height: 355, backgroundColor: '#0D1522', borderRadius: 19, overflow: 'hidden' },
   previewVideo: { width: '100%', height: '100%' },
   editorHeader: { marginTop: 18, marginBottom: 9 },
-  editorTitle: { fontSize: 13, fontWeight: '900', color: INK },
-  editorHint: { fontSize: 10, color: MUTED, marginTop: 4 },
-  editPanel: { borderWidth: 1, borderColor: LINE, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, marginBottom: 4 },
+  editorTitle: { fontSize: 13, fontWeight: '900', color: theme.colors.text },
+  editorHint: { fontSize: 10, color: theme.colors.muted, marginTop: 4 },
+  editPanel: { borderWidth: 1, borderColor: theme.colors.border, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 7, marginBottom: 4 },
   stepperRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
-  stepperLabel: { fontSize: 11, fontWeight: '800', color: INK },
+  stepperLabel: { fontSize: 11, fontWeight: '800', color: theme.colors.text },
   stepperControls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stepButton: { width: 28, height: 28, borderRadius: 9, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  stepButtonText: { fontSize: 18, fontWeight: '700', color: BLUE },
-  stepValue: { minWidth: 34, textAlign: 'center', fontSize: 11, fontWeight: '900', color: INK },
-  panelHint: { fontSize: 9, lineHeight: 15, color: MUTED, paddingTop: 9, paddingBottom: 6 },
+  stepButtonText: { fontSize: 18, fontWeight: '700', color: theme.colors.primary },
+  stepValue: { minWidth: 34, textAlign: 'center', fontSize: 11, fontWeight: '900', color: theme.colors.text },
+  panelHint: { fontSize: 9, lineHeight: 15, color: theme.colors.muted, paddingTop: 9, paddingBottom: 6 },
   volumeBlock: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
   volumeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   volumeLabel: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  volumeTitle: { fontSize: 10, fontWeight: '800', color: INK },
-  volumePercent: { fontSize: 10, fontWeight: '900', color: BLUE },
+  volumeTitle: { fontSize: 10, fontWeight: '800', color: theme.colors.text },
+  volumePercent: { fontSize: 10, fontWeight: '900', color: theme.colors.primary },
   volumeControls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   volumeButton: { width: 27, height: 27, borderRadius: 9, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  volumeButtonText: { fontSize: 16, fontWeight: '700', color: BLUE },
+  volumeButtonText: { fontSize: 16, fontWeight: '700', color: theme.colors.primary },
   volumeTrack: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#EAF0F7', overflow: 'hidden' },
-  volumeFill: { height: 5, borderRadius: 3, backgroundColor: BLUE },
+  volumeFill: { height: 5, borderRadius: 3, backgroundColor: theme.colors.primary },
   selectedMusic: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: '#F0F3F7' },
   musicDisc: { width: 35, height: 35, borderRadius: 12, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  selectedMusicTitle: { fontSize: 10, fontWeight: '900', color: INK },
-  selectedMusicArtist: { fontSize: 9, color: MUTED, marginTop: 3 },
-  previewMusicButton: { width: 30, height: 30, borderRadius: 10, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  selectedMusicTitle: { fontSize: 10, fontWeight: '900', color: theme.colors.text },
+  selectedMusicArtist: { fontSize: 9, color: theme.colors.muted, marginTop: 3 },
+  previewMusicButton: { width: 30, height: 30, borderRadius: 10, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   removeMusic: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   addMusicButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  addMusicText: { flex: 1, fontSize: 10, fontWeight: '800', color: BLUE },
-  coverPicker: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: LINE, borderRadius: 15, padding: 10 },
+  addMusicText: { flex: 1, fontSize: 10, fontWeight: '800', color: theme.colors.primary },
+  coverPicker: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 15, padding: 10 },
   coverPreview: { width: 43, height: 56, borderRadius: 8 },
   coverPlaceholder: { width: 43, height: 56, borderRadius: 8, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  coverTitle: { fontSize: 11, fontWeight: '900', color: INK },
-  coverDetail: { fontSize: 9, color: MUTED, marginTop: 4 },
+  coverTitle: { fontSize: 11, fontWeight: '900', color: theme.colors.text },
+  coverDetail: { fontSize: 9, color: theme.colors.muted, marginTop: 4 },
   captionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 },
-  captionInput: { minHeight: 96, maxHeight: 150, borderWidth: 1, borderColor: LINE, borderRadius: 15, padding: 13, fontSize: 12, color: INK, textAlignVertical: 'top' },
-  charCount: { fontSize: 9, color: MUTED },
+  captionInput: { minHeight: 96, maxHeight: 150, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 15, padding: 13, fontSize: 12, color: theme.colors.text, textAlignVertical: 'top' },
+  charCount: { fontSize: 9, color: theme.colors.muted },
   progressTrack: { height: 32, backgroundColor: '#EDF3FC', borderRadius: 10, marginTop: 14, overflow: 'hidden', justifyContent: 'center' },
   progressFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#D6E5FF' },
-  progressText: { fontSize: 10, fontWeight: '800', color: BLUE, textAlign: 'center' },
-  publishButton: { height: 52, backgroundColor: BLUE, borderRadius: 15, marginTop: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  progressText: { fontSize: 10, fontWeight: '800', color: theme.colors.primary, textAlign: 'center' },
+  publishButton: { height: 52, backgroundColor: theme.colors.primary, borderRadius: 15, marginTop: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   publishText: { fontSize: 13, fontWeight: '900', color: '#FFFFFF' },
-  reviewNote: { fontSize: 9, color: MUTED, textAlign: 'center', lineHeight: 15, marginTop: 9 },
-  searchBox: { height: 43, borderRadius: 13, backgroundColor: '#F3F6FA', flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, marginBottom: 8 },
-  searchInput: { flex: 1, fontSize: 11, color: INK },
-  trackRow: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: LINE },
+  reviewNote: { fontSize: 9, color: theme.colors.muted, textAlign: 'center', lineHeight: 15, marginTop: 9 },
+  searchBox: { height: 43, borderRadius: 13, backgroundColor: theme.colors.surfaceSoft, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, marginBottom: 8 },
+  searchInput: { flex: 1, fontSize: 11, color: theme.colors.text },
+  trackRow: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
   trackCover: { width: 42, height: 42, borderRadius: 10 },
   trackCoverPlaceholder: { width: 42, height: 42, borderRadius: 10, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  trackTitle: { fontSize: 10, fontWeight: '900', color: INK },
-  trackArtist: { fontSize: 9, color: MUTED, marginTop: 3 },
+  trackTitle: { fontSize: 10, fontWeight: '900', color: theme.colors.text },
+  trackArtist: { fontSize: 9, color: theme.colors.muted, marginTop: 3 },
   trackPlay: { width: 31, height: 31, borderRadius: 11, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  trackUse: { height: 31, paddingHorizontal: 11, borderRadius: 10, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  trackUse: { height: 31, paddingHorizontal: 11, borderRadius: 10, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   trackUseText: { fontSize: 9, fontWeight: '900', color: '#FFFFFF' },
-  empty: { fontSize: 11, color: MUTED, textAlign: 'center', marginTop: 25 },
-  contentRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: LINE },
+  empty: { fontSize: 11, color: theme.colors.muted, textAlign: 'center', marginTop: 25 },
+  contentRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
   contentThumb: { width: 43, height: 56, borderRadius: 9, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   contentImage: { width: '100%', height: '100%' },
-  contentName: { fontSize: 10, fontWeight: '800', color: INK },
-  contentDate: { fontSize: 9, color: MUTED, marginTop: 4 },
+  contentName: { fontSize: 10, fontWeight: '800', color: theme.colors.text },
+  contentDate: { fontSize: 9, color: theme.colors.muted, marginTop: 4 },
   contentStatus: { fontSize: 9, fontWeight: '900', marginLeft: 4 },
-  disclaimer: { fontSize: 10, lineHeight: 17, color: MUTED, marginTop: 12 },
+  disclaimer: { fontSize: 10, lineHeight: 17, color: theme.colors.muted, marginTop: 12 },
 
   // Final camera composition: full-bleed preview, compact controls, real capture actions.
   studioCameraOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 2, width: '100%', height: '100%', justifyContent: 'space-between', paddingTop: 12, paddingBottom: 10, paddingHorizontal: 12 },
@@ -1390,7 +1390,7 @@ const styles = StyleSheet.create({
   studioCameraRecordButtonActive: { borderColor: '#FFB6C3' },
   studioCameraRecordInner: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FE2C55' },
   studioCameraRecordInnerActive: { width: 27, height: 27, borderRadius: 7, backgroundColor: '#FE2C55' },
-  studioCameraRecordPhoto: { backgroundColor: '#FFFFFF' },
+  studioCameraRecordPhoto: { backgroundColor: theme.colors.surface },
   studioCameraModes: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingTop: 2 },
   studioCameraModeButton: { minWidth: 82, minHeight: 30, paddingHorizontal: 16, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
   studioCameraModeButtonActive: { backgroundColor: 'rgba(255,255,255,0.20)' },
@@ -1430,15 +1430,15 @@ const styles = StyleSheet.create({
   cameraRecordColumn: { alignItems: 'center', gap: 5 },
   cameraRecordOuter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.10)' },
   cameraRecordOuterActive: { borderColor: '#FFB6C3' },
-  cameraRecordInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFFFFF' },
+  cameraRecordInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: theme.colors.surface },
   cameraRecordInnerActive: { width: 27, height: 27, borderRadius: 7, backgroundColor: '#FE2C55' },
-  cameraPhotoInner: { backgroundColor: '#FFFFFF', borderRadius: 18 },
+  cameraPhotoInner: { backgroundColor: theme.colors.surface, borderRadius: 18 },
   cameraSwitchButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', alignItems: 'center', justifyContent: 'center' },
   cameraSwitchScan: { position: 'absolute', right: 8, bottom: 7 },
   cameraModes: { width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 28, paddingTop: 2 },
   cameraModeText: { color: 'rgba(255,255,255,0.62)', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   cameraModeInactive: { color: 'rgba(255,255,255,0.48)', fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   cameraModeSelected: { color: '#FFFFFF', fontWeight: '900' },
-  cameraModeUnderline: { width: 22, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF', alignSelf: 'center', marginTop: 4 },
+  cameraModeUnderline: { width: 22, height: 3, borderRadius: 2, backgroundColor: theme.colors.surface, alignSelf: 'center', marginTop: 4 },
 
 });
