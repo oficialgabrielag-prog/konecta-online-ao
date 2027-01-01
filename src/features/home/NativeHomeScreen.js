@@ -12,7 +12,7 @@ import NativeVideoPlayerActive from '../videos/NativeVideoPlayerActive';
 import { rankNativeHomeVideos, buildNativeHomeFeedItems } from '../feed/nativeFeedRecommendations';
 
 
-function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
+function HomeRecommendedVideoInsertion({ videos = [], onOpen, autoplayVideos = true }) {
   const cardWidth = Math.max(280, Dimensions.get('window').width - 28);
   const [activePreviewIndex, setActivePreviewIndex] = useState(0);
   if (!videos.length) return null;
@@ -41,7 +41,7 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
             >
               {video?.video_url ? (
                 <View style={{position:'absolute',top:0,left:0,right:0,bottom:0}}>
-                  <NativeVideoPlayerActive uri={video.video_url} autoPlay={index === activePreviewIndex} previewSeconds={7} height={270} borderRadius={14} nativeControls={false} contentFit="cover" backgroundColor="#081426"/>
+                  <NativeVideoPlayerActive uri={video.video_url} autoPlay={autoplayVideos && index === activePreviewIndex} previewSeconds={7} height={270} borderRadius={14} nativeControls={false} contentFit="cover" backgroundColor="#081426"/>
                 </View>
               ) : video?.thumbnail_url ? (
                 <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
@@ -75,7 +75,7 @@ export default function NativeHomeScreen({
   openStory, setTab, setFeedFilter, loadBooks, loadExploreCategory,
   toggleFollow, openPublicProfile, openMedlinkApp, setPostOptionsPost,
   formatRelativeTime, loadPostComments, openMusicTrack, togglePostLike,
-  openInternalShare, openBook, videos = [], loadVideos, setSelectedVideo
+  openInternalShare, openBook, videos = [], loadVideos, setSelectedVideo, autoplayVideos = true
 }) {
   const {
     loading, myProfile, stories, feedFilter, people = [], session, followingIds = [],
@@ -173,7 +173,7 @@ export default function NativeHomeScreen({
        feedPosts.length===0?<Text style={styles.empty}>Ainda não há publicações disponíveis.</Text>:
        homeFeedItems.map((feedItem,index)=>{
         if (feedItem.type === 'video') {
-          return <HomeRecommendedVideoInsertion key={feedItem.id} videos={feedItem.videos || []} onOpen={openRecommendedVideo}/>;
+          return <HomeRecommendedVideoInsertion key={feedItem.id} videos={feedItem.videos || []} onOpen={openRecommendedVideo} autoplayVideos={autoplayVideos}/>;
         }
         const item = feedItem.post;
         const postIndex = feedItem.postIndex;
