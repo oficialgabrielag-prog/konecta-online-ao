@@ -56,7 +56,7 @@ export function fontFamilyFor(style) {
 
 export function Text({ style, children, ...props }) {
   const language = useNativeLanguage();
-  return <NativeText {...props} style={[{ fontFamily: fontFamilyFor(style), color: theme.colors.text }, darkAwareStyle(style)]}>
+  return <NativeText {...props} style={[{ fontFamily: fontFamilyFor(style), color: theme.colors.text, ...(language === 'ar' ? { writingDirection: 'rtl', textAlign: 'right' } : {}) }, darkAwareStyle(style)]}>
     {translateChildren(children, language)}
   </NativeText>;
 }
@@ -67,6 +67,6 @@ export function TextInput({ style, placeholder, accessibilityLabel, ...props }) 
     {...props}
     placeholder={translateNativeText(placeholder, language)}
     accessibilityLabel={translateNativeText(accessibilityLabel, language)}
-    style={[{ fontFamily: fonts.regular, color: theme.colors.text }, darkAwareStyle(style)]}
+    style={[{ fontFamily: fonts.regular, color: theme.colors.text, ...(language === 'ar' ? { writingDirection: 'rtl', textAlign: 'right' } : {}) }, darkAwareStyle(style)]}
   />;
 }
