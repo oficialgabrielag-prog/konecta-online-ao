@@ -1027,7 +1027,6 @@ function AppContent() {
   
   
   useEffect(() => { if (session) { loadFeed(); loadMyProfile(); } }, [session]);
-  useEffect(() => { if (session?.user?.id && tab === 'Início' && !(appState.people || []).length) loadPeople(); }, [session?.user?.id, tab]);
 
   
 
