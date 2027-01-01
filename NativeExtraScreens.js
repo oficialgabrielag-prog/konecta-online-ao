@@ -72,26 +72,56 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   const [saving,setSaving] = useState(false);
   const [passwordBusy,setPasswordBusy] = useState(false);
   useEffect(() => { let alive=true; (async()=>{
-    const [a,b,p] = await Promise.all([
-      supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications').eq('user_id',userId).maybeSingle(),
-      supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle(),
-      supabase.from('profiles').select('display_name,username,bio').eq('user_id',userId).maybeSingle()
-    ]);
-    if(!alive)return;
-    if(a.data)setSettings(v=>({...v,...a.data}));
-    if(b.data?.visibility)setVisibility(b.data.visibility);
-    if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
-    setLoading(false);
+    try {
+      const [a,b,p] = await Promise.all([
+        supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications').eq('user_id',userId).maybeSingle(),
+        supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle(),
+        supabase.from('profiles').select('display_name,username,bio').eq('user_id',userId).maybeSingle()
+      ]);
+      if(!alive)return;
+      const failed=[a,b,p].find(result=>result.error);
+      if(failed) throw failed.error;
+      if(a.data)setSettings(v=>({...v,...a.data}));
+      if(b.data?.visibility)setVisibility(b.data.visibility);
+      if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
+    } catch(error) {
+      if(alive) Alert.alert('Configurações','Não foi possível carregar todas as preferências. Verifica a ligação e tenta novamente.');
+    } finally {
+      if(alive)setLoading(false);
+    }
   })(); return ()=>{alive=false;}; },[supabase,userId]);
   const saveSettings = async (patch) => {
-    const next={...settings,...patch}; setSettings(next); setSaving(true);
-    const {error}=await supabase.from('user_settings').upsert({user_id:userId,...next,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-    setSaving(false); if(error)Alert.alert('Não foi possível guardar',error.message);
+    if(saving)return false;
+    const previous=settings;
+    const next={...settings,...patch};
+    setSettings(next);
+    setSaving(true);
+    try {
+      const {error}=await supabase.from('user_settings').upsert({user_id:userId,...next,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+      if(error)throw error;
+      return true;
+    } catch(error) {
+      setSettings(previous);
+      Alert.alert('Não foi possível guardar','As preferências não foram gravadas. '+(error?.message||'Tenta novamente.'));
+      return false;
+    } finally {
+      setSaving(false);
+    }
   };
   const saveVisibility = async (value) => {
-    const previous=visibility; setVisibility(value);
-    const {error}=await supabase.from('profiles').update({visibility:value,updated_at:new Date().toISOString()}).eq('user_id',userId);
-    if(error){setVisibility(previous);Alert.alert('Privacidade',error.message);}
+    if(saving)return;
+    const previous=visibility;
+    setVisibility(value);
+    setSaving(true);
+    try {
+      const {error}=await supabase.from('profiles').update({visibility:value,updated_at:new Date().toISOString()}).eq('user_id',userId);
+      if(error)throw error;
+    } catch(error) {
+      setVisibility(previous);
+      Alert.alert('Privacidade','Não foi possível guardar esta alteração. '+(error?.message||'Tenta novamente.'));
+    } finally {
+      setSaving(false);
+    }
   };
   const saveProfile = async () => {
     const display_name=profile.display_name.trim();
