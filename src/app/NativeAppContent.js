@@ -2474,6 +2474,8 @@ function AppContent() {
         <NativeBottomNav
           current={tab === 'Início' ? 'home' : tab === 'Vídeos' ? 'videos' : tab === 'Destaques' ? 'highlights' : tab === 'Perfil' ? 'profile' : ''}
           user={session?.user}
+          dark={themeMode === 'dark'}
+          vibrationEnabled={devicePreferences.vibration}
           unread={notifications.filter(item => !item.read_at).length}
           unreadMessages={unreadMessagesCount}
           onSelect={(id) => {
