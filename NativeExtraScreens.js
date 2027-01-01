@@ -72,7 +72,8 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [passwordBusy,setPasswordBusy] = useState(false);
-  const [notificationPrefs,setNotificationPrefs] = useState({likes:true,comments:true,follows:true,friend_requests:true,messages:true,community_updates:true,event_updates:true});
+  const [notificationPrefs,setNotificationPrefs] = useState({likes:true,comments:true,follows:true,friend_requests:true,messages:true,community_updates:true,event_updates:true,friend_suggestions:true});
+  const [deletionRequest,setDeletionRequest] = useState(null);
   const [localPrefs,setLocalPrefs] = useState({theme:'light',quiet_hours:false,quiet_start:'22:00',quiet_end:'07:00',vibration:true,autoplay_videos:true});
   const [blockedUsers,setBlockedUsers] = useState([]);
   const [blockedLoading,setBlockedLoading] = useState(false);
@@ -84,7 +85,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
         supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications').eq('user_id',userId).maybeSingle(),
         supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle(),
         supabase.from('profiles').select('display_name,username,bio').eq('user_id',userId).maybeSingle(),
-        supabase.from('notification_preferences').select('likes,comments,follows,friend_requests,messages,community_updates,event_updates').eq('user_id',userId).maybeSingle(),
+        supabase.from('notification_preferences').select('likes,comments,follows,friend_requests,messages,community_updates,event_updates,friend_suggestions').eq('user_id',userId).maybeSingle(),
         AsyncStorage.getItem(localKey)
       ]);
       if(!alive)return;
@@ -94,6 +95,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       if(b.data?.visibility)setVisibility(b.data.visibility);
       if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
       if(n.data)setNotificationPrefs(v=>({...v,...n.data}));
+      supabase.from('account_deletion_requests').select('id,status,requested_at').eq('user_id',userId).eq('status','pending').order('requested_at',{ascending:false}).limit(1).maybeSingle().then(({data})=>{if(alive&&data)setDeletionRequest(data);}).catch(()=>{});
       if(local){try{setLocalPrefs(v=>({...v,...JSON.parse(local)}));}catch{}}
     } catch(error) {
       if(alive) Alert.alert('Configurações','Não foi possível carregar todas as preferências. Verifica a ligação e tenta novamente.');
@@ -149,6 +151,20 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
     catch(error){Alert.alert('Bloqueios','Não foi possível carregar a lista de bloqueados. '+(error?.message||''));}
     finally{setBlockedLoading(false);}
   };
+  const unblockUser = async blockedId => {
+    try {const {error}=await supabase.from('user_blocks').delete().eq('blocker_id',userId).eq('blocked_id',blockedId);if(error)throw error;setBlockedUsers(items=>items.filter(item=>item.blocked_id!==blockedId));}
+    catch(error){Alert.alert('Bloqueios','Não foi possível desbloquear este utilizador. '+(error?.message||''));}
+  };
+  const requestAccountDeletion = () => {
+    if(deletionRequest)return Alert.alert('Pedido já registado','Já existe um pedido de eliminação pendente. A equipa KONECTA terá de o validar antes de qualquer ação.');
+    Alert.alert('Confirmar pedido de eliminação','Isto não elimina a conta imediatamente. Vai criar um pedido pendente para validação pela equipa KONECTA.',[
+      {text:'Cancelar',style:'cancel'},
+      {text:'Enviar pedido',style:'destructive',onPress:async()=>{
+        try{const {data,error}=await supabase.from('account_deletion_requests').insert({user_id:userId,reason:'Pedido iniciado nas definições da aplicação.',status:'pending'}).select('id,status,requested_at').single();if(error)throw error;setDeletionRequest(data);Alert.alert('Pedido enviado','O teu pedido foi registado e aguarda validação. A conta continua ativa até à conclusão do processo.');}
+        catch(error){Alert.alert('Pedido não enviado','Não foi possível registar o pedido. '+(error?.message||'Contacta o suporte KONECTA.'));}
+      }}
+    ]);
+  };
   const exportSettings = async () => {
     try {
       const payload={exported_at:new Date().toISOString(),account:{email:email||null,user_id:userId},profile,settings,privacy:{visibility},notification_preferences:notificationPrefs,device_preferences:localPrefs};
@@ -175,7 +191,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
         <Line label="Perfil público" description="Permite que outras pessoas encontrem e consultem o teu perfil." value={visibility==='public'} onValueChange={v=>saveVisibility(v?'public':'private')} disabled={saving}/>
         <Text style={s.note}>A opção de perfil privado depende das regras de acesso e visibilidade aplicadas às publicações.</Text>
         <Button title="Consultar utilizadores bloqueados" onPress={()=>{setShowAdvanced(v=>!v);if(!showAdvanced)loadBlocked();}} disabled={blockedLoading}/>
-        {showAdvanced&&<>{blockedLoading?<ActivityIndicator color={C.blue}/>:blockedUsers.length?blockedUsers.map(item=><View key={item.blocked_id} style={s.listRow}><Text style={s.lineTitle}>Utilizador bloqueado</Text><Text style={s.note}>{item.blocked_id}</Text></View>):<Text style={s.note}>Não foram encontrados bloqueios ou a lista não está disponível.</Text>}</>}
+        {showAdvanced&&<>{blockedLoading?<ActivityIndicator color={C.blue}/>:blockedUsers.length?blockedUsers.map(item=><View key={item.blocked_id} style={[s.listRow,{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10}]}><View style={{flex:1}}><Text style={s.lineTitle}>Utilizador bloqueado</Text><Text style={s.note}>{item.blocked_id}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Desbloquear utilizador" onPress={()=>Alert.alert('Desbloquear utilizador','Esta pessoa poderá voltar a encontrar-te e interagir contigo, conforme a tua privacidade.',[{text:'Cancelar',style:'cancel'},{text:'Desbloquear',onPress:()=>unblockUser(item.blocked_id)}])} style={{paddingHorizontal:12,paddingVertical:9,borderRadius:9,backgroundColor:C.primarySoft}}><Text style={{color:C.blue,fontWeight:'800',fontSize:12}}>Desbloquear</Text></Pressable></View>):<Text style={s.note}>Não foram encontrados bloqueios ou a lista não está disponível.</Text>}</>}
       </Section>
       <Section title="Notificações">
         <Line label="Notificações push" description="Recebe alertas neste telemóvel." value={settings.push_notifications} onValueChange={async v=>{if(onPushToggle){const ok=await onPushToggle(v);if(!ok)return;}await saveSettings({push_notifications:v});}} disabled={saving}/>
@@ -187,6 +203,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
         <Line label="Mensagens" value={notificationPrefs.messages} onValueChange={v=>saveNotification('messages',v)} disabled={saving}/>
         <Line label="Comunidades" value={notificationPrefs.community_updates} onValueChange={v=>saveNotification('community_updates',v)} disabled={saving}/>
         <Line label="Eventos e oportunidades" value={notificationPrefs.event_updates} onValueChange={v=>saveNotification('event_updates',v)} disabled={saving}/>
+        <Line label="Sugestões de amizade" description="Controla os avisos de sugestões personalizadas." value={notificationPrefs.friend_suggestions} onValueChange={v=>saveNotification('friend_suggestions',v)} disabled={saving}/>
       </Section>
       <Section title="Experiência neste dispositivo">
         <Line label="Tema escuro" description="Guarda a preferência neste telemóvel; a aplicação ainda precisa de aplicar o tema globalmente." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
@@ -209,7 +226,9 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       </Section>
       <Section title="Dados e encerramento da conta">
         <Text style={s.note}>A exportação acima contém o resumo das preferências e dados básicos disponíveis neste ecrã; não é uma cópia integral de publicações, mensagens ou ficheiros.</Text>
-        <Button title="Solicitar cópia integral ou eliminação da conta" onPress={requestAccountHelp}/>
+        {deletionRequest&&<Text style={s.note}>Pedido de eliminação registado · estado: {deletionRequest.status}. A conta permanece ativa até à validação.</Text>}
+        <Button title={deletionRequest?'Pedido de eliminação pendente':'Solicitar eliminação da conta'} onPress={requestAccountDeletion} disabled={!!deletionRequest}/>
+        <Button title="Solicitar cópia integral dos dados" onPress={requestAccountHelp}/>
       </Section>
       <Section title="Ajuda e sessão">
         <Text style={s.note}>Precisas de ajuda? Contacta a equipa KONECTA pelo suporte oficial.</Text>
