@@ -1,17 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View
+  ActivityIndicator, DeviceEventEmitter, Pressable, RefreshControl, ScrollView, StyleSheet, View
 } from 'react-native';
 import {
   AdEventType, RewardedAd, RewardedAdEventType
 } from 'react-native-google-mobile-ads';
 import { Coins, Gift, Play, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
+import { theme } from '../../theme/theme';
 
-const BLUE = '#0866FF';
-const INK = '#17263B';
-const MUTED = '#77869A';
-const LINE = '#E8EDF4';
 const AD_UNIT_ID = 'ca-app-pub-6416409704289308/4422376876';
 const DAILY_LIMIT = 10;
 const REWARD_AMOUNT = 50;
@@ -26,6 +23,9 @@ function getLuandaDayStart() {
 }
 
 export default function NativeCoinsRewardsScreen({ supabase, userId }) {
+  const [themeMode, setThemeMode] = useState('light');
+  useEffect(() => { const sub = DeviceEventEmitter.addListener('konecta:theme-change', event => setThemeMode(event?.mode === 'dark' ? 'dark' : 'light')); return () => sub.remove(); }, []);
+  const styles = useMemo(() => createCoinsStyles(), [themeMode]);
   const [wallet, setWallet] = useState({ balance: 0, total_earned: 0 });
   const [events, setEvents] = useState([]);
   const [lastRewardAt, setLastRewardAt] = useState(null);
@@ -209,7 +209,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={loadingWallet} onRefresh={refresh} tintColor={BLUE} />}>
+      refreshControl={<RefreshControl refreshing={loadingWallet} onRefresh={refresh} tintColor={theme.colors.primary} />}>
       <View style={styles.header}>
         <View style={styles.brand}><Text style={styles.brandK}>K</Text></View>
         <View style={{ flex: 1 }}>
@@ -217,7 +217,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
           <Text style={styles.subtitle}>A tua carteira e recompensas</Text>
         </View>
         <Pressable onPress={refresh} style={styles.refresh} accessibilityRole="button" accessibilityLabel="Atualizar carteira">
-          <RefreshCw size={18} color={BLUE} />
+          <RefreshCw size={18} color={theme.colors.primary} />
         </Pressable>
       </View>
 
@@ -240,7 +240,7 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
 
       <View style={styles.rewardSection}>
         <View style={styles.sectionHeading}>
-          <View style={styles.sectionIcon}><Gift size={19} color={BLUE} /></View>
+          <View style={styles.sectionIcon}><Gift size={19} color={theme.colors.primary} /></View>
           <View style={{ flex: 1 }}>
             <Text style={styles.sectionTitle}>Ganhar Coins</Text>
             <Text style={styles.sectionCopy}>Vê um anúncio completo e recebe 50 Coins.</Text>
@@ -260,9 +260,9 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
           </Text>
         </Pressable>
         <View style={styles.rules}>
-          <View style={styles.ruleLine}><ShieldCheck size={15} color={BLUE} /><Text style={styles.ruleText}>Até 10 anúncios por dia</Text></View>
-          <View style={styles.ruleLine}><ShieldCheck size={15} color={BLUE} /><Text style={styles.ruleText}>Intervalo de 30 segundos</Text></View>
-          <View style={styles.ruleLine}><ShieldCheck size={15} color={BLUE} /><Text style={styles.ruleText}>Recompensa validada pelo servidor</Text></View>
+          <View style={styles.ruleLine}><ShieldCheck size={15} color={theme.colors.primary} /><Text style={styles.ruleText}>Até 10 anúncios por dia</Text></View>
+          <View style={styles.ruleLine}><ShieldCheck size={15} color={theme.colors.primary} /><Text style={styles.ruleText}>Intervalo de 30 segundos</Text></View>
+          <View style={styles.ruleLine}><ShieldCheck size={15} color={theme.colors.primary} /><Text style={styles.ruleText}>Recompensa validada pelo servidor</Text></View>
         </View>
         {message ? <Text style={styles.message}>{message}</Text> : null}
         {error ? <Text style={styles.error}>Os anúncios recompensados estão temporariamente indisponíveis. A tua carteira e o saldo continuam seguros. Tenta novamente mais tarde.</Text> : null}
@@ -272,16 +272,16 @@ export default function NativeCoinsRewardsScreen({ supabase, userId }) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#FFFFFF' },
+const createCoinsStyles = () => StyleSheet.create({
+  page: { flex: 1, backgroundColor: theme.colors.background },
   content: { paddingHorizontal: 17, paddingTop: 12, paddingBottom: 40 },
   header: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 20 },
-  brand: { width: 40, height: 40, borderRadius: 13, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  brand: { width: 40, height: 40, borderRadius: 13, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
   brandK: { color: '#FFFFFF', fontSize: 25, fontWeight: '900' },
-  title: { color: INK, fontSize: 18, fontWeight: '900' },
-  subtitle: { color: MUTED, fontSize: 10, marginTop: 3 },
-  refresh: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F1F5FB', alignItems: 'center', justifyContent: 'center' },
-  balancePanel: { padding: 20, borderRadius: 22, backgroundColor: BLUE, marginBottom: 25 },
+  title: { color: theme.colors.text, fontSize: 18, fontWeight: '900' },
+  subtitle: { color: theme.colors.muted, fontSize: 10, marginTop: 3 },
+  refresh: { width: 38, height: 38, borderRadius: 12, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center' },
+  balancePanel: { padding: 20, borderRadius: 22, backgroundColor: theme.colors.primary, marginBottom: 25 },
   balanceTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   coinIcon: { width: 37, height: 37, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   balanceLabel: { color: '#E6EFFF', fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
@@ -290,19 +290,19 @@ const styles = StyleSheet.create({
   coinWord: { color: '#E6EFFF', fontSize: 12, fontWeight: '700' },
   balanceBottom: { marginTop: 17, paddingTop: 13, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.25)', flexDirection: 'row', justifyContent: 'space-between' },
   balanceMeta: { color: '#E6EFFF', fontSize: 10, fontWeight: '700' },
-  rewardSection: { borderBottomWidth: 1, borderTopWidth: 1, borderColor: LINE, paddingVertical: 20 },
+  rewardSection: { borderBottomWidth: 1, borderTopWidth: 1, borderColor: theme.colors.border, paddingVertical: 20 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 18 },
-  sectionIcon: { width: 41, height: 41, borderRadius: 13, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { fontSize: 15, color: INK, fontWeight: '900' },
-  sectionCopy: { fontSize: 10, color: MUTED, marginTop: 4 },
-  watchButton: { height: 54, borderRadius: 16, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 14 },
+  sectionIcon: { width: 41, height: 41, borderRadius: 13, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  sectionTitle: { fontSize: 15, color: theme.colors.text, fontWeight: '900' },
+  sectionCopy: { fontSize: 10, color: theme.colors.muted, marginTop: 4 },
+  watchButton: { height: 54, borderRadius: 16, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 14 },
   watchDisabled: { opacity: 0.48 },
   watchText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   pressed: { opacity: 0.8 },
   rules: { paddingTop: 15, gap: 11 },
   ruleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ruleText: { fontSize: 10, color: '#53657D' },
-  message: { color: '#137A4B', fontSize: 11, fontWeight: '700', marginTop: 14, lineHeight: 17 },
-  error: { color: '#B4233A', fontSize: 10, marginTop: 12, lineHeight: 16 },
-  note: { color: MUTED, fontSize: 9, lineHeight: 15, marginTop: 17 }
+  ruleText: { fontSize: 10, color: theme.colors.muted },
+  message: { color: theme.colors.success, fontSize: 11, fontWeight: '700', marginTop: 14, lineHeight: 17 },
+  error: { color: theme.colors.danger, fontSize: 10, marginTop: 12, lineHeight: 16 },
+  note: { color: theme.colors.muted, fontSize: 9, lineHeight: 15, marginTop: 17 }
 });
