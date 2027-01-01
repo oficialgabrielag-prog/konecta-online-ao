@@ -1,0 +1,27 @@
+name: KONECTA Android OTA Preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - "src/**"
+
+jobs:
+  fingerprint:
+    name: Validate installed Android runtime
+    type: fingerprint
+    environment: preview
+
+  publish_android_preview:
+    name: Publish Android OTA
+    type: update
+    needs:
+      - fingerprint
+    environment: preview
+    if: ${{ needs.fingerprint.outputs.android_fingerprint_hash == '3cf90009a54f0a25844e967d88311bfbaa6ed49a' }}
+    params:
+      channel: preview
+      platform: android
+      message: KONECTA Android OTA — Explore visual refresh
