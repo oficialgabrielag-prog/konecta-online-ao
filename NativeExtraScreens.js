@@ -218,7 +218,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       </Section>
       <Section title="Experiência neste dispositivo">
         <Line label="Tema escuro" description="Aplica o esquema escuro em toda a aplicação e mantém a escolha neste telemóvel." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
-        <Line label="Horário silencioso" description={'Silencia alertas enquanto a aplicação está aberta entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+'. Em segundo plano, o servidor também precisa respeitar este horário.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
+        <Line label="Horário silencioso" description={'Silencia notificações push e alertas entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+', inclusive quando a aplicação está fechada.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
         <View style={s.categoryRow}>
           {[{start:'20:00',end:'06:00',label:'20:00 – 06:00'},{start:'22:00',end:'07:00',label:'22:00 – 07:00'},{start:'23:00',end:'08:00',label:'23:00 – 08:00'}].map(slot=>{
             const selected=localPrefs.quiet_start===slot.start&&localPrefs.quiet_end===slot.end;
