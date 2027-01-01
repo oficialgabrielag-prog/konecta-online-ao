@@ -82,9 +82,8 @@ export default function NativeExploreScreen(props) {
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {['Para ti','Tendências','Publicações','Vídeos','Pessoas','Comunidades','Organizações','Projetos','Ideias','Mensagens'].map(label=>{
+              {['Para ti','Tendências','Publicações','Vídeos','Pessoas','Comunidades','Organizações','Projetos','Ideias'].map(label=>{
                 const active=exploreCategory===label;
-                const destination=null;
                 return (
                   <Pressable
                     key={label}
