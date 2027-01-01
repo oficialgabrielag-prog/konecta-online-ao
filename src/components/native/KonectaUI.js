@@ -1,6 +1,7 @@
 import React from 'react';
 import * as Haptics from 'expo-haptics';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Search, Bell, MessageCircle, Menu, Plus, BadgeCheck, Users, BookOpen,
@@ -20,7 +21,7 @@ export const C = {
   night: KONECTA_COLORS.night, muted: KONECTA_COLORS.muted
 };
 
-const KONECTA_BRAND_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0866FF" d="M13 9c-5 0-9 4-9 9v44c0 5 4 9 9 9s9-4 9-9V18c0-5-4-9-9-9Z"/><path fill="#0866FF" d="M62 9c4-4 10-4 14 0s4 10 0 14L54 44l22 21c4 4 4 10 0 14s-10 4-14 0L33 50c-4-4-4-10 0-14L62 9Z"/></svg>';
+const KONECTA_BRAND_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0A66F0" d="M13 9c-5 0-9 4-9 9v44c0 5 4 9 9 9s9-4 9-9V18c0-5-4-9-9-9Z"/><path fill="#0A66F0" d="M62 9c4-4 10-4 14 0s4 10 0 14L54 44l22 21c4 4 4 10 0 14s-10 4-14 0L33 50c-4-4-4-10 0-14L62 9Z"/></svg>';
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
@@ -36,7 +37,7 @@ export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onB
   return (
     <View style={styles.header}>
       <View style={styles.brandLockup}>
-        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>}
+        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><SvgXml xml={KONECTA_BRAND_MARK} width={68} height={68}/></View>}
       </View>
       <View style={styles.headerIcons}>
         <IconButton icon={Search} onPress={onSearch} label="Pesquisar"/>
@@ -277,8 +278,7 @@ const styles = StyleSheet.create({
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
   brandLockup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
-  brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: C.blue, shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  brandMarkText: { color: C.white, fontSize: 24, lineHeight: 29, fontWeight: '900' },
+  brandMark: { width: 72, height: 62, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
   brand: { color: C.blue, fontSize: 24, lineHeight: 27, fontWeight: '900', letterSpacing: -.7 },
   slogan: { color: C.ink, fontSize: 9.5, lineHeight: 12, marginTop: 1 },
   headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
