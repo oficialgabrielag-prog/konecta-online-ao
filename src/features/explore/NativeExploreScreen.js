@@ -39,6 +39,12 @@ export default function NativeExploreScreen(props) {
     styles,
     videos
   } = props;
+  const [activePreviewId, setActivePreviewId] = useState(null);
+  const onPreviewViewableItemsChanged = useRef(({ viewableItems }) => {
+    const active = (viewableItems || []).find(entry => entry.isViewable && entry.item?.video_url);
+    setActivePreviewId(active?.item?.id || null);
+  }).current;
+  const previewViewabilityConfig = useRef({ itemVisiblePercentThreshold: 68 }).current;
   const [categoryDetail, setCategoryDetail] = useState(false);
   const [detailHeaderVisible, setDetailHeaderVisible] = useState(true);
   const detailLastY = useRef(0);
@@ -154,6 +160,8 @@ export default function NativeExploreScreen(props) {
                     }
                   }}
                   scrollEventThrottle={16}
+                  onViewableItemsChanged={onPreviewViewableItemsChanged}
+                  viewabilityConfig={previewViewabilityConfig}
                   onEndReached={loadMoreExplorePublications}
                   onEndReachedThreshold={0.55}
                   ListFooterComponent={exploreLoadingMore?<ActivityIndicator color={COLORS.primary} style={{paddingVertical:18}}/>:null}
@@ -209,7 +217,7 @@ export default function NativeExploreScreen(props) {
                             </View>
                           ) : isVideo && (item.video_url || item.url) ? (
                             <View style={{width:'100%',height:'100%',overflow:'hidden'}}>
-                              <NativeVideoPlayerActive uri={item.video_url || item.url} autoPlay previewSeconds={7} height={280} borderRadius={15} nativeControls={false} contentFit="cover" backgroundColor="#071426"/>
+                              <NativeVideoPlayerActive uri={item.video_url || item.url} autoPlay={String(activePreviewId) === String(item.id)} previewSeconds={7} height={280} borderRadius={15} nativeControls={false} contentFit="cover" backgroundColor="#071426"/>
                             </View>
                           ) : imageUri ? (
                             <Image source={{uri:imageUri}} style={{width:'100%',height:'100%'}} resizeMode="cover"/>
