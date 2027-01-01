@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from './src/theme/theme';
 import { ActivityIndicator, Alert, DeviceEventEmitter, Dimensions, Image, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -71,111 +72,150 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [passwordBusy,setPasswordBusy] = useState(false);
+  const [notificationPrefs,setNotificationPrefs] = useState({likes:true,comments:true,follows:true,friend_requests:true,messages:true,community_updates:true,event_updates:true});
+  const [localPrefs,setLocalPrefs] = useState({theme:'light',quiet_hours:false,quiet_start:'22:00',quiet_end:'07:00',vibration:true,autoplay_videos:true});
+  const [blockedUsers,setBlockedUsers] = useState([]);
+  const [blockedLoading,setBlockedLoading] = useState(false);
+  const [showAdvanced,setShowAdvanced] = useState(false);
+  const localKey='konecta:settings:v1:'+userId;
   useEffect(() => { let alive=true; (async()=>{
     try {
-      const [a,b,p] = await Promise.all([
+      const [a,b,p,n,local] = await Promise.all([
         supabase.from('user_settings').select('language,timezone,email_notifications,push_notifications').eq('user_id',userId).maybeSingle(),
         supabase.from('profiles').select('visibility').eq('user_id',userId).maybeSingle(),
-        supabase.from('profiles').select('display_name,username,bio').eq('user_id',userId).maybeSingle()
+        supabase.from('profiles').select('display_name,username,bio').eq('user_id',userId).maybeSingle(),
+        supabase.from('notification_preferences').select('likes,comments,follows,friend_requests,messages,community_updates,event_updates').eq('user_id',userId).maybeSingle(),
+        AsyncStorage.getItem(localKey)
       ]);
       if(!alive)return;
-      const failed=[a,b,p].find(result=>result.error);
+      const failed=[a,b,p,n].find(result=>result.error);
       if(failed) throw failed.error;
       if(a.data)setSettings(v=>({...v,...a.data}));
       if(b.data?.visibility)setVisibility(b.data.visibility);
       if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
+      if(n.data)setNotificationPrefs(v=>({...v,...n.data}));
+      if(local){try{setLocalPrefs(v=>({...v,...JSON.parse(local)}));}catch{}}
     } catch(error) {
       if(alive) Alert.alert('Configurações','Não foi possível carregar todas as preferências. Verifica a ligação e tenta novamente.');
-    } finally {
-      if(alive)setLoading(false);
-    }
+    } finally { if(alive)setLoading(false); }
   })(); return ()=>{alive=false;}; },[supabase,userId]);
   const saveSettings = async (patch) => {
     if(saving)return false;
-    const previous=settings;
-    const next={...settings,...patch};
-    setSettings(next);
-    setSaving(true);
+    const previous=settings; const next={...settings,...patch}; setSettings(next); setSaving(true);
     try {
       const {error}=await supabase.from('user_settings').upsert({user_id:userId,...next,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-      if(error)throw error;
-      return true;
+      if(error)throw error; return true;
     } catch(error) {
-      setSettings(previous);
-      Alert.alert('Não foi possível guardar','As preferências não foram gravadas. '+(error?.message||'Tenta novamente.'));
-      return false;
-    } finally {
-      setSaving(false);
-    }
+      setSettings(previous); Alert.alert('Não foi possível guardar','As preferências não foram gravadas. '+(error?.message||'Tenta novamente.')); return false;
+    } finally {setSaving(false);}
   };
-  const saveVisibility = async (value) => {
-    if(saving)return;
-    const previous=visibility;
-    setVisibility(value);
-    setSaving(true);
-    try {
-      const {error}=await supabase.from('profiles').update({visibility:value,updated_at:new Date().toISOString()}).eq('user_id',userId);
-      if(error)throw error;
-    } catch(error) {
-      setVisibility(previous);
-      Alert.alert('Privacidade','Não foi possível guardar esta alteração. '+(error?.message||'Tenta novamente.'));
-    } finally {
-      setSaving(false);
-    }
+  const saveVisibility = async value => {
+    if(saving)return; const previous=visibility; setVisibility(value); setSaving(true);
+    try {const {error}=await supabase.from('profiles').update({visibility,updated_at:new Date().toISOString()}).eq('user_id',userId); if(error)throw error;}
+    catch(error){setVisibility(previous);Alert.alert('Privacidade','Não foi possível guardar esta alteração. '+(error?.message||'Tenta novamente.'));}
+    finally{setSaving(false);}
   };
   const saveProfile = async () => {
-    const display_name=profile.display_name.trim();
-    const username=profile.username.trim().replace(/^@/,'').toLowerCase();
+    const display_name=profile.display_name.trim(), username=profile.username.trim().replace(/^@/,'').toLowerCase();
     if(!display_name)return Alert.alert('Perfil','Indica o teu nome.');
     if(username&&!/^[a-z0-9._]{3,30}$/.test(username))return Alert.alert('Perfil','O nome de utilizador deve ter 3 a 30 caracteres: letras, números, ponto ou underscore.');
     setSaving(true);
-    const {error}=await supabase.from('profiles').update({display_name,username:username||null,bio:profile.bio.trim()||null}).eq('user_id',userId);
-    setSaving(false);
-    if(error)return Alert.alert('Perfil',error.message);
-    setProfile({display_name,username,bio:profile.bio.trim()});Alert.alert('Perfil','As informações do perfil foram atualizadas.');
+    try {const {error}=await supabase.from('profiles').update({display_name,username:username||null,bio:profile.bio.trim()||null,updated_at:new Date().toISOString()}).eq('user_id',userId);if(error)throw error;
+      setProfile({display_name,username,bio:profile.bio.trim()});Alert.alert('Perfil','As informações do perfil foram atualizadas.');
+    }catch(error){Alert.alert('Perfil','Não foi possível guardar: '+(error?.message||'tenta novamente.'));}
+    finally{setSaving(false);}
+  };
+  const saveNotification = async (key,value) => {
+    const previous=notificationPrefs; const next={...previous,[key]:value}; setNotificationPrefs(next); setSaving(true);
+    try {const {error}=await supabase.from('notification_preferences').upsert({user_id:userId,...next,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;}
+    catch(error){setNotificationPrefs(previous);Alert.alert('Notificações','Não foi possível guardar esta preferência. '+(error?.message||''));}
+    finally{setSaving(false);}
+  };
+  const saveLocal = async patch => {
+    const next={...localPrefs,...patch};setLocalPrefs(next);
+    try{await AsyncStorage.setItem(localKey,JSON.stringify(next));}
+    catch(error){setLocalPrefs(localPrefs);Alert.alert('Preferências','Não foi possível guardar esta preferência neste dispositivo.');}
   };
   const changePassword = async () => {
     if(password.length<8)return Alert.alert('Segurança','A nova palavra-passe deve ter pelo menos 8 caracteres.');
     setPasswordBusy(true);
-    const {error}=await supabase.auth.updateUser({password});
-    setPasswordBusy(false);
-    if(error)return Alert.alert('Segurança',error.message);
-    setPassword('');Alert.alert('Segurança','Palavra-passe atualizada com sucesso.');
+    try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;setPassword('');Alert.alert('Segurança','Palavra-passe atualizada com sucesso.');}
+    catch(error){Alert.alert('Segurança',error?.message||'Não foi possível atualizar a palavra-passe.');}
+    finally{setPasswordBusy(false);}
   };
+  const loadBlocked = async () => {
+    setBlockedLoading(true);
+    try {const {data,error}=await supabase.from('user_blocks').select('blocked_id,created_at').eq('blocker_id',userId);if(error)throw error;setBlockedUsers(data||[]);}
+    catch(error){Alert.alert('Bloqueios','Não foi possível carregar a lista de bloqueados. '+(error?.message||''));}
+    finally{setBlockedLoading(false);}
+  };
+  const exportSettings = async () => {
+    try {
+      const payload={exported_at:new Date().toISOString(),account:{email:email||null,user_id:userId},profile,settings,privacy:{visibility},notification_preferences:notificationPrefs,device_preferences:localPrefs};
+      await Share.share({title:'Dados e preferências KONECTA',message:JSON.stringify(payload,null,2)});
+    } catch(error){Alert.alert('Exportação','Não foi possível preparar o ficheiro de preferências.');}
+  };
+  const requestAccountHelp = () => Alert.alert('Gestão da conta','Para solicitar a eliminação da conta ou uma cópia integral dos teus dados, contacta o suporte KONECTA. A eliminação não é executada sem validação de identidade.',[{text:'Cancelar',style:'cancel'},{text:'Abrir suporte',onPress:()=>Linking.openURL('https://wa.me/244976848444').catch(()=>Alert.alert('Suporte','Não foi possível abrir o WhatsApp.'))}]);
   return <ScrollView style={s.page} contentContainerStyle={s.content}>
-    <Header title="Configurações" subtitle="Controla a tua conta e as tuas preferências." onBack={onBack}/>
+    <Header title="Centro de Controlo" subtitle="A tua conta, privacidade e experiência KONECTA." onBack={onBack}/>
     {loading?<ActivityIndicator color={C.blue}/>:<>
-      <Section title="O teu perfil">
-        <Field label="Nome" value={profile.display_name} onChangeText={v=>setProfile(p=>({...p,display_name:v}))} placeholder="O teu nome"/>
+      <Section title="Perfil e identidade">
+        <Field label="Nome de exibição" value={profile.display_name} onChangeText={v=>setProfile(p=>({...p,display_name:v}))} placeholder="O teu nome"/>
         <Field label="Nome de utilizador" value={profile.username} onChangeText={v=>setProfile(p=>({...p,username:v}))} placeholder="nome.utilizador"/>
-        <Field label="Bio" value={profile.bio} onChangeText={v=>setProfile(p=>({...p,bio:v}))} placeholder="Conta um pouco sobre ti" multiline/>
-        <Text style={s.note}>A fotografia de perfil pode ser alterada na página Perfil.</Text>
+        <Field label="Biografia" value={profile.bio} onChangeText={v=>setProfile(p=>({...p,bio:v}))} placeholder="Conta um pouco sobre ti" multiline/>
+        <Text style={s.note}>A fotografia e a capa continuam disponíveis na edição do Perfil.</Text>
         <Button title={saving?'A guardar…':'Guardar perfil'} onPress={saveProfile} disabled={saving}/>
       </Section>
-      <Section title="Conta">
+      <Section title="Conta e acesso">
         <Text style={s.lineTitle}>Email de acesso</Text><Text style={s.note}>{email||'Email não disponível'}</Text>
-        <Text style={[s.note,{marginTop:8}]}>O endereço de email é gerido pela autenticação segura da tua conta.</Text>
+        <Text style={[s.note,{marginTop:8}]}>O endereço é gerido pelo serviço de autenticação da KONECTA. Para o alterar, será necessária uma confirmação por email.</Text>
+        <Button title="Exportar resumo dos meus dados" onPress={exportSettings}/>
       </Section>
-      <Section title="Privacidade">
-        <Line label="Perfil público" description="Quando desligado, o perfil fica privado." value={visibility==='public'} onValueChange={v=>saveVisibility(v?'public':'private')}/>
+      <Section title="Privacidade e descoberta">
+        <Line label="Perfil público" description="Permite que outras pessoas encontrem e consultem o teu perfil." value={visibility==='public'} onValueChange={v=>saveVisibility(v?'public':'private')} disabled={saving}/>
+        <Text style={s.note}>A opção de perfil privado depende das regras de acesso e visibilidade aplicadas às publicações.</Text>
+        <Button title="Consultar utilizadores bloqueados" onPress={()=>{setShowAdvanced(v=>!v);if(!showAdvanced)loadBlocked();}} disabled={blockedLoading}/>
+        {showAdvanced&&<>{blockedLoading?<ActivityIndicator color={C.blue}/>:blockedUsers.length?blockedUsers.map(item=><View key={item.blocked_id} style={s.listRow}><Text style={s.lineTitle}>Utilizador bloqueado</Text><Text style={s.note}>{item.blocked_id}</Text></View>):<Text style={s.note}>Não foram encontrados bloqueios ou a lista não está disponível.</Text>}</>}
       </Section>
       <Section title="Notificações">
-        <Line label="Notificações push" description="Recebe alertas neste telemóvel." value={settings.push_notifications} onValueChange={async v=>{if(onPushToggle){const ok=await onPushToggle(v);if(!ok)return;}await saveSettings({push_notifications:v});}}/>
-        <Line label="Notificações por e-mail" description="Recebe comunicados importantes por e-mail." value={settings.email_notifications} onValueChange={v=>saveSettings({email_notifications:v})}/>
+        <Line label="Notificações push" description="Recebe alertas neste telemóvel." value={settings.push_notifications} onValueChange={async v=>{if(onPushToggle){const ok=await onPushToggle(v);if(!ok)return;}await saveSettings({push_notifications:v});}} disabled={saving}/>
+        <Line label="Notificações por email" description="Recebe comunicados importantes por email." value={settings.email_notifications} onValueChange={v=>saveSettings({email_notifications:v})} disabled={saving}/>
+        <Line label="Gostos" value={notificationPrefs.likes} onValueChange={v=>saveNotification('likes',v)} disabled={saving}/>
+        <Line label="Comentários" value={notificationPrefs.comments} onValueChange={v=>saveNotification('comments',v)} disabled={saving}/>
+        <Line label="Novos seguidores" value={notificationPrefs.follows} onValueChange={v=>saveNotification('follows',v)} disabled={saving}/>
+        <Line label="Pedidos de amizade" value={notificationPrefs.friend_requests} onValueChange={v=>saveNotification('friend_requests',v)} disabled={saving}/>
+        <Line label="Mensagens" value={notificationPrefs.messages} onValueChange={v=>saveNotification('messages',v)} disabled={saving}/>
+        <Line label="Comunidades" value={notificationPrefs.community_updates} onValueChange={v=>saveNotification('community_updates',v)} disabled={saving}/>
+        <Line label="Eventos e oportunidades" value={notificationPrefs.event_updates} onValueChange={v=>saveNotification('event_updates',v)} disabled={saving}/>
+      </Section>
+      <Section title="Experiência neste dispositivo">
+        <Line label="Tema escuro" description="Guarda a preferência neste telemóvel; a aplicação ainda precisa de aplicar o tema globalmente." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
+        <Line label="Horário silencioso" description={'Silencia a preferência local entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+'. A integração com o agendador de notificações ainda não está ativa.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
+        <Line label="Vibração" value={localPrefs.vibration} onValueChange={v=>saveLocal({vibration:v})}/>
+        <Line label="Reprodução automática de vídeos" value={localPrefs.autoplay_videos} onValueChange={v=>saveLocal({autoplay_videos:v})}/>
+      </Section>
+      <Section title="Idioma e região">
+        <Text style={s.lineTitle}>Idioma</Text>
+        <View style={s.categoryRow}>{[{v:'pt',l:'Português'},{v:'en',l:'English'}].map(item=><Pressable key={item.v} onPress={()=>saveSettings({language:item.v})} style={[s.category,settings.language===item.v&&s.categoryActive]}><Text style={[s.categoryText,settings.language===item.v&&{color:C.white}]}>{item.l}</Text></Pressable>)}</View>
+        <Text style={s.lineTitle}>Fuso horário</Text>
+        <Text style={s.note}>África/Luanda (UTC+1)</Text>
+        <Text style={s.note}>A alteração de idioma e fuso é guardada na conta; a tradução integral e o agendamento global dependem da integração de cada ecrã.</Text>
       </Section>
       <Section title="Segurança">
         <Field label="Nova palavra-passe" value={password} onChangeText={setPassword} placeholder="Mínimo de 8 caracteres"/>
         <Button title={passwordBusy?'A atualizar…':'Atualizar palavra-passe'} onPress={changePassword} disabled={passwordBusy||!password}/>
-        <Text style={[s.note,{marginTop:10}]}>As sessões são protegidas pela autenticação da KONECTA. A autenticação de dois fatores só deve ser apresentada quando estiver efetivamente configurada na conta.</Text>
+        <Button title="Terminar sessão em todos os dispositivos" onPress={()=>Alert.alert('Terminar sessões','Isto vai terminar a tua sessão em todos os dispositivos.',[{text:'Cancelar',style:'cancel'},{text:'Continuar',style:'destructive',onPress:async()=>{const {error}=await supabase.auth.signOut({scope:'global'});if(error)Alert.alert('Segurança',error.message);else onSignOut?.();}}])}/>
+        <Text style={s.note}>A autenticação de dois fatores só será apresentada como disponível quando estiver configurada no projeto Supabase Auth.</Text>
       </Section>
-      <Section title="Idioma e região">
-        <Text style={s.note}>Idioma: Português</Text><Text style={s.note}>Fuso horário: África/Luanda</Text>
+      <Section title="Dados e encerramento da conta">
+        <Text style={s.note}>A exportação acima contém o resumo das preferências e dados básicos disponíveis neste ecrã; não é uma cópia integral de publicações, mensagens ou ficheiros.</Text>
+        <Button title="Solicitar cópia integral ou eliminação da conta" onPress={requestAccountHelp}/>
       </Section>
       <Section title="Ajuda e sessão">
-        <Text style={s.note}>Precisas de ajuda? Abre Ajuda e suporte no menu Mais.</Text>
-        <Pressable onPress={onSignOut} style={[s.button,{backgroundColor:C.dangerSoft,marginTop:12}]}><Text style={[s.buttonText,{color:C.danger}]}>Terminar sessão</Text></Pressable>
+        <Text style={s.note}>Precisas de ajuda? Contacta a equipa KONECTA pelo suporte oficial.</Text>
+        <Pressable onPress={onSignOut} style={[s.button,{backgroundColor:C.dangerSoft,marginTop:12}]}><Text style={[s.buttonText,{color:C.danger}]}>Terminar sessão neste dispositivo</Text></Pressable>
       </Section>
-      <Text style={s.status}>{saving?'A guardar alterações…':'As alterações compatíveis são guardadas na tua conta.'}</Text>
+      <Text style={s.status}>{saving?'A guardar alterações…':'As preferências disponíveis foram carregadas.'}</Text>
     </>}
   </ScrollView>;
 }
