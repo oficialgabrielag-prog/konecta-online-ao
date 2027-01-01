@@ -38,7 +38,7 @@ function HomeRecommendedVideoInsertion({ videos = [], onOpen }) {
             >
               {video?.video_url ? (
                 <View style={{position:'absolute',top:0,left:0,right:0,bottom:0}}>
-                  <NativeVideoPlayerActive uri={video.video_url} autoPlay previewSeconds={3} height={270} borderRadius={14} nativeControls={false} contentFit="cover" backgroundColor="#081426"/>
+                  <NativeVideoPlayerActive uri={video.video_url} autoPlay previewSeconds={7} height={270} borderRadius={14} nativeControls={false} contentFit="cover" backgroundColor="#081426"/>
                 </View>
               ) : video?.thumbnail_url ? (
                 <Image source={{ uri: video.thumbnail_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" />
