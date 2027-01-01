@@ -49,3 +49,4 @@ KONECTA native settings: transactional preference persistence, rollback on faile
 
 KONECTA native settings center expansion: account, privacy, notification categories, device preferences and security controls — runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-01
 settings-account-controls-9dd907ab859252576b7408cbfaeff6245379479c
+KONECTA settings release 2027-01-01: global dark theme, six-language native and web interface, functional autoplay/vibration, synchronized quiet-hours, and push/email preference enforcement. Fingerprint target 3cf90009a54f0a25844e967d88311bfbaa6ed49a.
