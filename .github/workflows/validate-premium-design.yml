@@ -35,6 +35,18 @@ on:
       - src/features/profile/NativePublicProfileScreen.js
       - src/features/profile/nativeProfileController.js
       - src/app/NativeAppContent.js
+      - src/i18n/nativeI18n.js
+      - src/settings/nativePreferences.js
+      - src/components/native/NativeTypography.js
+      - src/features/videos/VideoFeedList.tsx
+      - src/features/messages/NativeMessagesScreen.js
+      - src/features/ai/NativeAIScreen.js
+      - src/features/events/NativeEventsScreen.js
+      - src/features/communities/NativeCommunityDetailScreen.js
+      - src/features/communities/NativeCommunityVivaScreen.js
+      - src/features/studio/NativeCreatorStudioScreen.js
+      - src/features/coins/NativeCoinsRewardsScreen.js
+      - NativeMenuScreen.js
       - scripts/check-v200-contracts.cjs
       - .github/workflows/validate-premium-design.yml
 
@@ -93,6 +105,18 @@ jobs:
             'src/features/profile/NativePublicProfileScreen.js',
             'src/features/profile/nativeProfileController.js',
             'src/app/NativeAppContent.js',
+            'src/i18n/nativeI18n.js',
+            'src/settings/nativePreferences.js',
+            'src/components/native/NativeTypography.js',
+            'src/features/videos/VideoFeedList.tsx',
+            'src/features/messages/NativeMessagesScreen.js',
+            'src/features/ai/NativeAIScreen.js',
+            'src/features/events/NativeEventsScreen.js',
+            'src/features/communities/NativeCommunityDetailScreen.js',
+            'src/features/communities/NativeCommunityVivaScreen.js',
+            'src/features/studio/NativeCreatorStudioScreen.js',
+            'src/features/coins/NativeCoinsRewardsScreen.js',
+            'NativeMenuScreen.js',
           ];
           for (const file of files) {
             parser.parse(fs.readFileSync(file, 'utf8'), {
