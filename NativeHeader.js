@@ -7,7 +7,6 @@ import { fonts, theme } from './src/theme/theme';
 import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from './src/design-system/tokens';
 
 const BLUE = KONECTA_COLORS.primary;
-const LINE = KONECTA_COLORS.border;
 const HEADER_ICONS = { search: Search, messages: MessageCircle, notifications: Bell };
 
 function tapFeedback() {
