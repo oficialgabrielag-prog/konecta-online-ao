@@ -210,16 +210,16 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       </Section>
       <Section title="Experiência neste dispositivo">
         <Line label="Tema escuro" description="Aplica o esquema escuro em toda a aplicação e mantém a escolha neste telemóvel." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
-        <Line label="Horário silencioso" description={'Silencia a preferência local entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+'. A integração com o agendador de notificações ainda não está ativa.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
+        <Line label="Horário silencioso" description={'Silencia alertas enquanto a aplicação está aberta entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+'. Em segundo plano, o servidor também precisa respeitar este horário.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
         <Line label="Vibração" value={localPrefs.vibration} onValueChange={v=>saveLocal({vibration:v})}/>
         <Line label="Reprodução automática de vídeos" value={localPrefs.autoplay_videos} onValueChange={v=>saveLocal({autoplay_videos:v})}/>
       </Section>
       <Section title="Idioma e região">
         <Text style={s.lineTitle}>Idioma</Text>
-        <View style={s.categoryRow}>{[{v:'pt',l:'Português'},{v:'en',l:'English'}].map(item=><Pressable key={item.v} onPress={()=>saveSettings({language:item.v})} style={[s.category,settings.language===item.v&&s.categoryActive]}><Text style={[s.categoryText,settings.language===item.v&&{color:C.white}]}>{item.l}</Text></Pressable>)}</View>
+        <View style={s.categoryRow}>{NATIVE_LANGUAGES.map(item=><Pressable key={item.code} onPress={()=>saveSettings({language:item.code})} style={[s.category,settings.language===item.code&&s.categoryActive]}><Text style={[s.categoryText,settings.language===item.code&&{color:C.white}]}>{item.nativeLabel}</Text></Pressable>)}</View>
         <Text style={s.lineTitle}>Fuso horário</Text>
         <Text style={s.note}>África/Luanda (UTC+1)</Text>
-        <Text style={s.note}>A alteração de idioma e fuso é guardada na conta; a tradução integral e o agendamento global dependem da integração de cada ecrã.</Text>
+        <Text style={s.note}>A interface traduz os controlos e textos nativos cobertos pelo dicionário. Conteúdos escritos por membros e algumas áreas podem permanecer no idioma original.</Text>
       </Section>
       <Section title="Segurança">
         <Field label="Nova palavra-passe" value={password} onChangeText={setPassword} placeholder="Mínimo de 8 caracteres"/>
