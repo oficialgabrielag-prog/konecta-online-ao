@@ -9,7 +9,6 @@ import {
 } from 'lucide-react-native';
 import { Text } from './NativeTypography';
 import { Image } from './NativeImage';
-import { SvgXml } from 'react-native-svg';
 import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from '../../design-system/tokens';
 
 // Legacy aliases are kept so existing screens remain compatible while V200
@@ -37,7 +36,7 @@ export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onB
   return (
     <View style={styles.header}>
       <View style={styles.brandLockup}>
-        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><SvgXml xml={KONECTA_BRAND_MARK} width={48} height={52}/></View>}
+        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>}
       </View>
       <View style={styles.headerIcons}>
         <IconButton icon={Search} onPress={onSearch} label="Pesquisar"/>
@@ -278,8 +277,8 @@ const styles = StyleSheet.create({
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
   brandLockup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
-  brandMark: { width: 48, height: 54, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
-  brandMarkText: { color: C.blue, fontSize: 53, lineHeight: 58, fontWeight: '900', fontStyle: 'italic', letterSpacing: -5 },
+  brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center', marginRight: 2, shadowColor: C.blue, shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  brandMarkText: { color: C.white, fontSize: 24, lineHeight: 29, fontWeight: '900' },
   brand: { color: C.blue, fontSize: 24, lineHeight: 27, fontWeight: '900', letterSpacing: -.7 },
   slogan: { color: C.ink, fontSize: 9.5, lineHeight: 12, marginTop: 1 },
   headerIcons: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
