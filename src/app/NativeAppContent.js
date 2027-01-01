@@ -1027,7 +1027,7 @@ function AppContent() {
   
   
   useEffect(() => { if (session) { loadFeed(); loadMyProfile(); } }, [session]);
-  useEffect(() => { if (session?.user?.id && tab === 'Início' && !(appState.people || []).length) loadExploreCategory('Pessoas'); }, [session?.user?.id, tab]);
+  useEffect(() => { if (session?.user?.id && tab === 'Início' && !(appState.people || []).length) loadPeople(); }, [session?.user?.id, tab]);
 
   
 
@@ -1069,7 +1069,7 @@ function AppContent() {
   
 
   useEffect(() => { if (session && tab === 'Explorar') loadExploreCategory(exploreCategory,''); }, [session, tab]);
-  useEffect(() => { if (session?.user?.id && tab === 'Início' && friendSuggestionsRequestedRef.current !== session.user.id) { friendSuggestionsRequestedRef.current = session.user.id; loadExploreCategory('Pessoas', ''); } }, [session?.user?.id, tab]);
+  useEffect(() => { if (session?.user?.id && tab === 'Início' && friendSuggestionsRequestedRef.current !== session.user.id) { friendSuggestionsRequestedRef.current = session.user.id; loadPeople(); } }, [session?.user?.id, tab]);
   useEffect(() => { if (session && tab === 'Perfil') { loadMyProfile(); loadProfileOverview(); } }, [session, tab]);
 
   
