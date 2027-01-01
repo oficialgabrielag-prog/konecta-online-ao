@@ -94,7 +94,7 @@ export default function NativeEventsScreen({
             const typeMatches=eventTypeFilter==='Todos'||(eventTypeFilter==='Workshops'?isWorkshop:!isWorkshop);
             return matches&&typeMatches&&(eventScope==='Todos'||(eventScope==='Futuros'&&future)||(eventScope==='Os meus'&&mine));
           }).map(event=>
-            <View key={event.id} style={{backgroundColor:COLORS.white,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
+            <View key={event.id} style={{backgroundColor:COLORS.surface,borderRadius:16,padding:15,marginTop:12,borderWidth:1,borderColor:COLORS.line}}>
               {event.cover_photo_url||event.image_url?<Image source={{uri:event.cover_photo_url||event.image_url}} style={{width:'100%',height:145,borderRadius:12,marginBottom:10}}/>:null}
               <Text style={{fontSize:10,fontWeight:'900',letterSpacing:1,color:COLORS.primary,marginBottom:5}}>{event.event_type==='workshop'?'WORKSHOP':'EVENTO'}</Text>
               <Text style={styles.author}>{event.title}</Text>
