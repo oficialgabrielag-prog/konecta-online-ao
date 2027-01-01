@@ -213,7 +213,7 @@ export default function NativeHomeScreen({
           {postIndex===0?<FeedRecommendations colors={COLORS} ImageComponent={Image} supabase={supabase} onOpenBook={book=>{setTab('Biblioteca');if(book)openBook(book);}}/>:null}
         </React.Fragment>;
       })}
-      <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.white,borderWidth:1,borderColor:COLORS.primarySoft}}>
+      <View style={{marginTop:24,marginHorizontal:12,marginBottom:20,padding:16,borderRadius:14,backgroundColor:COLORS.surface,borderWidth:1,borderColor:COLORS.primarySoft}}>
         <Text style={{fontSize:12,fontWeight:'900',color:COLORS.navy,marginBottom:8}}>APOIO À KONECTA</Text>
         <Text style={{fontSize:12,color:COLORS.text,fontWeight:'800'}}>António M.J.Ndala</Text>
         <Text style={{fontSize:12,color:COLORS.muted,marginTop:3}}>Banco BAI · IBAN</Text>
