@@ -60,12 +60,12 @@ export default function NativeOrganizationsScreen({
       <Pressable onPress={()=>setTab('Explorar')} accessibilityRole="button" accessibilityLabel="Voltar a Explorar" style={{minHeight:38,justifyContent:'center',alignSelf:'flex-start',paddingHorizontal:2,marginBottom:7}}>
         <Text style={{fontSize:12,fontWeight:'800',color:COLORS.primary}}>←  Explorar</Text>
       </Pressable>
-      <View style={{padding:16,marginBottom:14,borderRadius:18,backgroundColor:'#F2F6FD',borderWidth:1,borderColor:'#E6EEFB'}}>
+      <View style={{padding:16,marginBottom:14,borderRadius:18,backgroundColor:COLORS.surfaceBlue,borderWidth:1,borderColor:COLORS.border}}>
         <Text style={{fontSize:11,fontWeight:'900',letterSpacing:1.2,color:COLORS.primary}}>ECOSSISTEMA INSTITUCIONAL</Text>
-        <Text style={[styles.sectionTitle,{fontSize:26,marginTop:6,marginBottom:7,color:'#343942'}]}>Organizações & Autores</Text>
+        <Text style={[styles.sectionTitle,{fontSize:26,marginTop:6,marginBottom:7,color:COLORS.text}]}>Organizações & Autores</Text>
         <Text style={{fontSize:13,lineHeight:20,color:COLORS.muted}}>Igrejas, partidos, movimentos, escritores, associações, ONGs, escolas e universidades no KONECTA Angola.</Text>
       </View>
-      <Pressable onPress={()=>setTab('Biblioteca')} style={{flexDirection:'row',alignItems:'center',padding:13,borderRadius:16,backgroundColor:'#F6F7F8',marginBottom:12}}>
+      <Pressable onPress={()=>setTab('Biblioteca')} style={{flexDirection:'row',alignItems:'center',padding:13,borderRadius:16,backgroundColor:COLORS.surfaceSoft,marginBottom:12}}>
         <BookOpen size={23} color={COLORS.primary} style={{marginRight:12}}/>
         <View style={{flex:1}}>
           <Text style={styles.author}>Biblioteca Digital & Autores</Text>
@@ -105,7 +105,7 @@ export default function NativeOrganizationsScreen({
       <TextInput style={styles.input} value={organizationSearch} onChangeText={setOrganizationSearch} placeholder="Pesquisar igrejas, partidos, escritores, ONGs…" placeholderTextColor={COLORS.muted}/>
       {organizationsLoading?<Text style={styles.empty}>A carregar organizações…</Text>:filteredOrganizations.length?
         filteredOrganizations.map(org=>
-          <View key={org.id} style={{padding:13,marginBottom:10,borderRadius:16,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E6EEFB'}}>
+          <View key={org.id} style={{padding:13,marginBottom:10,borderRadius:16,backgroundColor:COLORS.surface,borderWidth:1,borderColor:COLORS.border}}>
             <Pressable onPress={()=>{setSelectedEntity({kind:'organization',id:org.id,returnTab:'Organizações'});setTab('Detalhes');}} style={{flexDirection:'row',alignItems:'center',gap:12}}>
               {org.logo_url?<Image source={{uri:org.logo_url}} style={{width:60,height:60,borderRadius:16,backgroundColor:COLORS.primarySoft}}/>:
                 <View style={{width:58,height:58,borderRadius:12,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
