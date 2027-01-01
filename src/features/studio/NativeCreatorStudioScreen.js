@@ -549,9 +549,9 @@ export default function NativeCreatorStudioScreen({
         created_at: now,
         updated_at: now,
         music_track_id: pickedMusicTrack?.id || null,
-        music_start_ms: pickedMusicTrack ? musicStart : null,
+        music_start_ms: pickedMusicTrack ? musicStart : 0,
         music_end_ms: pickedMusicTrack ? musicEnd : null,
-        music_volume: pickedMusicTrack ? selectedMusicVolume : null
+        music_volume: pickedMusicTrack ? selectedMusicVolume : 1.0
       };
       const { error: postError } = await supabase.from('posts').insert(postPayload);
       if (postError) throw postError;
@@ -579,7 +579,7 @@ export default function NativeCreatorStudioScreen({
         music_title: pickedMusicTrack?.title || null,
         music_start_ms: pickedMusicTrack ? musicStart : null,
         music_end_ms: pickedMusicTrack ? musicEnd : null,
-        music_volume: pickedMusicTrack ? selectedMusicVolume : null
+        music_volume: pickedMusicTrack ? selectedMusicVolume : 0.5
       });
       if (videoError) throw videoError;
       setProgress(100);
