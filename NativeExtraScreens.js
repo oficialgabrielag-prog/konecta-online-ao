@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { theme, applyThemeMode } from './src/theme/theme';
+import { theme } from './src/theme/theme';
 import { Text, TextInput } from './src/components/native/NativeTypography';
 import { NATIVE_LANGUAGES } from './src/i18n/nativeI18n';
 import { updateNativePreferences, setNativeAppLanguage, triggerNativeHaptic } from './src/settings/nativePreferences';
@@ -77,7 +77,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
   const [passwordBusy,setPasswordBusy] = useState(false);
   const [notificationPrefs,setNotificationPrefs] = useState({likes:true,comments:true,follows:true,friend_requests:true,messages:true,community_updates:true,event_updates:true,friend_suggestions:true});
   const [deletionRequest,setDeletionRequest] = useState(null);
-  const [localPrefs,setLocalPrefs] = useState({theme:'light',quiet_hours:false,quiet_start:'22:00',quiet_end:'07:00',vibration:true,autoplay_videos:true});
+  const [localPrefs,setLocalPrefs] = useState({quiet_hours:false,quiet_start:'22:00',quiet_end:'07:00',vibration:true,autoplay_videos:true});
   const [blockedUsers,setBlockedUsers] = useState([]);
   const [blockedLoading,setBlockedLoading] = useState(false);
   const [showAdvanced,setShowAdvanced] = useState(false);
@@ -99,7 +99,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
       if(p.data)setProfile({display_name:p.data.display_name||'',username:p.data.username||'',bio:p.data.bio||''});
       if(n.data)setNotificationPrefs(v=>({...v,...n.data}));
       supabase.from('account_deletion_requests').select('id,status,requested_at').eq('user_id',userId).eq('status','pending').order('requested_at',{ascending:false}).limit(1).maybeSingle().then(({data})=>{if(alive&&data)setDeletionRequest(data);}).catch(()=>{});
-      if(local){try{const parsed=JSON.parse(local);setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);}catch{}}else if(a.data?.privacy_settings?.device_preferences){const parsed=a.data.privacy_settings.device_preferences;setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);}
+      if(local){try{const parsed=JSON.parse(local);delete parsed.theme;setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);await AsyncStorage.setItem(localKey,JSON.stringify(parsed));}catch{}}else if(a.data?.privacy_settings?.device_preferences){const parsed={...a.data.privacy_settings.device_preferences};delete parsed.theme;setLocalPrefs(v=>({...v,...parsed}));updateNativePreferences(parsed);}
     } catch(error) {
       if(alive) Alert.alert('Configurações','Não foi possível carregar todas as preferências. Verifica a ligação e tenta novamente.');
     } finally { if(alive)setLoading(false); }
@@ -137,7 +137,7 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
     finally{setSaving(false);}
   };
   const saveLocal = async patch => {
-    const next={...localPrefs,...patch};setLocalPrefs(next);updateNativePreferences(next);
+    const next={...localPrefs,...patch};delete next.theme;setLocalPrefs(next);updateNativePreferences(next);
     try {
       await AsyncStorage.setItem(localKey,JSON.stringify(next));
       const {data:current,error:readError}=await supabase.from('user_settings').select('privacy_settings').eq('user_id',userId).maybeSingle();
@@ -217,7 +217,6 @@ export function NativeSettingsScreen({ supabase, userId, email, onBack, onSignOu
         <Line label="Sugestões de amizade" description="Controla os avisos de sugestões personalizadas." value={notificationPrefs.friend_suggestions} onValueChange={v=>saveNotification('friend_suggestions',v)} disabled={saving}/>
       </Section>
       <Section title="Experiência neste dispositivo">
-        <Line label="Tema escuro" description="Aplica o esquema escuro em toda a aplicação e mantém a escolha neste telemóvel." value={localPrefs.theme==='dark'} onValueChange={v=>saveLocal({theme:v?'dark':'light'})}/>
         <Line label="Horário silencioso" description={'Silencia notificações push e alertas entre '+localPrefs.quiet_start+' e '+localPrefs.quiet_end+', inclusive quando a aplicação está fechada.'} value={localPrefs.quiet_hours} onValueChange={v=>saveLocal({quiet_hours:v})}/>
         <View style={s.categoryRow}>
           {[{start:'20:00',end:'06:00',label:'20:00 – 06:00'},{start:'22:00',end:'07:00',label:'22:00 – 07:00'},{start:'23:00',end:'08:00',label:'23:00 – 08:00'}].map(slot=>{
@@ -444,11 +443,6 @@ const createExtraStyles = () => StyleSheet.create({
   categoryRow:{flexDirection:'row',gap:7,flexWrap:'wrap',marginBottom:10},category:{paddingHorizontal:12,paddingVertical:8,borderRadius:18,backgroundColor:C.soft},categoryActive:{backgroundColor:C.blue},categoryText:{fontSize:11,fontWeight:'800',color:C.muted}
 });
 let s = createExtraStyles();
-DeviceEventEmitter.addListener('konecta:theme-change', event => {
-  applyThemeMode(event?.mode || 'light');
-  Object.assign(C, theme.colors, { blue: theme.colors.primary, ink: theme.colors.text, line: theme.colors.border, soft: theme.colors.surfaceSoft });
-  s = createExtraStyles();
-});
 
 // Native detail views for entities already exposed by the KONECTA web app.
 // These views use the same public tables and field contracts used by src/lib/d1Client.ts.
