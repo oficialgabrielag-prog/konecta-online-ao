@@ -1,9 +1,7 @@
 import { DeviceEventEmitter, Vibration } from 'react-native';
-import { applyThemeMode } from '../theme/theme';
 import { setNativeLanguage } from '../i18n/nativeI18n';
 
 const DEFAULT_NATIVE_PREFERENCES = Object.freeze({
-  theme: 'light',
   quiet_hours: false,
   quiet_start: '22:00',
   quiet_end: '07:00',
@@ -18,11 +16,9 @@ export function getNativePreferences() {
 }
 
 export function updateNativePreferences(patch = {}) {
-  currentPreferences = { ...currentPreferences, ...patch };
-  if (patch.theme) {
-    applyThemeMode(patch.theme);
-    DeviceEventEmitter.emit('konecta:theme-change', { mode: patch.theme });
-  }
+  const safePatch = { ...patch };
+  delete safePatch.theme;
+  currentPreferences = { ...currentPreferences, ...safePatch };
   DeviceEventEmitter.emit('konecta:preferences-change', getNativePreferences());
   return getNativePreferences();
 }
