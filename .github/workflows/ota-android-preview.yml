@@ -56,6 +56,7 @@ jobs:
             'src/app/NativeAppContent.js',
             'src/i18n/nativeI18n.js',
             'src/settings/nativePreferences.js',
+            'src/theme/theme.ts',
             'src/components/native/NativeTypography.js',
             'src/components/native/KonectaUI.js',
             'NativeHeader.js',
