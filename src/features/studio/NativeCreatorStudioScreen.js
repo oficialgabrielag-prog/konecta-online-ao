@@ -577,7 +577,7 @@ export default function NativeCreatorStudioScreen({
         music_track_id: pickedMusicTrack?.id || null,
         music_url: pickedMusicTrack?.audio_url || null,
         music_title: pickedMusicTrack?.title || null,
-        music_start_ms: pickedMusicTrack ? musicStart : null,
+        music_start_ms: pickedMusicTrack ? musicStart : 0,
         music_end_ms: pickedMusicTrack ? musicEnd : null,
         music_volume: pickedMusicTrack ? selectedMusicVolume : 0.5
       });
