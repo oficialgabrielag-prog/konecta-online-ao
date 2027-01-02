@@ -8,6 +8,8 @@ import {
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Text } from '../../components/native/NativeTypography';
+
+const KONECTA_MARK_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 import { theme } from '../../theme/theme';
 
 const FEELINGS = [
@@ -309,8 +311,9 @@ export default function NativeCommunityDetailScreen({ supabase, communityId, use
   if (!community) return <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: theme.colors.text, fontWeight: '800' }}>Comunidade indisponível.</Text><Pressable onPress={onBack} style={{ padding: 14 }}><Text style={{ color: theme.colors.primary, fontWeight: '900' }}>Voltar</Text></Pressable></View>;
 
   return <View style={{ flex: 1, backgroundColor: theme.colors.surface }}>
-    <View style={{ height: 54, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: theme.colors.border, gap: 12 }}>
+    <View style={{ height: 62, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: theme.colors.border, gap: 10 }}>
       <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: theme.colors.surfaceSoft, alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={20} color={theme.colors.text} /></Pressable>
+      <Image source={{ uri: KONECTA_MARK_URI }} resizeMode="contain" style={{ width: 62, height: 42 }} accessibilityLabel="Símbolo K oficial da KONECTA" />
       <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: theme.colors.text, fontWeight: '900', fontSize: 16 }}>{community.name}</Text><Text style={{ color: theme.colors.muted, fontSize: 10 }}>{countMembers} membros</Text></View>
       <Pressable onPress={onOpenCommunityViva} accessibilityRole="button" accessibilityLabel="Comunidade Viva" style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' }}><ShieldCheck size={19} color={theme.colors.primary} /></Pressable>
     </View>
