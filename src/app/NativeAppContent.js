@@ -2048,7 +2048,7 @@ function AppContent() {
         setSelectedEntity={setSelectedEntity}
         setTab={setTab}
       />}
-      {tab === 'Empregos' && <NativeEmploymentScreen supabase={supabase} user={session?.user} isAdmin={isAdmin} onLogin={() => setTab('login')} onBack={() => setTab(selectedEntity?.kind==='organization'?'Detalhes':'Mais')} onOpenOrganizations={() => setTab('Organizações')} initialOrganizationId={selectedEntity?.kind==='organization'?selectedEntity.id:null} initialTab={selectedEntity?.employmentManage?'employer':'jobs'} initialOpenComposer={!!selectedEntity?.employmentCreate} />}
+      {tab === 'Empregos' && <NativeEmploymentScreen supabase={supabase} user={session?.user} isAdmin={isAdmin} onLogin={() => setTab('login')} onBack={() => {setSelectedEntity(current=>({...current,employmentManage:false,employmentCreate:false}));setTab(selectedEntity?.kind==='organization'?'Detalhes':'Mais');}} onOpenOrganizations={() => setTab('Organizações')} initialOrganizationId={selectedEntity?.kind==='organization'?selectedEntity.id:null} initialTab={selectedEntity?.employmentManage?'employer':'jobs'} initialOpenComposer={!!selectedEntity?.employmentCreate} />}
       {tab === 'Organizações' && <NativeOrganizationsScreen
         state={appState}
         styles={styles}
