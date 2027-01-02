@@ -61,9 +61,9 @@ export function KonectaBrandSplash() {
       <Image
         source={{ uri: KONECTA_SPLASH_IMAGE }}
         style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-        resizeMode="contain"
+        resizeMode="cover"
         accessible
-        accessibilityLabel="Imagem completa oficial da KONECTA"
+        accessibilityLabel="Logótipo oficial da KONECTA ampliado proporcionalmente"
       />
     </View>
   );
