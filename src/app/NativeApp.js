@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { AppErrorBoundary, KonectaBrandSplash } from '../components/native/NativeAppShell';
+import { AppErrorBoundary } from '../components/native/NativeAppShell';
 import NativeAppContent from './NativeAppContent';
 
 export default function NativeApp() {
@@ -17,10 +17,9 @@ export default function NativeApp() {
         >
           <NativeAppContent />
         </View>
-        <KonectaBrandSplash />
       </View>
     </AppErrorBoundary>
   );
 }
 
-// KONECTA Android OTA trigger: responsive 95% visual scale.
+// Single startup presentation is owned by index.js. No second branded overlay.
