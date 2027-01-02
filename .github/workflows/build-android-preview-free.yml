@@ -1,0 +1,65 @@
+name: KONECTA Android Preview APK (GitHub runner, local EAS build)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: konecta-android-preview-local-build
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout KONECTA
+        uses: actions/checkout@v4
+        with:
+          ref: konecta-full-experience-evolution-2026-12-14
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate Expo configuration
+        run: |
+          npx expo config --type public > /tmp/konecta-expo-config.json
+          node -e "const c=require('/tmp/konecta-expo-config.json'); if(c.android?.package!=='ao.konecta.app') process.exit(1); if(c.runtimeVersion?.policy!=='fingerprint') process.exit(1); console.log('Expo config valid; fingerprint runtime policy enabled.')"
+
+      - name: Build APK locally on GitHub runner
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${EXPO_TOKEN:-}" || { echo "::error::Add EXPO_TOKEN as a GitHub Actions secret. This local build uses the existing EAS project and signing credentials."; exit 1; }
+          mkdir -p artifacts
+          npx --yes eas-cli@latest build --platform android --profile preview --local --output ./artifacts/konecta-preview.apk --non-interactive
+
+      - name: Upload Preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: konecta-preview-apk
+          path: artifacts/konecta-preview.apk
+          if-no-files-found: error
+          retention-days: 14
