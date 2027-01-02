@@ -1,1 +1,1 @@
-KONECTA Android preview APK build trigger - Android 37.0 platform
+KONECTA Android preview APK build trigger - app.json validation fix
