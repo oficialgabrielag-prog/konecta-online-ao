@@ -75,6 +75,7 @@ jobs:
             'src/features/communities/NativeCommunityVivaScreen.js',
             'src/features/projects/NativeProjectsScreen.js',
             'src/features/organizations/NativeOrganizationsScreen.js',
+            'src/features/employment/NativeEmploymentScreen.js',
             'src/features/studio/NativeCreatorStudioScreen.js',
             'src/features/coins/NativeCoinsRewardsScreen.js',
             'src/features/communities/NativeCommunitiesScreen.js',
