@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::Add EXPO_TOKEN as a GitHub Actions secret. This local build uses the existing EAS project and signing credentials."; exit 1; }
           mkdir -p artifacts
-          npx --yes eas-cli@latest build --platform android --profile preview --environment preview --local --output ./artifacts/konecta-preview.apk --non-interactive
+          npx --yes eas-cli@latest env:exec preview "npx --yes eas-cli@latest build --platform android --profile preview --local --output ./artifacts/konecta-preview.apk --non-interactive"
 
       - name: Upload Preview APK
         uses: actions/upload-artifact@v4
