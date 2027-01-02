@@ -53,6 +53,7 @@ export default function NativeVideosScreen(props) {
   openCommentStickerPicker,
   openInternalShare,
   openMusicTrack,
+  chooseMusicForPost,
   openPublicProfile,
   postComments,
   publishComment,
@@ -90,6 +91,7 @@ export default function NativeVideosScreen(props) {
   autoplayVideos = true
   } = props;
   const [videoEngagement, setVideoEngagement] = React.useState({ saves: 0, shares: 0, saved: false, saving: false });
+  const [videoViewCounts, setVideoViewCounts] = React.useState({});
   const trackNeuralFeedback = React.useCallback(async (videoId, eventType, watchMs = 0) => {
     if (!videoId || !session?.user?.id) return;
     try {
@@ -107,10 +109,20 @@ export default function NativeVideosScreen(props) {
     const startedAt = Date.now();
     return () => {
       const watchMs = Math.max(0, Date.now() - startedAt);
-      if (watchMs >= 3000) void trackNeuralFeedback(videoId, 'watch', watchMs);
-      else void trackNeuralFeedback(videoId, 'skip', watchMs);
+      if (watchMs >= 3000) {
+        void trackNeuralFeedback(videoId, 'watch', watchMs);
+        // Só conta após 3 segundos; o servidor valida a publicação e evita duplicados.
+        void supabase.rpc('record_video_view', { p_video_id: String(videoId) })
+          .then(({ data, error }) => {
+            if (error) throw error;
+            setVideoViewCounts(current => ({ ...current, [videoId]: Number(data || 0) }));
+          })
+          .catch(error => console.warn('[KONECTA Video] view count:', error?.message || error));
+      } else {
+        void trackNeuralFeedback(videoId, 'skip', watchMs);
+      }
     };
-  }, [selectedVideo?.id, session?.user?.id, trackNeuralFeedback]);
+  }, [selectedVideo?.id, session?.user?.id, trackNeuralFeedback, supabase]);
   const [creatorAvatarFailed, setCreatorAvatarFailed] = React.useState(false);
   React.useEffect(() => { setCreatorAvatarFailed(false); }, [selectedVideo?.author_id, selectedVideo?.author?.avatar_url]);
   React.useEffect(() => {
@@ -182,6 +194,20 @@ export default function NativeVideosScreen(props) {
   };
   // Facebook Reels reference layout: compact icon scale, safe header, creator footer, overflow menu and comment field.
   const formatVideoCount = value => Number(value || 0).toLocaleString('pt-AO');
+  const renderVideoCaption = caption => String(caption || '').split(/(#[A-Za-z0-9_À-ÿ]+)/g).map((part, index) => {
+    if (!/^#[A-Za-z0-9_À-ÿ]+$/.test(part)) return part;
+    return <Text
+      key={part + ':' + index}
+      accessibilityRole="button"
+      accessibilityLabel={'Pesquisar ' + part}
+      onPress={() => {
+        setVideoFilter('Para ti');
+        setVideoSearchVisible(true);
+        setVideoSearch(part);
+      }}
+      style={{ color: '#79B8FF', fontWeight: '900' }}
+    >{part}</Text>;
+  });
   const insets = useSafeAreaInsets();
   const navBottom = Math.max(insets.bottom, 8) + 66;
   // Compact rail spacing matches the supplied full-screen KONECTA reference.
@@ -266,12 +292,23 @@ export default function NativeVideosScreen(props) {
                     <MessageCircle size={23} color="#0A66F0" strokeWidth={1.8}/>
                     <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.comments||0)}</Text>
                   </Pressable>
-                  <Pressable onPress={()=>{void trackNeuralFeedback(selectedVideo.id,'share');Share.share({message:[selectedVideo.caption||'Vê este vídeo na KONECTA',selectedVideo.video_url].filter(Boolean).join('\n\n'),url:selectedVideo.video_url}).catch(()=>{});openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'});}} style={{minWidth:48,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
+                  <Pressable onPress={()=>{
+                    void trackNeuralFeedback(selectedVideo.id,'share');
+                    Alert.alert('Partilhar vídeo','Escolhe onde queres partilhar este vídeo.',[
+                      {text:'Cancelar',style:'cancel'},
+                      {text:'Na KONECTA',onPress:()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})},
+                      {text:'Outras aplicações',onPress:()=>Share.share({
+                        message:[selectedVideo.caption||'Vê este vídeo na KONECTA',selectedVideo.video_url].filter(Boolean).join('\\n\\n'),
+                        url:selectedVideo.video_url
+                      }).catch(()=>{})}
+                    ]);
+                  }} style={{minWidth:48,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
                     <KonectaIcon name="share" size={23} color="#0A66F0"/>
                     <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoEngagement.shares)}</Text>
                   </Pressable>
                   <Pressable onPress={toggleVideoSave} style={{minWidth:48,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel={videoEngagement.saved?'Retirar vídeo guardado':'Guardar vídeo'} hitSlop={8}>
                     <Bookmark size={23} color="#0A66F0" fill={videoEngagement.saved?"#0A66F0":"none"} strokeWidth={1.8}/>
+                    <Text style={{fontSize:12,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoEngagement.saves)}</Text>
                   </Pressable>
                 </View>
                 <View style={{position:'absolute',left:14,right:82,bottom:insets.bottom+72,paddingTop:6,paddingBottom:6,backgroundColor:'transparent',zIndex:10}}>
@@ -290,10 +327,16 @@ export default function NativeVideosScreen(props) {
                       <Text style={{fontSize:13,fontWeight:'800',color:'#FFFFFF'}}>{safeFollowing.includes(selectedVideo.author_id)?'A seguir':'Assinar'}</Text>
                     </Pressable>:null}
                   </View>
-                  {!!selectedVideo.caption?<Text numberOfLines={3} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{selectedVideo.caption}</Text>:null}
+                  {!!selectedVideo.caption?<Text numberOfLines={3} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{renderVideoCaption(selectedVideo.caption)}</Text>:null}
                   <View style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:5,flexWrap:'wrap'}}>
-                    <Text style={{fontSize:11,color:'rgba(255,255,255,0.86)'}}>▶ {formatVideoCount(selectedVideo.views_count ?? selectedVideo.view_count ?? selectedVideo.views ?? 0)} visualizações</Text>
-                    {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack?.(selectedVideo.music_track)} accessibilityRole="button" accessibilityLabel="Abrir música deste vídeo"><Text style={{fontSize:11,color:'#FFFFFF',fontWeight:'800'}}>♫ Usar este áudio</Text></Pressable> : null}
+                    <Text style={{fontSize:11,color:'rgba(255,255,255,0.86)'}}>▶ {formatVideoCount(videoViewCounts[selectedVideo.id] ?? selectedVideo.view_count ?? selectedVideo.views_count ?? selectedVideo.views ?? 0)} visualizações únicas</Text>
+                    {selectedVideo.music_track?.audio_url ? <Pressable onPress={()=>{
+                      const track=selectedVideo.music_track;
+                      if(track.id && chooseMusicForPost) chooseMusicForPost(track);
+                      else openMusicTrack?.(track);
+                    }} accessibilityRole="button" accessibilityLabel={selectedVideo.music_track.id?'Usar este áudio numa publicação':'Ouvir áudio deste vídeo'}>
+                      <Text style={{fontSize:11,color:'#FFFFFF',fontWeight:'800'}}>♫ {selectedVideo.music_track.id?'Usar este áudio':'Ouvir este áudio'}</Text>
+                    </Pressable> : null}
                   </View>
                 </View>
                 <Pressable onPress={()=>setVideoOptionsOpen(true)} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo" hitSlop={12} style={{position:'absolute',right:22,bottom:insets.bottom+79,width:38,height:38,alignItems:'center',justifyContent:'center',zIndex:12}}>
