@@ -67,3 +67,5 @@ KONECTA Reels NeuralFeed ranking: personalized Para ti with follow affinity, eng
 2027-01-02: Reels metadata layout — creator identity, views, track title/artist, use-audio action and separated seek progress bar.
 
 2027-01-02: Fix Android Reels progress seeking via local responder coordinates and capture; resume after seek; tighten end-loop boundary.
+
+2027-01-02: External video share now exposes only the public KONECTA video page URL; never the raw Cloudinary media URL.
