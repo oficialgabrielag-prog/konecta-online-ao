@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BadgeCheck, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, Clock3, FileText, MapPin, Plus, Search, ShieldCheck, Upload, Users, X } from 'lucide-react';
+import { BadgeCheck, BriefcaseBusiness, Building2, MapPin, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 
 type ViewMode = 'discover' | 'applications' | 'employer';
