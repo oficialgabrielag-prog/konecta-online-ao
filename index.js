@@ -8,15 +8,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ImageBackground, ScrollView, StatusBar, Text, View } from 'react-native';
 
 const KONECTA_LAUNCH_SCREEN_URL =
-  'https://res.cloudinary.com/qe3ptsoj/image/upload/v1798910132/konecta/branding/launch-screen-2027.webp';
+  'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 function StartupSplashScreen() {
   return (
-    <View style={{ flex: 1, backgroundColor: '#064BCC' }}>
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <StatusBar hidden />
       <ImageBackground
         source={{ uri: KONECTA_LAUNCH_SCREEN_URL }}
-        resizeMode="cover"
+        resizeMode="contain"
         style={{ flex: 1, width: '100%', height: '100%' }}
         imageStyle={{ width: '100%', height: '100%' }}
       />
