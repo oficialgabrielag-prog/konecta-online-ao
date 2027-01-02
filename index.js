@@ -5,7 +5,24 @@ installCrashAlert();
 import { registerRootComponent } from 'expo';
 import React, { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ImageBackground, ScrollView, StatusBar, Text, View } from 'react-native';
+
+const KONECTA_LAUNCH_SCREEN_URL =
+  'https://res.cloudinary.com/qe3ptsoj/image/upload/v1798910132/konecta/branding/launch-screen-2027.webp';
+
+function StartupSplashScreen() {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#064BCC' }}>
+      <StatusBar hidden />
+      <ImageBackground
+        source={{ uri: KONECTA_LAUNCH_SCREEN_URL }}
+        resizeMode="cover"
+        style={{ flex: 1, width: '100%', height: '100%' }}
+        imageStyle={{ width: '100%', height: '100%' }}
+      />
+    </View>
+  );
+}
 
 function StartupFailureScreen({ error }) {
   return (
@@ -71,13 +88,7 @@ function Root() {
           </ScrollView>
           <Text onPress={() => { AsyncStorage.removeItem(KONECTA_LAST_CRASH_KEY).catch(() => {}); setPreviousCrash(null); }} style={{ color: '#FFFFFF', backgroundColor: '#174A85', textAlign: 'center', padding: 14, borderRadius: 10, marginTop: 18, overflow: 'hidden', fontWeight: '800' }}>Continuar para a KONECTA</Text>
         </View>
-      ) : AppComponent ? <AppComponent /> : startupError ? <StartupFailureScreen error={startupError} /> : (
-        <View style={{ flex: 1, backgroundColor: '#F4F7FB', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#102D57', fontSize: 24, fontWeight: '900' }}>KONECTA</Text>
-          <ActivityIndicator color="#174A85" style={{ marginTop: 16 }} />
-          <Text style={{ color: '#66758A', fontSize: 12, marginTop: 10 }}>A preparar a aplicação…</Text>
-        </View>
-      )}
+      ) : AppComponent ? <AppComponent /> : startupError ? <StartupFailureScreen error={startupError} /> : <StartupSplashScreen />}
     </SafeAreaProvider>
   );
 }
