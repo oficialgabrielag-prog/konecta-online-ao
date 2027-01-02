@@ -923,32 +923,65 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
           </Pressable>
         </View>
       </>:<>
-      {(entity.cover_url||entity.banner_url||entity.cover_photo_url)?<Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url}} resizeMode="cover" style={{width:'100%',height:150,borderRadius:13,backgroundColor:C.soft,marginBottom:12}}/>:null}
-      <Section title={entity.name||entity.title||'Detalhes'}>
-        <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:9}}>
-          {(kind==='organization'||kind==='idea')&&(entity.logo_url||entity.cover_url)?<Image source={{uri:entity.logo_url||entity.cover_url}} style={{width:58,height:58,borderRadius:13,backgroundColor:C.soft}}/>:null}
-          <View style={{flex:1}}>
-            <Text style={s.lineTitle}>{entity.name||entity.title}</Text>
-            <Text style={s.lineDescription}>{[entity.category,entity.subcategory,entity.province,entity.municipality].filter(Boolean).join(' · ')||entity.status||'KONECTA'}</Text>
+      {kind==='organization'?(
+        <View style={{backgroundColor:'#FFFFFF',borderRadius:20,overflow:'hidden',borderWidth:1,borderColor:'#E4EAF2',marginBottom:14}}>
+          <View style={{height:154,backgroundColor:'#0A66F0'}}>
+            {(entity.cover_url||entity.banner_url||entity.cover_photo_url)?<Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url}} resizeMode="cover" style={{width:'100%',height:'100%'}}/>:<View style={{flex:1,justifyContent:'flex-end',padding:17}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:2,color:'#DCEBFF'}}>KONECTA · ORGANIZAÇÕES</Text><Text style={{fontSize:23,fontWeight:'900',color:'#FFFFFF',marginTop:6}}>Presença institucional</Text></View>}
+          </View>
+          <View style={{padding:16}}>
+            <View style={{flexDirection:'row',alignItems:'flex-end',gap:12,marginTop:-48,marginBottom:13}}>
+              <View style={{width:82,height:82,borderRadius:22,borderWidth:4,borderColor:'#FFFFFF',backgroundColor:'#EAF2FF',overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
+                {entity.logo_url?<Image source={{uri:entity.logo_url}} style={{width:'100%',height:'100%'}}/>:<Text style={{fontSize:32,fontWeight:'900',color:'#0A66F0'}}>{(entity.name||'O').slice(0,1).toUpperCase()}</Text>}
+              </View>
+              <View style={{flex:1,paddingBottom:4}}>
+                <Text style={{fontSize:10,fontWeight:'900',color:'#0A66F0',letterSpacing:1}}>{entity.category||'ORGANIZAÇÃO'}</Text>
+                <Text style={{fontSize:21,fontWeight:'900',color:'#172033'}}>{entity.name||'Organização'}</Text>
+                <Text style={{fontSize:12,color:'#66758A',marginTop:3}}>{[entity.province,entity.municipality].filter(Boolean).join(' · ')||'Angola'}</Text>
+              </View>
+              {(entity.verification_status==='verified'||entity.verified)?<View style={{paddingHorizontal:9,paddingVertical:6,borderRadius:20,backgroundColor:'#EAF2FF'}}><Text style={{fontSize:10,fontWeight:'900',color:'#0A66F0'}}>✓ Verificada</Text></View>:null}
+            </View>
+            <Text style={{fontSize:14,lineHeight:21,color:'#526176'}}>{entity.description||entity.summary||'Esta organização ainda não adicionou uma descrição.'}</Text>
+            {entity.mission?<View style={{marginTop:12,padding:12,borderRadius:13,backgroundColor:'#F4F7FB'}}><Text style={{fontSize:10,fontWeight:'900',letterSpacing:1,color:'#0A66F0'}}>MISSÃO</Text><Text style={{fontSize:13,lineHeight:19,color:'#526176',marginTop:5}}>{entity.mission}</Text></View>:null}
+            <View style={{flexDirection:'row',gap:10,marginTop:16,paddingVertical:13,borderTopWidth:1,borderBottomWidth:1,borderColor:'#EDF1F6'}}>
+              <View style={{flex:1}}><Text style={{fontSize:19,fontWeight:'900',color:'#172033'}}>{followers.length}</Text><Text style={{fontSize:11,color:'#778499'}}>Seguidores</Text></View>
+              <View style={{flex:1}}><Text style={{fontSize:19,fontWeight:'900',color:'#172033'}}>{members.length}</Text><Text style={{fontSize:11,color:'#778499'}}>Equipa</Text></View>
+              <View style={{flex:1}}><Text style={{fontSize:19,fontWeight:'900',color:'#172033'}}>{employmentJobs.length}</Text><Text style={{fontSize:11,color:'#778499'}}>Vagas abertas</Text></View>
+            </View>
+            <View style={{flexDirection:'row',gap:9,marginTop:14}}>
+              <Pressable accessibilityRole="button" onPress={togglePrimary} disabled={busy} style={{flex:1,minHeight:45,borderRadius:13,backgroundColor:'#0A66F0',alignItems:'center',justifyContent:'center',paddingHorizontal:10}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>{busy?'A processar…':isMember?'A seguir · Deixar de seguir':'＋ Seguir organização'}</Text></Pressable>
+              {isLeader?<Pressable accessibilityRole="button" onPress={()=>setActiveSection('Definições')} style={{minHeight:45,paddingHorizontal:14,borderRadius:13,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:'#0A66F0'}}>Gerir</Text></Pressable>:null}
+            </View>
+            {entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={{fontSize:12,fontWeight:'900',color:'#0A66F0'}}>Visitar website ›</Text></Pressable>:null}
           </View>
         </View>
-        <Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text>
-        {entity.mission?<Text style={s.note}>Missão: {entity.mission}</Text>:null}
-        {['project','idea','event','workshop'].includes(kind)&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil</Text></Pressable>:null}
-        <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingVertical:12}}>
-          <View><Text style={s.lineTitle}>{kind==='organization'?(isMember?'Sim':'Não'):(isMember||isLeader?members.length:'—')}</Text><Text style={s.lineDescription}>{kind==='organization'?'Segues esta organização':'Membros ativos'}</Text></View>
-          {kind==='organization'?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Equipa</Text></View>:null}
-          {(kind==='event'||kind==='workshop')?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Participantes</Text></View>:null}
-          {kind==='idea'?<><View><Text style={s.lineTitle}>{ideaVotes.filter(row=>row.vote==='up').length}</Text><Text style={s.lineDescription}>Apoios</Text></View><View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Colaboradores</Text></View></>:null}
-          {kind==='project'?<><View><Text style={s.lineTitle}>{tasks.length}</Text><Text style={s.lineDescription}>Tarefas</Text></View><View><Text style={s.lineTitle}>{milestones.length}</Text><Text style={s.lineDescription}>Marcos</Text></View><View><Text style={s.lineTitle}>{updates.length}</Text><Text style={s.lineDescription}>Atualizações</Text></View></>:null}
-          <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
-        </View>
-        <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-          <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))||((kind==='idea'||kind==='event'||kind==='workshop')&&isLeader)} onPress={kind==='project'&&!isMember&&!isLeader?applyToProject:togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):kind==='idea'?(isLeader?'Autor da ideia':isMember?'Colaboras · Sair':'Quero colaborar'):(kind==='event'||kind==='workshop')?(isLeader?'Organizador':isMember?'Inscrito · Cancelar inscrição':kind==='workshop'?'Inscrever-me no workshop':'Participar no evento'):kind==='community'?(isMember?'Já participas · Sair':'Participar na comunidade'):(isMember?'A seguir':'Seguir organização')}</Text></Pressable>
-          {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
-        </View>
-        {kind==='organization'&&entity.website_url?<Pressable onPress={()=>openExternal(/^https?:\/\//i.test(entity.website_url)?entity.website_url:'https://'+entity.website_url)} style={{paddingTop:12}}><Text style={s.backText}>Visitar website</Text></Pressable>:null}
-      </Section>
+      ):(
+        <>
+          {(entity.cover_url||entity.banner_url||entity.cover_photo_url)?<Image source={{uri:entity.cover_url||entity.banner_url||entity.cover_photo_url}} resizeMode="cover" style={{width:'100%',height:150,borderRadius:13,backgroundColor:C.soft,marginBottom:12}}/>:null}
+          <Section title={entity.name||entity.title||'Detalhes'}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:12,marginBottom:9}}>
+              {(kind==='idea')&&(entity.logo_url||entity.cover_url)?<Image source={{uri:entity.logo_url||entity.cover_url}} style={{width:58,height:58,borderRadius:13,backgroundColor:C.soft}}/>:null}
+              <View style={{flex:1}}>
+                <Text style={s.lineTitle}>{entity.name||entity.title}</Text>
+                <Text style={s.lineDescription}>{[entity.category,entity.subcategory,entity.province,entity.municipality].filter(Boolean).join(' · ')||entity.status||'KONECTA'}</Text>
+              </View>
+            </View>
+            <Text style={s.note}>{entity.description||entity.summary||'Sem descrição.'}</Text>
+            {entity.mission?<Text style={s.note}>Missão: {entity.mission}</Text>:null}
+            {['project','idea','event','workshop'].includes(kind)&&entity.ownerProfile?<Pressable onPress={()=>onOpenProfile?.(entity.owner_id)} style={{paddingVertical:7}}><Text style={s.lineDescription}>Responsável: {profileName(entity.ownerProfile)} · Ver perfil</Text></Pressable>:null}
+            <View style={{flexDirection:'row',flexWrap:'wrap',gap:16,paddingVertical:12}}>
+              <View><Text style={s.lineTitle}>{isMember||isLeader?members.length:'—'}</Text><Text style={s.lineDescription}>Membros ativos</Text></View>
+              {(kind==='event'||kind==='workshop')?<View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Participantes</Text></View>:null}
+              {kind==='idea'?<><View><Text style={s.lineTitle}>{ideaVotes.filter(row=>row.vote==='up').length}</Text><Text style={s.lineDescription}>Apoios</Text></View><View><Text style={s.lineTitle}>{members.length}</Text><Text style={s.lineDescription}>Colaboradores</Text></View></>:null}
+              {kind==='project'?<><View><Text style={s.lineTitle}>{tasks.length}</Text><Text style={s.lineDescription}>Tarefas</Text></View><View><Text style={s.lineTitle}>{milestones.length}</Text><Text style={s.lineDescription}>Marcos</Text></View><View><Text style={s.lineTitle}>{updates.length}</Text><Text style={s.lineDescription}>Atualizações</Text></View></>:null}
+              <View><Text style={s.lineTitle}>{dateLabel(entity.created_at)}</Text><Text style={s.lineDescription}>Criado em</Text></View>
+            </View>
+            <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
+              <Pressable style={[s.button,{flexGrow:1}]} disabled={busy||(kind==='project'&&(isLeader||(!isMember&&!!myApplication)))||((kind==='idea'||kind==='event'||kind==='workshop')&&isLeader)} onPress={kind==='project'&&!isMember&&!isLeader?applyToProject:togglePrimary}><Text style={s.buttonText}>{busy?'A processar…':kind==='project'?(isLeader?'Responsável':isMember?'Participas · Sair':myApplication?'Candidatura enviada':'Candidatar-me'):kind==='idea'?(isLeader?'Autor da ideia':isMember?'Colaboras · Sair':'Quero colaborar'):(kind==='event'||kind==='workshop')?(isLeader?'Organizador':isMember?'Inscrito · Cancelar inscrição':kind==='workshop'?'Inscrever-me no workshop':'Participar no evento'):(isMember?'A seguir':'Seguir')}</Text></Pressable>
+              {kind==='project'?<Pressable style={[s.button,{flexGrow:1,backgroundColor:C.soft}]} disabled={busy} onPress={toggleProjectFollow}><Text style={[s.buttonText,{color:C.ink}]}>{isProjectFollowing?'A seguir · Deixar':'Seguir projeto'}</Text></Pressable>:null}
+            </View>
+          </Section>
+        </>
+      )}
       </>}
 
       {kind!=='community'?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginVertical:12}} contentContainerStyle={{gap:8}}>
