@@ -3,6 +3,8 @@ import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, TextInput, V
 import { Bell, ChevronRight, Menu, MessageCircle, Plus, Search, Users } from 'lucide-react-native';
 import { Text } from '../../components/native/NativeTypography';
 
+const KONECTA_MARK_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
+
 export default function NativeCommunitiesScreen({
   state,
   styles,
@@ -61,9 +63,7 @@ export default function NativeCommunitiesScreen({
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: blue, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: COLORS.white, fontSize: 29, fontWeight: '900', fontStyle: 'italic' }}>K</Text>
-          </View>
+          <Image source={{ uri: KONECTA_MARK_URI }} resizeMode="contain" style={{ width: 76, height: 52 }} accessibilityLabel="Símbolo K oficial da KONECTA" />
           <View style={{ flex: 1 }}>
             <Text style={{ color: ink, fontSize: 26, lineHeight: 29, fontWeight: '900', letterSpacing: -0.8 }}>Comunidades</Text>
             <Text style={{ color: muted, fontSize: 12, fontWeight: '600', marginTop: 2 }}>Pessoas, ideias e iniciativas</Text>
