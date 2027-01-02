@@ -108,3 +108,5 @@ Splash com logótipo oficial Cloudinary: bda5173004ddb43a6375bf0f42161ee74d62760
 Cabeçalho K maior e espaçamento alinhado: 59807205de759c375615ab40716c9afee006608c
 
 Splash full image c7f1b81114e7b69cd1bd675bf848a600ed1eece3
+
+KONECTA brand consistency: full official Cloudinary K asset, larger aligned native header, shared K in native KONECTA AI and Communities screens, and web AI/community headers — Android runtime target 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
