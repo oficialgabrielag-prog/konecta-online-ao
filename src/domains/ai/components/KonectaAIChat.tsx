@@ -7,10 +7,10 @@ type ChatAttachment = { name:string; mime:string; dataUrl?:string; text?:string;
 type Conversation = { id:string; title:string; last_message_at?:string };
 
 const endpoint = 'https://rrczdshxyuamtomuswmv.supabase.co/functions/v1/konecta-ai-chat';
-const KONECTA_AI_LOGO_URL = '/konecta-ai-logo.webp';
+const KONECTA_AI_LOGO_URL = 'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 function Logo({small=false}:{small?:boolean}) {
-  return <img src={KONECTA_AI_LOGO_URL} alt="KONECTA" className={`${small?'h-10 w-10':'h-12 w-12'} shrink-0 rounded-full border border-slate-100 bg-white object-contain`} />;
+  return <img src={KONECTA_AI_LOGO_URL} alt="Símbolo K oficial da KONECTA" className={`${small?'h-10 w-[60px]':'h-12 w-[72px]'} shrink-0 bg-white object-contain`} />;
 }
 function MessageText({text}:{text:string}) {
   const renderInline=(value:string,keyPrefix:string)=>value.split(/(https?:\/\/[^\s)]+|\[[^\]]+\]\(https?:\/\/[^)]+\)|`[^`]+`|\*\*[^*]+\*\*)/g).map((part,k)=>{
