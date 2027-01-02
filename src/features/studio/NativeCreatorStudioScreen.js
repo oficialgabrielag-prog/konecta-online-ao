@@ -14,7 +14,7 @@ import { theme } from '../../theme/theme';
 
 const VIDEO_CLOUD = process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_CLOUD_NAME || 'r1m5euoh';
 const VIDEO_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_UPLOAD_PRESET || 'konecta_videos';
-const IMAGE_CLOUD = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj';
+const IMAGE_CLOUD = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'r1m5euoh';
 const IMAGE_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_IMAGE_UPLOAD_PRESET || 'konecta_imagens';
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_COVER_BYTES = 10 * 1024 * 1024;
