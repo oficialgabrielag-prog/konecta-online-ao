@@ -68,7 +68,7 @@ module.exports = function withKonectaBranding(config) {
     write('drawable', 'konecta_brand_mark.xml', neutralMark);
     write('drawable', 'konecta_launcher_mark.xml', launcherMark);
     write('drawable', 'konecta_splash_background.xml',
-      `<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="#FFFFFFFF"/></layer-list>`);
+      `<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><color android:color="#FFFFFFFF"/></item></layer-list>`);
     write('values', 'konecta_brand_colors.xml',
       `<resources><color name="konecta_brand_blue">#0866FF</color></resources>`);
     write('mipmap-anydpi-v26', 'ic_launcher.xml', adaptiveLauncher);
