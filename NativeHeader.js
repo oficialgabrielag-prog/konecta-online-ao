@@ -8,7 +8,7 @@ import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from './src/design-sys
 
 const BLUE = KONECTA_COLORS.primary;
 const HEADER_ICONS = { search: Search, messages: MessageCircle, notifications: Bell };
-const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_thumb,g_auto,w_512,h_512,b_white,f_png,q_auto/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
+const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 function tapFeedback() {
   triggerNativeHaptic();
@@ -91,9 +91,9 @@ const createHeaderStyles = () => StyleSheet.create({
   screenTitle: { flex: 1, marginLeft: KONECTA_SPACING.md, color: BLUE, fontFamily: fonts.bold, fontSize: 16 },
   screenSpacer: { width: 40 },
   container: { width: '100%', backgroundColor: theme.colors.surface, borderBottomWidth: 0, borderBottomColor: 'transparent', zIndex: 30 },
-  toolbar: { minHeight: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: KONECTA_SPACING.md },
+  toolbar: { minHeight: 82, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: KONECTA_SPACING.md },
   brand: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, paddingVertical: KONECTA_SPACING.xs, paddingRight: KONECTA_SPACING.sm },
-  brandLogo: { width: 62, height: 62 },
+  brandLogo: { width: 92, height: 64, alignSelf: 'center' },
   actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0, gap: KONECTA_SPACING.xs, marginLeft: KONECTA_SPACING.xs },
   action: { width: 42, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md },
   actionPressed: { backgroundColor: theme.colors.primarySoft },
