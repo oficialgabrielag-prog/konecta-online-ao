@@ -1,1 +1,1 @@
-KONECTA Android preview APK build trigger - quoted SDK packages
+KONECTA Android preview APK build trigger - Android 37.0 platform
