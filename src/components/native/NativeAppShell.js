@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Text as NativeText, Pressable, ScrollView, View, Platform, Image } from 'react-native';
+import React from 'react';
+import { Text as NativeText, Pressable, ScrollView, View, Platform } from 'react-native';
 import { KONECTA_COLORS } from '../../design-system/tokens';
 
 export class AppErrorBoundary extends React.Component {
@@ -47,24 +47,3 @@ export class AppErrorBoundary extends React.Component {
   }
 }
 
-const KONECTA_SPLASH_IMAGE = "https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png";
-
-export function KonectaBrandSplash() {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setVisible(false), 2300);
-    return () => clearTimeout(timer);
-  }, []);
-  if (!visible) return null;
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, elevation: 999, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
-      <Image
-        source={{ uri: KONECTA_SPLASH_IMAGE }}
-        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-        resizeMode="contain"
-        accessible
-        accessibilityLabel="Imagem oficial completa da KONECTA, sem corte nem deformação"
-      />
-    </View>
-  );
-}
