@@ -238,7 +238,7 @@ export function VideoTop({ tab = 'Para ti', onTab, onSearch, onBell }) {
   );
 }
 
-export function VideoScreen({ video = {}, progress = 0, showBar = false, onProfile, onFollow, onLike, onComment, onShare, children }) {
+export function VideoScreen({ video = {}, progress = 0, showBar = false, onProfile, onFollow, onLike, onComment, onShare, onSave, children }) {
   const username = video.username || video.handle || video.author || 'Membro';
   const caption = video.text || video.caption || '';
   return (
@@ -250,10 +250,12 @@ export function VideoScreen({ video = {}, progress = 0, showBar = false, onProfi
             <Avatar uri={video.avatar} name={username} size={46}/>
             <View style={styles.followPlus}><Plus size={13} color={C.white} strokeWidth={3}/></View>
           </Pressable>
-          <Pressable onPress={onLike} style={styles.videoAction}><Heart size={23} color={C.white} fill={video.liked ? C.red : 'transparent'}/><Text style={styles.videoActionText}>{Number(video.likes || 0)}</Text></Pressable>
-          <Pressable onPress={onComment} style={styles.videoAction}><MessageSquare size={22} color={C.white}/><Text style={styles.videoActionText}>{Number(video.comments || 0)}</Text></Pressable>
-          <Pressable onPress={onShare} style={styles.videoAction}><Send size={21} color={C.white}/><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
-          <View style={styles.videoAction}><Volume2 size={19} color={C.white}/></View>
+          <Pressable onPress={onLike} style={styles.videoAction}><Heart size={18} color={C.blue} fill={video.liked ? C.blue : 'transparent'}/><Text style={styles.videoActionText}>{Number(video.likes || 0)}</Text></Pressable>
+          <Pressable onPress={onComment} style={styles.videoAction}><MessageSquare size={18} color={C.blue}/><Text style={styles.videoActionText}>{Number(video.comments || 0)}</Text></Pressable>
+          <Pressable onPress={onShare} style={styles.videoAction}><Send size={17} color={C.blue}/></Pressable>
+          <Pressable onPress={onSave} style={styles.videoAction}><Bookmark size={18} color={C.blue} fill={video.saved ? C.blue : 'transparent'}/></Pressable>
+          <Pressable onPress={video.onMore || (() => {})} style={styles.videoAction} accessibilityRole="button" accessibilityLabel="Mais opções"><MoreHorizontal size={18} color={C.blue}/></Pressable>
+          <View style={styles.videoAction}><Volume2 size={16} color={C.white}/></View>
         </View>
         <View style={styles.videoInfo}>
           <View style={styles.videoUserLine}>
