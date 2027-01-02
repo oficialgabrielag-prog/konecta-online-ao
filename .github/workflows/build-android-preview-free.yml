@@ -51,9 +51,9 @@ jobs:
 
       - name: Validate Expo configuration and release identity
         run: |
-          npx expo config --type public > /tmp/konecta-expo-config.json
+          npx expo config --type public > /dev/null
           node <<'NODE'
-          const c = require('/tmp/konecta-expo-config.json');
+          const c = require('./app.json').expo;
           if (c.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android package');
           if (c.runtimeVersion?.policy !== 'fingerprint') throw new Error('Fingerprint runtime policy is required');
           if (c.owner !== 'konectacos-team') throw new Error('Unexpected Expo owner');
