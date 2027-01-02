@@ -1,6 +1,6 @@
 import React from 'react';
 import { Bookmark, Play, UserRound } from 'lucide-react-native';
-import { ActivityIndicator, Alert, Animated, Modal, Platform, Pressable, ScrollView, StatusBar, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Modal, Platform, Pressable, ScrollView, Share, StatusBar, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import KonectaIcon from '../../../NativeIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -266,7 +266,7 @@ export default function NativeVideosScreen(props) {
                     <MessageCircle size={23} color="#0A66F0" strokeWidth={1.8}/>
                     <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoMetrics[selectedVideo.post_id]?.comments||0)}</Text>
                   </Pressable>
-                  <Pressable onPress={()=>{void trackNeuralFeedback(selectedVideo.id,'share');openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'});}} style={{minWidth:48,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
+                  <Pressable onPress={()=>{void trackNeuralFeedback(selectedVideo.id,'share');Share.share({message:[selectedVideo.caption||'Vê este vídeo na KONECTA',selectedVideo.video_url].filter(Boolean).join('\n\n'),url:selectedVideo.video_url}).catch(()=>{});openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'});}} style={{minWidth:48,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
                     <KonectaIcon name="share" size={23} color="#0A66F0"/>
                     <Text style={{fontSize:14,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoEngagement.shares)}</Text>
                   </Pressable>
@@ -290,7 +290,11 @@ export default function NativeVideosScreen(props) {
                       <Text style={{fontSize:13,fontWeight:'800',color:'#FFFFFF'}}>{safeFollowing.includes(selectedVideo.author_id)?'A seguir':'Assinar'}</Text>
                     </Pressable>:null}
                   </View>
-                  {!!selectedVideo.caption?<Text numberOfLines={2} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{selectedVideo.caption}</Text>:null}
+                  {!!selectedVideo.caption?<Text numberOfLines={3} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{selectedVideo.caption}</Text>:null}
+                  <View style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:5,flexWrap:'wrap'}}>
+                    <Text style={{fontSize:11,color:'rgba(255,255,255,0.86)'}}>▶ {formatVideoCount(selectedVideo.views_count ?? selectedVideo.view_count ?? selectedVideo.views ?? 0)} visualizações</Text>
+                    {selectedVideo.music_track ? <Pressable onPress={()=>openMusicTrack?.(selectedVideo.music_track)} accessibilityRole="button" accessibilityLabel="Abrir música deste vídeo"><Text style={{fontSize:11,color:'#FFFFFF',fontWeight:'800'}}>♫ Usar este áudio</Text></Pressable> : null}
+                  </View>
                 </View>
                 <Pressable onPress={()=>setVideoOptionsOpen(true)} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo" hitSlop={12} style={{position:'absolute',right:22,bottom:insets.bottom+79,width:38,height:38,alignItems:'center',justifyContent:'center',zIndex:12}}>
                   <MoreHorizontal size={19} color="#0A66F0" strokeWidth={2.2}/>
