@@ -16,7 +16,7 @@ function StartupSplashScreen() {
       <StatusBar hidden />
       <ImageBackground
         source={{ uri: KONECTA_LAUNCH_SCREEN_URL }}
-        resizeMode="contain"
+        resizeMode="cover"
         style={{ flex: 1, width: '100%', height: '100%' }}
         imageStyle={{ width: '100%', height: '100%' }}
       />
