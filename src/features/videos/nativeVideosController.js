@@ -71,7 +71,9 @@ export function createVideosController({ supabase, Alert, fetchNativeVideosPage,
       return matches && (filter !== 'Seguindo' || followingIds.includes(video.author_id));
     }).sort((a, b) => filter === 'Tendências'
       ? ((videoMetrics[b.post_id]?.likes || 0) + (videoMetrics[b.post_id]?.comments || 0)) - ((videoMetrics[a.post_id]?.likes || 0) + (videoMetrics[a.post_id]?.comments || 0))
-      : new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+      : filter === 'Seguindo'
+        ? new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+        : 0); // "Para ti" conserva a ordem personalizada calculada pelo serviço.
     setVideoFilter(filter);
     setSelectedVideo(next[0] || null);
   };
