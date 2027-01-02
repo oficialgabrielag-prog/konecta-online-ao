@@ -52,3 +52,5 @@ settings-account-controls-9dd907ab859252576b7408cbfaeff6245379479c
 KONECTA settings release 2027-01-01: global dark theme, six-language native and web interface, functional autoplay/vibration, synchronized quiet-hours, and push/email preference enforcement. Fingerprint target 3cf90009a54f0a25844e967d88311bfbaa6ed49a.
 KONECTA light-only theme release 2027-01-01: remove dark theme from app and settings, ignore and purge legacy dark preferences. Target runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a.
 KONECTA living interface update: page transitions with Reduce Motion support, animated active navigation, pulsing feed loading, tactile post actions, and repaired preference-aware haptics — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
+
+KONECTA WhatsApp-inspired native messages inbox: clean white/blue header, compact KONECTA AI action, search, Todas/Não lidas filters; no camera, overflow menu, channels, community tab or bottom navigation — Android runtime target 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
