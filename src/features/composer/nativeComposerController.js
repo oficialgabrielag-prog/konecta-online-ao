@@ -89,7 +89,7 @@ const chooseMedia = async (kind) => {
       ? (process.env.EXPO_PUBLIC_CLOUDINARY_MUSIC_CLOUD_NAME || 'dapyoztk')
       : (isVideo
         ? (process.env.EXPO_PUBLIC_CLOUDINARY_VIDEO_CLOUD_NAME || 'r1m5euoh')
-        : (process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'qe3ptsoj'));
+        : (process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || 'r1m5euoh'));
     const uploadPreset = isAudio
       ? (process.env.EXPO_PUBLIC_CLOUDINARY_MUSIC_UPLOAD_PRESET || 'konecta_musicas')
       : isVideo
