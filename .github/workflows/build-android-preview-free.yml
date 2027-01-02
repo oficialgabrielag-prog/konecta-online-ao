@@ -2,6 +2,11 @@ name: KONECTA Android Preview APK (GitHub runner, local EAS build)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - .github/build-trigger.txt
 
 permissions:
   contents: read
@@ -42,10 +47,20 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Validate Expo configuration
+      - name: Validate Expo configuration and release identity
         run: |
           npx expo config --type public > /tmp/konecta-expo-config.json
-          node -e "const c=require('/tmp/konecta-expo-config.json'); if(c.android?.package!=='ao.konecta.app') process.exit(1); if(c.runtimeVersion?.policy!=='fingerprint') process.exit(1); console.log('Expo config valid; fingerprint runtime policy enabled.')"
+          node <<'NODE'
+          const c = require('/tmp/konecta-expo-config.json');
+          if (c.android?.package !== 'ao.konecta.app') throw new Error('Unexpected Android package');
+          if (c.runtimeVersion?.policy !== 'fingerprint') throw new Error('Fingerprint runtime policy is required');
+          if (c.owner !== 'konectacos-team') throw new Error('Unexpected Expo owner');
+          if (c.extra?.eas?.projectId !== 'c52267a2-1404-42ac-ab08-2854f17c76af') throw new Error('Unexpected EAS project');
+          if (Number(c.android?.versionCode || 0) < 2) throw new Error('Android versionCode must be at least 2');
+          const admob = c.plugins?.find(p => Array.isArray(p) && p[0] === 'react-native-google-mobile-ads')?.[1]?.androidAppId;
+          if (admob !== 'ca-app-pub-6416409704289308~5762724766') throw new Error('AdMob app ID does not match the previously selected ID');
+          console.log('Expo config valid: KONECTA package, owner, project, versionCode and AdMob identity.');
+          NODE
 
       - name: Build APK locally on GitHub runner
         env:
