@@ -21,7 +21,7 @@ export let C = {
   night: KONECTA_COLORS.night, muted: KONECTA_COLORS.muted
 };
 
-const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_crop,x_566,y_293,w_404,h_404/q_auto/f_png/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
+const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_thumb,g_auto,w_512,h_512,b_white,f_png,q_auto/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
@@ -277,7 +277,7 @@ const createKonectaUIStyles = () => StyleSheet.create({
   dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
   header: { minHeight: 70, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6, backgroundColor: C.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   logo: { width: 52, height: 52 },
-  brandLogo: { width: 68, height: 68 },
+  brandLogo: { width: 76, height: 76, minWidth: 76, backgroundColor: C.white },
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
   brandLockup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
