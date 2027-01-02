@@ -310,3 +310,33 @@ begin
   return new;
 end;
 $function$;
+
+
+-- Notify candidates when a required or optional exam is published after they applied.
+create or replace function private.notify_employment_exam_published()
+returns trigger language plpgsql security definer
+set search_path = public, pg_temp
+as $function$
+declare v_owner uuid; v_job_title text;
+begin
+  if old.status='draft' and new.status='published' then
+    select o.owner_id,j.title into v_owner,v_job_title
+    from public.employment_jobs j join public.organizations o on o.id=j.organization_id
+    where j.id=new.job_id;
+    if new.is_required then
+      update public.employment_applications set status='exam_pending',updated_at=now()
+      where job_id=new.job_id and status='sent';
+    else
+      insert into public.notifications(user_id,actor_id,notification_type,title,body,target_type,target_id)
+      select a.candidate_id,coalesce(auth.uid(),v_owner),'employment_exam_available','Novo exame disponível',
+        'A organização publicou um exame para a vaga: '||coalesce(v_job_title,'oportunidade')||'.',
+        'employment_application',a.id
+      from public.employment_applications a where a.job_id=new.job_id and a.status='sent';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists employment_exam_published_notify on public.employment_exams;
+create trigger employment_exam_published_notify after update of status on public.employment_exams
+for each row execute function private.notify_employment_exam_published();
