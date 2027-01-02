@@ -71,3 +71,4 @@ KONECTA Reels NeuralFeed ranking: personalized Para ti with follow affinity, eng
 2027-01-02: External video share now exposes only the public KONECTA video page URL; never the raw Cloudinary media URL.
 
 2027-01-02: Share URLs use https://konectaangola.online/v/{id}, matching the installed Android intent-filter host and native video deep-link resolver.
+KONECTA Empregos native module: jobs, employer dashboard, PDF CV applications, timed online exams, candidate status tracking, hiring decisions and job-report moderation — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — OTA dispatch 2027-01-02
