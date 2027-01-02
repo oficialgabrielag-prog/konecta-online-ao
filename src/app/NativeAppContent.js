@@ -1561,7 +1561,7 @@ function AppContent() {
     );
   }
 
-  if (booting) return <View style={{flex:1,backgroundColor:COLORS.primaryDark,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:132,fontWeight:'900',color:COLORS.white}}>K</Text><Text style={{fontSize:40,fontWeight:'900',letterSpacing:3,color:COLORS.white,marginTop:8}}>KONECTA</Text><Text style={{fontSize:16,color:COLORS.white,marginTop:20}}>Conecte-se. Compartilhe. Faça parte desta rede.</Text><ActivityIndicator color={COLORS.white} size="large" style={{marginTop:50}}/></View>;
+  if (booting) return <View style={{flex:1,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'}}><NativeImage source={{uri:'https://res.cloudinary.com/r1m5euoh/image/upload/c_crop,x_566,y_293,w_404,h_404/q_auto/f_png/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png'}} resizeMode="contain" style={{width:210,height:210}} accessibilityLabel="Logótipo KONECTA" /><ActivityIndicator color="#0A66F0" size="small" style={{marginTop:28}} /></View>;
 
   if (!session || (authMode==='register' && registerStep>=6)) return (
     <SafeAreaView style={styles.safe} edges={['top']}>
