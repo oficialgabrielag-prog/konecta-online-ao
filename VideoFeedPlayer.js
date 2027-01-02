@@ -262,7 +262,7 @@ export default function VideoFeedPlayer({
         : duration;
       // Ao terminar o vídeo (incluindo vídeos sem corte), reinicia o vídeo e a faixa
       // juntos. Isto impede a música de continuar sozinha depois do fim do vídeo.
-      if (loopBoundary > 0 && current >= loopBoundary - 0.22 && !videoLoopInProgress.current) {
+      if (loopBoundary > 0 && current >= loopBoundary - 0.12 && !videoLoopInProgress.current) {
         videoLoopInProgress.current = true;
         lastMusicLoopAt.current = Date.now();
         Promise.resolve(audioPlayer?.pause?.())
@@ -314,34 +314,43 @@ export default function VideoFeedPlayer({
       await player.seekTo(next);
       if (hasMusic && audioPlayer && audioPrepared.current) {
         await audioPlayer.seekTo(Math.max(musicStartMs / 1000, musicStartMs / 1000 + (next - minimum)));
-        if (player.playing) await audioPlayer.play();
+      }
+      // Depois de arrastar, retoma sempre a reprodução, inclusive se o vídeo
+      // já tinha parado no fim enquanto o utilizador tentava procurar outro ponto.
+      if (active) {
+        await player.play();
+        if (hasMusic && audioPlayer && audioPrepared.current) await audioPlayer.play();
       }
     } catch (error) {
       console.warn('[KONECTA VideoFeedPlayer] progress seek:', error?.message || error);
     }
   }, [videoStartMs, videoEndMs, player, hasMusic, audioPlayer, audioPrepared, musicStartMs]);
 
-  const fractionFromGesture = useCallback((event, gestureState) => {
-    if (progressWidth <= 0) return null;
-    const pageX = Number(gestureState?.moveX || event?.nativeEvent?.pageX || 0);
-    const fraction = (pageX - progressLeft) / progressWidth;
-    return Math.max(0, Math.min(1, fraction));
-  }, [progressWidth, progressLeft]);
+  // Usa locationX, relativo à própria barra: pageX/measureInWindow falha em
+  // alguns Androids com VideoView em textureView e overlays de ecrã inteiro.
+  const fractionFromGesture = useCallback(event => {
+    const width = Math.max(1, progressWidth);
+    const localX = Number(event?.nativeEvent?.locationX);
+    if (!Number.isFinite(localX)) return null;
+    return Math.max(0, Math.min(1, localX / width));
+  }, [progressWidth]);
 
   const progressPan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => fullscreen,
     onMoveShouldSetPanResponder: () => fullscreen,
-    onPanResponderGrant: (event, gestureState) => {
-      const fraction = fractionFromGesture(event, gestureState);
+    onStartShouldSetPanResponderCapture: () => fullscreen,
+    onMoveShouldSetPanResponderCapture: () => fullscreen,
+    onPanResponderGrant: event => {
+      const fraction = fractionFromGesture(event);
       if (fraction === null) return;
       setScrubProgress(fraction);
     },
-    onPanResponderMove: (event, gestureState) => {
-      const fraction = fractionFromGesture(event, gestureState);
+    onPanResponderMove: event => {
+      const fraction = fractionFromGesture(event);
       if (fraction !== null) setScrubProgress(fraction);
     },
-    onPanResponderRelease: (event, gestureState) => {
-      const fraction = fractionFromGesture(event, gestureState);
+    onPanResponderRelease: event => {
+      const fraction = fractionFromGesture(event);
       if (fraction !== null) void seekToFraction(fraction);
       setScrubProgress(null);
     },
