@@ -1,1 +1,1 @@
-KONECTA Android preview APK build trigger - app.json validation fix
+KONECTA Android preview APK build trigger - env exec correction
