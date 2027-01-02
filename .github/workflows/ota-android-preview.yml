@@ -125,9 +125,11 @@ jobs:
       - name: Generate Android fingerprint using preview environment
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPECTED_ANDROID_FINGERPRINT: ${{ vars.KONECTA_ANDROID_RUNTIME_FINGERPRINT }}
         run: |
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
+          test -n "${EXPECTED_ANDROID_FINGERPRINT:-}" || { echo "::error::Set GitHub Actions variable KONECTA_ANDROID_RUNTIME_FINGERPRINT to the fingerprint of the newly installed APK before publishing OTAs."; exit 1; }
           npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > android-fingerprint.json
           node <<'NODE'
           const fs = require('fs');
@@ -147,10 +149,10 @@ jobs:
             console.error(JSON.stringify(data, null, 2));
             process.exit(1);
           }
-          const expected = '3cf90009a54f0a25844e967d88311bfbaa6ed49a';
+          const expected = String(process.env.EXPECTED_ANDROID_FINGERPRINT || '').toLowerCase();
           console.log('Android preview fingerprint:', actual);
           if (actual !== expected) { console.error('FINGERPRINT MISMATCH. OTA publication blocked.'); process.exit(2); }
-          console.log('Fingerprint matches installed Android runtime. OTA may proceed.');
+          console.log('Fingerprint matches the configured NEW APK runtime. OTA may proceed.');
           NODE
 
       - name: Publish Android OTA update to preview channel
