@@ -623,7 +623,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
 
   useEffect(()=>{if(entityId){setActiveSection(kind==='community'?'Feed':'Visão geral');setEntityResponseTarget(null);setEntityResponseDraft('');setOrganizationResponses([]);setCommunityResponses([]);setEventResponses([]);setIdeaResponses([]);load();}},[entityId,kind]);
 
-  const isLeader=entity?.owner_id===userId||entity?.organizer_id===userId||entity?.author_id===userId||members.some(row=>row.user_id===userId&&(row.status==='active'||row.membership_status==='active'||(!row.status&&!row.membership_status))&&['owner','admin','moderator'].includes(row.member_role||row.membership_role));
+  const isLeader=entity?.owner_id===userId||entity?.organizer_id===userId||entity?.author_id===userId||members.some(row=>row.user_id===userId&&(row.status==='active'||row.membership_status==='active'||(!row.status&&!row.membership_status))&&['owner','admin','manager','moderator'].includes(row.member_role||row.membership_role));
   const isMember=kind==='organization'
     ? followers.some(row=>row.user_id===userId)
     : members.some(row=>row.user_id===userId&&(!row.status||row.status==='active')&&(kind!=='event'&&kind!=='workshop'||row.response==='going'));
