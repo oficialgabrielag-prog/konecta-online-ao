@@ -1,1 +1,1 @@
-KONECTA Android preview APK build trigger - SDK setup fix
+KONECTA Android preview APK build trigger - quoted SDK packages
