@@ -125,11 +125,12 @@ jobs:
       - name: Generate Android fingerprint using preview environment
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPECTED_ANDROID_FINGERPRINT: ${{ vars.KONECTA_ANDROID_RUNTIME_FINGERPRINT }}
         run: |
           set -euo pipefail
           test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
-          test -n "${EXPECTED_ANDROID_FINGERPRINT:-}" || { echo "::error::Set GitHub Actions variable KONECTA_ANDROID_RUNTIME_FINGERPRINT to the fingerprint of the newly installed APK before publishing OTAs."; exit 1; }
+          test -s .github/android-runtime-fingerprint.txt || { echo "::error::The new APK runtime fingerprint has not been registered yet."; exit 1; }
+          EXPECTED_ANDROID_FINGERPRINT="$(tr -d '[:space:]' < .github/android-runtime-fingerprint.txt)"
+          export EXPECTED_ANDROID_FINGERPRINT
           npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > android-fingerprint.json
           node <<'NODE'
           const fs = require('fs');
