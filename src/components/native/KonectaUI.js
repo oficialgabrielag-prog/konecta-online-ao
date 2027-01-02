@@ -159,9 +159,9 @@ export function PostCard({ post = {}, onLike, onSave, onComment, onShare }) {
       {body ? <Text style={styles.postBody}>{body}</Text> : null}
       {image ? <Image source={{ uri: image }} style={styles.postImage} resizeMode="cover"/> : null}
       <View style={styles.postActions}>
-        <Pressable onPress={() => { triggerNativeHaptic(); onLike?.(); }} style={styles.action}><Heart size={22} color={post.liked ? C.red : C.ink} fill={post.liked ? C.red : 'transparent'}/><Text style={styles.actionText}>{Number(post.likes || 0)}</Text></Pressable>
-        <Pressable onPress={() => { triggerNativeHaptic(); onComment?.(); }} style={styles.action}><MessageSquare size={21} color={C.ink}/><Text style={styles.actionText}>{Number(post.comments || 0)}</Text></Pressable>
-        <Pressable onPress={() => { triggerNativeHaptic(); onShare?.(); }} style={styles.action}><Send size={20} color={C.ink}/></Pressable>
+        <Pressable onPress={() => { triggerNativeHaptic(); onLike?.(); }} style={styles.action}><Heart size={21} color={post.liked ? C.red : C.blue} fill={post.liked ? C.red : 'transparent'}/><Text style={styles.actionText}>{Number(post.likes || 0)}</Text></Pressable>
+        <Pressable onPress={() => { triggerNativeHaptic(); onComment?.(); }} style={styles.action}><MessageSquare size={20} color={C.blue}/><Text style={styles.actionText}>{Number(post.comments || 0)}</Text></Pressable>
+        <Pressable onPress={() => { triggerNativeHaptic(); onShare?.(); }} style={styles.action}><Send size={19} color={C.blue}/></Pressable>
         <View style={{ flex: 1 }}/>
         <Pressable onPress={() => { triggerNativeHaptic(); onSave?.(); }} style={styles.action}><Bookmark size={21} color={post.saved ? C.blue : C.ink} fill={post.saved ? C.blue : 'transparent'}/></Pressable>
       </View>
@@ -250,10 +250,10 @@ export function VideoScreen({ video = {}, progress = 0, showBar = false, onProfi
             <Avatar uri={video.avatar} name={username} size={46}/>
             <View style={styles.followPlus}><Plus size={13} color={C.white} strokeWidth={3}/></View>
           </Pressable>
-          <Pressable onPress={onLike} style={styles.videoAction}><Heart size={29} color={C.white} fill={video.liked ? C.red : 'transparent'}/><Text style={styles.videoActionText}>{Number(video.likes || 0)}</Text></Pressable>
-          <Pressable onPress={onComment} style={styles.videoAction}><MessageSquare size={27} color={C.white}/><Text style={styles.videoActionText}>{Number(video.comments || 0)}</Text></Pressable>
-          <Pressable onPress={onShare} style={styles.videoAction}><Send size={26} color={C.white}/><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
-          <View style={styles.videoAction}><Volume2 size={24} color={C.white}/></View>
+          <Pressable onPress={onLike} style={styles.videoAction}><Heart size={23} color={C.white} fill={video.liked ? C.red : 'transparent'}/><Text style={styles.videoActionText}>{Number(video.likes || 0)}</Text></Pressable>
+          <Pressable onPress={onComment} style={styles.videoAction}><MessageSquare size={22} color={C.white}/><Text style={styles.videoActionText}>{Number(video.comments || 0)}</Text></Pressable>
+          <Pressable onPress={onShare} style={styles.videoAction}><Send size={21} color={C.white}/><Text style={styles.videoActionText}>Partilhar</Text></Pressable>
+          <View style={styles.videoAction}><Volume2 size={19} color={C.white}/></View>
         </View>
         <View style={styles.videoInfo}>
           <View style={styles.videoUserLine}>
@@ -341,9 +341,9 @@ const createKonectaUIStyles = () => StyleSheet.create({
   navLabel: { color: C.muted, fontSize: 9, marginTop: 2, fontWeight: '700' },
   navLabelDark: { color: '#D8DEE9' },
   navLabelActive: { color: C.blue, fontWeight: '800' },
-  videoRoot: { flex: 1, backgroundColor: C.night, overflow: 'hidden' },
+  videoRoot: { flex: 1, backgroundColor: 'transparent', overflow: 'hidden' },
   videoOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
-  videoRightActions: { position: 'absolute', right: 11, bottom: 118, alignItems: 'center', gap: 20 },
+  videoRightActions: { position: 'absolute', right: 11, bottom: 118, alignItems: 'center', gap: 15 },
   videoAvatarWrap: { marginBottom: 4 },
   followPlus: { position: 'absolute', bottom: -6, alignSelf: 'center', width: 20, height: 20, borderRadius: 10, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.white },
   videoAction: { alignItems: 'center', gap: 4 },
