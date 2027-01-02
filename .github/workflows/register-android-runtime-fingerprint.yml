@@ -1,0 +1,68 @@
+name: KONECTA Register new Android APK runtime fingerprint
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - konecta-full-experience-evolution-2026-12-14
+    paths:
+      - .github/register-runtime-trigger.txt
+
+permissions:
+  contents: write
+
+concurrency:
+  group: konecta-register-android-runtime
+  cancel-in-progress: false
+
+jobs:
+  register-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact KONECTA source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.1
+          cache: npm
+
+      - name: Install project dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate Android preview fingerprint
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${EXPO_TOKEN:-}" || { echo "::error::EXPO_TOKEN secret is missing"; exit 1; }
+          npx --yes eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive > android-fingerprint.json
+          node <<'NODE'
+          const fs = require('fs');
+          const output = fs.readFileSync('android-fingerprint.json', 'utf8');
+          const start = output.indexOf('{');
+          const end = output.lastIndexOf('}');
+          if (start < 0 || end < start) throw new Error('Fingerprint command did not return JSON.');
+          const data = JSON.parse(output.slice(start, end + 1));
+          const hash = String(data?.hash || '').toLowerCase();
+          if (!/^[a-f0-9]{40}$/.test(hash)) throw new Error('Fingerprint root hash is invalid.');
+          fs.writeFileSync('.github/android-runtime-fingerprint.txt', hash + '\n');
+          console.log('Registered candidate Android runtime fingerprint:', hash);
+          NODE
+
+      - name: Commit fingerprint for future OTA compatibility checks
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/android-runtime-fingerprint.txt
+          if git diff --cached --quiet; then
+            echo "Runtime fingerprint is already registered."
+            exit 0
+          fi
+          git commit -m "Register new Android APK runtime fingerprint"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
