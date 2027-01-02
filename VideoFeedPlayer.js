@@ -418,7 +418,35 @@ export default function VideoFeedPlayer({
           </View>
         ) : null}
         {!playing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '45%', width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><KonectaIcon name="play" size={28} color="#FFFFFF" /></View> : null}
-        {/* Barra visual de progresso removida a pedido: reprodução continua sem timeline visível. */}
+        {fullscreen ? (
+          <View
+            onLayout={event => {
+              const width = event.nativeEvent.layout.width;
+              setProgressWidth(width);
+              progressBarRef.current?.measureInWindow?.((x) => setProgressLeft(x));
+            }}
+            {...progressPan.panHandlers}
+            style={{ position: 'absolute', left: 18, right: 18, bottom: Math.max(safeInsets.bottom, 8) + 72, height: 22, justifyContent: 'center', zIndex: 9 }}
+            accessibilityRole="adjustable"
+            accessibilityLabel="Progresso do vídeo"
+          >
+            <View style={{ height: 3, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.38)', overflow: 'hidden' }}>
+              <View style={{ width: ((scrubProgress ?? progress) * 100) + '%', height: 3, backgroundColor: '#0A66F0', borderRadius: 3 }} />
+            </View>
+            <View pointerEvents="none" style={{ position: 'absolute', left: ((scrubProgress ?? progress) * 100) + '%', marginLeft: -5, width: 10, height: 10, borderRadius: 5, backgroundColor: '#0A66F0', borderWidth: 1, borderColor: '#FFFFFF' }} />
+          </View>
+        ) : null}
+        {fullscreen ? (
+          <Pressable onPress={toggleMuted} accessibilityRole="button" accessibilityLabel={muted ? 'Ativar som original' : 'Silenciar som original'} hitSlop={12} style={{ position: 'absolute', right: 18, top: Math.max(safeInsets.top, 12) + 68, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.48)', zIndex: 10 }}>
+            <KonectaIcon name="volume" size={18} color="#FFFFFF" />
+            {muted ? <View style={{ position: 'absolute', width: 22, height: 2, backgroundColor: '#FFFFFF', transform: [{ rotate: '-45deg' }] }} /> : null}
+          </Pressable>
+        ) : null}
+        {fullscreen && hasMusic ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 58, right: 70, bottom: Math.max(safeInsets.bottom, 8) + 112, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.46)' }}>
+            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>♫ {musicLabel}{musicArtist ? ' · ' + musicArtist : ''}</Text>
+          </View>
+        ) : null}
       </Pressable>
       {!hideControls ? (
       <View style={fullscreen ? { position: 'absolute', left: 0, right: 0, bottom: 16, height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.48)', borderRadius: 24, marginHorizontal: 14 } : { height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, backgroundColor: '#101828' }}>
@@ -432,4 +460,4 @@ export default function VideoFeedPlayer({
   );
 }
 
-// KONECTA OTA trigger: reels progress bar removed.
+// KONECTA Reels: seekable progress, sound toggle and track attribution.
