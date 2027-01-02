@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { triggerNativeHaptic } from '../../settings/nativePreferences';
 import { theme } from '../../theme/theme';
 import { DeviceEventEmitter, View, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Search, Bell, MessageCircle, Menu, Plus, BadgeCheck, Users, BookOpen,
@@ -22,7 +21,7 @@ export let C = {
   night: KONECTA_COLORS.night, muted: KONECTA_COLORS.muted
 };
 
-const KONECTA_BRAND_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><path fill="#0A66F0" d="M13 9c-5 0-9 4-9 9v44c0 5 4 9 9 9s9-4 9-9V18c0-5-4-9-9-9Z"/><path fill="#0A66F0" d="M62 9c4-4 10-4 14 0s4 10 0 14L54 44l22 21c4 4 4 10 0 14s-10 4-14 0L33 50c-4-4-4-10 0-14L62 9Z"/></svg>';
+const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/q_auto/c_auto,g_auto,h_512,w_512/f_png/v1798905311/file_00000000e6788230af2d6c74daea21c1.png';
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
@@ -38,7 +37,7 @@ export function HomeHeader({ logo, unread = 0, unreadMessages = 0, onSearch, onB
   return (
     <View style={styles.header}>
       <View style={styles.brandLockup}>
-        {logo ? <Image source={logo} style={styles.logo} resizeMode="contain"/> : <View style={styles.brandMark}><SvgXml xml={KONECTA_BRAND_MARK} width={68} height={68}/></View>}
+        <Image source={logo || { uri: KONECTA_HEADER_LOGO_URI }} style={styles.brandLogo} resizeMode="contain" accessible accessibilityLabel="Símbolo K oficial da KONECTA"/>
       </View>
       <View style={styles.headerIcons}>
         <IconButton icon={Search} onPress={onSearch} label="Pesquisar"/>
@@ -278,6 +277,7 @@ const createKonectaUIStyles = () => StyleSheet.create({
   dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
   header: { minHeight: 70, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6, backgroundColor: C.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   logo: { width: 52, height: 52 },
+  brandLogo: { width: 68, height: 68 },
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
   brandLockup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
