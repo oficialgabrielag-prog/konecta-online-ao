@@ -92,6 +92,21 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
   if (!supabase || !userId) throw new Error('Sessão necessária para carregar vídeos.');
 
   const PAGE_SIZE = 20;
+  const now = new Date().toISOString();
+  // Promoções activas de vídeos entram no feed sem duplicar conteúdos.
+  const pinsResult = await supabase.from('platform_pins')
+    .select('id,post_id,content_id,video_id,content_type,category,is_active,starts_at,expires_at,promotion_priority,priority')
+    .eq('is_active', true)
+    .or('starts_at.is.null,starts_at.lte.' + now)
+    .or('expires_at.is.null,expires_at.gt.' + now)
+    .order('promotion_priority', { ascending: false })
+    .order('priority', { ascending: false })
+    .limit(100);
+  if (pinsResult.error) console.warn('[KONECTA NeuralFeed] promoções indisponíveis:', pinsResult.error.message);
+  const promotedVideoIds = new Set((pinsResult.data || [])
+    .filter(pin => String(pin.content_type || pin.category || '').toLowerCase().includes('reel') || !!pin.video_id)
+    .map(pin => String(pin.video_id || pin.content_id || pin.post_id || '')).filter(Boolean));
+
   const TARGET_VISIBLE = 5;
   const followedResult = await supabase.from('follows')
     .select('following_id').eq('follower_id', userId);
@@ -167,6 +182,7 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
     const post = postMap[video.post_id] || {};
     return {
       ...video,
+      is_featured: promotedVideoIds.has(String(video.id)) || promotedVideoIds.has(String(video.post_id)),
       video_url: resolveNativeVideoPlaybackUrl(video),
       author: authors[video.author_id] || {},
       caption: post.body || '',
@@ -201,6 +217,18 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
     });
   }
 
+  // Ranking Para ti: relevância, afinidade, consumo e novidade.
+  // A promoção tem peso limitado para manter diversidade orgânica.
+  const score = video => {
+    const metric = metrics[video.post_id] || {};
+    const ageHours = Math.max(0, (Date.now() - new Date(video.created_at || 0).getTime()) / 3600000);
+    const freshness = Math.max(0, 36 - ageHours) / 36;
+    const engagement = Math.log1p(Number(metric.likes || 0) * 2 + Number(metric.comments || 0) * 2);
+    const views = Math.log1p(Number(video.view_count || 0));
+    const affinity = followedSet.has(String(video.author_id)) ? 1.8 : 0;
+    return (video.is_featured ? 3.2 : 0) + affinity + engagement * 1.15 + views * 0.18 + freshness * 1.4;
+  };
+  videos.sort((a, b) => score(b) - score(a));
   return {
     videos,
     metrics,
