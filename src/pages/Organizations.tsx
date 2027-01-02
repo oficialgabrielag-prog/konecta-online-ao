@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Building2,
+  BriefcaseBusiness,
   BookOpen,
   Plus,
   Globe,
@@ -268,8 +269,8 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
       {/* Header */}
       <header className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <span className="text-xs font-bold tracking-widest text-konecta-gold uppercase">Ecossistema Institucional</span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-konecta-navy tracking-tight mt-1">Organizações & Autores</h1>
+          <span className="text-xs font-bold tracking-widest text-[#0A66F0] uppercase">Ecossistema Institucional</span>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#172033] tracking-tight mt-1">Organizações & Autores</h1>
           <p className="text-gray-500 mt-2 max-w-2xl text-sm leading-relaxed">
             Igrejas, partidos políticos, movimentos cívicos, escritores, associações, ONGs e universidades reunidos na rede social KONECTA Angola.
           </p>
@@ -283,6 +284,9 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
             <BookOpen size={17} />
             <span>Biblioteca Digital & Autores</span>
           </button>
+          <button type="button" onClick={() => onNavigateTab('employment')} className="whitespace-nowrap rounded-xl border border-blue-100 bg-blue-50 px-5 py-3 text-xs font-extrabold text-[#0A66F0] flex items-center gap-2 min-h-[44px] hover:bg-blue-100 transition-colors">
+            <BriefcaseBusiness size={17} /> <span>Empregos</span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -292,7 +296,7 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
                 setShowCreateModal(true);
               }
             }}
-            className="btn-gold whitespace-nowrap text-xs py-3 px-6 shadow-md flex items-center gap-2 min-h-[44px]"
+            className="whitespace-nowrap rounded-xl bg-[#0A66F0] text-white text-xs py-3 px-6 shadow-md flex items-center gap-2 min-h-[44px] hover:bg-blue-700 transition-colors"
           >
             <Plus size={17} strokeWidth={2.5} />
             <span>Criar Organização</span>
@@ -321,7 +325,7 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
                   setViewMode(tab.key as any);
                 }}
                 className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-                  viewMode === tab.key ? 'bg-konecta-navy text-white shadow-sm' : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  viewMode === tab.key ? 'bg-[#0A66F0] text-white shadow-sm' : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
                 }`}
               >
                 <TabIcon size={16} />
@@ -337,7 +341,7 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
               type="checkbox"
               checked={verifiedOnly}
               onChange={(e) => setVerifiedOnly(e.target.checked)}
-              className="w-4 h-4 text-konecta-gold rounded"
+              className="w-4 h-4 text-[#0A66F0] rounded"
             />
             <span>Apenas verificadas</span>
           </label>
@@ -345,7 +349,7 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
           <select
             value={selectedProvince}
             onChange={(e) => setSelectedProvince(e.target.value)}
-            className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-gray-700 shadow-xs focus:outline-none focus:border-konecta-gold min-h-[42px]"
+            className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-gray-700 shadow-xs focus:outline-none focus:border-[#0A66F0] min-h-[42px]"
           >
             <option value="all">Todas as Províncias</option>
             {provinces.map(p => <option key={p} value={p}>{p}</option>)}
@@ -360,7 +364,7 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
           onClick={() => setSelectedCategory('all')}
           className={`p-3.5 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all text-center border ${
             selectedCategory === 'all'
-              ? 'bg-konecta-navy text-white border-konecta-navy shadow-md'
+              ? 'bg-[#0A66F0] text-white border-[#0A66F0] shadow-md'
               : 'bg-white text-gray-700 border-gray-200 hover:border-konecta-gold'
           }`}
         >
@@ -414,7 +418,7 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
           <button
             type="button"
             onClick={() => user ? setShowCreateModal(true) : onOpenAuth()}
-            className="mt-6 btn-gold text-xs py-2.5 px-6"
+            className="mt-6 rounded-xl bg-[#0A66F0] text-white text-xs font-extrabold py-3 px-6 hover:bg-blue-700"
           >
             Criar Organização Agora
           </button>
@@ -430,7 +434,7 @@ export const Organizations: React.FC<OrganizationsProps> = ({ user, onOpenAuth, 
               className="bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div>
-                <div className="h-32 bg-gradient-to-br from-konecta-navy/10 to-konecta-gold/10 relative overflow-hidden">
+                <div className="h-32 bg-gradient-to-br from-blue-50 to-blue-100 relative overflow-hidden">
                   {org.cover_url && (
                     <img src={org.cover_url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   )}
