@@ -298,7 +298,7 @@ export default function NativeVideosScreen(props) {
                       {text:'Cancelar',style:'cancel'},
                       {text:'Na KONECTA',onPress:()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})},
                       {text:'Outras aplicações',onPress:()=>Share.share({
-                        message:[selectedVideo.caption||'Vê este vídeo na KONECTA',selectedVideo.video_url].filter(Boolean).join('\\n\\n'),
+                        message:[selectedVideo.caption||'Vê este vídeo na KONECTA',selectedVideo.video_url].filter(Boolean).join('\n\n'),
                         url:selectedVideo.video_url
                       }).catch(()=>{})}
                     ]);
