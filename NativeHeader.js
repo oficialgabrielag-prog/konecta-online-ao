@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { DeviceEventEmitter, Pressable, StyleSheet, View } from 'react-native';
+import { DeviceEventEmitter, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './src/components/native/NativeTypography';
 import { Search, MessageCircle, Menu, ArrowLeft, Bell } from 'lucide-react-native';
 import { triggerNativeHaptic } from './src/settings/nativePreferences';
@@ -8,6 +8,7 @@ import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from './src/design-sys
 
 const BLUE = KONECTA_COLORS.primary;
 const HEADER_ICONS = { search: Search, messages: MessageCircle, notifications: Bell };
+const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_crop,h_155,w_155,x_40,y_130/f_png/v1798905311/file_00000000e6788230af2d6c74daea21c1.png';
 
 function tapFeedback() {
   triggerNativeHaptic();
@@ -69,7 +70,7 @@ export default function NativeHeader({
     <View style={styles.container}>
       <View style={styles.toolbar}>
         <Pressable onPress={() => { tapFeedback(); onHome?.(); }} accessibilityRole="button" accessibilityLabel="Início KONECTA" style={styles.brand} hitSlop={4}>
-          <View style={styles.brandMark}><Text style={styles.brandMarkText}>K</Text></View>
+          <Image source={{ uri: KONECTA_HEADER_LOGO_URI }} style={styles.brandLogo} resizeMode="contain" accessible accessibilityLabel="Símbolo K da KONECTA" />
         </Pressable>
         <View style={styles.actions}>
           <Action name="search" label="Pesquisar" onPress={onSearch} />
@@ -92,8 +93,7 @@ const createHeaderStyles = () => StyleSheet.create({
   container: { width: '100%', backgroundColor: theme.colors.surface, borderBottomWidth: 0, borderBottomColor: 'transparent', zIndex: 30 },
   toolbar: { minHeight: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: KONECTA_SPACING.md },
   brand: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, paddingVertical: KONECTA_SPACING.xs, paddingRight: KONECTA_SPACING.sm },
-  brandMark: { width: 40, height: 40, borderRadius: 13, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center', shadowColor: BLUE, shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  brandMarkText: { color: theme.colors.white, fontFamily: fonts.extrabold, fontSize: 24, lineHeight: 29 },
+  brandLogo: { width: 62, height: 62 },
   actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0, gap: KONECTA_SPACING.xs, marginLeft: KONECTA_SPACING.xs },
   action: { width: 42, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: KONECTA_RADII.md },
   actionPressed: { backgroundColor: theme.colors.primarySoft },
