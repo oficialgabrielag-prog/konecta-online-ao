@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { DeviceEventEmitter, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, DeviceEventEmitter, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { triggerNativeHaptic } from './src/settings/nativePreferences';
 import { Home, Plus, UserRound, PlayCircle, Star } from 'lucide-react-native';
@@ -14,6 +14,31 @@ const NAV_ITEMS = [
   { id: 'highlights', label: 'Destaques', icon: Star },
   { id: 'profile', label: 'Perfil', icon: UserRound, requiresAuth: true }
 ];
+
+function AnimatedNavIcon({ children, selected }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const updatePreference = value => { if (active) setReduceMotion(Boolean(value)); };
+    if (typeof AccessibilityInfo.isReduceMotionEnabled === 'function') {
+      AccessibilityInfo.isReduceMotionEnabled().then(updatePreference).catch(() => {});
+    }
+    const subscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', updatePreference);
+    return () => { active = false; subscription?.remove?.(); };
+  }, []);
+  useEffect(() => {
+    scale.stopAnimation();
+    if (reduceMotion) { scale.setValue(1); return undefined; }
+    const animation = Animated.sequence([
+      Animated.spring(scale, { toValue: selected ? 1.12 : 1, friction: 5, tension: 170, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 6, tension: 170, useNativeDriver: true }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [selected, reduceMotion, scale]);
+  return <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>;
+}
 
 export default function NativeBottomNav({ current, user, unread = 0, onSelect, onOpenAuth, onOpenCreateMenu, dark = false, videoOverlay = false, vibrationEnabled = true }) {
   const insets = useSafeAreaInsets();
@@ -38,13 +63,14 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                 if (item.requiresAuth && !user) return onOpenAuth?.();
                 onSelect?.(item.id);
               }}
-              style={[styles.tab, videoOverlay && styles.rowVideoOverlayTab]}
+              style={({ pressed }) => [styles.tab, videoOverlay && styles.rowVideoOverlayTab, pressed && styles.tabPressed]}
               accessibilityRole="button"
               accessibilityLabel={translateNativeText(item.label, language)}
               accessibilityState={{ selected }}
               hitSlop={6}
             >
               <View style={[styles.iconWrap, create && styles.createButton, videoOverlay && create && styles.createButtonVideoOverlay]}>
+                <AnimatedNavIcon selected={selected && !create}>
                 {videoOverlay && create ? (
                   <>
                     <View style={styles.createShadowPink}/>
@@ -61,6 +87,7 @@ export default function NativeBottomNav({ current, user, unread = 0, onSelect, o
                     strokeWidth={item.id === 'home' && (selected || dark || videoOverlay) ? 2.7 : item.id === 'videos' ? 2.1 : 2.0}
                   />
                 )}
+                </AnimatedNavIcon>
                 {item.id === 'home' && !videoOverlay && unread > 0 ? <View style={styles.unreadDot}/> : null}
               </View>
               {videoOverlay && !create ? <Text numberOfLines={1} style={styles.videoOverlayLabel}>{translateNativeText(item.label, language)}</Text> : null}
@@ -102,6 +129,7 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center' },
   rowVideoOverlayTab: { height: 78 },
+  tabPressed: { opacity: 0.78, transform: [{ scale: 0.96 }] },
   videoOverlayLabel: { marginTop: 0, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#FFFFFF' },
   videoOverlayActiveMark: { position: 'absolute', bottom: 7, width: 22, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF' },
   iconWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', position: 'relative' },
