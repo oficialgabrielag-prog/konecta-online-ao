@@ -33,9 +33,10 @@ export default function NativeOrganizationsScreen({state,styles,COLORS,Action,Im
      <View><Text style={{fontSize:21,fontWeight:'900',color:'#FFFFFF'}}>{myCount}</Text><Text style={{fontSize:11,color:'#DCEBFF'}}>Minhas</Text></View>
     </View>
    </View>
-   <View style={{flexDirection:'row',gap:9,marginBottom:14}}>
-    <Pressable onPress={()=>setTab('Criar Organização')} accessibilityRole="button" style={{flex:1,minHeight:48,borderRadius:14,backgroundColor:BLUE,alignItems:'center',justifyContent:'center',paddingHorizontal:10}}><Text style={{fontSize:13,fontWeight:'900',color:'#FFFFFF'}}>＋ Criar organização</Text></Pressable>
-    <Pressable onPress={()=>setTab('Biblioteca')} accessibilityRole="button" style={{minHeight:48,borderRadius:14,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center',paddingHorizontal:13}}><Text style={{fontSize:12,fontWeight:'900',color:BLUE}}>Biblioteca</Text></Pressable>
+   <View style={{flexDirection:'row',gap:8,marginBottom:14}}>
+    <Pressable onPress={()=>setTab('Criar Organização')} accessibilityRole="button" style={{flex:1,minHeight:48,borderRadius:14,backgroundColor:BLUE,alignItems:'center',justifyContent:'center',paddingHorizontal:9}}><Text style={{fontSize:12,fontWeight:'900',color:'#FFFFFF'}}>＋ Criar organização</Text></Pressable>
+    <Pressable onPress={()=>setTab('Empregos')} accessibilityRole="button" style={{minHeight:48,borderRadius:14,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center',paddingHorizontal:12}}><Text style={{fontSize:12,fontWeight:'900',color:BLUE}}>Empregos</Text></Pressable>
+    <Pressable onPress={()=>setTab('Biblioteca')} accessibilityRole="button" style={{minHeight:48,borderRadius:14,backgroundColor:'#F1F4F8',alignItems:'center',justifyContent:'center',paddingHorizontal:12}}><Text style={{fontSize:12,fontWeight:'900',color:'#526176'}}>Biblioteca</Text></Pressable>
    </View>
    <View style={{backgroundColor:'#FFFFFF',borderRadius:15,borderWidth:1,borderColor:'#E5EAF2',paddingHorizontal:14,marginBottom:15,flexDirection:'row',alignItems:'center'}}>
     <Text style={{fontSize:18,color:'#8090A5',marginRight:9}}>⌕</Text>
