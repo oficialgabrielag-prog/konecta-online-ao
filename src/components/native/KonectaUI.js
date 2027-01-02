@@ -21,7 +21,7 @@ export let C = {
   night: KONECTA_COLORS.night, muted: KONECTA_COLORS.muted
 };
 
-const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/q_auto/c_auto,g_auto,h_512,w_512/f_png/v1798905311/file_00000000e6788230af2d6c74daea21c1.png';
+const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_crop,x_566,y_293,w_404,h_404/q_auto/f_png/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
