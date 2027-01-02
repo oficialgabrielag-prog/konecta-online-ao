@@ -40,7 +40,11 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.1.12297006'
+          packages: 'platform-tools'
+
+      - name: Install SDK 37 and NDK r27b
+        run: |
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006"
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
