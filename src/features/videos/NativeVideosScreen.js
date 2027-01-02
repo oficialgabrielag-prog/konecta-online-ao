@@ -302,7 +302,7 @@ export default function NativeVideosScreen(props) {
                         // identificadores internos e detalhes de armazenamento no preview.
                         // Partilhar apenas a ligação pública da página KONECTA.
                         title:'Vídeo na KONECTA',
-                        message:[selectedVideo.caption||'Vê este vídeo na KONECTA',`Assiste na KONECTA: https://www.konectaangola.online/v/${encodeURIComponent(String(selectedVideo.id))}`].filter(Boolean).join('\n\n')
+                        message:[selectedVideo.caption||'Vê este vídeo na KONECTA',`Assiste na KONECTA: https://konectaangola.online/v/${encodeURIComponent(String(selectedVideo.id))}`].filter(Boolean).join('\n\n')
                       }).catch(()=>{})}
                     ]);
                   }} style={{minWidth:48,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
