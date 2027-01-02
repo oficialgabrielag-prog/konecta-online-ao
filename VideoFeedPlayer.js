@@ -427,7 +427,7 @@ export default function VideoFeedPlayer({
               progressBarRef.current?.measureInWindow?.((x) => setProgressLeft(x));
             }}
             {...progressPan.panHandlers}
-            style={{ position: 'absolute', left: 18, right: 18, bottom: Math.max(safeInsets.bottom, 8) + 72, height: 22, justifyContent: 'center', zIndex: 9 }}
+            style={{ position: 'absolute', left: 18, right: 18, bottom: Math.max(safeInsets.bottom, 8) + 62, height: 22, justifyContent: 'center', zIndex: 9 }}
             accessibilityRole="adjustable"
             accessibilityLabel="Progresso do vídeo"
           >
@@ -442,11 +442,6 @@ export default function VideoFeedPlayer({
             <KonectaIcon name="volume" size={18} color="#FFFFFF" />
             {muted ? <View style={{ position: 'absolute', width: 22, height: 2, backgroundColor: '#FFFFFF', transform: [{ rotate: '-45deg' }] }} /> : null}
           </Pressable>
-        ) : null}
-        {fullscreen && hasMusic ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 58, right: 70, bottom: Math.max(safeInsets.bottom, 8) + 112, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.46)' }}>
-            <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>♫ {musicLabel}{musicArtist ? ' · ' + musicArtist : ''}</Text>
-          </View>
         ) : null}
       </Pressable>
       {!hideControls ? (
