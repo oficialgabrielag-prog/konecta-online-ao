@@ -9,12 +9,15 @@ import {
   Pressable,
   ScrollView,
   TextInput,
-  View
+  View,
+  Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, RefreshCw, Paperclip, Send } from '../../app/nativeAppConstants';
 import { Text } from '../../components/native/NativeTypography';
 import { DonationTicker } from '../../components/native/NativeAppPrimitives';
+
+const KONECTA_MARK_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 export default function NativeAIScreen({
   state,
@@ -56,7 +59,7 @@ export default function NativeAIScreen({
         <Pressable onPress={()=>setTab('Mais')} style={styles.aiBack}>
           <ChevronLeft size={21} color={COLORS.text}/>
         </Pressable>
-        <View style={styles.aiLogo}><Text style={styles.aiLogoText}>K</Text></View>
+        <Image source={{uri:KONECTA_MARK_URI}} resizeMode="contain" style={{width:66,height:46,backgroundColor:COLORS.surface}} accessibilityLabel="Símbolo K oficial da KONECTA"/>
         <View style={{flex:1}}>
           <Text style={styles.aiTitle}>KONECTA AI</Text>
           <Text style={styles.aiSubtitle}>{aiPaused?'Temporariamente indisponível':'Assistente inteligente'}</Text>
@@ -98,18 +101,14 @@ export default function NativeAIScreen({
               contentContainerStyle={{padding:14,paddingBottom:30,flexGrow:aiConversations.length===0?1:0}}
               ListEmptyComponent={
                 <View style={{flex:1,alignItems:'center',justifyContent:'center',paddingTop:70}}>
-                  <View style={{width:64,height:64,borderRadius:32,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',marginBottom:14}}>
-                    <Text style={{fontSize:27,color:COLORS.primary,fontWeight:'900'}}>K</Text>
-                  </View>
+                  <Image source={{uri:KONECTA_MARK_URI}} resizeMode="contain" style={{width:86,height:58,marginBottom:14}} accessibilityLabel="Símbolo K oficial da KONECTA"/>
                   <Text style={{fontSize:15,fontWeight:'800',color:COLORS.navy}}>Ainda sem conversas guardadas</Text>
                   <Text style={{fontSize:12,color:COLORS.muted,textAlign:'center',marginTop:6}}>As conversas iniciadas nesta conta aparecerão aqui.</Text>
                 </View>
               }
               renderItem={({item})=>
                 <Pressable onPress={()=>openAIConversation(item.id)} style={{backgroundColor:COLORS.surface,borderRadius:16,padding:15,marginBottom:10,borderWidth:1,borderColor:COLORS.line,flexDirection:'row',alignItems:'center',gap:12}}>
-                  <View style={{width:40,height:40,borderRadius:13,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center'}}>
-                    <Text style={{fontSize:18,fontWeight:'900',color:COLORS.primary}}>K</Text>
-                  </View>
+                  <Image source={{uri:KONECTA_MARK_URI}} resizeMode="contain" style={{width:56,height:38}} accessibilityLabel="Símbolo K oficial da KONECTA"/>
                   <View style={{flex:1}}>
                     <Text style={{fontSize:14,fontWeight:'800',color:COLORS.navy}} numberOfLines={2}>{item.title||'Conversa anterior'}</Text>
                     <Text style={{fontSize:11,color:COLORS.muted,marginTop:4}}>{item.last_message_at?new Date(item.last_message_at).toLocaleString('pt-PT'):'Conversa guardada'}</Text>
@@ -124,7 +123,7 @@ export default function NativeAIScreen({
       </Modal>
       {aiHistoryOpen?null:aiMessages.length===0?
         <ScrollView style={{flex:1}} contentContainerStyle={{alignItems:'center',paddingVertical:24}}>
-          <View style={styles.aiWelcomeLogo}><Text style={styles.aiWelcomeK}>K</Text></View>
+          <Image source={{uri:KONECTA_MARK_URI}} resizeMode="contain" style={{width:112,height:76,marginBottom:10}} accessibilityLabel="Símbolo K oficial da KONECTA"/>
           <Text style={styles.aiWelcomeTitle}>Olá! Sou a KONECTA AI.</Text>
           <Text style={styles.aiWelcomeText}>Como posso ajudar-te hoje?</Text>
           <Pressable style={styles.aiLearnButton} onPress={()=>setAiDraft('Quero saber mais sobre a KONECTA.')}>
