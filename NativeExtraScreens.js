@@ -446,7 +446,7 @@ let s = createExtraStyles();
 
 // Native detail views for entities already exposed by the KONECTA web app.
 // These views use the same public tables and field contracts used by src/lib/d1Client.ts.
-export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,onOpenProfile,onOpenEntity,onOpenCommunityViva}) {
+export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,onOpenProfile,onOpenEntity,onOpenCommunityViva,onOpenEmployment}) {
   const [entity,setEntity]=useState(null);
   const [members,setMembers]=useState([]);
   const [followers,setFollowers]=useState([]);
@@ -467,6 +467,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
   const [entityResponseTarget,setEntityResponseTarget]=useState(null);
   const [entityResponseBusy,setEntityResponseBusy]=useState(false);
   const [documents,setDocuments]=useState([]);
+  const [employmentJobs,setEmploymentJobs]=useState([]);
   const [tasks,setTasks]=useState([]);
   const [milestones,setMilestones]=useState([]);
   const [updates,setUpdates]=useState([]);
@@ -528,6 +529,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         const responseRows=orgPostIds.length?await readRows(supabase.from('organization_post_comments').select('id,organization_post_id,author_id,parent_comment_id,body,created_at,status').in('organization_post_id',orgPostIds).eq('status','published').order('created_at',{ascending:true}).limit(300),'respostas da organização'):[];
         setPosts(postRows.filter(row=>row.status!=='removed'));
         setDocuments(docRows);
+        const jobRows=await readRows(supabase.from('employment_jobs').select('id,title,description,location,work_mode,employment_type,positions,salary_min,salary_max,application_deadline,status,created_at').eq('organization_id',entityId).eq('status','published').order('created_at',{ascending:false}).limit(50),'vagas da organização');
+        setEmploymentJobs(jobRows);
         setFollowers(followerRows);
         const ids=[...new Set([...teamRows.map(row=>row.user_id),...postRows.map(row=>row.author_id),...responseRows.map(row=>row.author_id)].filter(Boolean))];
         const profileRows=ids.length?await readRows(supabase.from('profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids),'perfis da organização'):[];
@@ -633,7 +636,7 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
     : kind==='idea'
       ? ['Visão geral','Discussão','Respostas','Votações','Colaboradores','Anexos','Definições']
       : kind==='organization'
-        ? ['Visão geral','Feed','Respostas','Documentos','Equipa','Definições']
+        ? ['Visão geral','Feed','Empregos','Respostas','Documentos','Equipa','Definições']
         : kind==='project'
           ? ['Visão geral','Feed','Tarefas','Marcos','Discussão','Respostas','Equipa','Candidaturas','Anexos','Definições']
           : ['Visão geral','Feed','Respostas','Membros','Definições'];
@@ -956,6 +959,20 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         <Section title="Sobre a organização"><Text style={s.note}>Categoria: {entity.category||'—'}</Text><Text style={s.note}>Subcategoria: {entity.subcategory||'Não indicada'}</Text><Text style={s.note}>Localização: {[entity.municipality,entity.province,entity.address].filter(Boolean).join(' · ')||'Não indicada'}</Text><Text style={s.note}>Verificação: {entity.verification_status==='verified'?'Verificada':'Ainda não verificada'}</Text><Text style={s.note}>Contactos: {[entity.contact_email,entity.contact_phone].filter(Boolean).join(' · ')||'Não indicados'}</Text></Section>
         <Section title="Atividade"><Text style={s.note}>{posts.length} publicações visíveis · {documents.length} documentos · {members.length} membros na equipa.</Text></Section>
       </>:null}
+      {kind==='organization'&&activeSection==='Empregos'?<Section title="Empregos & recrutamento">
+        <Text style={s.note}>Oportunidades publicadas por esta organização. As candidaturas e os dados dos candidatos são tratados no painel seguro de recrutamento.</Text>
+        {employmentJobs.length?employmentJobs.map(job=><View key={job.id} style={s.listRow}>
+          <Text style={s.lineTitle}>{job.title}</Text>
+          <Text style={s.lineDescription}>{[job.location,job.work_mode==='remote'?'Remoto':job.work_mode==='hybrid'?'Híbrido':'Presencial',job.employment_type==='internship'?'Estágio':job.employment_type==='part_time'?'Tempo parcial':job.employment_type==='contract'?'Contrato':job.employment_type==='freelance'?'Freelance':'Tempo inteiro'].join(' · ')}</Text>
+          <Text style={s.note}>{job.description||''}</Text>
+          {job.application_deadline?<Text style={s.lineDescription}>Candidaturas até {dateLabel(job.application_deadline)}</Text>:null}
+        </View>):<Text style={s.note}>Esta organização ainda não tem vagas publicadas.</Text>}
+        {isLeader?<View style={{marginTop:12,padding:13,borderRadius:13,backgroundColor:'#EAF3FF'}}>
+          <Text style={s.lineTitle}>A tua equipa está a recrutar?</Text>
+          <Text style={s.lineDescription}>Publica vagas, recebe CVs, cria testes e acompanha entrevistas a partir do painel de recrutamento.</Text>
+          <Pressable style={[s.button,{marginTop:10}]} onPress={()=>onOpenEmployment?.('employer')}><Text style={s.buttonText}>Gerir recrutamento ›</Text></Pressable>
+        </View>:null}
+      </Section>:null}
       {kind==='organization' && activeSection==='Feed' ? (
         <Section title="Publicações da organização">
           {isLeader ? (
