@@ -21,7 +21,7 @@ export let C = {
   night: KONECTA_COLORS.night, muted: KONECTA_COLORS.muted
 };
 
-const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_thumb,g_auto,w_512,h_512,b_white,f_png,q_auto/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
+const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 function IconButton({ icon: IconComponent, size = 23, onPress, color = C.ink, label, badge = false, style }) {
   return (
@@ -275,12 +275,12 @@ const createKonectaUIStyles = () => StyleSheet.create({
   iconButton: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   messageButton: { width: 39, borderRadius: 20, backgroundColor: C.soft },
   dot: { position: 'absolute', top: 5, right: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: C.red, borderWidth: 1.5, borderColor: C.white },
-  header: { minHeight: 88, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 4, backgroundColor: C.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  header: { minHeight: 96, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 0, backgroundColor: C.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   logo: { width: 52, height: 52 },
-  brandLogo: { width: 112, height: 112, minWidth: 112, backgroundColor: C.white },
+  brandLogo: { width: 138, height: 92, minWidth: 138, backgroundColor: C.white, alignSelf: 'center' },
   bigK: { color: C.blue, fontSize: 48, lineHeight: 54, fontWeight: '900' },
   brandCopy: { flex: 1, minWidth: 0, marginLeft: 8 },
-  brandLockup: { flex: 0, width: 116, minWidth: 116, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', marginRight: 14 },
+  brandLockup: { flex: 0, width: 138, minWidth: 138, height: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   brandMark: { width: 72, height: 62, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
   brand: { color: C.blue, fontSize: 24, lineHeight: 27, fontWeight: '900', letterSpacing: -.7 },
   slogan: { color: C.ink, fontSize: 9.5, lineHeight: 12, marginTop: 1 },
