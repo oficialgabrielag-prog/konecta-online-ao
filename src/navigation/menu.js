@@ -19,6 +19,7 @@ export const MENU = [
     { id: 'videos', label: 'Vídeos', nativeTarget: 'Vídeos' },
   ]},
   { title: 'Conhecimento & Oportunidades', items: [
+    { id: 'employment', label: 'Empregos', nativeTarget: 'Empregos' },
     { id: 'library', label: 'Biblioteca', nativeTarget: 'Biblioteca' },
     { id: 'projects', label: 'Projectos', nativeTarget: 'Projetos' },
     { id: 'events', label: 'Eventos', nativeTarget: 'Eventos' },
