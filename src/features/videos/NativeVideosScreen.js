@@ -311,7 +311,7 @@ export default function NativeVideosScreen(props) {
                     <Text style={{fontSize:12,fontWeight:'800',color:'#FFFFFF'}}>{formatVideoCount(videoEngagement.saves)}</Text>
                   </Pressable>
                 </View>
-                <View style={{position:'absolute',left:14,right:82,bottom:insets.bottom+72,paddingTop:6,paddingBottom:6,backgroundColor:'transparent',zIndex:10}}>
+                <View style={{position:'absolute',left:14,right:82,bottom:insets.bottom+116,paddingTop:8,paddingBottom:8,backgroundColor:'transparent',zIndex:10}}>
                   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
                     <Pressable onPress={()=>openPublicProfile(selectedVideo.author_id)} accessibilityRole="button" accessibilityLabel="Abrir perfil do criador" style={{width:44,height:44,borderRadius:22,borderWidth:2,borderColor:'#FFFFFF',backgroundColor:COLORS.primary,overflow:'hidden',alignItems:'center',justifyContent:'center'}}>
                       {selectedVideo.author?.avatar_url && !creatorAvatarFailed?<Image source={{uri:selectedVideo.author.avatar_url}} onError={()=>setCreatorAvatarFailed(true)} style={{width:40,height:40,borderRadius:20}}/>:<Text style={{fontSize:16,fontWeight:'900',color:'#FFFFFF'}}>{(selectedVideo.author?.display_name||selectedVideo.author?.username||'K').slice(0,1).toUpperCase()}</Text>}
@@ -328,23 +328,28 @@ export default function NativeVideosScreen(props) {
                     </Pressable>:null}
                   </View>
                   {!!selectedVideo.caption?<Text numberOfLines={3} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{renderVideoCaption(selectedVideo.caption)}</Text>:null}
-                  <View style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:5,flexWrap:'wrap'}}>
-                    <Text style={{fontSize:11,color:'rgba(255,255,255,0.86)'}}>▶ {formatVideoCount(videoViewCounts[selectedVideo.id] ?? selectedVideo.view_count ?? selectedVideo.views_count ?? selectedVideo.views ?? 0)} visualizações únicas</Text>
-                    {selectedVideo.music_track?.audio_url ? <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
-                      <Animated.View style={{width:22,height:22,borderRadius:11,overflow:'hidden',borderWidth:1,borderColor:'rgba(255,255,255,0.8)',alignItems:'center',justifyContent:'center',backgroundColor:'#161B26',transform:[{rotate:videoMusicDiscRotate||'0deg'}]}}>
-                        {selectedVideo.music_track.cover_url
-                          ? <Image source={{uri:selectedVideo.music_track.cover_url}} style={{width:20,height:20,borderRadius:10}} />
-                          : <Text style={{fontSize:12,color:'#FFFFFF'}}>♫</Text>}
-                      </Animated.View>
-                      <Pressable onPress={()=>{
-                        const track=selectedVideo.music_track;
-                        if(track.id && chooseMusicForPost) chooseMusicForPost(track);
-                        else openMusicTrack?.(track);
-                      }} accessibilityRole="button" accessibilityLabel={selectedVideo.music_track.id?'Usar este áudio numa publicação':'Ouvir áudio deste vídeo'}>
-                        <Text style={{fontSize:11,color:'#FFFFFF',fontWeight:'800'}}>♫ {selectedVideo.music_track.id?'Usar este áudio':'Ouvir este áudio'}</Text>
-                      </Pressable>
-                    </View> : null}
+                  <View style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:7}}>
+                    <Text style={{fontSize:11,color:'rgba(255,255,255,0.9)',fontWeight:'700'}}>▶ {formatVideoCount(videoViewCounts[selectedVideo.id] ?? selectedVideo.view_count ?? selectedVideo.views_count ?? selectedVideo.views ?? 0)} visualizações</Text>
+                    {selectedVideo.music_track?.audio_url ? <Text numberOfLines={1} style={{fontSize:10,color:'rgba(255,255,255,0.72)',flex:1}}>· Áudio original e música</Text> : null}
                   </View>
+                  {selectedVideo.music_track?.audio_url ? <View style={{flexDirection:'row',alignItems:'center',gap:8,marginTop:8,maxWidth:'100%'}}>
+                    <Animated.View style={{width:28,height:28,borderRadius:14,overflow:'hidden',borderWidth:1,borderColor:'rgba(255,255,255,0.8)',alignItems:'center',justifyContent:'center',backgroundColor:'#161B26',transform:[{rotate:videoMusicDiscRotate||'0deg'}]}}>
+                      {selectedVideo.music_track.cover_url
+                        ? <Image source={{uri:selectedVideo.music_track.cover_url}} style={{width:26,height:26,borderRadius:13}} />
+                        : <Text style={{fontSize:14,color:'#FFFFFF'}}>♫</Text>}
+                    </Animated.View>
+                    <View style={{flex:1,minWidth:0}}>
+                      <Text numberOfLines={1} style={{fontSize:11,color:'#FFFFFF',fontWeight:'800'}}>{selectedVideo.music_track.title||selectedVideo.music_track.name||'Música do vídeo'}</Text>
+                      {!!(selectedVideo.music_track.artist||selectedVideo.music_track.artist_name) ? <Text numberOfLines={1} style={{fontSize:10,color:'rgba(255,255,255,0.72)',marginTop:1}}>{selectedVideo.music_track.artist||selectedVideo.music_track.artist_name}</Text> : null}
+                    </View>
+                    <Pressable onPress={()=>{
+                      const track=selectedVideo.music_track;
+                      if(track.id && chooseMusicForPost) chooseMusicForPost(track);
+                      else openMusicTrack?.(track);
+                    }} accessibilityRole="button" accessibilityLabel="Usar esta música numa publicação" style={{paddingHorizontal:10,paddingVertical:7,borderRadius:16,backgroundColor:'rgba(10,102,240,0.92)',maxWidth:112}}>
+                      <Text numberOfLines={1} style={{fontSize:10,color:'#FFFFFF',fontWeight:'900'}}>Usar áudio</Text>
+                    </Pressable>
+                  </View> : null}
                 </View>
                 <Pressable onPress={()=>setVideoOptionsOpen(true)} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo" hitSlop={12} style={{position:'absolute',right:22,bottom:insets.bottom+79,width:38,height:38,alignItems:'center',justifyContent:'center',zIndex:12}}>
                   <MoreHorizontal size={19} color="#0A66F0" strokeWidth={2.2}/>
