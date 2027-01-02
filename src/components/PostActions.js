@@ -9,7 +9,7 @@ import { colors, fonts } from '../theme/theme';
 import { triggerNativeHaptic } from '../settings/nativePreferences';
 
 export function PostActions({ liked, likes = 0, comments = 0, onLike, onComment, onShare }) {
-  const muted = colors.muted;
+  const muted = colors.primary || "#0A66F0";
   const heartScale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (!liked) return;
