@@ -108,7 +108,7 @@ export async function fetchNativeVideosPage(supabase, userId, offset = 0) {
   // posts are skipped, so they cannot hide public videos belonging to others.
   while (visibleRows.length < TARGET_VISIBLE && hasMore) {
     const { data, error } = await supabase.from('videos')
-      .select('id, post_id, author_id, video_url, thumbnail_url, storage_provider, storage_key, music_track_id, music_url, music_title, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
+      .select('id, post_id, author_id, video_url, thumbnail_url, storage_provider, storage_key, music_track_id, music_url, music_title, view_count, video_start_ms, video_end_ms, video_volume, original_audio_volume, music_start_ms, music_end_ms, music_volume, created_at, status')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
