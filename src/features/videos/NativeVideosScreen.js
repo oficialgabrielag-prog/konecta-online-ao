@@ -298,8 +298,11 @@ export default function NativeVideosScreen(props) {
                       {text:'Cancelar',style:'cancel'},
                       {text:'Na KONECTA',onPress:()=>openInternalShare({type:'video',id:selectedVideo.id,title:selectedVideo.caption||'Vídeo KONECTA'})},
                       {text:'Outras aplicações',onPress:()=>Share.share({
-                        message:[selectedVideo.caption||'Vê este vídeo na KONECTA',selectedVideo.video_url].filter(Boolean).join('\n\n'),
-                        url:selectedVideo.video_url
+                        // Nunca partilhar o URL direto do Cloudinary: pode expor host,
+                        // identificadores internos e detalhes de armazenamento no preview.
+                        // Partilhar apenas a ligação pública da página KONECTA.
+                        title:'Vídeo na KONECTA',
+                        message:[selectedVideo.caption||'Vê este vídeo na KONECTA',`Assiste na KONECTA: https://www.konectaangola.online/v/${encodeURIComponent(String(selectedVideo.id))}`].filter(Boolean).join('\n\n')
                       }).catch(()=>{})}
                     ]);
                   }} style={{minWidth:48,alignItems:'center',justifyContent:'center',gap:3}} accessibilityRole="button" accessibilityLabel="Partilhar vídeo" hitSlop={8}>
