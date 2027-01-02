@@ -21,7 +21,7 @@ function Field({label,children}){return <View style={{marginBottom:7}}><T style=
 function Card({children}){return <View style={{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E4EAF2',borderRadius:16,padding:13,marginBottom:10}}>{children}</View>}
 function Pill({children,color=BLUE,bg='#EAF2FF'}){return <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:5,borderRadius:20,backgroundColor:bg,marginTop:6}}><T style={{fontSize:10,fontWeight:'900',color}}>{children}</T></View>}
 
-export default function NativeEmploymentScreen({supabase,user,isAdmin=false,onLogin,onBack,onOpenOrganizations,initialOrganizationId=null,initialTab='jobs'}){
+export default function NativeEmploymentScreen({supabase,user,isAdmin=false,onLogin,onBack,onOpenOrganizations,initialOrganizationId=null,initialTab='jobs',initialOpenComposer=false}){
  const [tab,setTab]=useState(isAdmin?'admin':initialTab),[jobs,setJobs]=useState([]),[orgs,setOrgs]=useState([]),[apps,setApps]=useState([]),[ownJobs,setOwnJobs]=useState([]),[employerApps,setEmployerApps]=useState([]),[attempts,setAttempts]=useState([]),[profiles,setProfiles]=useState({}),[candidateProfiles,setCandidateProfiles]=useState({}),[candidateProfile,setCandidateProfile]=useState(null),[recruiterNotes,setRecruiterNotes]=useState({}),[reports,setReports]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const [search,setSearch]=useState(''),[location,setLocation]=useState(''),[workModeFilter,setWorkModeFilter]=useState('all'),[appSearch,setAppSearch]=useState(''),[appStatusFilter,setAppStatusFilter]=useState('all'),[notesDraft,setNotesDraft]=useState({}),[selected,setSelected]=useState(null),[applyJob,setApplyJob]=useState(null),[cv,setCv]=useState(null),[cover,setCover]=useState(''),[consent,setConsent]=useState(false),[jobOpen,setJobOpen]=useState(false),[profileModal,setProfileModal]=useState(false),[profileDraft,setProfileDraft]=useState({headline:'',skills:'',desired_roles:'',experience_years:'0',education_level:'',languages:'',portfolio_url:'',availability:'immediate'}),[interviewApp,setInterviewApp]=useState(null),[interviewDraft,setInterviewDraft]=useState({date:'',time:'10:00',duration:'30',type:'video',url:'',location:'',message:'Segue o convite para a tua entrevista.'});
  const [job,setJob]=useState({organization_id:'',title:'',category:'Geral',description:'',location:'Angola',work_mode:'onsite',employment_type:'full_time',salary_min:'',salary_max:'',positions:'1',application_deadline:'',requirements:''});
@@ -41,7 +41,8 @@ export default function NativeEmploymentScreen({supabase,user,isAdmin=false,onLo
  }catch(e){Alert.alert('KONECTA Empregos',e.message||'Falha ao carregar.');}finally{setLoading(false);}},[supabase,user?.id,isAdmin]);
  useEffect(()=>{refresh();},[refresh]);
  useEffect(()=>{if(initialTab&&!isAdmin)setTab(initialTab);},[initialTab,isAdmin]);
- useEffect(()=>{if(initialOrganizationId&&orgs.some(o=>o.id===initialOrganizationId))setJob(current=>({...current,organization_id:initialOrganizationId}));},[initialOrganizationId,orgs]);
+ useEffect(()=>{if(initialOrganizationId)setJob(current=>({...current,organization_id:initialOrganizationId}));},[initialOrganizationId]);
+ useEffect(()=>{if(initialOpenComposer&&!isAdmin){setTab('employer');setJobOpen(true);}},[initialOpenComposer,isAdmin]);
  useEffect(()=>{if(!activeExam)return;const t=setInterval(()=>setSeconds(v=>Math.max(0,v-1)),1000);return()=>clearInterval(t);},[activeExam?.attempt?.id]);
  useEffect(()=>{if(activeExam&&seconds===0&&!busy)submitExam(true);},[seconds,activeExam?.attempt?.id,busy]);
  const eligible=orgs.filter(o=>o.verification_status==='verified'&&(!o.verified_until||new Date(o.verified_until)>new Date()));
