@@ -547,6 +547,9 @@ export const CommunityDetail: React.FC<CommunityDetailProps> = ({
     <SwipeBackContainer onBack={onBack} enabled={!publishingPost}>
     <div className="communities-page">
       <div className="communities-content space-y-4">
+        <div className="flex h-12 items-center">
+          <img src="https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png" alt="Símbolo K oficial da KONECTA" className="h-11 w-[66px] object-contain" />
+        </div>
         {/* Back button */}
         <button
           onClick={onBack}
