@@ -62,3 +62,6 @@ KONECTA Reels: reduce all interface icons (header, actions, menu, search, profil
 KONECTA Reels 2027: unique view count after 3s, hashtag search, one-choice share sheet, use-audio Creator Studio handoff, save totals and animated music disc — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
 
 KONECTA Reels NeuralFeed ranking: personalized Para ti with follow affinity, engagement, watch/view signals, freshness and active promoted-video priority; preserve organic diversity — Android runtime target 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
+
+
+2027-01-02: Reels metadata layout — creator identity, views, track title/artist, use-audio action and separated seek progress bar.
