@@ -16,8 +16,8 @@ export default function NativeApp() {
           }}
         >
           <NativeAppContent />
-          <KonectaBrandSplash />
         </View>
+        <KonectaBrandSplash />
       </View>
     </AppErrorBoundary>
   );
