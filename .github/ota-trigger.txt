@@ -74,3 +74,4 @@ KONECTA Reels NeuralFeed ranking: personalized Para ti with follow affinity, eng
 KONECTA Empregos native module: jobs, employer dashboard, PDF CV applications, timed online exams, candidate status tracking, hiring decisions and job-report moderation — Android runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — OTA dispatch 2027-01-02
 KONECTA Empregos Android OTA retry after full native router restoration — runtime 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
 KONECTA Empregos expansion: interview scheduling with secure candidate confirmations, recruitment pipeline filters and KPIs, private recruiter notes, vacancy pause/reopen/close controls, and Android UI improvements. Runtime gate: 3cf90009a54f0a25844e967d88311bfbaa6ed49a.
+KONECTA Empregos Android refinement validation retry: fixed employer interview list JSX and moved private recruiter notes to employer-only RLS table. Runtime gate: 3cf90009a54f0a25844e967d88311bfbaa6ed49a.
