@@ -109,7 +109,8 @@
         "foregroundImage": "./public/icon-1024.png",
         "backgroundColor": "#0866FF"
       },
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 2
     },
     "ios": {
       "bundleIdentifier": "ao.konecta.app",
