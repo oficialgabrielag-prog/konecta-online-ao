@@ -119,7 +119,7 @@ export default function NativeMessagesScreen(props) {
                 <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:18,paddingTop:13,paddingBottom:15,gap:10}}>
                   <Text style={{flex:1,fontSize:29,fontWeight:'900',letterSpacing:-1.1,color:COLORS.text}}>Mensagens</Text>
                   <Pressable onPress={() => setTab('KONECTA AI')} accessibilityRole="button" accessibilityLabel="Abrir KONECTA AI" style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,borderRadius:24,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.border}}>
-                    <Sparkles size={18} color={COLORS.primary}/>
+                    <Image source={{uri:'https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png'}} resizeMode="contain" style={{width:28,height:28,backgroundColor:'#FFFFFF',borderRadius:14}} accessibilityLabel="Símbolo oficial da KONECTA AI"/>
                     <Text style={{fontSize:13,fontWeight:'900',color:COLORS.primary}}>KONECTA AI</Text>
                   </Pressable>
                 </View>
