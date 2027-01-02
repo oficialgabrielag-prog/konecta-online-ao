@@ -2202,6 +2202,7 @@ function AppContent() {
         loadVideos,
         notifications,
         openCommentStickerPicker,
+        chooseMusicForPost,
         openInternalShare,
         openMusicTrack,
         openPublicProfile,
