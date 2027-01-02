@@ -969,8 +969,8 @@ export function NativeEntityDetailScreen({supabase,kind,entityId,userId,onBack,o
         </View>):<Text style={s.note}>Esta organização ainda não tem vagas publicadas.</Text>}
         {isLeader?<View style={{marginTop:12,padding:13,borderRadius:13,backgroundColor:'#EAF3FF'}}>
           <Text style={s.lineTitle}>A tua equipa está a recrutar?</Text>
-          <Text style={s.lineDescription}>Publica vagas, recebe CVs, cria testes e acompanha entrevistas a partir do painel de recrutamento.</Text>
-          <Pressable style={[s.button,{marginTop:10}]} onPress={()=>onOpenEmployment?.('employer')}><Text style={s.buttonText}>Gerir recrutamento ›</Text></Pressable>
+          <Text style={s.lineDescription}>Cria e publica vagas diretamente nesta organização. Depois recebe CVs, aplica testes e acompanha entrevistas num único painel.</Text>
+          <Pressable style={[s.button,{marginTop:10}]} onPress={()=>onOpenEmployment?.('employer',true)}><Text style={s.buttonText}>＋ Criar e publicar vaga</Text></Pressable><Pressable style={[s.button,{marginTop:8,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#0A66F0'}]} onPress={()=>onOpenEmployment?.('employer',false)}><Text style={[s.buttonText,{color:'#0A66F0'}]}>Gerir recrutamento ›</Text></Pressable>
         </View>:null}
       </Section>:null}
       {kind==='organization' && activeSection==='Feed' ? (
