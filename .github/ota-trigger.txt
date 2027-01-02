@@ -80,3 +80,5 @@ KONECTA Empregos: candidate professional profiles (skills, target roles, experie
 Validate NativeEmploymentScreen.js and publish candidate professional profiles + explainable matching after exact Android runtime fingerprint check 3cf90009a54f0a25844e967d88311bfbaa6ed49a.
 KONECTA organization profiles connected to employment and recruitment: public vacancies, organization-scoped employer panel and manager access. Android runtime target 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
 organization-vacancy-composer-2027-01-02
+
+KONECTA Organizations + Employment premium redesign: organization discovery/profile, organization-linked jobs, web recruitment hub, and native employment UI refresh — Android runtime target 3cf90009a54f0a25844e967d88311bfbaa6ed49a — OTA dispatch 2027-01-02
