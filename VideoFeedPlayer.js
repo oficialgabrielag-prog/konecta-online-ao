@@ -420,6 +420,7 @@ export default function VideoFeedPlayer({
         {!playing ? <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '45%', width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><KonectaIcon name="play" size={28} color="#FFFFFF" /></View> : null}
         {fullscreen ? (
           <View
+            ref={progressBarRef}
             onLayout={event => {
               const width = event.nativeEvent.layout.width;
               setProgressWidth(width);
