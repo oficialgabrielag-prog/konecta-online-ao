@@ -48,7 +48,16 @@ function FeedRecommendations({supabase,onOpenBook,colors,ImageComponent=Image}) 
 }
 
 function HomeFeedSkeleton() {
-  return <View style={{paddingHorizontal:14,paddingTop:10,gap:18}}>
+  const pulse = useRef(new Animated.Value(0.58)).current;
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 0.96, duration: 720, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0.58, duration: 720, useNativeDriver: true }),
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
+  return <Animated.View style={{paddingHorizontal:14,paddingTop:10,gap:18,opacity:pulse}}>
     {[0,1,2].map(key=><View key={key} style={{gap:11}}>
       <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
         <View style={{width:40,height:40,borderRadius:20,backgroundColor:'#E9EDF2'}}/>
@@ -57,7 +66,7 @@ function HomeFeedSkeleton() {
       <View style={{height:12,width:'92%',borderRadius:6,backgroundColor:'#E9EDF2'}}/>
       <View style={{height:190,width:'100%',borderRadius:12,backgroundColor:'#EEF0F3'}}/>
     </View>)}
-  </View>;
+  </Animated.View>;
 }
 
 function HomePostEntrance({ children, onLayout }) {
