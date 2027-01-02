@@ -8,7 +8,7 @@ import { KONECTA_COLORS, KONECTA_RADII, KONECTA_SPACING } from './src/design-sys
 
 const BLUE = KONECTA_COLORS.primary;
 const HEADER_ICONS = { search: Search, messages: MessageCircle, notifications: Bell };
-const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_auto,g_auto,h_512,w_512/q_auto/f_png/v1798905311/file_00000000e6788230af2d6c74daea21c1.png';
+const KONECTA_HEADER_LOGO_URI = 'https://res.cloudinary.com/r1m5euoh/image/upload/c_crop,x_566,y_293,w_404,h_404/q_auto/f_png/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png';
 
 function tapFeedback() {
   triggerNativeHaptic();
