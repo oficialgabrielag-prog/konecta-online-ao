@@ -31,7 +31,7 @@ import { Text, TextInput } from '../components/native/NativeTypography';
 import { Image } from '../components/native/NativeImage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator, Alert, Animated, AppState, BackHandler, FlatList, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
+  AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, BackHandler, FlatList, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
   Pressable, RefreshControl, StatusBar, StyleSheet, Modal, PanResponder,
   Text as NativeText, TextInput as NativeTextInput, View, Linking, Image as NativeImage, DeviceEventEmitter, Share
 } from 'react-native';
@@ -1510,6 +1510,47 @@ function AppContent() {
 
   const visibleFeedPosts = useMemo(() => posts.filter(item => !item.video_url), [posts]);
 
+  // Subtle transitions make navigation responsive while honoring Reduce Motion.
+  const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
+  const screenTransitionOpacity = useRef(new Animated.Value(1)).current;
+  const screenTransitionY = useRef(new Animated.Value(0)).current;
+  const previousTabRef = useRef(tab);
+
+  useEffect(() => {
+    let active = true;
+    const updateMotionPreference = value => {
+      if (active) setReduceMotionEnabled(Boolean(value));
+    };
+    if (typeof AccessibilityInfo.isReduceMotionEnabled === 'function') {
+      AccessibilityInfo.isReduceMotionEnabled().then(updateMotionPreference).catch(() => {});
+    }
+    const subscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', updateMotionPreference);
+    return () => {
+      active = false;
+      subscription?.remove?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (previousTabRef.current === tab) return;
+    previousTabRef.current = tab;
+    screenTransitionOpacity.stopAnimation();
+    screenTransitionY.stopAnimation();
+    if (reduceMotionEnabled) {
+      screenTransitionOpacity.setValue(1);
+      screenTransitionY.setValue(0);
+      return;
+    }
+    screenTransitionOpacity.setValue(0.94);
+    screenTransitionY.setValue(8);
+    const animation = Animated.parallel([
+      Animated.timing(screenTransitionOpacity, { toValue: 1, duration: 190, useNativeDriver: true }),
+      Animated.timing(screenTransitionY, { toValue: 0, duration: 230, useNativeDriver: true }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [tab, reduceMotionEnabled, screenTransitionOpacity, screenTransitionY]);
+
   if (!fontsLoaded && !fontsError) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
@@ -1580,7 +1621,8 @@ function AppContent() {
   const isVideoScreen = tab === 'Vídeos';
 
   return (
-    <SafeAreaView
+    <Animated.View style={{ flex: 1, opacity: screenTransitionOpacity, transform: [{ translateY: screenTransitionY }] }}>
+      <SafeAreaView
       style={[styles.safe, isVideoScreen ? { backgroundColor: '#000000' } : null]}
       edges={isVideoScreen ? [] : ['top']}
       {...swipeBackResponder.panHandlers}
@@ -2507,7 +2549,8 @@ function AppContent() {
         />
         </Animated.View>
       )}
-    </SafeAreaView>
+      </SafeAreaView>
+    </Animated.View>
   );
 }
 
