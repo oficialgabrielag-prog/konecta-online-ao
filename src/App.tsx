@@ -54,6 +54,7 @@ const CommunityDetail = lazyWithRetry(() => import('./pages/CommunityDetail').th
 const ProjectDetail = lazyWithRetry(() => import('./pages/ProjectDetail').then(m => ({ default: m.ProjectDetail })));
 const IdeaDetail = lazyWithRetry(() => import('./pages/IdeaDetail').then(m => ({ default: m.IdeaDetail })));
 const Organizations = lazyWithRetry(() => import('./pages/Organizations').then(m => ({ default: m.Organizations })));
+const Employment = lazyWithRetry(() => import('./pages/Employment').then(m => ({ default: m.Employment })));
 const OrganizationDetail = lazyWithRetry(() => import('./pages/OrganizationDetail').then(m => ({ default: m.OrganizationDetail })));
 const DigitalLibrary = lazyWithRetry(() => import('./pages/DigitalLibrary').then(m => ({ default: m.DigitalLibrary })));
 const Settings = lazyWithRetry(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
@@ -1302,6 +1303,10 @@ export default function App() {
               />
             )}
 
+            {currentTab === 'employment' && (
+              <Employment user={user} onOpenAuth={() => navigateTab('login')} />
+            )}
+
             {currentTab === 'organizations' && (
               <Organizations
                 user={user}
@@ -1317,6 +1322,7 @@ export default function App() {
                 user={user}
                 onOpenAuth={() => navigateTab('login')}
                 onBack={() => goBackTab('organizations')}
+                onNavigateTab={navigateTab}
               />
             ) : (
               <Organizations
@@ -1506,7 +1512,7 @@ export default function App() {
             {![
               'home', 'explore', 'highlights', 'videos', 'reels', 'create', 'post-detail', 'public-profile',
               'projects', 'project-detail', 'community', 'community-detail', 'community-settings', 'community-feed',
-              'communities', 'idea-detail', 'events', 'organizations', 'org-detail',
+              'communities', 'idea-detail', 'events', 'organizations', 'org-detail', 'employment',
               'library', 'messages', 'search', 'dashboard', 'challenges', 'profile', 'notifications',
               'pricing', 'settings', 'policy-center', 'help', 'privacy-policy', 'admin', 'verification', 'plans', 'menu', 'download-app',
               'login', 'register'
