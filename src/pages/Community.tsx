@@ -495,7 +495,10 @@ export const Community: React.FC<CommunityProps> = ({
       <div className="communities-content">
       
       <div className="communities-heading">
-        <span className="text-[11px] font-bold text-[#1877F2] uppercase tracking-wider">Feed da Comunidade</span>
+        <div className="mb-2 flex items-center gap-3">
+          <img src="https://res.cloudinary.com/r1m5euoh/image/upload/v1798910959/file_00000000aa5c91f482f475819cbd9f20.png" alt="Símbolo K oficial da KONECTA" className="h-12 w-[72px] shrink-0 object-contain" />
+          <span className="text-[11px] font-bold text-[#1877F2] uppercase tracking-wider">Feed da Comunidade</span>
+        </div>
         <h1 className="mt-0.5">Publicações da Rede</h1>
         <p className="mb-0">
           Um espaço aberto para partilha rápida de novidades, perguntas, conquistas e networking em Angola.
