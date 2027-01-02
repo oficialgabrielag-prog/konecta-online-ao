@@ -114,3 +114,4 @@ KONECTA brand consistency: full official Cloudinary K asset, larger aligned nati
 KONECTA splash fullscreen fix: render overlay outside 95% scaled content wrapper so image covers the full unscaled viewport vertically and horizontally — 2027-01-02
 
 KONECTA splash logo proportions corrected: contain mode, no stretching; preserve full official image — Android runtime gate 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
+KONECTA startup: replace legacy pre-app splash with the same official full image; no earlier branding screen — Android runtime gate 3cf90009a54f0a25844e967d88311bfbaa6ed49a — 2027-01-02
