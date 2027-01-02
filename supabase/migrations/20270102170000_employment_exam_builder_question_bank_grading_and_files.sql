@@ -269,3 +269,44 @@ begin
   return new;
 end;
 $function$;
+
+
+-- Ensure organizations are notified for both objective auto-grading and manual grading.
+create or replace function private.notify_employment_event()
+returns trigger language plpgsql security definer
+set search_path = public, pg_temp
+as $function$
+declare v_owner uuid; v_title text; v_body text; v_reveal boolean;
+begin
+  if tg_table_name='employment_applications' and tg_op='INSERT' then
+    select o.owner_id,j.title into v_owner,v_body from public.employment_jobs j join public.organizations o on o.id=j.organization_id where j.id=new.job_id;
+    if v_owner is not null then
+      insert into public.notifications(user_id,actor_id,notification_type,title,body,target_type,target_id)
+      values(v_owner,new.candidate_id,'employment_application','Nova candidatura recebida','Recebeste uma candidatura para: '||coalesce(v_body,'uma vaga')||'.','employment_application',new.id);
+    end if; return new;
+  end if;
+  if tg_table_name='employment_applications' and tg_op='UPDATE' and old.status is distinct from new.status then
+    if new.status='interview' then return new; end if;
+    v_title:=case new.status when 'exam_pending' then 'Teste online disponível' when 'exam_completed' then 'Teste concluído' when 'under_review' then 'Candidatura em avaliação' when 'approved' then 'Candidatura aprovada' when 'rejected' then 'Atualização da candidatura' when 'hired' then 'Contratação confirmada' else 'Atualização da candidatura' end;
+    v_body:=case new.status when 'exam_pending' then 'A empresa disponibilizou um teste para a tua candidatura.' when 'exam_completed' then 'O teu teste foi registado.' when 'under_review' then 'A empresa está a analisar a tua candidatura.' when 'approved' then 'O empresário aprovou a tua candidatura. Aguarda a confirmação final da contratação.' when 'rejected' then 'A empresa atualizou o estado da tua candidatura.' when 'hired' then 'Parabéns! A empresa confirmou a tua contratação.' else 'O estado da tua candidatura foi atualizado.' end;
+    insert into public.notifications(user_id,actor_id,notification_type,title,body,target_type,target_id) values(new.candidate_id,auth.uid(),'employment_status',v_title,v_body,'employment_application',new.id);
+    return new;
+  end if;
+  if tg_table_name='employment_exam_attempts' and tg_op='UPDATE' and old.status is distinct from new.status and new.status in ('submitted','graded') then
+    select o.owner_id,j.title into v_owner,v_body from public.employment_applications a join public.employment_jobs j on j.id=a.job_id join public.organizations o on o.id=j.organization_id where a.id=new.application_id;
+    if v_owner is not null and (new.status='submitted' or old.status='in_progress') then
+      insert into public.notifications(user_id,actor_id,notification_type,title,body,target_type,target_id)
+      values(v_owner,new.candidate_id,'employment_exam_submitted','Teste online concluído','Um candidato concluiu o teste para: '||coalesce(v_body,'uma vaga')||'.','employment_application',new.application_id);
+    end if;
+    update public.employment_applications set status='exam_completed',updated_at=now() where id=new.application_id and status in ('sent','exam_pending');
+    if new.status='graded' then
+      select e.reveal_score into v_reveal from public.employment_exams e where e.id=new.exam_id;
+      if coalesce(v_reveal,false) then
+        insert into public.notifications(user_id,actor_id,notification_type,title,body,target_type,target_id)
+        values(new.candidate_id,coalesce(auth.uid(),v_owner),'employment_exam_result','Resultado do exame disponível','A avaliação do teu exame foi concluída: '||coalesce(new.score,0)::text||'/'||coalesce(new.max_score,0)::text||'.','employment_application',new.application_id);
+      end if;
+    end if; return new;
+  end if;
+  return new;
+end;
+$function$;
