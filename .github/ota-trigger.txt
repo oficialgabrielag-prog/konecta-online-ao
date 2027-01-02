@@ -105,3 +105,4 @@ KONECTA header logo visibility fix: automatic centered thumb crop and 76px logo 
 
 KONECTA OTA header K enlarged 2027-01-02
 Splash com logótipo oficial Cloudinary: bda5173004ddb43a6375bf0f42161ee74d62760d
+Cabeçalho K maior e espaçamento alinhado: 59807205de759c375615ab40716c9afee006608c
