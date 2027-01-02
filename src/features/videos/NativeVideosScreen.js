@@ -330,13 +330,20 @@ export default function NativeVideosScreen(props) {
                   {!!selectedVideo.caption?<Text numberOfLines={3} style={{fontSize:13,lineHeight:18,color:'#FFFFFF',marginTop:7}}>{renderVideoCaption(selectedVideo.caption)}</Text>:null}
                   <View style={{flexDirection:'row',alignItems:'center',gap:10,marginTop:5,flexWrap:'wrap'}}>
                     <Text style={{fontSize:11,color:'rgba(255,255,255,0.86)'}}>▶ {formatVideoCount(videoViewCounts[selectedVideo.id] ?? selectedVideo.view_count ?? selectedVideo.views_count ?? selectedVideo.views ?? 0)} visualizações únicas</Text>
-                    {selectedVideo.music_track?.audio_url ? <Pressable onPress={()=>{
-                      const track=selectedVideo.music_track;
-                      if(track.id && chooseMusicForPost) chooseMusicForPost(track);
-                      else openMusicTrack?.(track);
-                    }} accessibilityRole="button" accessibilityLabel={selectedVideo.music_track.id?'Usar este áudio numa publicação':'Ouvir áudio deste vídeo'}>
-                      <Text style={{fontSize:11,color:'#FFFFFF',fontWeight:'800'}}>♫ {selectedVideo.music_track.id?'Usar este áudio':'Ouvir este áudio'}</Text>
-                    </Pressable> : null}
+                    {selectedVideo.music_track?.audio_url ? <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
+                      <Animated.View style={{width:22,height:22,borderRadius:11,overflow:'hidden',borderWidth:1,borderColor:'rgba(255,255,255,0.8)',alignItems:'center',justifyContent:'center',backgroundColor:'#161B26',transform:[{rotate:videoMusicDiscRotate||'0deg'}]}}>
+                        {selectedVideo.music_track.cover_url
+                          ? <Image source={{uri:selectedVideo.music_track.cover_url}} style={{width:20,height:20,borderRadius:10}} />
+                          : <Text style={{fontSize:12,color:'#FFFFFF'}}>♫</Text>}
+                      </Animated.View>
+                      <Pressable onPress={()=>{
+                        const track=selectedVideo.music_track;
+                        if(track.id && chooseMusicForPost) chooseMusicForPost(track);
+                        else openMusicTrack?.(track);
+                      }} accessibilityRole="button" accessibilityLabel={selectedVideo.music_track.id?'Usar este áudio numa publicação':'Ouvir áudio deste vídeo'}>
+                        <Text style={{fontSize:11,color:'#FFFFFF',fontWeight:'800'}}>♫ {selectedVideo.music_track.id?'Usar este áudio':'Ouvir este áudio'}</Text>
+                      </Pressable>
+                    </View> : null}
                   </View>
                 </View>
                 <Pressable onPress={()=>setVideoOptionsOpen(true)} accessibilityRole="button" accessibilityLabel="Mais opções do vídeo" hitSlop={12} style={{position:'absolute',right:22,bottom:insets.bottom+79,width:38,height:38,alignItems:'center',justifyContent:'center',zIndex:12}}>
