@@ -71,6 +71,7 @@ export default function NativeMessagesScreen(props) {
   } = props;
   const [inboxHeaderVisible, setInboxHeaderVisible] = useState(true);
   const [chatHeaderVisible, setChatHeaderVisible] = useState(true);
+  const [inboxFilter, setInboxFilter] = useState('all');
   const inboxLastY = useRef(0);
   const chatLastY = useRef(0);
   const handleDynamicScroll = (event, mode) => {
@@ -114,21 +115,27 @@ export default function NativeMessagesScreen(props) {
                   </View>
                 </View>
               </> : <>
-                {inboxHeaderVisible ? <>\n                <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingTop:8,paddingBottom:10,gap:10}}>
-                  <Pressable onPress={() => setTab(messagesReturnTab || 'Início')} accessibilityRole="button" accessibilityLabel="Voltar ao início"><ChevronLeft size={27} color={COLORS.primary}/></Pressable>
-                  <Text style={{flex:1,fontSize:27,fontWeight:'900',letterSpacing:-.8,color:COLORS.text}}>Mensagens</Text>
-                  {Number(props.unreadMessagesCount||0)>0?<View style={{minWidth:25,height:25,paddingHorizontal:6,borderRadius:13,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:COLORS.white}}>{props.unreadMessagesCount}</Text></View>:null}
-                  <Pressable onPress={loadConversations} accessibilityRole="button" accessibilityLabel="Atualizar conversas" style={{flexDirection:'row',alignItems:'center',gap:5}}><RefreshCw size={21} color={COLORS.primary}/><Text style={{fontSize:14,fontWeight:'800',color:COLORS.primary}}>Atualizar</Text></Pressable>
+                {inboxHeaderVisible ? <>\n                <View style={{height:9,backgroundColor:COLORS.primary,opacity:0.08,borderBottomLeftRadius:24,borderBottomRightRadius:24,marginBottom:2}}/>
+                <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:18,paddingTop:13,paddingBottom:15,gap:10}}>
+                  <Text style={{flex:1,fontSize:29,fontWeight:'900',letterSpacing:-1.1,color:COLORS.text}}>Mensagens</Text>
+                  <Pressable onPress={() => setTab('KONECTA AI')} accessibilityRole="button" accessibilityLabel="Abrir KONECTA AI" style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,borderRadius:24,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.border}}>
+                    <Sparkles size={18} color={COLORS.primary}/>
+                    <Text style={{fontSize:13,fontWeight:'900',color:COLORS.primary}}>KONECTA AI</Text>
+                  </Pressable>
                 </View>
-                <View style={{marginHorizontal:16,marginBottom:10,flexDirection:'row',alignItems:'center',gap:9,backgroundColor:COLORS.surfaceSoft,borderRadius:16,borderWidth:1,borderColor:COLORS.border,paddingHorizontal:14,paddingVertical:2}}>
-                  <Search size={19} color={COLORS.muted}/><TextInput style={{flex:1,paddingVertical:11,color:COLORS.text,fontSize:15}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversa" placeholderTextColor={COLORS.muted}/>
+                <View style={{marginHorizontal:16,marginBottom:12,flexDirection:'row',alignItems:'center',gap:9,backgroundColor:COLORS.surfaceSoft,borderRadius:22,borderWidth:1,borderColor:COLORS.border,paddingHorizontal:15,paddingVertical:2,minHeight:50}}>
+                  <Search size={20} color={COLORS.primary}/><TextInput style={{flex:1,paddingVertical:11,color:COLORS.text,fontSize:15}} value={conversationSearch} onChangeText={setConversationSearch} placeholder="Pesquisar conversas..." placeholderTextColor={COLORS.muted}/>
                 </View>
-                <Pressable onPress={() => setTab('KONECTA AI')} style={{marginHorizontal:16,marginBottom:10,flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:18,backgroundColor:COLORS.primarySoft,borderWidth:1,borderColor:COLORS.border}}>
-                  <View style={{width:46,height:46,borderRadius:23,backgroundColor:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:25,fontWeight:'900',color:COLORS.white}}>K</Text></View>
-                  <View style={{flex:1,minWidth:0}}><Text style={{fontSize:16,fontWeight:'800',color:COLORS.text}}>KONECTA AI</Text><Text numberOfLines={1} style={{fontSize:12,color:COLORS.muted,marginTop:2}}>Pergunta-me qualquer coisa</Text></View>
-                  <View style={{borderWidth:1.3,borderColor:COLORS.primary,borderRadius:12,paddingHorizontal:12,paddingVertical:7}}><Text style={{fontSize:15,fontWeight:'800',color:COLORS.primary}}>Abrir</Text></View>
-                </Pressable>
-                </> : null}\n                                <FlatList onScroll={event=>handleDynamicScroll(event,'inbox')} scrollEventThrottle={16} data={conversations.filter(c => ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={{minHeight:84,flexDirection:'row',alignItems:'center',gap:13,paddingHorizontal:17,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}}>
+                <View style={{flexDirection:'row',gap:10,paddingHorizontal:16,paddingBottom:12}}>
+                  <Pressable onPress={()=>setInboxFilter('all')} accessibilityRole="button" accessibilityState={{selected:inboxFilter==='all'}} style={{flex:1,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:24,backgroundColor:inboxFilter==='all'?COLORS.primary:COLORS.surfaceSoft,borderWidth:1,borderColor:inboxFilter==='all'?COLORS.primary:COLORS.border}}>
+                    <Text style={{fontSize:15,fontWeight:'900',color:inboxFilter==='all'?COLORS.white:COLORS.text}}>Todas</Text>
+                  </Pressable>
+                  <Pressable onPress={()=>setInboxFilter('unread')} accessibilityRole="button" accessibilityState={{selected:inboxFilter==='unread'}} style={{flex:1,minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,borderRadius:24,backgroundColor:inboxFilter==='unread'?COLORS.primary:COLORS.surfaceSoft,borderWidth:1,borderColor:inboxFilter==='unread'?COLORS.primary:COLORS.border}}>
+                    <Text style={{fontSize:15,fontWeight:'900',color:inboxFilter==='unread'?COLORS.white:COLORS.text}}>Não lidas</Text>
+                    {Number(props.unreadMessagesCount||0)>0?<View style={{minWidth:23,height:23,paddingHorizontal:6,borderRadius:12,backgroundColor:inboxFilter==='unread'?COLORS.white:COLORS.primary,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'900',color:inboxFilter==='unread'?COLORS.primary:COLORS.white}}>{props.unreadMessagesCount}</Text></View>:null}
+                  </Pressable>
+                </View>
+                </> : null}\n                                <FlatList onScroll={event=>handleDynamicScroll(event,'inbox')} scrollEventThrottle={16} data={conversations.filter(c => (inboxFilter !== 'unread' || Number(c.unread_count||0)>0) && ((c.person?.display_name || '')+' '+(c.person?.username || '')+' '+(c.lastText || '')).toLowerCase().includes(conversationSearch.trim().toLowerCase()))} keyExtractor={c => c.id} contentContainerStyle={{paddingBottom:24}} ListEmptyComponent={<Text style={styles.empty}>Ainda não tens conversas correspondentes. Inicia uma conversa em Explorar.</Text>} renderItem={({item}) => <Pressable onPress={() => loadMessages(item)} style={{minHeight:84,flexDirection:'row',alignItems:'center',gap:13,paddingHorizontal:17,paddingVertical:12,borderBottomWidth:1,borderBottomColor:COLORS.surfaceSoft}}>
                   <View style={{width:58,height:58,borderRadius:29,backgroundColor:COLORS.primarySoft,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{item.person?.avatar_url ? <Image source={{uri:item.person.avatar_url}} style={{width:58,height:58,borderRadius:29}}/> : <Text style={{fontSize:21,fontWeight:'600',color:COLORS.primary}}>{(item.person?.display_name || item.person?.username || 'K').slice(0,1).toUpperCase()}</Text>}</View>
                   <View style={{flex:1,minWidth:0}}>
                     <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Pressable onPress={()=>openPublicProfile(item.person?.user_id||item.person?.id)} style={{flex:1}}><Text numberOfLines={1} style={{fontSize:16,fontWeight:'900',color:COLORS.text}}>{item.person?.display_name || item.person?.username || 'Membro KONECTA'}</Text></Pressable>{item.person?.is_verified===true?<VerifiedBadge size={14}/>:null}<Text style={{fontSize:12,color:COLORS.muted}}>{item.lastAt ? new Date(item.lastAt).toLocaleDateString() : ''}</Text></View>
